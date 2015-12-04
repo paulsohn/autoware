@@ -22,7 +22,21 @@ extern "C"
 
 #include "rmw/rmw.h"
 
+#define RCL_S_TO_NS(seconds) seconds * 1000000000
+#define RCL_MS_TO_NS(milliseconds) milliseconds * 1000000
+#define RCL_US_TO_NS(microseconds) microseconds * 1000
+
+#define RCL_NS_TO_S(nanoseconds) nanoseconds / 1000000000
+#define RCL_NS_TO_MS(nanoseconds) nanoseconds / 1000000
+#define RCL_NS_TO_US(nanoseconds) nanoseconds / 1000
+
 typedef rmw_time_t rcl_time_t;
+
+rcl_time_t
+rcl_time_t_from_int64_t_nanoseconds(int64_t nanoseconds);
+
+rcl_time_t
+rcl_time_t_from_uint64_t_nanoseconds(uint64_t nanoseconds);
 
 #if __cplusplus
 }
