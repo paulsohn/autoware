@@ -4736,3 +4736,56 @@ sg docker -c 'experiments/buffer/run-limited.sh python3 experiments/rmw-agnocast
 A separate rate check used a native UInt8MultiArray publisher and stock native recorder with identical defaults apart from the explicit SQLite3 selection in the control. Start the stream after the subscription matches, publish 120 numbered 256 KiB payloads at 30 Hz, stop the recorder cleanly, then deserialize every record and verify its sequence and payload hash. The order was SQLite3, default MCAP, default MCAP, SQLite3. Both formats recovered all 240 of their frames at the offered 7.5 MiB/s. This checks delivery at one load on the laptop. It does not measure maximum throughput, CPU or compression performance.
 
 All six migration cases passed against the extracted standalone build. Native and remote MCAP readback verified the expected payload windows before and after the manual gateway restarts, and local recording covered both outages. Minimum host MemAvailable during the final rehearsal was 9713 MiB.
+
+## Diagnose 10 Hz loaned Path dispatch on the accepted colcon build
+
+At 98acc58fa on the Ryzen laptop with kernel 7.0.0-44-generic, use the matching rehearsal-confirm O3 Agnocast, rclcpp, RMW, and heap hook with the release-cie benchmark. The old private tracing library predates get_registered_domain_id and failed to load in a pilot. Exclude the pilot. Relink the two instrumented Agnocast objects against the rehearsal objects. Native uses bundled CIE and standalone uses standalone CIE with direct wait, ready route and drained eventfd. Both use blocking waits. Use a Cyclone-free distro for standalone. Run one launch at a time in the 512 MiB memory scope.
+
+The unit is publish stamp to application callback entry for a loaned 64-pose Path. Each launch verifies 60 frames, including the shared message, vector and string addresses. Exclude ten warmups and pool 50 steady frames per launch. Six alternating native/standalone pairs gave median/p95 of 42.22/57.75 and 64.81/100.12 µs. One native launch had three steady frames at 61.8–261.8 ms. Keep these in the results. The session ran on a shared laptop.
+
+In three separate traced launches per stack, the native/standalone median intervals in µs were 8.45/10.60 from publish return to blocking wait return and 0.96/27.78 from loan acquisition to callback. The standalone interval from queue timestamp to rcl_wait return was 7.19 µs, from rcl_wait return to take entry 11.60 µs, inside take 3.09 µs and from take return to callback 3.28 µs. Marginal medians use different timestamps and tracing adds overhead. The host restricted sched_wakeup and sched_switch tracepoints. The unprivileged diagnostic sampled the worker's schedstat around successive waits and matched its wait return to the loan by timestamp. The counter showed zero runnable delay in all 144 matched single-switch native intervals and in 139 of 141 standalone intervals. This counter cannot resolve exact kernel wakeup/switch-in timestamps or exclude scheduler effects on outliers.
+
+Two additional traced standalone runs split time between wait return and take entry. Median ready-selection time was 1.97 µs and the whole loan-capability check took 1.42 µs. On the unmodified build the once-only warning checked logger severity after its first emission. A private rclcpp candidate used a relaxed atomic flag to skip that lookup after emission. The capability check and warning remained active. Each standalone Path launch printed the warning once. Verify rclcpp resolution with ldd before timing. Six alternating control/candidate pairs measured 68.12/118.37 µs versus 69.42/122.00 µs median/p95. Two-edge 32,768-point crop at 10 Hz, six pairs, gave 444.88/760.53 versus 437.25/797.39 µs. Each of the 24 treatment/control launches verified all 60 frames. The candidate gave no reproducible Path improvement. Leave the production libraries as built.
+
+Local reproduction uses the run scripts and diagnostic sources under build/standalone/scheduler-n28. Run at the colcon checkout root. Give each invocation a fresh output directory. The temporary build directory also holds the raw clocks, frame values, one-source candidate and shared-library fingerprints.
+
+```bash
+runner=build/standalone/scheduler-n28
+DIAG=1 ROUNDS=3 bash "$runner/run.sh" "$runner/replay-trace" --paired
+ROUNDS=6 bash "$runner/run.sh" "$runner/replay-baseline" --paired
+COMPARE=1 ROUNDS=6 bash "$runner/compare.sh" "$runner/replay-dispatch" --paired
+DIAG=1 ROUNDS=2 bash "$runner/phases.sh" "$runner/replay-phases" --paired
+bash "$runner/crop.sh" "$runner/replay-crop" --final-cie --paired
+```
+
+## Narrow the wakeup after direct-reader sample admission
+
+On the 98acc58fa colcon worktree, the preceding Path trace put a median 6.66 µs between the queued-sample timestamp and rmw_wait return, and 0.58 µs between rmw_wait and rcl_wait return. The control broadcasts the context condition variable and signals registered poll descriptors on each admission. A wait set containing a direct reader polls its native route descriptors. Test skipping the condition-variable broadcast only for a direct reader admitting an ordinary sample with no finite deadline. Keep signaling all registered pollers and preserve full notifications for other readers, rejected samples, and deadline-enabled readers. This is a private one-object Release RMW variant linked against rehearsal-confirm. The rclcpp library and both CIE executors are unchanged.
+
+Run serially in the stripped Lyrical environment on the laptop with the 512 MiB runtime guard. Each Path and crop launch checked 60 frames and discarded ten warmups. The Path checker also compared all three nested loan addresses. The runners checked the loaded RMW in the Path reader and in all three crop processes. Each uninstrumented batch used six launches per arm. The independent Path confirmation used all six orders of control, candidate and native. The earlier unmodified control is always the comparison arm in the same batch.
+
+| Workload, pooled median / nearest-rank p95 in µs | Unchanged | Candidate | Native + bundled CIE |
+| --- | ---: | ---: | ---: |
+| 10 Hz loaned Path | 87.94 / 179.82 | 79.84 / 173.67 | |
+| Independent 10 Hz Path confirmation | 84.37 / 160.48 | 82.94 / 160.79 | 57.94 / 120.49 |
+| 10 Hz two-edge crop, 32,768 points | 552.64 / 851.77 | 533.79 / 907.73 | |
+
+Across each Path batch the candidate won four of six paired medians and three of six p95s. It won five of six crop medians and two of six crop p95s. In the confirmation, median whole-launch child CPU was 0.210 s control, 0.213 s candidate and 0.140 s native. The standalone candidate remained 1.43× native at the Path median and 1.33× at p95.
+
+In a separate traced batch (150 steady frames per arm), queue to rcl_wait return fell from 8.50/14.89 to 7.73/11.47 µs. With a pthread_cond_broadcast timing probe, the interval measured 8.89/15.75 and 7.45/12.18 µs. The control made one broadcast per ordinary frame at the median; the call itself took 0.23 µs median. Cross-thread effects and noise can affect the enclosing interval. These trace timings exclude the initial test-publisher work and include instrumentation overhead. After review, adopt the tested direct-reader notification change in the experiment and standalone repositories. The earlier rclcpp warning-lookup candidate remains a benchmark result. The end-to-end improvement was small in the confirmation and the crop tail moved up.
+
+The old poll_check executable passed in the stripped rehearsal with the candidate selected for ordinary direct polling, exact-route polling, retained eventfd and drained eventfd. Each verified timeouts, simultaneous guard/data, independent take, two-route burst ordering, RPC, deadline and shutdown. A copied crop harness first resolved its YAML relative to its new location and failed before collecting a sample. Restore the fixture's original source-relative configuration path. The results above use the complete fresh crop batch. The first correctness launcher exited during colcon setup under nounset; the corrected launcher completed all four modes.
+
+The private candidate diff, binary fingerprints, raw measurements, and reproduction runners are in build/standalone/queue-wake. The runners use the built rehearsal and the previous scheduler-n28 trace hooks. Run the following commands from the experiment worktree using fresh output paths.
+
+```bash
+d=build/standalone/queue-wake
+COMPARE=1 DIAG=1 ROUNDS=3 bash "$d/compare.sh" "$d/repeat-trace" --paired
+COMPARE=1 ROUNDS=6 bash "$d/compare.sh" "$d/repeat-path" --paired
+COMPARE=1 DIAG=1 ROUNDS=3 bash "$d/broadcast.sh" "$d/repeat-broadcast" --paired
+COMPARE=1 ROUNDS=6 bash "$d/confirm.sh" "$d/repeat-confirm" --paired
+bash "$d/crop.sh" "$d/repeat-crop" --final-cie --paired
+COMPARE=1 DIAG=1 ROUNDS=2 bash "$d/routes.sh" "$d/repeat-routes" --paired
+```
+
+A final two-pair trace matched 100 steady frames per arm to the return from acquire_routes. Median queue timestamp to route return was 5.49 µs control and 4.53 µs candidate. Route return to rmw_wait return was 2.46 and 2.60 µs. Most of this interval elapsed while the admitted sample was returning through the native receive path. Lowest sampled host MemAvailable across the timing batches was 13,817 MiB. All 58 timed or diagnostic launches verified 60 frames each.

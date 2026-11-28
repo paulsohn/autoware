@@ -399,7 +399,17 @@ Reader::Reader(
               pending.push_back({std::move(sample), header, system_ns(), ++sequence});
             }
           }
-          context->notify();
+          if (direct && !rejected && !deadline) {
+            // A wait set watching a direct reader always polls its native descriptors.
+            // Other pollers may need the queued sample after this worker drains the route.
+            std::lock_guard lock(context->signals_mutex);
+            for (int fd : context->signals) {
+              while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+              }
+            }
+          } else {
+            context->notify();
+          }
           if (rejected) {
             std::lock_guard lock(admission_loss->callback_mutex);
             if (admission_loss->callback)
