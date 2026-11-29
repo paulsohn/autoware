@@ -62,3 +62,9 @@ ros_service(
     src = "SelectCommandSource.srv",
     deps = ["@autoware_common_msgs//msg:ResponseStatus"],
 )
+
+ros_service(
+    name = "ChangeTopicRelayControl",
+    src = "ChangeTopicRelayControl.srv",
+    deps = ["@autoware_common_msgs//msg:ResponseStatus"],
+)

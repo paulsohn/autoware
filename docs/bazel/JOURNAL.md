@@ -30707,3 +30707,22 @@ service override on 2026-11-30. Inspect AWF's Lyrical tracker and related open P
 wrappers, rather than applying this narrow override fix. Treat it as related
 future replacement, not matching local test evidence. Keep this source fix
 separate from module/build definitions; see the upstream feedback association.
+
+
+<a id="phase-917-relay-interface"></a>
+
+## 2026-11-30 — Phase 9.17.5: ChangeTopicRelayControl service
+
+Purpose: supply the local service used by the relay controller and in-lane stop operator. Inspect the original
+.srv file, caller includes and existing package generators. Add one package-local
+ros_service declaration and include it in default_generators. The response uses
+autoware_common_msgs/ResponseStatus; preserve all original fields and constants.
+Keep root local source selection and the existing package-level interface
+collector. No ROS definition, source-selection or runtime-policy change is needed.
+
+The complete interface package builds in the shared [primary gate](#phase-917-batch-verification).
+Its generated serialization companion round-trips all 60 registered wire
+types, including request, response and event for this service. The actual
+relay service and in-lane client also pass on RCLCPP and enabled Agnocast. Commit this
+interface prerequisite separately from the implementation consumers. No source
+completeness validator or manually duplicated collector registration is added.
