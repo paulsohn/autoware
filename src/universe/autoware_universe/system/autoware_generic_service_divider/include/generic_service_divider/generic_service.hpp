@@ -31,7 +31,6 @@ class GenericService;
 using GenericServiceCallback = std::function<void(
   std::shared_ptr<GenericService>, std::shared_ptr<rmw_request_id_t>, std::shared_ptr<void>)>;
 
-// TODO(Jazzy): On Jazzy+, adapt virtual method signatures to const reference parameters
 // TODO(Jazzy): Replace with rclcpp::GenericService when available
 class GenericService : public rclcpp::ServiceBase,
                        public std::enable_shared_from_this<GenericService>
@@ -52,7 +51,8 @@ public:
   std::shared_ptr<rmw_request_id_t> create_request_header() override;
 
   void handle_request(
-    std::shared_ptr<rmw_request_id_t> request_header, std::shared_ptr<void> request) override;
+    const std::shared_ptr<rmw_request_id_t> & request_header,
+    const std::shared_ptr<void> & request) override;
 
   SharedResponse create_response();
 

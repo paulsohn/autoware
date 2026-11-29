@@ -52,7 +52,8 @@ public:
   std::shared_ptr<rmw_request_id_t> create_request_header() override;
 
   void handle_response(
-    std::shared_ptr<rmw_request_id_t> request_header, std::shared_ptr<void> response) override;
+    const std::shared_ptr<rmw_request_id_t> & request_header,
+    const std::shared_ptr<void> & response) override;
 
   SharedRequest create_request();
 

@@ -30676,3 +30676,34 @@ Routine reruns are consolidated here. Buildifier, clang-format, XML parsing,
 flake8 and whitespace checks pass on the changed files. The shared runtime
 support is committed before its consumers; batch composition follows the package
 commits so intermediate revisions do not reference undeclared modules.
+
+
+<a id="phase-917-divider-api"></a>
+
+## 2026-11-30 — Phase 9.17.5: Generic-service callback compatibility
+
+Purpose: compile the local generic service divider against the selected Lyrical
+RCLCPP API without replacing its fan-out implementation. The first real build
+rejects GenericClient::handle_response and GenericService::handle_request as
+non-overrides, then reports abstract-class construction failures. Compare both
+base declarations in the pinned rclcpp client.hpp/service.hpp: they accept const
+references to the shared request ID and message pointers; the local adapters
+still take values.
+
+Change both declarations and definitions to the actual base signatures. Copy the
+borrowed shared pointers into the existing callback/promise ownership instead
+of attempting to move const references. Preserve allocation, introspection,
+fan-out, callbacks, locks and timeout policy. Remove the now-satisfied signature
+TODO only. The complete seven-case original suite and both factory/component
+cases pass in the [primary batch](#phase-917-batch-verification), including
+success, main/sub failure, consecutive calls, startup gating and timeout.
+Reproduce the package portion with bazel test --config=runtime
+--config=no-agnocast @autoware_generic_service_divider//:test_generic_service_divider
+//bazel/tests/autoware_generic_service_divider:factory_test.
+
+Upstream main e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still has the by-value
+service override on 2026-11-30. Inspect AWF's Lyrical tracker and related open PR
+13419: that proposal removes all four custom adapter files and adopts Agnocast
+wrappers, rather than applying this narrow override fix. Treat it as related
+future replacement, not matching local test evidence. Keep this source fix
+separate from module/build definitions; see the upstream feedback association.

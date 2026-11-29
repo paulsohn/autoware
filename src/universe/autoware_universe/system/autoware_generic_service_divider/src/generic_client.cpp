@@ -62,7 +62,7 @@ std::shared_ptr<rmw_request_id_t> GenericClient::create_request_header()
 }
 
 void GenericClient::handle_response(
-  std::shared_ptr<rmw_request_id_t> request_header, std::shared_ptr<void> response)
+  const std::shared_ptr<rmw_request_id_t> & request_header, const std::shared_ptr<void> & response)
 {
   ResponseCallback callback;
   SharedFuture future;
@@ -74,7 +74,7 @@ void GenericClient::handle_response(
     }
     callback = std::move(it->second.callback);
     future = it->second.future;
-    it->second.promise.set_value(std::move(response));
+    it->second.promise.set_value(response);
     pending_requests_.erase(it);
   }
   if (callback) {

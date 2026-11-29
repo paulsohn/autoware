@@ -3575,3 +3575,28 @@ cases and both added factory/real-datagram cases pass; the protocol case also
 passes with enabled Agnocast and the heap hook. This is valid C++ object-lifecycle
 handling, independent of the selected ROS distribution. See the
 [reproducer and verification](JOURNAL.md#phase-917-redundancy-plugin-lifetime).
+
+<a id="generic-service-divider-override-signatures"></a>
+
+## Generic service divider: match RCLCPP virtual callback signatures
+
+- [ ] Associate a matching upstream fix. Checked 2026-11-30: main
+  e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 retains the by-value service override.
+- [ ] Submit the scoped finding if still useful alongside
+  [PR 13419](https://github.com/autowarefoundation/autoware_universe/pull/13419).
+  Its inspected diff deletes the custom client/service adapters in favor of
+  Agnocast wrappers; this is related replacement work, not the same patch.
+
+The selected Lyrical RCLCPP base callbacks accept const shared-pointer
+references. The local GenericClient::handle_response and
+GenericService::handle_request take values, so compilation rejects their override
+specifiers and dependent construction sees abstract classes. Match both header
+and implementation signatures, copy borrowed owners into the existing
+callback/promise, and retain the request/response policy. This follows the
+existing adapter's noted Jazzy API transition; it is not demonstrated as a
+Lyrical-only defect. Reproduce with the local generic-service module and its
+complete test suite; see [commands and evidence](JOURNAL.md#phase-917-divider-api).
+All seven original cases and both added factory/component cases pass under the
+selected GNU/Cyclone profile. No older-distribution compatibility result is
+claimed. AWF's [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+and linked Universe tracker were inspected independently of this validation.
