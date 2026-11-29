@@ -28387,3 +28387,24 @@ Update the adoption checklist and steady-state loader convention so future
 integrations validate extension exception paths as well as simple C++ linkage.
 Native/API, enabled Agnocast and GPU qualification are recorded in the runtime
 entry above.
+<a id="gnu-sparse-cleanup"></a>
+
+## 2026-11-29: Direct sparse SDK consumers with the shared GNU ABI
+
+Purpose: remove unused mixed-standard-library support after consumers select
+the direct SDK with the root GNU ABI. The runtime-selection commit already
+updates BEVFusion, plugins and PTV3, adds direct Point2Voxel coverage, and removes
+the optional runtime override together with all its callers. Delete the unused
+C adapter, compatibility header, private platform/runtime aliases, transition
+helpers and their now-unneeded module dependencies. Keep the SDK library
+resource and independent TensorView Clang lambda patch. No supported consumer
+refers to the deleted targets; Autoware algorithms remain unchanged.
+
+The new direct Point2Voxel test repeats borrowed-buffer voxelization and checks
+that an SDK exception reaches its caller. The complete SDK/plugin gate passes
+seven runners and 42 XML cases: Eigen 2, CUDA utilities 17, sparse container 1,
+Point2Voxel 1, TensorRT RTTI 1, original plugin kernels 18 and plugin loading/GPU
+execution 2. The twenty-module consumer gate additionally passes BEVFusion and
+PTV3 native inference. Exact combined commands and limitations are consolidated
+in the [GNU runtime experiment](#unified-gnu-runtime). No source workaround or
+precision/model change is required by this cleanup.
