@@ -30616,3 +30616,63 @@ main: those tests neither need nor declare the hook in their runfiles. Apply
 preloading only to the wrapper companion that declares it; both original enabled
 runners pass without it. No required driver is omitted. Cyclone DDS is the only
 selected middleware. ADAPI forwarding follows as a separate module task.
+
+
+<a id="phase-917-batch-verification"></a>
+
+## 2026-11-30 — Phase 9.17: Shared batch verification
+
+Purpose: prepare related system packages together, amortize Bazel analysis/build
+work and let a developer run the whole group without tracking individual labels.
+Keep separate package acceptance and commits. The group contains ADAPI forwarding,
+in-lane and steering-hold stop operators, MRM reset, topic relay and generic
+service division, plus the required local service declarations. Inspect every
+CMake/manifest and original driver before composing the suite. The inventory
+helper initially misses ROS-isolated gtest/gmock macros; include those macro
+names and omit commented lines. A concrete check now reports both steering-stop
+runners and five active system-monitor declarations. The report still does not
+expand CMake conditions or replace manual source review.
+
+Share only wrapper initialization, bounded waits and executor cleanup under
+bazel/tests/system_safety/runtime. Use four RCLCPP worker threads or the original
+callback-isolated Agnocast executor so blocking service callers have independent
+response groups. Root companions consume component-owned libraries/indexes;
+components do not reference test/product labels. The final batch composition
+under bazel/tests/system_safety selects all six indexes and explicitly names
+original drivers and companions. Apply the new batching rule from the beginning
+of another adoption; see the linked checklist and daily-development convention.
+
+Run these gates sequentially from a clean caller environment (for example,
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" before each bazel):
+
+```sh
+bazel test --config=runtime --config=no-agnocast --keep_going \
+  --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
+  //bazel/tests/system_safety:modules //bazel/tests/system_safety:rclcpp_tests \
+  @tier4_system_msgs//... @tier4_external_api_msgs//...
+test -c /dev/agnocast
+bazel test --config=runtime --keep_going --local_test_jobs=1 \
+  --strategy=TestRunner=local --run_under=//bazel/agnocast:with_heaphook \
+  --test_env=ENABLE_AGNOCAST=1 --test_env=AGNOCAST_BRIDGE_MODE=off \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
+  //bazel/tests/system_safety:agnocast_tests
+bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=ENABLE_AGNOCAST=1 --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_mrm_steering_hold_stop_operator//:test_logic
+```
+
+The final primary gate passes eleven runners: 31 original and fifteen added
+native cases, plus sixty system and thirty-two external-API wire types. All five
+enabled companions pass thirteen cases; the original enabled pure-logic runner
+passes seventeen. Probe the kernel device in the actual test execution
+environment and preload the declared hook only for wrapper companions. Preserve
+the original enabled profile's exclusion of its RCLCPP-only steering-node driver;
+that driver passes all seven cases in the primary gate. No required test is
+skipped. No Fast DDS, system-simulator or deployment export gate is selected.
+
+The module entries below explain the consequential source/fixture failures.
+Routine reruns are consolidated here. Buildifier, clang-format, XML parsing,
+flake8 and whitespace checks pass on the changed files. The shared runtime
+support is committed before its consumers; batch composition follows the package
+commits so intermediate revisions do not reference undeclared modules.

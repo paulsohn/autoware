@@ -62,6 +62,13 @@ env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
 A successful build proves compilation and linking only. Use `bazel test` for
 test behavior and `bazel run` for an end-to-end node or system check.
 
+For related packages, prepare and verify a batch with a shared build/test
+invocation or named test suite. Keep the complete test and runtime contract for
+each package, including required backend-specific checks. Batch preparation does
+not combine independent package changes into one commit or turn partial passing
+results into package acceptance. Keep heavy invocations sequential and reuse
+unchanged passing evidence.
+
 ## Middleware configurations
 
 Cyclone DDS is the default development middleware. No custom Cyclone DDS XML is
@@ -1411,6 +1418,11 @@ Fixtures must initialize and restore the static parameters they depend on.
 Do not rely on another test or source/link registration order to supply them.
 When such a dependency is exposed, verify the affected cases in isolation and
 the complete suite in shuffled order; retain all original assertions.
+
+Use distinct namespaces or topics for independent transient-local scenarios in
+one process. A previous scenario's retained readiness/configuration messages
+must not initialize the next scenario implicitly. Confirm suspected leakage by
+running the affected case alone before changing production behavior.
 
 If another backend needs a different test initializer, retain the original driver
 for its existing backend. Expose the unchanged test CPP through a test-only

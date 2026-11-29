@@ -117,6 +117,8 @@ Historical entries describe the conventions used at the time. Apply current
 conventions from the outset, but introduce technical dependencies and patches
 only when your current target demonstrates the need.
 
+- [ ] Prepare related packages in batches while retaining complete module gates
+  and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
 - [ ] Select local dependency snapshots and inventory missing Bazel support.
   [Root dependency groups and adjacent overrides](DEVELOPING.md#dependency-declarations);
   [evidence: declaration ownership groups](JOURNAL.md#2026-11-26-root-dependency-groups-and-deployment-fragment);
@@ -230,7 +232,8 @@ only when your current target demonstrates the need.
   [evidence: both LiDAR layouts](JOURNAL.md#2026-11-26-phase-98--lidar-marker-localization).
   [Evidence: textually included C++ implementation](JOURNAL.md#2026-11-22-phase-732--static-obstacle-avoidance-scene-plugin).
   [Independent fixture state](DEVELOPING.md#original-test-source-layout);
-  [timeout isolation/shuffle evidence](JOURNAL.md#phase-917-driving-timeout-tests).
+  [timeout isolation/shuffle evidence](JOURNAL.md#phase-917-driving-timeout-tests);
+  [transient-topic isolation evidence](JOURNAL.md#phase-917-reset-manager).
 - [ ] Inventory complete module suites, runtime prerequisites and required
   middleware configurations before implementing each task.
   [Placeholder-suite behavior checks](DEVELOPING.md#validation-and-commits);
@@ -2940,13 +2943,34 @@ cases, its wire-type closure and component service/publication checks pass,
 including enabled Agnocast. The concrete provider package now passes all fifty
 original cases, its three-class factory check and real CBOR/Unix-datagram protocol
 check; the enabled original profile and wrapper protocol also pass. ADAPI
-forwarding is next, followed by the remaining MRM and diagnostic/monitoring groups. Keep required local dependencies in the graph,
+forwarding and the related MRM/service batch are being prepared together.
+Keep required local dependencies in the graph,
 inventory complete original suites and external prerequisites per module, and
 validate transitions, timeout/recovery and plugin/resource discovery. The
 [coverage ledger](UNIVERSE_COVERAGE.md#phase-917-system-command-modes-mrm-diagnostics-and-monitoring)
 owns the eighteen-package inventory. Run sequential builds and complete module
 gates before committing each boundary; system/simulator or deployment gates are
 needed only when a changed product actually requires them.
+
+#### Phase 9.17.5: MRM and service batch (in progress)
+
+Prepare the in-lane stop operator, steering-hold stop operator, reset manager,
+topic relay controller and generic service divider together. Include the pending
+9.17.4 ADAPI enabled-backend gate in the same verification batch. Preserve both
+original steering-stop runners and all seven original divider cases. Add public
+behavior companions for mode/profile and relay transitions, initialization/reset
+orchestration, serialized/TF relay, all eight divider factories and diagnostics.
+The current consumers require local ChangeTopicRelayControl and ResetMrm service
+declarations; qualify those interfaces separately from implementation commits.
+
+The explicit batch targets under bazel/tests/system_safety compose package-owned
+indexes and complete original/companion test sets. Build :modules and run
+:rclcpp_tests with --config=runtime --config=no-agnocast. Then run :agnocast_tests
+with the heap-hook runner, ENABLE_AGNOCAST=1, bridge mode off and the same Cyclone
+DDS selection; the original pure steering logic runner also requires its enabled
+profile without heap preloading. Keep the invocations sequential, and do not
+claim acceptance until all required package results pass. Package commits remain
+separate even when preparation and verification are shared.
 
 ### Per-group adoption and acceptance
 

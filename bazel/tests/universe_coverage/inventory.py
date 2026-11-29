@@ -10,6 +10,10 @@ import xml.etree.ElementTree as ET
 
 def inventory(root, selected):
     packages = []
+    test_macros = (
+        "add_gtest(", "add_ros_isolated_gtest(", "add_ros_isolated_gmock(",
+        "add_pytest_test(", "add_launch_test(",
+    )
     for manifest in sorted((root / 'src/universe/autoware_universe').rglob('package.xml')):
         xml = ET.parse(manifest).getroot()
         name = xml.findtext('name')
@@ -24,7 +28,8 @@ def inventory(root, selected):
             'bazel_declared': all((directory / f).is_file() for f in ['MODULE.bazel', 'BUILD.bazel']),
             'dependencies': sorted({e.text for e in xml if e.tag.endswith('depend')}),
             'cmake_test_declarations': [line.strip() for line in text.splitlines()
-                                        if any(word in line for word in ['add_gtest(', 'add_pytest_test(', 'add_launch_test('])],
+                                        if not line.lstrip().startswith("#")
+                                        and any(word in line for word in test_macros)],
             'source_and_test_files': [str(p.relative_to(directory)) for p in sorted(directory.rglob('*'))
                                       if p.is_file() and p.suffix in {'.cpp', '.cc', '.cu', '.py'}],
             'resource_directories': [name for name in ['config', 'launch', 'schema', 'data', 'scripts', 'msg', 'srv']
