@@ -93,8 +93,10 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
 
 - Work directly on branch `bazel` and push validated commits to remote
   `paulsohn`.
-- Prepare related packages in batches and share build/test invocations. Keep
-  complete acceptance evidence and commit boundaries per module/package.
+- Prepare related packages together and share build/test invocations using their
+  existing targets. This is a working method, not a reason to add aggregate
+  targets or change package boundaries. Keep complete acceptance evidence and
+  separate commits per module/package.
 - Commit each validated module/package boundary separately, including its
   relevant journal and documentation updates. A phase may contain several
   commits; do not accumulate independent integrations into one phase commit.

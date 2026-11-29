@@ -62,8 +62,8 @@ env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
 A successful build proves compilation and linking only. Use `bazel test` for
 test behavior and `bazel run` for an end-to-end node or system check.
 
-For related packages, prepare and verify a batch with a shared build/test
-invocation or named test suite. Keep the complete test and runtime contract for
+When changing related packages, prepare them together and list their existing
+targets in shared build/test invocations. Keep the complete runtime contract for
 each package, including required backend-specific checks. Batch preparation does
 not combine independent package changes into one commit or turn partial passing
 results into package acceptance. Keep heavy invocations sequential and reuse

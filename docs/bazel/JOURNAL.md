@@ -30618,64 +30618,57 @@ runners pass without it. No required driver is omitted. Cyclone DDS is the only
 selected middleware. ADAPI forwarding follows as a separate module task.
 
 
-<a id="phase-917-batch-verification"></a>
+<a id="phase-917-system-test-runtime"></a>
 
-## 2026-11-30 — Phase 9.17: Shared batch verification
+## 2026-11-30 — Phase 9.17: System test runtime support
 
-Purpose: prepare related system packages together, amortize Bazel analysis/build
-work and let a developer run the whole group without tracking individual labels.
-Keep separate package acceptance and commits. The group contains ADAPI forwarding,
-in-lane and steering-hold stop operators, MRM reset, topic relay and generic
-service division, plus the required local service declarations. Inspect every
-CMake/manifest and original driver before composing the suite. The inventory
-helper initially misses ROS-isolated gtest/gmock macros; include those macro
-names and omit commented lines. A concrete check now reports both steering-stop
-runners and five active system-monitor declarations. The report still does not
-expand CMake conditions or replace manual source review.
-
+Purpose: support the related system components' real service/transport fixtures.
 Share only wrapper initialization, bounded waits and executor cleanup under
 bazel/tests/system_safety/runtime. Use four RCLCPP worker threads or the original
 callback-isolated Agnocast executor so blocking service callers have independent
 response groups. Root companions consume component-owned libraries/indexes;
-components do not reference test/product labels. The final batch composition
-under bazel/tests/system_safety selects all six indexes and explicitly names
-original drivers and companions. Apply the new batching rule from the beginning
-of another adoption; see the linked checklist and daily-development convention.
+components do not reference test/product labels. No aggregate package/build/test
+target is required: prepare related integrations together and invoke their
+existing labels together, while validating and committing each package separately.
 
-Run these gates sequentially from a clean caller environment (for example,
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" before each bazel):
+The inventory helper initially misses ROS-isolated gtest/gmock macros; include
+those names and omit commented lines. A concrete check reports both original
+steering-stop runners and five active system-monitor declarations. This manual
+report does not expand CMake conditions or enforce source completeness.
+
+Reproduce the related package gates sequentially from a clean caller environment
+(for example, env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" before bazel).
+The Bash brace expressions below expand to existing package targets:
 
 ```sh
 bazel test --config=runtime --config=no-agnocast --keep_going \
   --local_test_jobs=1 --strategy=TestRunner=local \
   --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
-  //bazel/tests/system_safety:modules //bazel/tests/system_safety:rclcpp_tests \
-  @tier4_system_msgs//... @tier4_external_api_msgs//...
+  @autoware_{redundancy_adapi_switcher,mrm_in_lane_stop_operator,mrm_reset_manager,mrm_steering_hold_stop_operator,topic_relay_controller,generic_service_divider}//... \
+  //bazel/tests/autoware_{redundancy_adapi_switcher,mrm_in_lane_stop_operator,mrm_reset_manager,mrm_steering_hold_stop_operator,topic_relay_controller,generic_service_divider}/... \
+  @tier4_system_msgs//... @tier4_external_api_msgs//... \
+  //bazel/interfaces:tier4_system_serialization_test \
+  //bazel/tests/tier4_external_api_msgs:generated_serialization_test
 test -c /dev/agnocast
 bazel test --config=runtime --keep_going --local_test_jobs=1 \
   --strategy=TestRunner=local --run_under=//bazel/agnocast:with_heaphook \
   --test_env=ENABLE_AGNOCAST=1 --test_env=AGNOCAST_BRIDGE_MODE=off \
   --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
-  //bazel/tests/system_safety:agnocast_tests
+  //bazel/tests/autoware_{redundancy_adapi_switcher,mrm_in_lane_stop_operator,mrm_reset_manager,mrm_steering_hold_stop_operator,topic_relay_controller}:transport_test
 bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
   --test_env=ENABLE_AGNOCAST=1 --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
   --test_output=errors @autoware_mrm_steering_hold_stop_operator//:test_logic
 ```
 
-The final primary gate passes eleven runners: 31 original and fifteen added
-native cases, plus sixty system and thirty-two external-API wire types. All five
-enabled companions pass thirteen cases; the original enabled pure-logic runner
-passes seventeen. Probe the kernel device in the actual test execution
+The equivalent selected gates pass eleven primary runners: 31 original and
+fifteen added native cases, plus sixty system and thirty-two external-API wire
+types. All five enabled companions pass thirteen cases; the original enabled
+pure-logic runner passes seventeen. Probe the kernel device in the actual test
 environment and preload the declared hook only for wrapper companions. Preserve
 the original enabled profile's exclusion of its RCLCPP-only steering-node driver;
 that driver passes all seven cases in the primary gate. No required test is
-skipped. No Fast DDS, system-simulator or deployment export gate is selected.
-
-The module entries below explain the consequential source/fixture failures.
-Routine reruns are consolidated here. Buildifier, clang-format, XML parsing,
-flake8 and whitespace checks pass on the changed files. The shared runtime
-support is committed before its consumers; batch composition follows the package
-commits so intermediate revisions do not reference undeclared modules.
+skipped. No Fast DDS, simulator or deployment export gate is selected.
+Buildifier, clang-format, XML parsing, flake8 and whitespace checks pass.
 
 
 <a id="phase-917-divider-api"></a>
@@ -30695,7 +30688,7 @@ borrowed shared pointers into the existing callback/promise ownership instead
 of attempting to move const references. Preserve allocation, introspection,
 fan-out, callbacks, locks and timeout policy. Remove the now-satisfied signature
 TODO only. The complete seven-case original suite and both factory/component
-cases pass in the [primary batch](#phase-917-batch-verification), including
+cases pass in the [primary gate](#phase-917-system-test-runtime), including
 success, main/sub failure, consecutive calls, startup gating and timeout.
 Reproduce the package portion with bazel test --config=runtime
 --config=no-agnocast @autoware_generic_service_divider//:test_generic_service_divider
@@ -30720,7 +30713,7 @@ autoware_common_msgs/ResponseStatus; preserve all original fields and constants.
 Keep root local source selection and the existing package-level interface
 collector. No ROS definition, source-selection or runtime-policy change is needed.
 
-The complete interface package builds in the shared [primary gate](#phase-917-batch-verification).
+The complete interface package builds in the shared [primary gate](#phase-917-system-test-runtime).
 Its generated serialization companion round-trips all 60 registered wire
 types, including request, response and event for this service. The actual
 relay service and in-lane client also pass on RCLCPP and enabled Agnocast. Commit this
@@ -30739,7 +30732,7 @@ tier4_external_api_msgs/ResponseStatus; preserve all original fields and constan
 Keep root local source selection and the existing package-level interface
 collector. No ROS definition, source-selection or runtime-policy change is needed.
 
-The complete interface package builds in the shared [primary gate](#phase-917-batch-verification).
+The complete interface package builds in the shared [primary gate](#phase-917-system-test-runtime).
 Its generated serialization companion round-trips all 32 registered wire
 types, including request, response and event for this service. The actual
 reset client/server also pass on RCLCPP and enabled Agnocast. Commit this
@@ -30769,7 +30762,7 @@ IDs qualify this explicit profile, not deployment-specific ID assignment or
 whole-vehicle failover. The component, command and indexed launch closure build.
 
 
-Verification uses the exact sequential batch commands above. Buildifier,
+Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
 
 
@@ -30794,7 +30787,7 @@ builds; no production source or mode-policy change is needed. These synthetic
 peers qualify orchestration, not a physical vehicle's stopping distance.
 
 
-Verification uses the exact sequential batch commands above. Buildifier,
+Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
 
 
@@ -30814,7 +30807,7 @@ Check initial rejection/retry, readiness prerequisites and leaving initializatio
 periodic redundant reset while unready, manual policy retention, successful
 forwarding, failed responses, timeout and recovery. Non-redundant operation must
 not call the switcher/interface servers. All three cases pass on both backends
-through the [shared gate](#phase-917-batch-verification).
+through the [shared gate](#phase-917-system-test-runtime).
 
 The initial enabled group fails only its later parameterized scenarios: a ready
 state retained from an earlier scenario changes initialization immediately, or
@@ -30827,7 +30820,7 @@ fixture-state convention from the start of another integration. The original
 one-/five-second timers remain real; no production source is modified.
 
 
-Verification uses the exact sequential batch commands above. Buildifier,
+Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
 
 
@@ -30855,7 +30848,7 @@ Both enabled selections pass. This qualifies software profiles and transport,
 not physical braking performance or vehicle safety certification.
 
 
-Verification uses the exact sequential batch commands above. Buildifier,
+Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
 
 
@@ -30879,7 +30872,7 @@ no production source or control-policy change. Mixed keep-last/throttle options
 retain the original policy and are not a newly claimed combined profile.
 
 
-Verification uses the exact sequential batch commands above. Buildifier,
+Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
 
 
@@ -30899,7 +30892,7 @@ consecutive calls, startup gating until both servers exist, and disappearance/
 timeout. Add root factory coverage for all eight declared plugins, their error
 responses and service introspection libraries, plus actual blank-configuration
 component diagnostic publication. All seven original and both added cases pass
-in the [primary batch](#phase-917-batch-verification). The complete core/plugin/
+in the [primary gate](#phase-917-system-test-runtime). The complete core/plugin/
 component/command/index closure builds. This component uses ordinary RCLCPP nodes;
 no new enabled-wrapper runtime claim is made for it. The switchable command is
 compiled with its original ROS-aware callback-isolated executor selection.
@@ -30909,5 +30902,5 @@ commit. Its related upstream replacement remains a distinct proposal; do not
 replace this implementation or adopt extra lifecycle patches preemptively.
 
 
-Verification uses the exact sequential batch commands above. Buildifier,
+Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
