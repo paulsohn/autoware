@@ -1,0 +1,41 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "factory_test",
+    srcs = ["test_factories.cpp"],
+    data = ["@autoware_redundancy_switcher_interface_plugins//:ament_index"],
+    dynamic_deps = ["@autoware_redundancy_switcher_interface_plugins//:runtime_dynamic_deps"],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    deps = [
+        "@autoware_redundancy_switcher_interface//:core_library",
+        "@googletest//:gtest_main",
+        "@pluginlib//:pluginlib_library",
+    ],
+)
+
+cc_test(
+    name = "protocol_test",
+    srcs = ["test_protocol.cpp"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_redundancy_switcher_interface_plugins//:ament_index",
+    ],
+    dynamic_deps = [
+        "@autoware_redundancy_switcher_interface_plugins//:autoware_redundancy_switcher_interface_plugins",
+        "@autoware_redundancy_switcher_interface_plugins//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "125",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@autoware_redundancy_switcher_interface//:core_library",
+        "@autoware_redundancy_switcher_interface_plugins//:plugin_library",
+        "@googletest//:gtest",
+        "@pluginlib//:pluginlib_library",
+    ],
+)

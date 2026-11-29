@@ -2937,9 +2937,10 @@ interfaces, live RCLCPP/Agnocast orchestration and top-level interface consumers
 Its independent timeout-fixture correction also passes isolated and shuffled
 checks. 9.17.4 starts with the redundancy framework: all fifty-five original
 cases, its wire-type closure and component service/publication checks pass,
-including enabled Agnocast. Its concrete adapter providers are next, followed by
-the remaining redundancy/MRM,
-and diagnostic/monitoring groups. Keep required local dependencies in the graph,
+including enabled Agnocast. The concrete provider package now passes all fifty
+original cases, its three-class factory check and real CBOR/Unix-datagram protocol
+check; the enabled original profile and wrapper protocol also pass. ADAPI
+forwarding is next, followed by the remaining MRM and diagnostic/monitoring groups. Keep required local dependencies in the graph,
 inventory complete original suites and external prerequisites per module, and
 validate transitions, timeout/recovery and plugin/resource discovery. The
 [coverage ledger](UNIVERSE_COVERAGE.md#phase-917-system-command-modes-mrm-diagnostics-and-monitoring)

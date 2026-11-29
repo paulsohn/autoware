@@ -3557,6 +3557,8 @@ See the [reproducer and results](JOURNAL.md#phase-917-driving-timeout-tests).
 
 <a id="redundancy-adapter-uninitialized-destruction"></a>
 
+Local fix: `18d77bd81` (2026-11-30).
+
 ## Redundancy adapter destructor dereferences an uninitialized node
 
 - [ ] Associate a matching upstream issue/PR. Checked 2026-11-30: Universe main

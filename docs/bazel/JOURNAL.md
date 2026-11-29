@@ -30555,3 +30555,64 @@ real CBOR datagram client case pass (six runners, 52 cases). The protocol case
 also passes with the declared heap hook and enabled Agnocast. Keep the guard
 in a separate source-fix commit from module definitions and fixture packaging.
 This is a lifecycle correctness fix, not a Lyrical-specific compatibility change.
+
+
+<a id="phase-917-redundancy-adapters"></a>
+
+## 2026-11-30 — Phase 9.17.4: Redundancy-switcher adapters and protocol
+
+Purpose: qualify all three indexed redundancy adapters and the standalone simple
+switcher. Inspect the original CMake, manifest, four implementation files, private
+protocol headers, plugins.xml, config/launch/docs and four original test drivers.
+Keep the plugin API in the base module: the provider owns one three-source shared
+plugin library and a separate simple-node component/command. Declare direct
+std_srvs dependencies for the simple-node service callbacks. Index both libraries,
+the original plugin XML, component, executable and resources; root selects the
+adjacent local override. No metarepository labels enter the component module.
+
+Preserve all four original drivers: 22 static adapter-helper, six non-redundant,
+ten simple-adapter and twelve simple-node cases. The original enabled-Agnocast
+CMake profile selects only the static-helper and plain-RCLCPP simple-node drivers
+(34 cases); use that exact profile, rather than inventing an enabled version of
+an upstream-excluded driver. The wrapper protocol companion below supplies actual
+enabled transport coverage.
+
+Under bazel/tests/autoware_redundancy_switcher_interface_plugins, add a dynamic
+factory case that loads and releases all three classes before initialization.
+It exposed the independently committed [null-node destructor fix](#phase-917-redundancy-plugin-lifetime).
+Add a real Unix-datagram/CBOR peer for the production UDS adapter. Use a private
+temporary socket directory and original processor/command-bus/event-gateway API.
+Check ready/priority, self-interruption and reset request fields; stable,
+self-interrupted and fault status; malformed-packet recovery; watchdog timeout
+and recovery. Drain outgoing heartbeats while waiting so the test does not depend
+on kernel datagram queue capacity. Release the plugin while its node and socket
+directory remain alive. This tests client protocol behavior, not hardware failover.
+
+Run sequentially from the clean caller environment:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_redundancy_switcher_interface_plugins//... \
+  //bazel/tests/autoware_redundancy_switcher_interface_plugins/...
+bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=ENABLE_AGNOCAST=1 --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors \
+  @autoware_redundancy_switcher_interface_plugins//:test_redundancy_switcher_adapter \
+  @autoware_redundancy_switcher_interface_plugins//:test_simple_switcher_node
+test -c /dev/agnocast
+bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --run_under=//bazel/agnocast:with_heaphook --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=AGNOCAST_BRIDGE_MODE=off --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors \
+  //bazel/tests/autoware_redundancy_switcher_interface_plugins:protocol_test
+```
+
+The primary gate passes six runners/52 cases, the enabled original profile
+passes both runners/34 cases, and the real enabled wrapper protocol passes.
+Buildifier, clang-format, XML parsing and whitespace checks pass. Applying the
+heap-hook runner to the pure helper/plain-RCLCPP tests initially exits before
+main: those tests neither need nor declare the hook in their runfiles. Apply
+preloading only to the wrapper companion that declares it; both original enabled
+runners pass without it. No required driver is omitted. Cyclone DDS is the only
+selected middleware. ADAPI forwarding follows as a separate module task.
