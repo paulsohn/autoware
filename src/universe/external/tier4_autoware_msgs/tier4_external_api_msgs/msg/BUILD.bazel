@@ -3,6 +3,12 @@ load("@rosidl_default_generators//:defs.bzl", "ros_message")
 package(default_visibility = ["//visibility:public"])
 
 ros_message(
+    name = "ElectionStatus",
+    src = "ElectionStatus.msg",
+    deps = ["@builtin_interfaces//msg:Time"],
+)
+
+ros_message(
     name = "Emergency",
     src = "Emergency.msg",
     deps = [

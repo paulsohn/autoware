@@ -30218,3 +30218,26 @@ original functional-test declarations, matching manual CMake/source inspection.
 The whole-snapshot report contains 244 distinct packages, 212 with definition
 pairs. Python lint and whitespace checks pass. This tool checks inventory output,
 not ROS runtime behavior, and needs no middleware or simulator rerun.
+
+
+<a id="phase-917-election-interface"></a>
+
+## 2026-11-29 — Phase 9.17.2: Election-status interface
+
+Purpose: provide the local network-election report required by the command-mode
+switcher. The first native compile cannot find tier4_external_api_msgs/msg/election_status.hpp.
+The original ElectionStatus.msg exists locally but is outside the handwritten
+Bazel selection. Add its ros_message declaration with builtin_interfaces/Time
+and select it in default_generators. Preserve the original node/path constants
+and connection fields. The existing top-level interface collector needs no
+second entry because it already consumes the package provider.
+
+Required gate: `bazel test --config=runtime --config=no-agnocast
+ @tier4_external_api_msgs//... //bazel/tests/tier4_external_api_msgs/...` in the
+clean caller environment. This builds every declared backend and runs both the
+existing service request/response/event companion and generated-type CDR suite.
+Both existing runners pass: the generated-type test round-trips twenty-nine CDR wire
+types and the explicit service request/response/event case passes. The complete
+package builds, including its generated backends, alongside the switcher. Keep
+this prerequisite separate from its consumers. Targeted formatting and whitespace
+checks pass; no original message or implementation change is required.

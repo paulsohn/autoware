@@ -20,6 +20,7 @@ default_generators(
         "//msg:TurnSignalStamped",
         "//msg:Heartbeat",
         "//msg:Emergency",
+        "//msg:ElectionStatus",
         "//msg:MapHash",
         "//msg:ResponseStatus",
         "//msg:TextFile",
