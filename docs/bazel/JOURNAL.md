@@ -29305,3 +29305,79 @@ Smart MPC and TensorRT VAD remain. Full simulator, deployment exports, Fast DDS,
 Agnocast executor-mode behavior, ARM, optional ORT/FP16 and live cache-parameter
 updates are outside this gate; no passing result is claimed for them. Reuse
 unchanged evidence and inventory those contracts during the wider package audit.
+
+
+<a id="phase-916-simpl-models"></a>
+
+## 2026-11-29 — Phase 9.16: SIMPL model provider
+
+Purpose: make the current SIMPL v0.1 development/test inputs available through
+one source-owned Bazel module and ament package. Inspect the component's original
+YAML/launch/manifest, parent prediction launcher, reference artifact-role v0.1
+selection and HF model card. The ONNX export fixes 50 agents, eight history
+steps, 300 polylines of ten points, six modes and 80 future steps; the original
+component defaults agree. There are eleven original C++ test sources, with no
+GPU/model execution in that suite. Native inference and ROS output are separate
+consumer gates, not established by these resource checks.
+
+Clone https://huggingface.co/AutowareFoundation/simpl_prediction at v0.1 with
+LFS smudging disabled and assert commit e6218be55cdf82c0bb59b3672bb7e948ef12e549.
+Fetch the immutable blobs metadata and resolve URL. The model is 10,762,674 bytes,
+SHA-256 ad5e03983193c4d188432f314334697d6a216e7ffc91fb651eee5d6e4c42f492.
+Verify both, mirror its LFS object into checkout/parent stores, then import a
+squashed subtree under src/models/simpl_prediction. Preserve upstream attributes
+and metadata. Follow the indexed-provider pattern: own MODULE/BUILD, package.xml,
+CMake install, provenance and SHA256SUMS in that repository; register files under
+share/autoware_simpl_prediction_models and select the root adjacent versionless
+override. Hash the ONNX and deployment metadata. The existing resource companion
+checks actual bytes and isolated relocated lookup; colcon --symlink-install must
+expose the same inputs as leaf symlinks. Original implementation remains unchanged.
+
+The production ownership decision is recorded in Phase 9.21: model selections
+belong to deployment profiles, whether fixed or ODD-specific, while provider
+repositories can still publish indexed artifacts with Bazel. Production software
+and concrete model resources will be separated there. Current adoption uses
+pinned development/test defaults. The deployer need not run Bazel; central engine
+build actions remain deferred. This recording introduces no injection backend
+or new acceptance gate for the current package.
+
+Verification from the repository root:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors @autoware_simpl_prediction_models//... \
+  //bazel/tests:simpl_model_resources_test
+
+# Data-only colcon interoperability; no native dependency uses this host install.
+source /opt/ros/jazzy/setup.bash
+export ROS_LOG_DIR=/tmp/autoware-phase916-simpl-colcon-ros-log
+colcon --log-base /tmp/autoware-phase916-simpl-colcon-log build \
+  --base-paths src/models/simpl_prediction --symlink-install \
+  --build-base /tmp/autoware-phase916-simpl-colcon-build \
+  --install-base /tmp/autoware-phase916-simpl-colcon-install
+source /tmp/autoware-phase916-simpl-colcon-install/setup.bash
+python3 - <<'CHECK'
+from pathlib import Path
+import hashlib
+from ament_index_python.packages import get_package_share_directory
+share = Path(get_package_share_directory("autoware_simpl_prediction_models"))
+for row in (share / "SHA256SUMS").read_text().splitlines():
+    digest, name = row.split()
+    path = share / name
+    assert path.is_symlink(), name
+    with path.open("rb") as stream:
+        assert hashlib.file_digest(stream, "sha256").hexdigest() == digest, name
+assert (share / "simpl.onnx").stat().st_size == 10762674
+assert (share / "deploy_metadata.yaml").read_text().strip() == "version: v0.1"
+CHECK
+```
+
+All four provider targets pass, including both inner materialization/relocation
+cases. Colcon installs both hashed inputs as leaf symlinks; their bytes, size
+and v0.1 metadata pass lookup/hash checks. Targeted Buildifier and whitespace
+checks pass. Publish the verified LFS object before pushing the augmented
+subtree. The following consumer task updates the actual ONNX lookup and selects
+a separate writable cache, then exposes the entire original suite plus GPU/ROS
+behavior companions. No native GPU, package-completion, Fast DDS, simulator or
+deployment-export result is claimed by this resource prerequisite.

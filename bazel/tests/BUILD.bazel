@@ -3056,3 +3056,13 @@ py_test(
     precompile = "disabled",
     deps = ["@ament_index_python", "@launch", "@launch_ros", "@rules_python//python/runfiles", requirement("pyyaml")],
 )
+
+py_test(
+    name = "simpl_model_resources_test",
+    srcs = ["models/test_indexed_model_package.py"],
+    args = ["autoware_simpl_prediction_models", "2"],
+    data = ["@autoware_simpl_prediction_models//:ament_index"],
+    main = "models/test_indexed_model_package.py",
+    precompile = "disabled",
+    deps = ["@ament_index_python"],
+)

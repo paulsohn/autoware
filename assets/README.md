@@ -35,18 +35,20 @@ product/validation/packaging consumer.
   needs no personal provisioning. Tests use the same indexed layout as releases.
   A developer's optional local resource selection belongs in ignored
   `user.bazelrc`, with actual files exposed as declared Bazel inputs.
-- A deployment backend would select software, domain assets and vehicle
-  configuration before invoking the final Bazel release-assembly target.
-  Runtime-only data should enter validation/packaging targets; changing a map
-  should reuse unchanged compiled software. Resource preprocessing, when needed,
-  must also declare its inputs in the graph.
+- A deployer selects immutable software, model/domain assets and vehicle
+  configuration. It can stage published indexed artifacts without running Bazel.
+  An optional Bazel assembly target can combine those declared artifacts;
+  runtime-only data enters its validation/packaging graph, not compilation.
+  Changing a map/model should reuse unchanged compiled software. Preprocessing
+  performed by a Bazel action must declare its inputs.
 - For backend-supplied data, prefer the selected snapshot plus a manifest of
   version/digest, layout and compatibility metadata. Keep stable Bazel adapters
   here, rather than requiring each deployment to supply build rules. Repositories
   that own useful Bazel targets can instead expose their pinned public targets.
-- Bazel would emit the final archive/image/application payload with the selected
-  resources and their ament indexes. Reuse the runtime providers and packaging
-  mappings; avoid a separate deployer-maintained list of files to copy.
+- Bazel can emit independently published resource packages or a combined
+  archive/image with selected resources and their indexes. Reuse provider
+  packaging mappings; the deployer selects complete artifacts rather than
+  maintaining a separate list of individual files to copy.
 - Separate asset updates could later use Bazel-built resource packages with the
   same indexed layout and compatibility contract. Bytes supplied after a software
   build are runtime inputs; they are not retroactive dependencies of that build.
@@ -65,9 +67,10 @@ assembly D_beta:    S + domain assets A_beta  + vehicle config V_beta  + profile
 
 D_alpha and D_beta have different identities. Both reuse the exact software
 artifact S, verified by digest. Promote the tested software artifact instead of
-recompiling it for each deployment. Bazel assembly targets consume that artifact
-and the declared asset snapshots; runtime-only assets enter validation and
-packaging rather than compilation. If an input genuinely affects generated code
+recompiling it for each deployment. An optional Bazel assembly target consumes
+that artifact and declared asset snapshots; the deployer can also stage published
+artifacts without Bazel. Runtime-only assets enter validation/packaging when
+assembled with Bazel, rather than software compilation. If an input genuinely affects generated code
 or compilation, it also affects S and must not be presented as an asset-only
 change. Cache reuse does not by itself prove byte-identical independent rebuilds.
 
@@ -84,14 +87,23 @@ policy vehicle-owned. The manifest records the selected revisions and actual
 credential bindings without containing private key or secret values. Writable
 logs and derived engine caches remain outside immutable release artifacts.
 
+Production model selection will use this same deployment binding for both
+fixed and ODD-specific models. A fixed choice is a locked artifact digest; an
+ODD profile selects a different qualified provider. Keep concrete production
+weights outside the central software build closure, preserving repository-owned
+packaging/index targets and pinned development/test fixtures. Implementation is
+deferred to [Phase 9.21](../docs/bazel/PLAN.md#phase-921-full-modular-runtime-acceptance-planned),
+including launcher-prefix separation, required-provider checks and model/profile
+cache identity. Current PoC bundles retain their defaults until that gate.
+
 ## Proposed indexed switching mechanism
 
 This is a future interface, not an implemented command or manifest schema.
 
 1. Select an existing software artifact plus the domain/vehicle asset snapshots
-   and supported launch profile. Request the final Bazel assembly with those
-   identities as declared inputs; keep the deployer's file inventory out of the
-   packaging process.
+   and supported launch profile. Bind those identities in the deployment
+   manifest. An optional Bazel assembly consumes them as declared inputs;
+   staging already-published indexed packages does not require Bazel.
 2. Stage software and asset artifacts read-only at versioned locations. Each
    asset repository keeps its own package index. A replacement supplies the
    complete indexed resource package under its logical name, such as
