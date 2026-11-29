@@ -2887,7 +2887,16 @@ now passes all 122 original cases, four native GPU/ROS cases and its resource
 companions, including the affected SDK/plugin gates. The [SIMPL baseline](JOURNAL.md#phase-916-simpl-prediction)
 now passes all 49 original cases, two GPU/ROS cases and both resource companions;
 its v0.1 provider also passes colcon interoperability. Next are the
-scientific-Python/pybind11 controller and VAD. Model providers are independently validated commits;
+scientific-Python/pybind11 controller and VAD. Smart MPC first requires a
+CPU-only PyTorch/Numba/scikit-learn provider reusing the selected NumPy/SciPy
+and GNU runtime. Qualify native imports, JIT, gradients/checkpoint serialization
+and regression before adopting the controller. That gate exposed missing GNU
+exception-pointer compatibility exports; the [scoped compiler workaround](JOURNAL.md#phase-916-exception-ptr-abi)
+now passes the complete four-runner runtime/Python gate. Continue with the
+controller/extension module. Its CMake declares no functional
+test suite; prepare nominal controller, Python/C++ model parity, a short seeded
+simulation and live ROS command checks, with offline training tools inventoried
+separately from automated tests. Model providers are independently validated commits;
 resource checks do not qualify native inference. Inventory each component's
 optional backends and tools before selecting its required configurations.
 

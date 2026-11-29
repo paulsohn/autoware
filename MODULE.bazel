@@ -216,6 +216,12 @@ local_path_override(
     path = "third_party/scipy",
 )
 
+bazel_dep(name = "python_ml")
+local_path_override(
+    module_name = "python_ml",
+    path = "third_party/python_ml",
+)
+
 bazel_dep(name = "acados")
 local_path_override(
     module_name = "acados",

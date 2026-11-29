@@ -29565,3 +29565,72 @@ passes all four cases, including Numba JIT; its separate entry records that
 provider. A clean rerun selects unchanged passing cached results for all four
 runners. No GPU, full simulator or deployment export rerun is required by this
 ABI-only change; broader workload qualification remains outside this gate.
+
+
+<a id="phase-916-python-ml"></a>
+
+## 2026-11-29 — Phase 9.16: CPU scientific learning dependencies
+
+Purpose: supply Smart MPC's unconditional torch, numba and sklearn imports without
+host pip/apt installation or a second NumPy/SciPy stack. Inspect its CMake,
+package manifest, controller, native pybind11 extension, neural model adapters,
+simulator and training scripts. Default nominal control disables learned-model
+use but still imports those packages. The CMake test block contains lint only;
+run_auto_test/test_figure_eight_param are experiment orchestrators, not a
+self-contained unit suite. Inventory GP training separately from the controller
+and neural-network runtime; do not count those scripts as executed tests.
+
+Add a generic third_party/python_ml module. Root selects its adjacent versionless
+dependency/override and ignores that standalone checkout in recursive discovery.
+Pin official CPython 3.14 Linux x86_64 wheels by immutable URL and SHA-256 through
+http_archive, keeping Python sources, native libraries and distribution metadata
+together. Use the official CPU PyTorch index rather than the CUDA-enabled PyPI
+wheel and its independent GPU SDK dependencies. Reuse RCR NumPy, narwhals and
+common Python dependencies, plus the existing SciPy module. Resolve transitive
+metadata too: SymPy 1.14 requires mpmath below 1.4, so the latest mpmath is not
+a compatible selection. Record accepted versions in MODULE.bazel after testing;
+metadata compatibility alone is not execution evidence.
+
+The provider gate exercises CPU PyTorch autograd/state-dict serialization, native
+Numba JIT, sklearn polynomial fitting/joblib roundtrip, SciPy linear algebra and
+the simulator's Plotly/simplejson serialization. Preload the selected source-built
+GNU C++ shared runtime before importing native wheels and inspect process maps
+so success cannot silently depend on a newer host libstdc++. A writable temporary
+Numba cache stays outside source/runfiles. This provider has no application or
+product-label dependencies. Smart MPC's extension/controller/ROS integration is
+a separate following module gate; passing these generic operations alone will
+not close the package or Phase 9.16.
+
+Verification: targeted Buildifier, Python lint and whitespace checks pass. The
+six-target graph analyzes successfully with zero build actions. Execute the
+four-case provider test in the clean runtime environment: Torch CPU gradients/
+checkpoint, SciPy/sklearn/joblib and plotting/JSON cases pass, but Numba's LLVM
+library exposes the missing exception-pointer ABI export described above. A
+Python-only process first needs its pinned unwinder loaded globally; otherwise
+libstdc++ itself fails on _Unwind_Resume. Declare that dependency rather than
+using an implicit host library. ELF inspection of Torch, llvmlite, sklearn and
+Numba shows no GLIBCXX requirement above 3.4.22 or glibc above 2.28. Symbol-version
+ceilings alone do not prove ABI compatibility; dynamic loading still found the
+missing compatibility export. Reuse RCR requirement(name) label expansion for
+its proxy hub instead of assuming @pip_ros//numpy is an actual package.
+
+Apply and qualify the scoped runtime workaround and regression check, then run
+the full gate:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_output=errors \
+  @python_ml//... //third_party/runtime/... \
+  > /tmp/autoware-phase916-python-ml-native.log 2>&1
+```
+
+All four runners pass with no skips: four CPU learning cases, two Python helper
+cases, two Rust cases and the target/execution C++ probes. Inspect their actual
+test.xml/test.log, not the older failed log: Numba executes native code, Torch
+uses the declared GNU runtime and checkpoint roundtrip, and the other numerical/
+plotting contracts succeed. The latest invocation selects those unchanged cached
+results; it is not a new execution of every runner. This qualifies the pinned
+CPU provider, including the compatibility correction, for its declared profile.
+Smart MPC's extension/controller/ROS definitions are the next module task. No
+GPU, middleware-matrix, simulator-product or deployment-export gate is claimed.

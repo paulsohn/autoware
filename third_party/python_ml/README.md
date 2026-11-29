@@ -1,0 +1,40 @@
+# CPU scientific learning provider
+
+This module supplies CPU PyTorch, Numba/llvmlite, scikit-learn and the
+Plotly/simplejson dependencies used by numerical simulation tools. Consumers use
+`@python_ml//:torch`, `:numba`, `:sklearn`, `:plotly` and `:simplejson`.
+Root selects this module with an adjacent versionless dependency/local override.
+
+MODULE.bazel pins official wheels and their transitive inputs by URL and SHA-256.
+The qualified profile is CPython 3.14 on Linux x86_64, reusing RCR's
+NumPy/common Python dependencies and the existing `@scipy` provider. PyTorch
+comes from the official CPU index, avoiding a second CUDA installation. SymPy's
+mpmath upper bound is respected. Other Python/platform profiles require separate
+qualified inputs. The complete provider gate passes for this profile; it does not qualify all
+features of these libraries.
+
+Native wheel imports must use the product's selected GNU C++ runtime. The
+`gnu_runtime` filegroup exports the source-built shared libstdc++ and pinned
+libgcc unwinder for runtime assembly. A consumer must arrange loader lookup or
+preloading; a Python data dependency alone does not change the native loader's
+search path. The test explicitly loads the unwinder followed by libstdc++ before
+native imports and verifies that the process maps only that C++ runtime. Do not
+use the host libstdc++ to hide a missing ABI export. The selected Clang currently
+needs [the scoped compatibility workaround](../llvm/patches/gnu_exception_ptr_abi.patch).
+Its complete rebuilt-runtime and native Python/JIT gate passes.
+
+Run the provider's complete four-case gate and the affected generic runtime suite:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_output=errors \
+  @python_ml//... //third_party/runtime/...
+```
+
+The cases exercise Torch CPU gradients/checkpoint reload, actual Numba native JIT,
+SciPy/sklearn polynomial fitting and joblib serialization, plus Plotly/simplejson
+output. Smart MPC's extension, controller and ROS behavior remain a separate
+consumer gate. Offline Gaussian-process training through GPy is not supplied by
+this provider; it is not an unconditional controller dependency. A later training
+target must qualify its own GPy dependency rather than importing a host install.

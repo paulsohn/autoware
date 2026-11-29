@@ -1,0 +1,86 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(default_visibility = ["//visibility:public"])
+
+alias(
+    name = "numba",
+    actual = "@numba_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+alias(
+    name = "sklearn",
+    actual = "@scikit_learn_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+alias(
+    name = "simplejson",
+    actual = "@simplejson_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+alias(
+    name = "plotly",
+    actual = "@plotly_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+alias(
+    name = "torch",
+    actual = "@torch_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+filegroup(
+    name = "gnu_runtime",
+    srcs = [
+        "@libgcc//:lib/libgcc_s.so.1",
+        "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
+    ],
+)
+
+py_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.py"],
+    args = [
+        "$(rlocationpath @libgcc//:lib/libgcc_s.so.1)",
+        "$(rlocationpath @llvm//runtimes/libstdcxx:libstdcxx_shared_soname)",
+    ],
+    data = [
+        "@libgcc//:lib/libgcc_s.so.1",
+        "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
+    ],
+    env = {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+    },
+    main = "test_runtime.py",
+    precompile = "disabled",
+    deps = [
+        ":numba",
+        ":plotly",
+        ":simplejson",
+        ":sklearn",
+        ":torch",
+        requirement("numpy"),
+        "@rules_python//python/runfiles",
+        "@scipy",
+    ],
+)

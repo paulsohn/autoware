@@ -8,3 +8,4 @@ third_party/spconv
 third_party/tensorrt
 
 third_party/scipy
+third_party/python_ml
