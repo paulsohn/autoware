@@ -30365,3 +30365,24 @@ ten shuffled iterations pass all sixteen cases. There are no failures, skips
 or disabled cases. Targeted clang-format and whitespace checks pass. The full
 node/interfaces/transport integration remains a separate module task; these
 results qualify the original task/state logic and the test correction only.
+
+
+<a id="phase-917-mrm-request-interface"></a>
+
+## 2026-11-29 — Phase 9.17.3: MRM-request service declaration
+
+Purpose: supply the existing local service consumed by the driving-mode manager.
+Native compilation fails on tier4_system_msgs/srv/change_mrm_request.hpp. Add
+ChangeMrmRequest.srv to the package's ros_service declarations and generated
+selection, with its existing autoware_common_msgs/ResponseStatus dependency.
+Keep all service constants, fields and local source unchanged. The collector's
+existing tier4_system_msgs provider automatically includes this newly selected
+interface; no second per-interface product list is needed.
+
+Run `bazel test --config=runtime --config=no-agnocast @tier4_system_msgs//...
+ //bazel/interfaces:tier4_system_serialization_test` in the clean environment.
+The complete package builds and all fifty-three generated wire types pass CDR
+round-trips, including service request/response/event. The actual manager's
+transport gate also sends a BEHAVIOR request for emergency stop and checks the
+resulting mode/source transition. This prerequisite is committed separately from
+its consumer; no message-definition or implementation correction is required.
