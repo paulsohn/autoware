@@ -28487,3 +28487,41 @@ zero failures/errors/skips. This is a source reversal, not an implementation or
 assertion change. Move the former libc++ finding out of active upstream feedback;
 its original result remains evidence for that profile, not a GNU defect.
 The wider GNU qualification is recorded in the runtime entry above.
+
+
+<a id="gnu-calibration-cleanup"></a>
+
+## 2026-11-29: Original calibration test execution policy with GNU
+
+Purpose: restore the calibration-status classifier's original test helper after
+selecting the GNU runtime. Inspect the mixed source correction 9e4cb8df6: restore
+only <execution> and std::for_each(std::execution::seq, ...) in data_utils.hpp.
+Keep the source package's message_filters/tf2_ros header and rclcpp QoS changes,
+which address Lyrical APIs rather than standard-library selection. Keep all
+original images, sample data and assertions. The helper now matches its pre-fix
+source blob 0c082bfb2; no model, compiler, precision or SDK version is changed.
+
+Prerequisites: a working CUDA GPU/driver from the test execution environment,
+materialized indexed calibration models, and the existing root with_model
+adapter that supplies writable scratch engine paths. The helper's GNU execution
+policy is available without the former libc++ workaround. Verify CPU helpers,
+all three original GPU groups and the real node together:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors --build_event_json_file=/tmp/autoware-gnu-calibration.bep.json \
+  @autoware_calibration_status_classifier//... \
+  //bazel/tests/autoware_calibration_status_classifier:all \
+  > /tmp/autoware-gnu-calibration.log 2>&1
+```
+
+All six runners execute and pass: fourteen filter cases, three ROS-utils cases,
+one preprocessing case, two model-inference cases, two classifier cases and
+one manual-service/diagnostic/preview node behavior check. XML contains zero
+failures/errors/skips. This validates the original sequential policy through
+actual CUDA preprocessing and calibrated/miscalibrated inference, beyond merely
+compiling <execution>. Separate that former libc++ policy observation from the
+still-active upstream Lyrical finding. The other package reversals and wider
+GNU gate are recorded in their own entries.

@@ -2946,29 +2946,28 @@ checks, including clean shutdown, pass on Cyclone DDS; see the
 [ByteTrack journal](JOURNAL.md#phase-913-bytetrack) for the exact gate. No upstream
 submission, colcon result or camera accuracy qualification is claimed.
 
-### Calibration-status classifier: Lyrical headers/QoS and sequential test portability
+### Calibration-status classifier: Lyrical headers and QoS
 
-Local source compatibility correction: `9e4cb8df6`.
+Local source compatibility correction: `9e4cb8df6` (retained header/QoS hunks).
 
-- [ ] Associate with matching AWF corrections. Checked 2026-11-27:
+- [ ] Associate with matching AWF corrections. Reviewed 2026-11-27:
   [node header](https://github.com/autowarefoundation/autoware_universe/blob/main/sensing/autoware_calibration_status_classifier/include/autoware/calibration_status_classifier/calibration_status_classifier_node.hpp)
-  and camera_lidar_info_collector.hpp still use removed .h forwarders;
+  and camera_lidar_info_collector.hpp used removed .h forwarders, and the
   [synchronization setup](https://github.com/autowarefoundation/autoware_universe/blob/main/sensing/autoware_calibration_status_classifier/src/calibration_status_classifier_node.cpp)
-  passes rmw profiles to the current rclcpp::QoS subscriber API; and
-  [sample helper](https://github.com/autowarefoundation/autoware_universe/blob/main/sensing/autoware_calibration_status_classifier/test/data_utils.hpp)
-  uses std::execution::seq unavailable in the selected libc++. Scoped
-  calibration-status/Lyrical and calibration-status/execution PR searches find
-  no matching correction. The wider Lyrical trackers remain related context.
+  passed rmw profiles to the current rclcpp::QoS subscriber API. Scoped
+  calibration-status/Lyrical searches found no matching correction at that
+  review. The wider Lyrical trackers remain related context.
 
-Use message_filters and tf2_ros .hpp paths, and rclcpp::SensorDataQoS() for the
-same best-effort subscriptions. The sample channel-swap loop is already
-sequential: use the ordinary for_each overload and remove its execution header.
-No algorithm, sample data or assertion changes are required. All 22 original
-cases, including actual CUDA preprocessing and TensorRT calibrated/miscalibrated
-inference, plus a real manual-service/diagnostic/preview node check pass on
-Cyclone DDS. See the [calibration classifier journal](JOURNAL.md#phase-913-calibration-classifier)
-for the full command and no-skip fixtures. No upstream submission, colcon result
-or hardware calibration accuracy is claimed.
+Use message_filters and tf2_ros .hpp paths and rclcpp::SensorDataQoS() for the
+same best-effort subscriptions. Keep those corrections when restoring the
+original test helper's std::execution::seq call under GNU; its former libc++
+limitation is recorded separately below. No algorithm, sample data or assertion
+changes are required. The initial module gate passed with libc++; on 2026-11-29
+all 22 original cases and the live-node manual-service/diagnostic/preview check
+also pass with Clang 21.1.8/libstdc++ 13.3.0 on Cyclone DDS, zero skips. See the
+[original integration](JOURNAL.md#phase-913-calibration-classifier) and
+[GNU source reversal](JOURNAL.md#gnu-calibration-cleanup) for exact commands.
+No upstream submission, colcon result or hardware calibration accuracy is claimed.
 
 ### Traffic-light classifier: Lyrical message filters and HSV launch defaults
 
@@ -3418,3 +3417,13 @@ describes the former libc++ profile; it is not an active GNU integration defect.
   DDS/Agnocast off, zero failures/skips/disabled cases. No older-toolchain result
   is implied. See the
   [source-fix journal](JOURNAL.md#2026-11-22-phase-732--trajectory-checker-fixture-math-portability).
+
+### Calibration test sequential execution policy with libc++
+
+Status, 2026-11-29: the original <execution> include and execution::seq call
+are restored. All 22 original CPU/GPU cases and the live-node check pass with
+the selected GNU runtime; see the [source reversal](JOURNAL.md#gnu-calibration-cleanup).
+The test-only hunk of 9e4cb8df6 removed the execution policy because it was
+unavailable in libc++ 21.1.8. The loop remained sequential and its assertions
+were unchanged. This is historical evidence for that profile, not an active
+GNU defect or a reason to revert the retained Lyrical source corrections.
