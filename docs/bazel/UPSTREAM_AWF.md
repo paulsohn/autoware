@@ -3531,3 +3531,24 @@ engine reload and live node output. Optional ORT/FP16, live cache-parameter
 updates, ARM and the upstream CMake build are not qualified by this evidence.
 See the [source-change reproducer](JOURNAL.md#phase-916-diffusion-cache) and
 [complete module gate](JOURNAL.md#phase-916-diffusion-planner).
+
+
+<a id="driving-mode-timeout-test-setup"></a>
+
+## Driving-mode timeout tests depend on prior test initialization
+
+- [ ] Associate a matching upstream issue/PR. Checked 2026-11-29: Universe main
+  e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still omits local timeout setup in
+  system/autoware_driving_mode_manager/test/test_core_task.cpp. The scoped
+  driving-mode/timeout PR search finds the [package-creation PR #12718](https://github.com/autowarefoundation/autoware_universe/pull/12718),
+  which is related history rather than a matching fix. No submission is claimed.
+
+The original sixteen-case suite fails the platform-mode task's 0.5-second
+kRunning assertion when that case precedes transition tests: its static timeout
+remains zero. The transition helper happens to initialize one-/five-second
+values, hiding the dependency with the original source registration order.
+Assign and restore the intended timeout inside each of the two timeout cases,
+without changing task code, assertions or production defaults. All sixteen
+cases, both isolated timeout cases and ten shuffled full-suite iterations pass
+with Clang 21.1.8/libstdc++ 13.3.0. This is test-order correctness, not a
+Lyrical-specific implementation correction. See the [reproducer and results](JOURNAL.md#phase-917-driving-timeout-tests).

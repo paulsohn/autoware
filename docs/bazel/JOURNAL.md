@@ -30323,3 +30323,45 @@ Buildifier, clang-format, XML and whitespace checks pass. The framework's two
 cases and the prerequisite's two runners remain unchanged passing evidence.
 This closes the switcher/provider pair at separate module boundaries and brings
 Universe declaration progress to 214/244; driving-mode management is next.
+
+
+<a id="phase-917-driving-timeout-tests"></a>
+
+## 2026-11-29 — Phase 9.17.3: Driving-mode timeout test independence
+
+Purpose: pass the complete original driving-mode manager suite independently of
+source/link registration order. The first run passes fifteen of sixteen cases;
+PlatformModeTaskTest.requests_change_once_and_times_out returns kTimeout at the
+0.5-second running assertion. PlatformModeTask::timeout starts at zero and the
+case never assigns its expected one-second parameter. It only passes when the
+transition tests call create_init_logic first, which sets the static timeouts.
+The stable-wait case likewise assumes a five-second value supplied elsewhere.
+
+Set each affected case's intended timeout explicitly with std::exchange and
+restore the previous value after its existing nonfatal assertions. Retain every
+assertion, sample time, task implementation and production parameter. This
+corrects test setup, not the module's mode policy or runtime defaults. Existing
+<utility> already supplies std::exchange. Upstream main at
+ e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still has the same setup on
+2026-11-29; scoped timeout PR search returns the package-creation PR #12718, not
+a matching correction. See [upstream feedback](UPSTREAM_AWF.md#driving-mode-timeout-test-setup).
+
+With package definitions exposing all six original suite/helper sources, run
+these commands sequentially in the clean caller environment:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  @autoware_driving_mode_manager//:original_tests
+bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  --test_arg='--gtest_filter=PlatformModeTaskTest.requests_change_once_and_times_out:WaitModeStableTaskTest.times_out_when_mode_does_not_become_stable' \
+  @autoware_driving_mode_manager//:original_tests
+bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  --test_arg=--gtest_shuffle --test_arg=--gtest_random_seed=1 --test_arg=--gtest_repeat=10 \
+  @autoware_driving_mode_manager//:original_tests
+```
+
+All sixteen original cases pass, both affected cases pass in isolation, and all
+ten shuffled iterations pass all sixteen cases. There are no failures, skips
+or disabled cases. Targeted clang-format and whitespace checks pass. The full
+node/interfaces/transport integration remains a separate module task; these
+results qualify the original task/state logic and the test correction only.

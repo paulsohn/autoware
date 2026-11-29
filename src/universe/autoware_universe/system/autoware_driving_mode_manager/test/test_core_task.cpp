@@ -153,6 +153,7 @@ TEST(TaskListTest, interruptible_only_when_no_platform_or_autoware_tasks)
 
 TEST(PlatformModeTaskTest, requests_change_once_and_times_out)
 {
+  const auto previous_timeout = std::exchange(PlatformModeTask::timeout, 1.0);
   // First execution issues the mode-change request and starts timeout tracking.
   FakeInterface interface;
   interface.set_now(0.0);
@@ -177,6 +178,7 @@ TEST(PlatformModeTaskTest, requests_change_once_and_times_out)
   // Exceeding task timeout transitions to timeout result.
   interface.set_now(1.1);
   EXPECT_EQ(task.execute(interface, gates, status), TaskResult::kTimeout);
+  PlatformModeTask::timeout = previous_timeout;
 }
 
 TEST(PlatformModeTaskTest, finishes_when_status_matches_target)
@@ -212,6 +214,7 @@ TEST(WaitModeActiveTaskTest, finishes_when_mode_is_active)
 
 TEST(WaitModeStableTaskTest, times_out_when_mode_does_not_become_stable)
 {
+  const auto previous_timeout = std::exchange(WaitModeStableTask::timeout, 5.0);
   // Without stable flag update, wait task eventually times out.
   const AutowareMode mode{1001};
   DrivingModeStatus status({mode});
@@ -226,6 +229,7 @@ TEST(WaitModeStableTaskTest, times_out_when_mode_does_not_become_stable)
 
   interface.set_now(5.1);
   EXPECT_EQ(task.execute(interface, gates, status), TaskResult::kTimeout);
+  WaitModeStableTask::timeout = previous_timeout;
 }
 
 }  // namespace autoware::driving_mode_manager
