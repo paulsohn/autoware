@@ -2935,7 +2935,10 @@ factories/behaviors (three cases), plus both ElectionStatus interface companions
 9.17.3 qualifies the driving-mode manager's sixteen original cases, generated
 interfaces, live RCLCPP/Agnocast orchestration and top-level interface consumers.
 Its independent timeout-fixture correction also passes isolated and shuffled
-checks. Next is redundancy/MRM,
+checks. 9.17.4 starts with the redundancy framework: all fifty-five original
+cases, its wire-type closure and component service/publication checks pass,
+including enabled Agnocast. Its concrete adapter providers are next, followed by
+the remaining redundancy/MRM,
 and diagnostic/monitoring groups. Keep required local dependencies in the graph,
 inventory complete original suites and external prerequisites per module, and
 validate transitions, timeout/recovery and plugin/resource discovery. The

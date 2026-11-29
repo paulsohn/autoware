@@ -1,0 +1,3 @@
+<library path="redundancy_fixture">
+  <class type="bazel_tests::StableAdapter" base_class_type="autoware::redundancy_switcher::IAdapterPlugin"/>
+</library>

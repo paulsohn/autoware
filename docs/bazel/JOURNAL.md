@@ -30470,3 +30470,52 @@ request/response/event. The actual redundancy framework's latched control-unit
 publication and reset client provide consumer evidence. Commit this protocol
 prerequisite separately from the implementation modules; no ROS message content
 or runtime policy is changed.
+
+
+<a id="phase-917-redundancy-framework"></a>
+
+## 2026-11-29 — Phase 9.17.4: Redundancy-switcher interface
+
+Purpose: integrate the complete configurable redundancy framework. Inspect
+CMake/manifest, six original source files, public core/domain/plugin interfaces,
+private adapters, default YAML/launch/schema and three original test drivers.
+Keep the two-source processor/diagnostic core independent of ROS, with one shared
+owner for the component and plugins. The four-source node layer consumes that
+core and existing wrapper/message/plugin providers. Index its original command,
+component/wrapper records, launch/config/schema and shared component; root selects
+the adjacent module override. Do not make the base depend on concrete providers.
+
+All three original suites remain package-local: 34 processor, eight gateway/bus
+and thirteen diagnostic cases. Add an indexed stable adapter fixture under
+bazel/tests/autoware_redundancy_switcher_interface to exercise the real component
+without importing the production provider package prematurely. It supplies stable
+signals and control-unit IDs through the public event gateway. Its transport
+case verifies real plugin lookup, transient-local unit publication, both
+initialization-service states and idempotent reset. Load original parameters
+and supply is_main_ecu=true, which the original launcher injects separately.
+Reading YAML alone initially fails constructor setup with an unset bool; supply
+the launcher-owned setting rather than changing upstream defaults.
+
+Required sequential gates in the clean caller environment:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @tier4_system_msgs//... \
+  //bazel/interfaces:tier4_system_serialization_test \
+  @autoware_redundancy_switcher_interface//... \
+  //bazel/tests/autoware_redundancy_switcher_interface:transport_test
+test -c /dev/agnocast
+bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --run_under=//bazel/agnocast:with_heaphook --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=AGNOCAST_BRIDGE_MODE=off --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors //bazel/tests/autoware_redundancy_switcher_interface:transport_test
+```
+
+All fifty-five original cases, fifty-seven wire types and the live RCLCPP
+transport case pass. The full component, command and resource index build.
+The same transport case passes with Agnocast enabled, the declared heap hook
+preloaded and bridge mode off. The device was already verified in that execution
+environment. Buildifier, clang-format, XML parsing and whitespace checks pass.
+No production source change, hardware switcher behavior or whole-vehicle failover
+is claimed; the three production adapters retain a separate module boundary.

@@ -2550,6 +2550,12 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_driving_mode_manager",
 )
 
+bazel_dep(name = "autoware_redundancy_switcher_interface")
+local_path_override(
+    module_name = "autoware_redundancy_switcher_interface",
+    path = "src/universe/autoware_universe/system/autoware_redundancy_switcher_interface",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
