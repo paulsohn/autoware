@@ -1970,6 +1970,41 @@ product profile or an engine-producing build action. Do not infer product
 qualification from its component defaults. Engine preparation may run on the
 target device before activation; it need not be an action in the Bazel build.
 Current generation/prepared-only APIs retain their documented behavior below.
+Deployment-injected ONNX inputs follow the
+[on-device preparation policy](#deployment-injected-onnx-models).
+
+### Deployment-injected ONNX models
+
+When a deployment supplies an ONNX model after software construction, use
+runtime/on-device engine generation from that selected model and its external
+weights. Do not reuse a bundled/default-model engine, or treat the injected
+model as a retroactive input to an earlier Bazel engine action. This is the
+policy for the injected-model profile; a fixed-model engine-producing action
+would need its own declared inputs and qualification.
+
+Product composition selects the model/profile and a writable cache outside
+read-only indexed assets. Prepare before activation where a preparation command
+is available, then pass its exact output to prepared-only inference. Existing
+YOLOX inference defaults remain prepared-only; runtime preparation does not mean
+turning build-on-miss back on in that node. Other consumers can use their existing
+qualified runtime generation path before being declared ready. Validate the
+consumer's IO, preprocessing and supported precision/SDK contract as well;
+injection does not qualify an otherwise unsupported model/profile.
+
+Bind cache identity to the selected ONNX/external-weight digests, TensorRT and
+plugin versions, GPU profile, precision, shapes, calibration inputs and builder
+settings. Reuse a runtime-generated cached engine only for that exact qualified
+identity.
+The [common loader](#common-library-engine-cache) does not automatically verify
+model contents or every builder option, so unchanged filenames or IO shapes are
+insufficient. Product configuration must select a new cache identity or regenerate
+when those inputs change. Missing inputs and preparation failures fail readiness.
+The existing prepare tool is built by Bazel; the engine it produces at runtime
+is not thereby an engine-producing Bazel action.
+
+See the [asset-switching proposal](../../assets/README.md#injected-model-and-engine-preparation)
+for deployment assembly ownership. No generic switching backend or automatic
+engine/cache identity service is implied by this convention.
 
 ### YOLOX model inputs and engine caches
 

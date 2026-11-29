@@ -28891,3 +28891,62 @@ scoped libc++ cleanups are qualified; the runtime entry above records the
 ordinary core, plotting/embedding, enabled Agnocast and GPU/model consumer gates.
 Active upstream feedback retains broader fixes and separates
 the retired libc++-specific findings.
+
+
+<a id="deployment-boundaries-and-asset-switching"></a>
+
+## 2026-11-29: Deployment boundaries, asset switching and injected models
+
+Purpose: record how one identified software artifact can serve multiple domain/
+vehicle deployments, why the current application/platform boundary was selected,
+and what would justify expanding it. This is a documentation/design task;
+it implements no asset switcher, private glibc, platform builder or OTA backend.
+Universe coverage retains priority.
+
+Inspect assets/README.md, the environment/deployment and kernel options in
+PLAN.md, the existing engine preparation/cache policy, assets/map/BUILD.bazel,
+and the root setup/run/run_simulator templates. The current bundles aggregate
+sample assets with software in one runfiles prefix. The setup template forces
+that prefix; both launchers use it as a single launch-file directory, and core
+run appends fixed sample vehicle/sensor arguments. RCR launch_main preserves an
+explicit prefix list and ament resource lookup selects its first matching
+marker. Thus indexed selection is available underneath, while root launcher
+and packaging interfaces still need work.
+
+The [asset sketch](../../assets/README.md#proposed-software-and-deployment-identities)
+owns software/assembly identities, indexed provider precedence, explicit config
+selection, required-provider checks, staging/restart/recovery and future gates.
+Keep software immutable; a changed assembly gets a new identity and records its
+software component digest. Non-secret vehicle/calibration snapshots can enter
+assembly without transferring ownership of vehicle persistence. Secret values
+remain runtime-provisioned. Ordinary package/YAML content is not implicitly
+merged, and selected deployment resources must not silently fall back to samples.
+
+PLAN.md separates demonstrated C++ ABI/loading reasons from provisional platform
+scope choices, records private-userspace and kernel/module/OS alternatives, and
+links the adoption checklist to the asset contract. DEVELOPING.md owns the
+[injected-model engine rule](DEVELOPING.md#deployment-injected-onnx-models):
+prepare from the injected ONNX/weights on the execution device/runtime, keep the
+cache separate from immutable inputs and identify the actual model/profile.
+Do not reuse a default-model engine. Existing separate YOLOX preparation and
+prepared-only inference remain valid; runtime preparation does not require
+restoring build-on-miss to that inference node. The current loader does not
+establish model-content identity from equal filenames or IO shapes.
+
+Verification commands from the root:
+
+```sh
+git diff --check
+git diff --name-only
+rg -n 'AMENT_PREFIX_PATH|LD_LIBRARY_PATH' bazel/runtime/setup.bash.in
+sed -n '8,17p' bazel/runtime/run
+sed -n '8,16p' bazel/runtime/run_simulator.sh.in
+sed -n '/```sh/,/```/p' assets/README.md | sed '1d;$d' | bash -n
+```
+
+Whitespace, added local-file/anchor links and the proposed shell fragment pass
+static checks. The changed paths are four Markdown documents only. No Bazel
+build, runtime test, GPU engine preparation, Fast DDS check or deployment export
+is run for this documentation-only task. The sketch's switching, injected-model
+invalidation and activation checks remain proposed acceptance gates, not passing
+implementation evidence. No current phase is closed by recording this design.

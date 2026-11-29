@@ -202,6 +202,8 @@ only when your current target demonstrates the need.
   [explicit ABI constraints and C adapter evidence](JOURNAL.md#phase-915-point2voxel-abi);
   [evidence: sparse SDK](JOURNAL.md#2026-11-19-phase-641--sparse-convolution-sdk-compatibility).
 - [ ] Declare caller-owned resources for dynamic runtime package selection.
+  [Deployment identities and indexed asset switching](../../assets/README.md#proposed-software-and-deployment-identities);
+  [application/platform rationale](#application-and-platform-boundary-rationale).
   [Launch resource convention](DEVELOPING.md#launch-resource-composition);
   [model/runtime parameter composition](DEVELOPING.md#streampetr-model-resources),
   [native default-contract evidence](JOURNAL.md#phase-915-streampetr);
@@ -3070,6 +3072,42 @@ build-validation environment, not a runtime image or deployment prerequisite.
 For existing kernel/runtime alternatives, see
 [the deferred platform options](#deferred-cross-platform-and-kernel-runtime-options).
 
+### Application and platform boundary rationale
+
+Keep Bazel responsible for the identified application closure, targeting a
+qualified runtime platform. Separate version selection, source versus binary
+acquisition, artifact packaging and installation/activation; those decisions
+need not have the same owner.
+
+| Item | Current boundary and rationale | Strength of the decision |
+| --- | --- | --- |
+| Build tools, generators, application and ROS/DDS libraries | Declare and pin them in Bazel because their identities affect build outputs and product behavior. | Core reproducibility/dependency requirement. |
+| libstdc++ and other application runtime libraries | Ship one root-selected GNU runtime with the application, keeping SDK/Python/graphics consumers on the qualified ABI. | Demonstrated ABI/loading failures justify runtime control. Building from source reuses the existing LLVM provider; a qualified pinned binary could also satisfy the contract. |
+| CUDA toolkit and TensorRT userspace libraries | Select SDK inputs with the application and record model/engine compatibility settings. | Application API and derived-artifact dependencies; driver compatibility remains explicit. |
+| glibc and its loader | Bazel controls development headers, CRT objects and versioned link stubs. The native runtime OS supplies the implementation; OCI obtains it through the pinned base image. | Qualified current OS baseline and limited scope. A private glibc/runtime comparison has not been performed. |
+| Kernel and installed modules | The platform supplies the running kernel, installed Agnocast module and device access. | Execution/loading depends on live OS state. Keeping module construction outside Bazel is provisional, not a tool limitation. |
+| NVIDIA driver stack | Qualify the platform's kernel and user-mode driver components against hardware and the selected CUDA profile. | Hardware/kernel/runtime compatibility; distinct from application CUDA libraries. |
+| Models, domain assets and non-secret vehicle configuration | Declare snapshots or immutable references in product validation/assembly. | Runtime behavior and deployment identity depend on them. Vehicle ownership does not exclude an input from the graph. |
+| Launch/service definitions versus activation | Version definitions and packaging in the product graph; provisioning installs them and the supervisor activates them. | Artifact construction and live-machine operations have different lifecycles. |
+| Credentials, vehicle persistence and writable state | Provision secrets and preserve vehicle-owned records/state across software updates. | Rotation, assignment, cache/log mutation and rollback cannot be represented as one immutable software payload. |
+
+The [GNU qualification](JOURNAL.md#unified-gnu-runtime) supports the application
+C++ runtime choice. glibc's OS ownership is a scoped deployment choice, not a
+claim that it cannot be built or bundled with Bazel. No host GCC/ROS/CUDA SDK
+installation should substitute for declared application build inputs. Builder
+bootstrap tools and hardware/device-backed execution prerequisites still need
+an explicit environment contract. Use the
+[documented runtime baseline](DEVELOPING.md#native-core-distribution); the
+compiler's glibc 2.34 floor does not qualify every prebuilt runtime dependency
+on an arbitrary glibc 2.34 system.
+
+Retain this boundary while finishing Universe coverage. A confirmed native
+portability issue or ownership of the full runtime userspace could justify a
+private glibc/loader experiment. A target-owned kernel or repeatable module build
+could justify expanding the platform graph. Record the required behavior and
+qualification gate before choosing one of the
+[future boundary options](#deferred-cross-platform-and-kernel-runtime-options).
+
 ### Deployment scope decision
 
 Keep the native bundle as the primary product artifact and OCI as an optional
@@ -3123,6 +3161,25 @@ bundle-relative launcher must work without absolute build/cache paths or an
 inherited ROS/Python/library search environment. Audit the ELF interpreter,
 shared libraries (including dynamically loaded libraries) and Python runtime;
 document what is bundled versus supplied by the supported OS baseline.
+
+### Deployment assets and software identity
+
+The current demo products include default assets/configuration in their runfiles.
+The proposed deployment assembly selects an immutable software artifact plus
+identified domain assets, non-secret vehicle configuration and a launch profile.
+Different assemblies have different digests while retaining the same verified
+software component. Do not mutate the software release to personalize it or
+assume cache hits alone establish independent rebuild identity.
+
+Keep runtime-only assets in validation/assembly dependencies. A compile-time or
+generated-code dependency legitimately changes the software identity. Preserve
+per-repository asset/model indexes, explicit configuration interfaces and
+vehicle-owned persistence. The [asset sketch](../../assets/README.md#proposed-indexed-switching-mechanism)
+owns the proposed prefix selection, current launcher gaps, activation sequence
+and future acceptance checks; it is not implemented deployment support.
+For deployment-injected ONNX, use runtime/on-device engine preparation from the
+selected inputs according to the [engine policy](DEVELOPING.md#deployment-injected-onnx-models).
+An engine built for the default model does not qualify the injected model.
 
 ### Native bundle and OCI filesystem layout
 
@@ -3233,7 +3290,7 @@ implemented in Phase 7.2.
 | Layer | Proposed responsibility |
 | --- | --- |
 | Bazel | Build identified application/model/resource artifacts from pinned inputs; never delegate application compilation or dependency resolution to target provisioning. |
-| OS image pipeline | Own the supported base OS, kernel/drivers and fixed service definitions. bootc is an option for a separately validated bootable OCI OS image; current application images are not bootc OS images. |
+| OS image pipeline | Own the supported base OS and kernel/drivers, and install the product-provided service definitions. bootc is an option for a separately validated bootable OCI OS image; current application images are not bootc OS images. |
 | Optional Ansible provisioning | Bootstrap/configure machines and supply machine-specific networking, permissions, identities/secrets and calibration references. Consume already-built releases or invoke the chosen update agent. Keep future provisioning playbooks separate from the existing ansible/ dependency-installer reference. |
 | systemd or s6 | Own local service readiness, ordering, failure and shutdown, with ROS launch owning the internal node graph. |
 | Update agent | Own authenticated staging, compatibility/health decisions, safe activation and recovery. Ansible can coordinate operations but is not itself the transactional update protocol. |
@@ -3291,9 +3348,21 @@ belongs to ENABLE_AGNOCAST=1 execution, not the shared binary's compilation.
 | Option | What enters the build graph | What remains an execution prerequisite |
 | --- | --- | --- |
 | Existing host Linux | User-space binaries, heap hook, bridge resources and a runtime-check executable. | Compatible loaded host driver, accessible device and required permissions. |
+| Private runtime userspace | Selected real glibc/loader, userspace dependencies and root filesystem or native-runtime assembly, built from pinned sources or imported artifacts. | Qualified host kernel/driver/device interfaces; coherent loader selection across subprocesses, host-loaded libraries and required OS resources must be tested. |
+| Kernel-matched module artifact | Pinned kernel version/configuration/header inputs and a matching Agnocast or other module artifact. | Provisioning installs and loads it into the matching running kernel; a .ko build does not establish current device availability. |
 | Cross-compiled Linux user space | Target CPU/OS platform, cross toolchain, pinned sysroot/ABI inputs and target libraries, including selected JetPack inputs. | A matching execution environment for target behavior tests; building does not prove execution or GPU compatibility. |
 | Complete Linux system image | Pinned kernel/configuration, matching modules, application/root filesystem and image assembly. Existing kernel build machinery can be wrapped rather than rewritten. | Booting the generated kernel in a VM or device; driver built-in/autoload configuration must be designed and tested. |
 | Small OS/RTOS or bare-metal firmware | Kernel where applicable, drivers, application, startup code, linker script and freestanding cross toolchain, linked into an ELF/flashable image. | Emulator or board runner, device access and board-specific flashing/boot support. This is a separate portability investigation, not an Autoware/ROS/Agnocast support claim. |
+
+These options change different boundaries and need not be adopted together.
+A pinned OCI base already fixes its runtime glibc bytes without rebuilding glibc.
+A private userspace would additionally require a portable loader/lookup strategy
+for the complete process tree; copying libc.so.6 alone is insufficient. A
+kernel-matched module can be a separate platform artifact without adopting an
+entire OS build. A full system/boot image would also own kernel configuration,
+boot setup and platform update coordination. Bare-metal/RTOS investigation stays
+separate from current Autoware compatibility claims. None is a new incoming task;
+full Universe coverage remains the priority.
 
 Suggested incremental path for the current host-kernel case:
 
