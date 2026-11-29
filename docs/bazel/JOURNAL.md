@@ -28289,48 +28289,367 @@ alone does not change the default platform or execute an application gate.
 
 <a id="unified-gnu-runtime"></a>
 
-## 2026-11-29: Select one shared GNU application runtime
+## 2026-11-28–29: Unified GNU C++ runtime (selected gate complete)
 
-Purpose: select libstdc++ 13.3.0 at the root Linux platform with Clang 21.1.8,
-glibc 2.34, CUDA 13.2.2 and TensorRT 10.16.1.11 unchanged. Apply the two prepared
-LLVM patches and add native target/build-tool and Rust runtime probes. Keep
-TensorRT, embedded Python and graphics on the same declared GNU provider;
-remove their independent libstdc++ archive inputs while retaining libgcc and
-vendor runtime resources. The platform selection and these in-process runtime
-inputs change together.
+Purpose: select one application C++ standard library for Linux x86_64 before
+continuing Universe coverage. Inspect llvm 0.8.25.rcr.0's platform/runtime
+providers, static versus dynamic dependency linkage, native TensorRT/Python and
+graphics loading, the sparse SDK adapter, and libc++-specific CUDA/Eigen patches.
+Keep Clang 21.1.8, glibc 2.34, CUDA 13.2.2, TensorRT 10.16.1.11 and SM120 fixed;
+select source-built libstdc++ 13.3.0 at the root platform. A compiler version
+alone does not select its standard library.
 
-Deselect CUDA CRT/Eigen libc++ patches and remove the unsupported-libc++ policy
-flag. The stock-header gate passes both Eigen host/device cases and all seventeen
-original CUDA-utils cases. Unused patch files remain for a separate cleanup.
-Sparse consumers use direct SDK providers and ordinary C++ rules. Remove the
-optional runtime-override argument and update every caller with the ABI switch;
-unused adapter definitions remain for the following cleanup. No component source
-implementation changes here.
+Acceptance covers generic target/build-tool/runtime behavior, the ROS baseline,
+all 125 local core modules outside the separate RViz-plugin repositories,
+plotting/embedding, native core/API consumers, applicable enabled Agnocast
+transport/bridge tests, and the affected SDK/GPU/model consumers. Partition
+suites by their required runner without omitting their enabled tests. Probe
+prerequisites in the actual local test execution environment: this run has a
+working RTX 5070 Laptop/driver 595.99.02, an Agnocast 2.4.1 character device and
+an authenticated display for GLX. Run heavy gates sequentially with user.bazelrc
+limits. Use Cyclone DDS; Fast DDS and expensive simulator/OCI exports are outside
+this gate. Earlier libc++ results do not qualify GNU outputs.
 
-The generic fixture exchanges strings/vectors and exceptions through a DSO with
-both ordinary dependency link modes. It checks one mapped GNU runtime against
-the declared provider, traverses directories, and executes as a genrule tool.
-Rust catches a panic and captures a backtrace. Probe display credentials from
-the same execution environment for the GLX companion:
+Qualification results, 2026-11-29:
+
+| Gate | Result |
+| --- | --- |
+| Generic C++ target/build-tool, Rust, Python and graphics | Five runners pass, including both ordinary dependency link modes, filesystem traversal and authenticated GLX. |
+| ROS baseline | Five runners pass, including the original wrapper's 37 C++ and 66 Python cases. |
+| Scoped Autoware libc++ cleanups | All four package gates pass; see the source-reversal entries below. |
+| Ordinary core | All 194 runners pass after affected consumers are recompiled; matching GNU cached results are reused. Five original unsupported callback-isolated-executor cases remain explicitly skipped in the source suite. |
+| Enabled CUDA blackboard | Both original enabled runners and the three-case GPU payload companion pass with the heap hook. |
+| Plotting/embedding | All four runners pass: 454 active cases, with one original route-handler case disabled. |
+| Enabled wrapper | All 37 original C++ cases pass with the heap hook and bridge disabled for direct transport. |
+| Typed Agnocast bridge | Full 541-unit plugin library builds; all eleven message/service/event cases pass. |
+| Native headless/API | All six RCLCPP headless/API/CUDA payload/component runners and both enabled API peers execute and pass. |
+| SDK/GPU/model consumers | All 74 runners pass: 347 XML cases, zero failures/errors/skips/disabled cases; 67 runners execute and seven reuse matching GNU results. |
+| Enabled GPU transport | All three runners execute and pass: ten cases, zero failures/errors/skips/disabled cases. |
+
+Preserve source-disabled tests separately from active results: the goal planner
+also has two original disabled map-utility cases. No missing device, model,
+library or test group is accepted as a dependency-related skip. See the existing
+Phase 9.15 model limitation for BEVFormer; this gate does not add its unqualified
+model or claim complete simulator/vehicle qualification.
+
+### Runtime provider and ABI cleanup
+
+The default GNU cc_binary/cc_shared_library link initially fails at the deliberate
+libstdcxx_static_runtime_lib diagnostic. Ordinary static dependency archives are
+not a request for a fully static C++ runtime. Extend the release's existing
+cc_shared_runtime provider to GNU on Linux; preserve its explicit
+--dynamic_mode=off failure. Merely disabling static_link_cpp_runtimes would also
+suppress required runtime flags under -nostdlib++.
+
+A second failure in rules_rust's bootstrap_process_wrapper exposes the execution
+configuration: the helper unconditionally requests static archives, but GNU has
+none qualified here. Use tool archives only when provided; otherwise supply the
+shared provider and normal runfiles/rpaths. The small cpp_exec_probe reproduces
+missing C++ symbols independently. Rust binary rules then expose a distinct
+legacy-input path: they read cc_toolchain.static_runtime_lib rather than the
+optional C++ runtime toolchain. Carry LLVM's static unwinder through that input,
+as the release already does for libc++; do not add a static GNU C++ library.
+A Rust panic-catching/backtrace fixture reproduces the missing _Unwind_* symbols
+and passes after correction. Select gnu_shared_runtime.patch immediately after
+the root LLVM dependency, preserving other platform branches and all pins.
+
+Add a generic third_party/runtime DSO fixture exchanging strings/vectors/streams
+and exceptions with its caller. Run both cc_binary linkstatic modes and execute
+the same program as a genrule build tool. Inspect /proc/self/maps: reject
+libc++/libc++abi, require exactly one libstdc++, and compare its resolved file
+identity with the declared runtime. This checks actual ownership/loading beyond
+a successful link. Include the existing Python runtime helpers and both graphics
+checks; an EGL dispatch-only check does not establish a usable GLX visual.
+
+TensorRT, embedded Python and graphics formerly selected independent GNU
+12.2/14.2 artifacts. Replace those libstdc++ inputs with
+@llvm//runtimes/libstdcxx:libstdcxx_shared_soname, publishing indexed native runtime
+paths through runtime_libraries where needed. Preserve their SDK/libgcc inputs
+and bare-name builder dlopen support. No host GCC installation is substituted.
+
+First validate stock CUDA CRT/Eigen headers and direct SDK container/exception
+behavior. Then remove unused libc++ CRT/invocation-trait patches and their policy
+flag, the Point2Voxel C adapter/compatibility header, private GNU platform
+transitions and redundant runtime-override arguments. BEVFusion now depends on
+@spconv directly; plugins use ordinary C++ rules. Retain the TensorView Clang
+lambda patch, which addresses a separate parsing defect. The direct Point2Voxel
+fixture repeats voxelization with borrowed buffers and checks the SDK exception
+path. Integration-owned RTTI/plugin fixtures require __GLIBCXX__ instead of
+_LIBCPP_VERSION, preserving their layer casts, eleven registered creators and
+serialized Argsort GPU assertions. The seven-runner SDK/plugin gate passes all
+42 XML cases before the broader qualification below.
+
+Generic gate and intentional negative check:
 
 ```sh
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
   DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" \
   bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
-  --test_output=errors //third_party/runtime:all //third_party/graphics_runtime:all \
-  @qtbase//:core_sync_headers
+  --test_output=errors //third_party/runtime:all //third_party/graphics_runtime:all
 
+# Must fail with the preserved unsupported-static GNU runtime diagnostic.
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
   bazel build --config=runtime --config=no-agnocast --dynamic_mode=off \
   //third_party/runtime:cpp_probe_static_deps
 ```
 
-All five positive runners and Qt header generation pass; the explicit fully
-static GNU link fails with the intended diagnostic. Reuse matching results for
-unchanged inputs. The Python loader entry below records the complete four-runner
-plotting/embedding gate and removal of the incompatible deep-binding shim.
-Full core, enabled communication and remaining GPU/model acceptance are recorded
-at closure after the module cleanups; do not infer them from a successful link.
+The positive gate has five passing runners. A final check after updating only
+patch-preface verification also builds @qtbase//:core_sync_headers in that same
+invocation; all five runners reuse matching results and Qt header outputs are
+unchanged. The command is the positive gate above with that additional target.
+Preserve DISPLAY/XAUTHORITY through
+env -i for authenticated GLX; omitting them causes a setup failure. The negative
+gate reaches the intended diagnostic. Execution tools with a shared runtime must
+keep their declared runfiles/rpaths when relocated.
+
+ROS baseline:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_agnocast_wrapper//... \
+  @autoware_test_node//... @autoware_testing//... \
+  //bazel/tests:autoware_common_msgs_test \
+  //bazel/tests:autoware_test_node_launch_test \
+  //bazel/tests:autoware_testing_original_smoke_test
+```
+
+All five runners pass with zero failures/errors/skips/notrun cases. Compiler
+runtime changes alter action inputs/keys: libc++ objects cannot satisfy GNU
+compilation. The configured read-only RCR cache remains available; one GNU
+attempt records 857 remote cache hits alongside 5,267 sandboxed actions. This is
+partial reuse, not evidence of a complete GNU cache population. Matching C/Rust/
+generated actions can hit while first-build C++ actions compile. Subsequent
+invocations reuse valid matching GNU outputs. Local results do not populate the
+public cache (remote_upload_local_results=false).
+
+### Filesystem traversal in the source-built runtime
+
+Qt's @qtbase//:core_sync_headers exposes SIGSEGV (139) in syncqt. The sandbox
+starts its child successfully; ignored remount diagnostics are not the cause.
+Reproduce with --verbose_failures --sandbox_debug, inspect the rule in
+@qt//:qt_tools.bzl and its loaded libraries, then run the same executable under
+GDB outside the sandbox with scratch outputs. One header containing
+`class QProbe {};` is sufficient. The same executable succeeds with the host GNU
+runtime as a diagnostic comparison, while the build retains its pinned provider.
+GDB reaches recursive_directory_iterator -> _Dir::advance -> path::_List copying.
+
+Cause: GCC declares _Dir in the inline __cxx11 namespace, then defines
+`struct fs::_Dir` through a std::filesystem alias. Clang 21.1.8 drops the inline
+namespace from that definition. Both fs_dir.cc and cow-fs_dir.cc emit the same
+weak _Dir::advance symbol despite different path layouts; nm -C confirms the
+collision in both objects. A small qualified-class/inline-namespace example also
+shows Clang/GCC emitting different symbols. This is a compiler defect while
+building the library, not a process loading two different GNU runtimes.
+
+Register a GCC-13.3.0-only source workaround through the LLVM module's GCC_PATCHES
+mechanism. In src/c++17/fs_dir.cc, alias fs_abi explicitly to
+std::filesystem::__cxx11 for the new ABI, otherwise std::filesystem, and define
+`struct fs_abi::_Dir`. Preserve both ABIs and all filesystem logic. Root selects
+gnu_filesystem_abi.patch beside its runtime-routing patch. Corrected object
+symbols are distinct. Do not bypass Qt generation or sandboxing.
+
+Extend the generic C++ fixture to find its declared runtime file through both
+directory_iterator and recursive_directory_iterator. It reproduces SIGSEGV in
+cpp_exec_probe before the workaround and passes afterward, under both ordinary
+link modes and the execution configuration. Linking/string/exception checks
+alone did not expose this runtime-library defect.
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  //third_party/runtime:cpp_runtime_test
+
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel build --config=runtime --config=no-agnocast --verbose_failures \
+  @qtbase//:core_sync_headers
+```
+
+Both pass, as does the complete five-runner runtime/graphics gate. Qt header
+generation uses linux-sandbox. Upstream checked 2026-11-28: LLVM PR 233862 fixes
+this exact namespace-identity/compiler defect, including the filesystem
+collision. Merged 2026-11-03 as 06d9b37f6648a56b8a91df7aee027535993c7298, it changes
+Clang declaration context and adds mangling, lookup and PCH tests. The local
+source workaround does not backport that compiler patch. Current hermetic-llvm
+main GCC_PATCHES has no 13.3.0 registration. See UPSTREAM_RCR.md; remove the
+workaround only after qualifying a seed compiler containing the fix.
+
+### Complete core and native consumers
+
+Select the root's local core modules portably. The three plotting modules need
+with_python; GNSS/geography fixtures supply geoid resources without embedding
+Python. Partition CUDA blackboard's enabled original suite into its heap-hook
+gate instead of invoking it without preload. This produces 122 ordinary
+selections: 121 module patterns plus its RCLCPP unit suite.
+
+```bash
+mapfile -t core_module_targets < <(python3 - <<'PY_CORE'
+from pathlib import Path
+import re
+plots = {"autoware_pyplot", "autoware_trajectory", "autoware_route_handler"}
+for name, path in re.findall(
+    r'local_path_override\(\s*module_name = "([^"\n]+)",\s*path = "([^"\n]+)"',
+    Path("MODULE.bazel").read_text(),
+):
+    if (path.startswith("src/core/")
+            and not path.startswith("src/core/autoware_rviz_plugins/")
+            and name not in plots):
+        print("@cuda_blackboard//:unit_tests" if name == "cuda_blackboard"
+              else "@" + name + "//...")
+PY_CORE
+)
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors "${core_module_targets[@]}" \
+  //bazel/tests:geography_with_grid_test \
+  //bazel/tests:geography_without_grid_test \
+  //bazel/tests:gnss_poser_unit_test \
+  //bazel/tests:gnss_poser_characterization_test
+
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_env=ENABLE_AGNOCAST=1 --test_env=AGNOCAST_BRIDGE_MODE=off \
+  --run_under=//bazel/agnocast:with_heaphook --test_output=errors \
+  @cuda_blackboard//:agnocast_tests //bazel/tests:cuda_blackboard_payload_test
+```
+
+All 194 ordinary runners pass; five original unsupported executor cases in
+Agnocast integration_epoll_update remain explicitly skipped. Both original
+enabled CUDA-blackboard runners and the GPU payload companion pass without
+skips. Merely listing the heap hook in data does not preload it: the initial
+broad invocation omitted the runner and failed in the enabled tests. Supply the
+documented runner rather than changing implementation or acceptance scope.
+
+Plotting/embedding's four runners pass with 454 active cases and one original
+route-handler case disabled; see the [loader correction](#gnu-python-loader)
+for its exact command and diagnosed unwinder crash. Native/API behavior:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors //bazel/tests:core_system_headless_launch_test \
+  //bazel/tests:core_api_rclcpp_launch_test \
+  //bazel/tests:default_adapi_original_launch_test \
+  //bazel/tests:default_adapi_global_context_launch_test \
+  //bazel/tests:cuda_blackboard_payload_test \
+  //bazel/tests:cuda_blackboard_component_test
+
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=AGNOCAST_BRIDGE_MODE=off --test_output=errors \
+  --run_under=//bazel/agnocast:with_heaphook @autoware_agnocast_wrapper//:unit_tests
+
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_env=ENABLE_AGNOCAST=1 \
+  --run_under=//bazel/agnocast:with_runtime --test_output=errors \
+  //bazel/agnocast:bridge_plugins_test
+
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_env=ENABLE_AGNOCAST=1 \
+  --run_under=//bazel/agnocast:with_runtime --test_output=errors \
+  //bazel/tests:core_api_agnocast_launch_test \
+  //bazel/tests:default_adapi_global_context_agnocast_launch_test
+```
+
+All six RCLCPP runners pass (12 XML cases). Enabled wrapper passes 37 cases,
+the full typed bridge passes eleven, and both enabled API peers pass. No failures,
+errors or dependency-related skips occur in those gates. The enabled API harness
+sets AGNOCAST_TEST_NO_PRELOAD=1: keep the outer Python process unpreloaded and
+let with_runtime supply AGNOCAST_TEST_HEAPHOOK to its native children. Omitting
+that runner initially causes a missing-LD_PRELOAD child failure; the corrected
+invocation passes without a source change. Keep device/heap-hook setup explicit.
+
+### Affected SDK/GPU/model consumers
+
+Declare the sixteen module/companion pairs once, then add the four modules
+whose companions use the common root test package. This is the affected GPU
+consumer set, not an automatic full-system middleware matrix:
+
+```bash
+gpu_packages=(
+  autoware_calibration_status_classifier
+  autoware_traffic_light_classifier
+  autoware_traffic_light_fine_detector
+  autoware_traffic_light_pipeline
+  autoware_cuda_pointcloud_preprocessor
+  autoware_ground_segmentation_cuda
+  autoware_lidar_apollo_instance_segmentation
+  autoware_lidar_centerpoint
+  autoware_lidar_frnet
+  autoware_lidar_transfusion
+  autoware_image_projection_based_fusion
+  autoware_bevfusion
+  autoware_ptv3
+  autoware_camera_streampetr
+  autoware_tensorrt_bevdet
+  bevdet_vendor
+)
+gpu_targets=(
+  //third_party/cuda:all @autoware_cuda_utils//... @tensorrt//... @spconv//...
+  @autoware_tensorrt_plugins//... @autoware_tensorrt_classifier//...
+  @autoware_tensorrt_yolox//... @autoware_shape_estimation//...
+  //bazel/tests:tensorrt_plugins_test //bazel/tests:tensorrt_classifier_test
+  //bazel/tests:yolox_detector_test //bazel/tests:yolox_node_test
+  //bazel/tests:yolox_fixture_adapter_test
+)
+for package in "${gpu_packages[@]}"; do
+  gpu_targets+=("@${package}//..." "//bazel/tests/${package}:all")
+done
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors --build_event_json_file=/tmp/autoware-gnu-gpu.bep.json \
+  "${gpu_targets[@]}" > /tmp/autoware-gnu-gpu.log 2>&1
+```
+
+The original suites and root companions must exercise actual GPU inference,
+model parsing/building, plugin loading, ROS publication and clean shutdown;
+stock CUDA/Eigen headers and the direct sparse SDK remain in the same gate.
+Retain model-specific product configuration, existing INT8 error regressions
+and writable scratch caches rather than changing precision or model revisions
+to obtain a passing result. All 473 selected targets build and all 74 runners
+pass. Sixty-seven runners execute and seven reuse matching GNU results. The
+74 XML reports contain 347 cases, zero failures/errors and no skipped/disabled
+cases. This includes direct TensorRT/sparse SDK behavior, the complete original
+module suites and native model/node companions for the declared twenty-module
+consumer set. No additional Autoware implementation fix is needed.
+
+The switchable GPU transport fixtures also require their enabled configuration:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=AGNOCAST_BRIDGE_MODE=off \
+  --run_under=//bazel/agnocast:with_heaphook --test_output=errors \
+  //bazel/tests/autoware_cuda_pointcloud_preprocessor:transport_test \
+  //bazel/tests/autoware_ground_segmentation_cuda:gpu_transport_test \
+  //bazel/tests/autoware_image_projection_based_fusion:transport_test
+```
+
+All three enabled runners execute and pass: three CUDA-preprocessor cases,
+six ground-segmentation cases and one fusion transport case. XML has zero
+failures/errors/skips/disabled cases. The same compiled native consumers now
+pass through both selected wrapper backends; the direct transport gate keeps
+the bridge off and supplies the actual heap hook rather than merely listing it
+as data.
+
+The four scoped source reversals have separate module entries below. Keep
+unused-header removals and broader portability, ROS API and correctness fixes;
+reclassify only the validated former-libc++ findings in UPSTREAM_AWF.md. Update
+the adoption checklist and DEVELOPING.md with the shared-runtime and native
+extension-loading conventions. The selected x86 runtime gate is complete.
+Preserve the existing BEVFormer model deferral, original disabled/unsupported cases and the limits of synthetic
+native model checks; do not infer real-vehicle, full GUI simulator, OCI export or
+ARM/SBSA qualification. No Fast DDS or expensive system/deployment rerun is
+claimed. Phase 9.16 has not started.
 
 
 <a id="gnu-python-loader"></a>
@@ -28437,6 +28756,8 @@ restore obsolete flags or upgrade CUDA/Eigen to make the cleanup pass.
 
 ## 2026-11-29: Original component-interface callback bindings with GNU
 
+Local reversal commit: `676643b9a`.
+
 Purpose: reduce source changes after choosing libstdc++ 13.3.0. Inspect
 5b15d6774 and the component-interface member-callback finding before editing.
 Reverse only that commit's six std::move additions in rclcpp.hpp, preserving
@@ -28467,6 +28788,8 @@ and other cleanup-package gates are recorded in the wider runtime entry above.
 
 ## 2026-11-29: Original trajectory-checker constexpr fixture with GNU
 
+Local reversal commit: `168490879`.
+
 Purpose: remove the floating-abs workaround needed by the former libc++ profile.
 Inspect 7d6c78100 and reverse only its seven constexpr-to-const substitutions in
 test_trajectory_checker_diag.cpp. Preserve std::abs, the acceleration constant,
@@ -28492,6 +28815,8 @@ The wider GNU qualification is recorded in the runtime entry above.
 <a id="gnu-calibration-cleanup"></a>
 
 ## 2026-11-29: Original calibration test execution policy with GNU
+
+Local reversal commit: `fe06f9c6d`.
 
 Purpose: restore the calibration-status classifier's original test helper after
 selecting the GNU runtime. Inspect the mixed source correction 9e4cb8df6: restore
@@ -28530,6 +28855,8 @@ GNU gate are recorded in their own entries.
 <a id="gnu-goal-planner-cleanup"></a>
 
 ## 2026-11-29: Goal planner without the libc++ experimental option
+
+Local reversal commit: `c27288533`.
 
 Purpose: remove a standard-library-specific build option after selecting GNU.
 Inspect the original goal-planner integration and its five std::execution::par

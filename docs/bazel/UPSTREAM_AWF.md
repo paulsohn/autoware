@@ -3357,7 +3357,7 @@ portability and correctness fixes in the active findings above.
 
 Status, 2026-11-29: the six original callback bindings have been restored. All
 four GNU package runners (25 cases) pass. See the
-[source reversal](JOURNAL.md#gnu-callback-cleanup). The following evidence
+[source reversal](JOURNAL.md#gnu-callback-cleanup). Local GNU reversal: `676643b9a`. The following evidence
 describes the former libc++ profile; it is not an active GNU integration defect.
 
 - [ ] Associate with a matching upstream PR. Searched 2026-11-17 for
@@ -3399,7 +3399,7 @@ were not rerun.
 
 Status, 2026-11-29: the seven original constexpr declarations have been restored.
 All 25 original GNU package cases pass. See the
-[source reversal](JOURNAL.md#gnu-checker-cleanup). The following evidence
+[source reversal](JOURNAL.md#gnu-checker-cleanup). Local GNU reversal: `168490879`. The following evidence
 describes the former libc++ profile; it is not an active GNU integration defect.
 
 - [ ] Associate with a matching upstream change. Reviewed 2026-11-22: the
@@ -3422,7 +3422,7 @@ describes the former libc++ profile; it is not an active GNU integration defect.
 
 Status, 2026-11-29: the original <execution> include and execution::seq call
 are restored. All 22 original CPU/GPU cases and the live-node check pass with
-the selected GNU runtime; see the [source reversal](JOURNAL.md#gnu-calibration-cleanup).
+the selected GNU runtime; see the [source reversal](JOURNAL.md#gnu-calibration-cleanup). Local GNU reversal: `fe06f9c6d`.
 The test-only hunk of 9e4cb8df6 removed the execution policy because it was
 unavailable in libc++ 21.1.8. The loop remained sequential and its assertions
 were unchanged. This is historical evidence for that profile, not an active

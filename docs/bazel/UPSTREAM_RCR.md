@@ -56,8 +56,10 @@ env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
 ```
 
 Both commands pass with the workaround; the complete five-runner generic
-runtime/graphics gate also passes. The root runtime-selection task records broader application qualification
-separately; these commands qualify the dependency correction under GNU.
+runtime/graphics gate also passes. The selected core, enabled Agnocast and
+SDK/GPU/model-consumer gates pass in the
+[same runtime experiment](JOURNAL.md#unified-gnu-runtime); full simulator,
+deployment and ARM qualification are outside that gate.
 
 Upstream checked 2026-11-28: PR 233862 specifically diagnoses this libstdc++
 filesystem collision and corrects Clang's semantic declaration context. It

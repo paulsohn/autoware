@@ -35,25 +35,65 @@ For every slice:
 
 <a id="cpp-runtime-qualification"></a>
 
-## C++ runtime qualification (in progress)
+## C++ runtime qualification (complete, 2026-11-29)
 
-The Linux root selects Clang 21.1.8, libstdc++ 13.3.0 and glibc 2.34. The
-TensorRT, Python and graphics runtime inputs use the same GNU provider. Five
-generic runtime/graphics runners, QtCore header generation and four plotting/
-embedding runners pass. Keep compiler, SDK and architecture pins fixed. Finish
-the sparse-SDK cleanup, unused-patch removal and scoped source reversals before
-closing the wider core/communication/GPU gate. See the
-[experiment](JOURNAL.md#unified-gnu-runtime).
+Qualify Clang 21.1.8 with one libstdc++ 13.3.0 application runtime on the
+existing Linux x86_64/glibc 2.34 platform before Phase 9.16. Keep compiler,
+CUDA/TensorRT and architecture pins fixed. Generic C++/Rust/Python and graphics
+checks, the five-runner ROS baseline and seven-runner SDK/plugin gate pass.
+The root-selected GNU provider now serves TensorRT, embedded Python and graphics.
+Direct SDK behavior and stock CUDA/Eigen header checks justify removing the
+Point2Voxel C adapter, private GNU platform transitions and unused libc++ patches.
+Retain the independent TensorView Clang lambda correction.
+Core qualification exposed a Clang inline-namespace defect in the source-built
+GNU filesystem implementation. A GCC-13.3.0-only source workaround now passes
+directory traversal in target/build-tool probes and QtCore header generation;
+see the same experiment for the matching upstream compiler fix.
+
+All four scoped libc++ reversals pass their package gates. All 194 ordinary
+core runners pass; both enabled CUDA-blackboard runners and their payload
+companion pass with the heap hook. Plotting/embedding's four runners pass after
+removing the obsolete deep-binding shim. The enabled wrapper passes 37 cases,
+the full typed Agnocast bridge passes eleven, and all six RCLCPP native behavior
+runners plus both enabled API peers pass. The final affected SDK/GPU/model gate
+passes all 74 runners (347 XML cases), followed by all three enabled GPU/fusion
+transport runners (ten cases), with no dependency-related skips. Preserve the
+original disabled/unsupported cases reported by the core/cleanup suites.
+
+This completes the selected x86 GNU gate, not full simulator, deployment, ARM or
+remaining Universe qualification. Phase 9.16 has not started. See the [experiment](JOURNAL.md#unified-gnu-runtime).
 
 <a id="libcpp-cleanup"></a>
 
-### Cleanup of libc++ workarounds (in progress)
+### Cleanup of libc++ workarounds (complete, 2026-11-29)
 
-- [x] Restore original component-interface callback bindings.
-- [x] Restore original trajectory-checker constexpr fixtures.
-- [x] Restore the calibration test's sequential execution policy.
-- [x] Remove the goal planner's experimental-library option.
-- [x] Reclassify the corresponding upstream findings after validation.
+The four narrow reversals pass their complete package suites under the GNU
+profile, including the existing GPU/node and plugin-loading companions. Keep
+their module details separate from the wider runtime qualification:
+
+- [x] Remove the goal-planner module's libc++-only -fexperimental-library option.
+  Its 15 active original cases and real plugin-loading check pass; preserve the
+  two original disabled map-utility cases.
+- [x] Restore the six original component-interface member callback bindings,
+  reversing only the std::move additions from 5b15d6774. All four original
+  runners (25 cases) pass with the selected GNU runtime.
+- [x] Restore execution::seq and its execution header in the calibration-status
+  classifier test helper, reversing only that part of 9e4cb8df6; retain its
+  Lyrical header and QoS fixes. All 22 original cases and the live-node check pass.
+- [x] Restore the trajectory-checker fixture's original constexpr declarations
+  from before 7d6c78100. All 25 original cases pass with the selected GNU profile.
+- [x] Reclassify associated UPSTREAM_AWF findings after the validated reversals.
+  Separate observations limited to the former libc++ profile from active
+  findings. Split mixed findings so broader fixes retain their evidence and
+  associations; link retired details to the journal rather than erase evidence.
+
+Retain unused experimental-header removals and changes beneficial beyond libc++:
+direct standard includes, const-correct comparisons, order-independent tests,
+standard filesystem usage, and required ROS/toolchain or implementation fixes.
+Only the identified hunks were reversed; mixed compatibility commits retain
+their broader fixes. See the module entries for [callbacks](JOURNAL.md#gnu-callback-cleanup),
+[constexpr checks](JOURNAL.md#gnu-checker-cleanup), [calibration](JOURNAL.md#gnu-calibration-cleanup)
+and [goal planning](JOURNAL.md#gnu-goal-planner-cleanup).
 
 ## Documentation roles
 

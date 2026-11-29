@@ -14,7 +14,10 @@ The execution-tool probe reproduces missing C++ symbols; the Rust probe
 reproduces missing _Unwind_* symbols. With this patch, all five generic
 runtime/graphics runners pass, including target/tool C++ behavior and Rust
 panic/backtrace assertions. The GNU static-runtime guard remains explicit.
-Broader application qualification belongs to the root GNU integration task.
+The selected ROS/core, plotting/embedding, enabled Agnocast and 74-runner
+SDK/GPU/model-consumer gates pass, plus all three enabled GPU/fusion transport
+runners (verified 2026-11-29). This excludes Fast DDS, full simulator/deployment
+and ARM qualification; see docs/bazel/JOURNAL.md#unified-gnu-runtime.
 Upstream status: inspected hermeticbuild/hermetic-llvm main on 2026-11-28,
 runtimes/cxxstdlib/BUILD.bazel cbba18024cc2cd412ae5d9e3b728509a66004bea.
 Its routing differs from this RCR module's cc_shared_runtime integration; it is

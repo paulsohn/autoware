@@ -9,8 +9,9 @@ Verification: syncqt reproduces SIGSEGV on one temporary header; the same binary
 succeeds with the host runtime as a diagnostic comparison. The generic C++
 fixture reproduces the crash in cpp_exec_probe. With the workaround, both target
 and execution probes, all five runtime/graphics runners and QtCore header
-generation pass. Broader application qualification belongs to the root GNU
-integration task.
+generation pass. The selected core, enabled Agnocast and 74-runner SDK/GPU/model
+consumer gate also pass, followed by three enabled GPU/fusion transport runners
+(verified 2026-11-29). Full simulator/deployment and ARM gates are outside scope.
 Upstream status: checked hermetic-llvm main GCC_PATCHES on 2026-11-28; it has no
 GCC 13.3.0 patch entry. LLVM PR 233862 fixes this compiler namespace-identity
 defect and was merged on 2026-11-03 as 06d9b37f6648a56b8a91df7aee027535993c7298.
