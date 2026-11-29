@@ -30745,3 +30745,29 @@ types, including request, response and event for this service. The actual
 reset client/server also pass on RCLCPP and enabled Agnocast. Commit this
 interface prerequisite separately from the implementation consumers. No source
 completeness validator or manually duplicated collector registration is added.
+
+
+<a id="phase-917-adapi-forwarding"></a>
+
+## 2026-11-30 — Phase 9.17.4: Redundancy ADAPI forwarding
+
+Purpose: forward ADAPI/diagnostic messages only from the selected ECU. Inspect the
+single implementation/header, CMake/manifest, README and both launch files; no
+original functional suite is declared. Expose the component, switchable command
+and original launch index. The sub-ECU launch consumes default_adapi_universe's
+indexed configuration and nodes, so keep that dependency explicit; wrapper launch
+resources remain with their source owner. Root selects the adjacent local module.
+
+The root companion loads the real component factory twice, with distinct Main
+and Sub namespaces and explicit is_main_ecu/main_ecu_id/sub_ecu_id parameters.
+Check one-ECU selection, retention when both IDs are active, suppression for empty
+and unrelated IDs, recovery, and MrmState/status publication. A diagnostic struct
+must be buffered until status, flushed once, and retained while inactive for the
+next selected publication. The primary and enabled batch gates each pass both
+cases. Preserve the current master policy and production source. The supplied ECU
+IDs qualify this explicit profile, not deployment-specific ID assignment or
+whole-vehicle failover. The component, command and indexed launch closure build.
+
+
+Verification uses the exact sequential batch commands above. Buildifier,
+clang-format, XML parsing and whitespace checks pass for this module.

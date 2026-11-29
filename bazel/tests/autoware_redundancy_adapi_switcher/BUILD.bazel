@@ -1,0 +1,38 @@
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+collect_transitive_dynamic_deps(
+    name = "test_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_redundancy_adapi_switcher//:runtime_dynamic_deps",
+        "@class_loader//:class_loader",
+    ],
+)
+
+cc_test(
+    name = "transport_test",
+    srcs = ["test_transport.cpp"],
+    args = ["$(rootpath @autoware_redundancy_adapi_switcher//:component)"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_redundancy_adapi_switcher//:ament_index",
+        "@autoware_redundancy_adapi_switcher//:component",
+    ],
+    dynamic_deps = [":test_dynamic_deps"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "126",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@autoware_adapi_v1_msgs//:cc",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
+        "@class_loader//:class_loader_library",
+        "@googletest//:gtest",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@tier4_system_msgs//:cc",
+    ],
+)

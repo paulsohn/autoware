@@ -2562,6 +2562,12 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_redundancy_switcher_interface_plugins",
 )
 
+bazel_dep(name = "autoware_redundancy_adapi_switcher")
+local_path_override(
+    module_name = "autoware_redundancy_adapi_switcher",
+    path = "src/universe/autoware_universe/system/autoware_redundancy_adapi_switcher",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
