@@ -1,0 +1,32 @@
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+
+package(default_visibility = ["//visibility:public"])
+
+MODEL_FILES = [
+    "README.md",
+    "deploy_metadata.yaml",
+    "diffusion_planner.onnx",
+    "diffusion_planner.param.json",
+    "diffusion_planner_decoder.onnx",
+    "diffusion_planner_encoder.onnx",
+    "diffusion_planner_turn_indicator.onnx",
+]
+
+filegroup(
+    name = "models",
+    srcs = MODEL_FILES,
+)
+
+register_ament_files(
+    name = "model_files",
+    files = MODEL_FILES + [
+        "MODEL_PROVENANCE.md",
+        "SHA256SUMS",
+    ],
+    prefix = "share/autoware_diffusion_planner_models",
+)
+
+ament_index(
+    data = [":model_files"],
+    package_xml = "package.xml",
+)

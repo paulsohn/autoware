@@ -345,6 +345,12 @@ local_path_override(
     path = "src/models/tensorrt_bevdet",
 )
 
+bazel_dep(name = "autoware_diffusion_planner_models")
+local_path_override(
+    module_name = "autoware_diffusion_planner_models",
+    path = "src/models/diffusion_planner",
+)
+
 # Core source modules.
 bazel_dep(name = "agnocast_cie_config_msgs")
 local_path_override(

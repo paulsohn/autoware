@@ -3036,3 +3036,13 @@ py_test(
     precompile = "disabled",
     deps = ["@ament_index_python"],
 )
+
+py_test(
+    name = "diffusion_planner_model_resources_test",
+    srcs = ["models/test_indexed_model_package.py"],
+    args = ["autoware_diffusion_planner_models", "6"],
+    data = ["@autoware_diffusion_planner_models//:ament_index"],
+    main = "models/test_indexed_model_package.py",
+    precompile = "disabled",
+    deps = ["@ament_index_python"],
+)

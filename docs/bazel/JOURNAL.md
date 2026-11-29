@@ -28950,3 +28950,88 @@ build, runtime test, GPU engine preparation, Fast DDS check or deployment export
 is run for this documentation-only task. The sketch's switching, injected-model
 invalidation and activation checks remain proposed acceptance gates, not passing
 implementation evidence. No current phase is closed by recording this design.
+
+
+<a id="phase-916-diffusion-models"></a>
+
+## 2026-11-29 — Phase 9.16: Diffusion Planner model provider
+
+Purpose: supply the current launch-selected v5.0 weights and normalization data
+through a repository-owned Bazel module and ament index, flat under
+src/models/diffusion_planner. Inspect the component and parent planning YAML,
+model card, deployment metadata and model JSON; the component requires weight
+major version 5. The original native suite has seventeen test sources but does
+not instantiate a real-model planner. Native inference is a separate consumer
+acceptance boundary, not evidence supplied by this provider task.
+
+Clone https://huggingface.co/AutowareFoundation/diffusion_planner at annotated
+tag v5.0 (bfd50193841f20b2131fd546feaf2f8456f0133e), assert its peeled commit
+423efde67f5414734da43a7ad856c17ceb8b51aa, and disable LFS smudging during clone.
+Use the immutable HF blobs API to obtain each LFS size/digest, fetch resolve URLs
+at that commit and stream-check the bytes. Seed both checkout and parent LFS
+object stores before importing with git subtree add --squash. Preserve upstream
+.gitattributes; ordinary Git objects contain pointers and published LFS objects
+supply the ONNX payloads. Do not confuse the annotated tag object with its
+peeled source commit.
+
+Own MODULE/BUILD, :models/:ament_index, package.xml, CMakeLists.txt, provenance
+and SHA256SUMS in the provider. Register its files below
+share/autoware_diffusion_planner_models. Root selects an adjacent versionless
+local override before source consumers. Hash all four ONNX files plus parameter
+JSON and deployment metadata. Use the existing indexed-resource companion to
+check materialization, hashes and isolated relocated lookup. Data-only colcon
+--symlink-install must expose the same files as leaf symlinks. Keep precision,
+inference/backend selection and writable engine-cache policy with consumers.
+Do not introduce an aggregate model package or version subdirectory.
+
+Verification from the repository root:
+
+```sh
+GIT_LFS_SKIP_SMUDGE=1 git clone --branch v5.0 \
+  https://huggingface.co/AutowareFoundation/diffusion_planner /tmp/diffusion-models
+# Assert HEAD equals 423efde67f5414734da43a7ad856c17ceb8b51aa.
+# Inspect immutable /api/models/AutowareFoundation/diffusion_planner/revision/<commit>?blobs=true;
+# fetch /AutowareFoundation/diffusion_planner/resolve/<commit>/<filename>, verify
+# lfs.sha256 and size, and mirror .git/lfs/objects/<aa>/<bb>/<digest> to the parent.
+GIT_LFS_SKIP_SMUDGE=1 git -c core.hooksPath=/dev/null subtree add \
+  --prefix=src/models/diffusion_planner /tmp/diffusion-models \
+  423efde67f5414734da43a7ad856c17ceb8b51aa --squash
+# Add provider metadata and materialize the four verified ONNX payloads.
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors @autoware_diffusion_planner_models//... \
+  //bazel/tests:diffusion_planner_model_resources_test
+
+# This data-only interop probe uses host ament, not host native dependencies.
+source /opt/ros/jazzy/setup.bash
+export ROS_LOG_DIR=/tmp/autoware-phase916-colcon-ros-log
+colcon --log-base /tmp/autoware-phase916-colcon-log build \
+  --base-paths src/models/diffusion_planner --symlink-install \
+  --build-base /tmp/autoware-phase916-colcon-build \
+  --install-base /tmp/autoware-phase916-colcon-install
+source /tmp/autoware-phase916-colcon-install/setup.bash
+python3 - <<'CHECK'
+from pathlib import Path
+import hashlib, json
+from ament_index_python.packages import get_package_share_directory
+share = Path(get_package_share_directory("autoware_diffusion_planner_models"))
+for row in (share / "SHA256SUMS").read_text().splitlines():
+    digest, name = row.split()
+    path = share / name
+    assert path.is_symlink(), name
+    with path.open("rb") as stream:
+        assert hashlib.file_digest(stream, "sha256").hexdigest() == digest, name
+assert json.loads((share / "diffusion_planner.param.json").read_text())["major_version"] == 5
+assert (share / "deploy_metadata.yaml").read_text().strip() == "version: v5.0"
+CHECK
+```
+
+All four Bazel targets pass, including both inner resource/relocation cases.
+The four ONNX files materialize as 60,024,785, 28,595,826, 30,156,777 and 6,849
+bytes, matching immutable upstream LFS hashes. All six hashed inputs remain
+leaf symlinks in the colcon install; their hashes and version 5 metadata pass.
+Targeted Buildifier and whitespace checks pass. Publish the four LFS objects
+before pushing the augmented subtree. The native consumer commit updates its
+standalone and parent launchers together; this prerequisite alone does not
+qualify the planner package. No GPU inference, vehicle accuracy, Fast DDS,
+full simulator or deployment-export result is claimed here.

@@ -61,7 +61,7 @@ transport runners (ten cases), with no dependency-related skips. Preserve the
 original disabled/unsupported cases reported by the core/cleanup suites.
 
 This completes the selected x86 GNU gate, not full simulator, deployment, ARM or
-remaining Universe qualification. Phase 9.16 has not started. See the [experiment](JOURNAL.md#unified-gnu-runtime).
+remaining Universe qualification. Phase 9.16 is in progress. See the [experiment](JOURNAL.md#unified-gnu-runtime).
 
 <a id="libcpp-cleanup"></a>
 
@@ -2874,6 +2874,16 @@ planning check, not proof of complete build/launch dependencies. In particular,
 existing occupancy-grid and behavior-path packages name the still-unadopted
 preprocessor/sampler in their manifests; inspect actual optional/source contracts
 when 9.4/9.11 provide them and again during the baseline audit.
+
+### Phase 9.16: Learned prediction, planning and control (in progress)
+
+Integrate Diffusion Planner, SIMPL Prediction, Smart MPC and TensorRT VAD at
+separate module boundaries. Supply the launch-selected Diffusion Planner v5.0
+model repository in the agreed flat directory first, then qualify its native
+planner and complete original suite. Continue with SIMPL, the scientific-Python/
+pybind11 controller and VAD. Model providers are independently validated commits;
+resource checks do not qualify native inference. Inventory each component's
+optional backends and tools before selecting its required configurations.
 
 ### Per-group adoption and acceptance
 
