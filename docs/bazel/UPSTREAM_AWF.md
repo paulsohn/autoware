@@ -3482,7 +3482,8 @@ existing tf2_ros/buffer.h deprecation warning remains. The complete native modul
 build and all five GPU/ROS/plugin cases subsequently pass, with zero failures,
 skips or disabled cases, alongside both two-case resource companions. No upstream
 submission is claimed. See the [source-fix experiment](JOURNAL.md#phase-916-vad-tf2)
-and [module acceptance](JOURNAL.md#phase-916-vad-native).
+and [module acceptance](JOURNAL.md#phase-916-vad-native). Local correction:
+`799e0a599`.
 
 ## Diffusion Planner original test: Lyrical TF header
 

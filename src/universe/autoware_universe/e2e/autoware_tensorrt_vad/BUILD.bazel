@@ -1,0 +1,183 @@
+load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+load("@rules_cuda//cuda:defs.bzl", "cuda_library")
+load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+_GPU_HEADERS = glob([
+    "src/networks/**/*kernel.hpp",
+    "src/networks/postprocess/cuda_utils.hpp",
+])
+
+cuda_library(
+    name = "kernels",
+    srcs = glob(["lib/**/*.cu"]),
+    hdrs = _GPU_HEADERS,
+    copts = [
+        "-std=c++17",
+        "--expt-relaxed-constexpr",
+    ],
+    includes = ["src"],
+    deps = [
+        "@cuda//:cuda_runtime",
+        "@tensorrt",
+    ],
+)
+
+cc_shared_library(
+    name = "autoware_tensorrt_vad_cuda_lib",
+    shared_lib_name = "libautoware_tensorrt_vad_cuda_lib.so",
+    deps = [":kernels"],
+)
+
+cc_library(
+    name = "library",
+    srcs = glob(["lib/**/*.cpp"]),
+    hdrs = glob(
+        ["src/**/*.hpp"],
+        exclude = _GPU_HEADERS + ["src/vad_node.hpp"],
+    ),
+    copts = ["-Wno-deprecated-declarations"],
+    includes = ["src"],
+    deps = [
+        ":kernels",
+        "@autoware_internal_planning_msgs//:cc",
+        "@autoware_perception_msgs//:cc",
+        "@autoware_planning_msgs//:cc",
+        "@autoware_tensorrt_common//:autoware_tensorrt_common_library",
+        "@autoware_utils",
+        "@autoware_utils_uuid",
+        "@cv_bridge//:cv_bridge_library",
+        "@geometry_msgs//:cc",
+        "@nav_msgs//:cc",
+        "@rclcpp//:rclcpp_library",
+        "@rosdistro//cc:eigen",
+        "@rosdistro//cc:nlohmann_json",
+        "@rosdistro//cc:opencv_library",
+        "@sensor_msgs//:cc",
+        "@tf2//:tf2_library",
+        "@tf2_eigen//:tf2_eigen_library",
+        "@tf2_ros//:tf2_ros_library",
+        "@visualization_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "sdk_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_internal_planning_msgs//:cc_shared",
+        "@autoware_perception_msgs//:cc_shared",
+        "@autoware_planning_msgs//:cc_shared",
+        "@autoware_tensorrt_common",
+        "@autoware_utils//:runtime_dynamic_deps",
+        "@cv_bridge//:cv_bridge",
+        "@cv_bridge//:transitive_dynamic_deps",
+        "@geometry_msgs//:cc_shared",
+        "@image_transport",
+        "@image_transport//:transitive_dynamic_deps",
+        "@nav_msgs//:cc_shared",
+        "@rclcpp//:rclcpp",
+        "@rclcpp_components//:rclcpp_components",
+        "@rosdistro//cc:opencv",
+        "@sensor_msgs//:cc_shared",
+        "@tf2//:tf2",
+        "@tf2_eigen//:tf2_eigen",
+        "@tf2_msgs//:cc_shared",
+        "@tf2_ros//:tf2_ros",
+        "@tf2_ros//:transitive_dynamic_deps",
+        "@unique_identifier_msgs//:cc_shared",
+        "@visualization_msgs//:cc_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "autoware_tensorrt_vad_lib",
+    dynamic_deps = [
+        ":autoware_tensorrt_vad_cuda_lib",
+        ":sdk_dynamic_deps",
+    ],
+    shared_lib_name = "libautoware_tensorrt_vad_lib.so",
+    deps = [":library"],
+)
+
+cc_library(
+    name = "node_library",
+    srcs = ["src/vad_node.cpp"],
+    hdrs = ["src/vad_node.hpp"],
+    includes = ["src"],
+    deps = [
+        ":library",
+        "@image_transport//:image_transport_library",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@tf2_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "autoware_tensorrt_vad_component",
+    dynamic_deps = [
+        ":autoware_tensorrt_vad_lib",
+        ":autoware_tensorrt_vad_cuda_lib",
+        ":sdk_dynamic_deps",
+    ],
+    shared_lib_name = "libautoware_tensorrt_vad_component.so",
+    deps = [":node_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        ":sdk_dynamic_deps",
+        ":autoware_tensorrt_vad_cuda_lib",
+        ":autoware_tensorrt_vad_lib",
+    ],
+)
+
+rclcpp_components_register_node(
+    name = "vad_native",
+    component = ":autoware_tensorrt_vad_component",
+    node_name = "vad_node",
+    plugin = "autoware::tensorrt_vad::VadNode",
+)
+
+tensorrt_cc_binary(
+    name = "vad_node",
+    srcs = [":vad_native_main.cpp"],
+    dynamic_deps = [
+        ":autoware_tensorrt_vad_component",
+        ":runtime_dynamic_deps",
+    ],
+    deps = ["@rclcpp_components//:rclcpp_components_library"],
+)
+
+register_ament_files(
+    name = "executables",
+    files = [":vad_node"],
+    prefix = "lib/autoware_tensorrt_vad",
+    strip_prefix = "*",
+)
+
+ament_index(
+    components = [":vad_native_record"],
+    data = glob([
+        "config/**",
+        "launch/**",
+        "schema/**",
+    ]) + [":executables"],
+    libraries = [":autoware_tensorrt_vad_component"],
+    package_xml = "package.xml",
+    deps = [
+        "@autoware_tensorrt_plugins//:ament_index",
+        "@autoware_tensorrt_vad_models//:ament_index",
+        "@compressed_image_transport//:ament_index",
+        "@image_transport//:ament_index_plugin",
+    ],
+)
+
+exports_files(["package.xml"] + glob([
+    "config/**",
+    "launch/**",
+]))

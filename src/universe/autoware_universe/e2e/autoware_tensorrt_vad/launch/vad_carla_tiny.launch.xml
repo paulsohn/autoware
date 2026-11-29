@@ -22,8 +22,8 @@
   <!-- ========================================
        Model and Plugin Paths
        ======================================== -->
-  <arg name="data_path" default="$(env HOME)/autoware_data/ml_models" description="Root directory for data and models"/>
-  <arg name="model_path" default="$(var data_path)/vad" description="VAD ONNX models and TensorRT engines directory"/>
+  <arg name="model_path" default="$(find-pkg-share autoware_tensorrt_vad_models)" description="Indexed VAD model inputs"/>
+  <arg name="engine_cache_path" default="$(env HOME)/.cache/autoware/tensorrt_vad" description="Writable cache directory; create this directory before launch"/>
   <arg name="plugins_path" default="$(find-pkg-share autoware_tensorrt_plugins)" description="Custom TensorRT plugins library"/>
 
   <!-- ========================================

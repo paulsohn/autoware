@@ -61,7 +61,7 @@ transport runners (ten cases), with no dependency-related skips. Preserve the
 original disabled/unsupported cases reported by the core/cleanup suites.
 
 This completes the selected x86 GNU gate, not full simulator, deployment, ARM or
-remaining Universe qualification. Phase 9.16 is in progress. See the [experiment](JOURNAL.md#unified-gnu-runtime).
+remaining Universe qualification. Phase 9.16 is complete. See the [experiment](JOURNAL.md#unified-gnu-runtime).
 
 <a id="libcpp-cleanup"></a>
 
@@ -2881,7 +2881,7 @@ existing occupancy-grid and behavior-path packages name the still-unadopted
 preprocessor/sampler in their manifests; inspect actual optional/source contracts
 when 9.4/9.11 provide them and again during the baseline audit.
 
-### Phase 9.16: Learned prediction, planning and control (in progress)
+### Phase 9.16: Learned prediction, planning and control (complete)
 
 Integrate Diffusion Planner, SIMPL Prediction, Smart MPC and TensorRT VAD at
 separate module boundaries, with independently validated model providers.
@@ -2900,21 +2900,21 @@ The exposed [GNU ABI export correction](JOURNAL.md#phase-916-exception-ptr-abi),
 [unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder) and
 [checkpoint compatibility fix](JOURNAL.md#phase-916-smart-mpc-checkpoint) have
 separate evidence. Offline GPy training, online adaptation and vehicle accuracy
-are not claims of this runtime baseline. Next is TensorRT VAD. Inventory its
-backend/model/tools before selecting the complete required gate; resource checks
-alone do not qualify inference.
+are not claims of this runtime baseline.
 
 VAD first adopts the official v0.1 model repository at immutable
 1539e852f94d7a9afdc32b90cf65149fd0b429aa under src/models/vad,
-with its own model index and colcon metadata. Then adopt its three CUDA kernels,
-full library/node and native/ROS companions. Required baseline: six-camera
-640x384 export, original FP16 backbone/FP32 heads, first-frame plus temporal
-inference and BEV-buffer reuse, finite six-command planning output, writable
-engine caches outside read-only model inputs, and actual ROS publication.
-CMake declares no original functional suite. CPU conversion/synchronization and
-actual CUDA preprocessing/postprocessing checks complement, rather than replace,
-that native model gate. Keep current SDK/compiler/SM pins, investigate changes
-only when these targets fail, and pause before long native builds.
+with its own model index and colcon metadata. Its [resource gate](JOURNAL.md#phase-916-vad-models)
+passes indexed lookup, materialization/relocation and colcon symlink/hash checks.
+The [native integration](JOURNAL.md#phase-916-vad-native) passes all five native
+cases and both two-case resource companions with Cyclone DDS and Agnocast off.
+The complete library, three CUDA kernels, component and command build. The gate
+qualifies the six-camera 640x384 export, original FP16 backbone/FP32 heads,
+first-frame and temporal inference with BEV-buffer reuse, finite six-command
+planning output, separate writable engine caches, raw/compressed plugin loading
+and actual ROS publication. CMake declares no original functional suite.
+Synthetic fixtures qualify execution, not driving accuracy or full CARLA
+integration. Phase 9.17 is next; keep the existing SDK/compiler/SM pins.
 
 ### Per-group adoption and acceptance
 

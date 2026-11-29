@@ -29942,3 +29942,123 @@ resource companions pass. A focused replay of the configured coordinate-transfor
 compile action also succeeds. This establishes the header correction under the
 selected profile, not qualification of older ROS releases or driving accuracy.
 Keep this one-line source correction separate from the Bazel integration commit.
+
+
+<a id="phase-916-vad-native"></a>
+
+## 2026-11-29 — Phase 9.16: TensorRT VAD native integration
+
+Purpose: adopt the complete CUDA/TensorRT library, three kernels, component and
+standalone command, preserving its behavior. CMake declares no
+functional test suite. Inventory all original source/headers, the architecture
+JSON, three network bindings, synchronization/coordinate/output converters,
+node QoS and actual launch/YAML. Required profile: root-selected Clang/GNU,
+CUDA/TensorRT/SM settings, FP16 backbone and FP32 first-frame/temporal heads,
+six-camera CARLA Tiny v0.1, Cyclone DDS. Resource-only CMake behavior when CUDA
+is absent does not qualify this selected native profile. Model-engine build
+actions and full CARLA/simulator deployment remain separate deferred work.
+
+Add package-owned MODULE/BUILD and an adjacent root local override in Universe
+before launcher composition. Expose the three CUDA sources through cuda_library
+and a shared kernel owner, all twenty library sources through their shared
+owner, and the original node through its shared component plus RCLCPP factory.
+Use the existing TensorRT-aware binary launcher for bare-name SDK dlopen calls.
+Declare message/OpenCV/TF/TensorRT owners through dynamic_deps and collect their
+transitive owners; avoid embedding independent copies into each component/test.
+Select existing SDK providers directly rather than copying CMake finder shims.
+
+The flat src/models/vad provider is independently qualified. Replace the actual
+standalone launcher's HOME/data_path model lookup with find-pkg-share of
+its model package, and remove /v0.1 from all JSON/ONNX path expressions. Keep
+version selection in the pinned repository/metadata, not checkout paths. Supply
+a separate engine_cache_path argument for all three engine outputs; its parent
+must be writable and pre-created. Add the model package manifest/index dependency.
+The current launcher snapshot has no direct VAD include/model-path binding to
+update elsewhere; retain unrelated data arguments and out-of-scope designer
+parameter sets. Precision remains configurable in the original component YAML.
+Do not add centralized engine builds or production model injection here.
+
+Prepare a root native suite: raw/compressed image-transport plugin loading;
+frame synchronization, missing-image filling and reset; actual CUDA resize/RGB
+normalization/CHW layout plus input
+rejection; real backbone/head inference over three frames, first-frame head
+release, stable BEV allocation/ping-pong, invalid-frame rejection and unchanged
+engine-cache reload; and actual node publication from six raw camera streams,
+calibration, static TF, odometry and acceleration. Check selected and all six
+command trajectories, object/map values where present, and actual ROS outputs.
+The converter prepends the current pose, so six future model steps yield seven
+ROS trajectory points. Synthetic data qualifies execution, not driving accuracy.
+
+Keep added fixtures under bazel/tests. Read the original JSON and YAML, stage
+ONNX/JSON in read-only temporary inputs, and put engines in a different writable
+directory using the original five-GiB builder workspace per network. Reuse the
+same cache for the node's equivalent profile. The lower-level CUDA case uses
+constant per-camera BGR images and a CPU reference for every CHW output value;
+it does not substitute for full learned inference. A resource companion checks
+actual launch substitutions, flat indexed paths, all three independent engine
+paths, metadata camera/class counts and head/backbone connections. It intentionally
+does not claim to load the native plugin library; the GPU suite supplies that
+runtime closure and actual inference check.
+
+Native compilation exposes the removed TF2 exception header. Apply the separate
+[source compatibility correction](#phase-916-vad-tf2) before running this gate;
+keep its rationale and upstream comparison with that source task.
+
+The next local run reaches runtime_test but aborts before GTest starts:
+pluginlib::ClassLoaderException reports package image_transport absent from the
+test's ament search prefix. Its shared library creates static plugin loaders
+before main(), so linking it is insufficient even for a test that only exercises
+frame synchronization. Add @image_transport//:ament_index_plugin to VAD's own
+ament_index deps, not only the root test data. This provides package registration,
+raw plugin XML and its library to both tests and deployed consumers. The shipped
+YAML also selects compressed images on all six cameras: add the compressed
+transport module dependency, @compressed_image_transport//:ament_index runtime
+dependency and manifest exec_depend. Do not change source behavior or camera
+defaults to conceal missing runtime resources.
+
+Add a lightweight VadTransport.RawAndCompressedPluginsLoad case using
+image_transport::getLoadableTransports, requiring both raw and compressed entries;
+this actually instantiates the subscriber plugins. It runs without the model
+fixture, CUDA work or engine generation. Focused command (this does not replace
+the complete gate below):
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_arg='--gtest_filter=VadTransport.*' --test_output=errors \
+  //bazel/tests/autoware_tensorrt_vad:runtime_test
+```
+
+The plugin-loading case passes in eleven milliseconds. Full-gate verification
+uses the following command; the SDK/model closure is already pinned, CUDA must
+be usable from this same test environment, and no externally sourced ROS prefix
+is required:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_tensorrt_vad//... \
+  //bazel/tests/autoware_tensorrt_vad:runtime_test \
+  //bazel/tests:vad_launch_paths_test //bazel/tests:vad_model_resources_test \
+  > /tmp/autoware-phase916-vad-native.log 2>&1
+```
+
+The local full gate builds the complete package and passes all five native cases
+in 68.805 seconds: plugin loading 0.011s, synchronization 0s, CUDA preprocessing
+0.372s, first-frame/temporal inference and cache reload 67.215s, and real node
+publication 0.994s. GTest XML records zero failures, errors, skips or disabled
+cases. Both launcher-resource cases pass in 0.026s, and both model-resource cases
+pass in 0.874s. The invocation records Cyclone DDS and Agnocast off. These are
+observations from the saved local logs/XML; do not repeat unchanged engine
+builds only to refresh evidence. Targeted Buildifier, clang-format, Python lint,
+XML parsing and whitespace checks pass. The independently validated model
+provider retains its colcon symlink/hash evidence.
+
+This closes VAD and Phase 9.16's selected module gates. The synthetic camera
+inputs do not establish vehicle perception/planning accuracy, full CARLA closure,
+compressed-stream end-to-end inference, production model injection, centralized
+engine builds or deployment export. Compressed plugin loading is checked, while
+the ROS inference fixture uses raw frames. No Fast DDS or full simulator-product
+rerun is required or claimed. Continue with Phase 9.17 system services/monitoring.

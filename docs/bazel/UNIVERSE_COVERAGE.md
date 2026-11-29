@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-29: **209/244** packages have both definitions
-and root local overrides; **35** remain without definitions. The census table
+Current adoption progress, 2026-11-29: **210/244** packages have both definitions
+and root local overrides; **34** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -386,7 +386,7 @@ Handle the larger model/scientific-Python closures per component, with separatel
 - [x] [autoware_diffusion_planner](../../src/universe/autoware_universe/planning/autoware_diffusion_planner/package.xml) — TensorRT FP32 single-/multi-step baseline; [evidence](JOURNAL.md#phase-916-diffusion-planner).
 - [x] [autoware_simpl_prediction](../../src/universe/autoware_universe/perception/autoware_simpl_prediction/package.xml) — FP32/GPU/Cyclone baseline; [evidence](JOURNAL.md#phase-916-simpl-prediction).
 - [x] [autoware_smart_mpc_trajectory_follower](../../src/universe/autoware_universe/control/autoware_smart_mpc_trajectory_follower/package.xml) — CPU controller/native NN/Cyclone baseline; [evidence](JOURNAL.md#phase-916-smart-mpc).
-- [ ] [autoware_tensorrt_vad](../../src/universe/autoware_universe/e2e/autoware_tensorrt_vad/package.xml)
+- [x] [autoware_tensorrt_vad](../../src/universe/autoware_universe/e2e/autoware_tensorrt_vad/package.xml) — FP16 backbone/FP32 heads, GPU/Cyclone baseline; [evidence](JOURNAL.md#phase-916-vad-native).
 
 ### Phase 9.17: System command modes, MRM, diagnostics and monitoring
 

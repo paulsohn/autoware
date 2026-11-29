@@ -3096,3 +3096,28 @@ py_test(
     precompile = "disabled",
     deps = ["@ament_index_python"],
 )
+
+py_test(
+    name = "vad_launch_paths_test",
+    srcs = ["models/test_vad_resources.py"],
+    args = [
+        "$(rlocationpath @autoware_tensorrt_vad//:launch/vad_carla_tiny.launch.xml)",
+        "$(rlocationpath @autoware_tensorrt_vad//:config/vad_carla_tiny.param.yaml)",
+        "$(rlocationpath @autoware_tensorrt_vad//:package.xml)",
+    ],
+    data = [
+        "@autoware_tensorrt_vad//:config/vad_carla_tiny.param.yaml",
+        "@autoware_tensorrt_vad//:launch/vad_carla_tiny.launch.xml",
+        "@autoware_tensorrt_vad//:package.xml",
+        "@autoware_tensorrt_vad_models//:ament_index",
+    ],
+    main = "models/test_vad_resources.py",
+    precompile = "disabled",
+    deps = [
+        "@ament_index_python",
+        "@launch",
+        "@launch_ros",
+        "@rules_python//python/runfiles",
+        requirement("pyyaml"),
+    ],
+)

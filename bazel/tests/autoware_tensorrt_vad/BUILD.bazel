@@ -1,0 +1,27 @@
+load("@tensorrt//:defs.bzl", "tensorrt_cc_test")
+
+tensorrt_cc_test(
+    name = "runtime_test",
+    timeout = "long",
+    srcs = ["test_runtime.cpp"],
+    data = ["@autoware_tensorrt_vad//:ament_index"],
+    dynamic_deps = [
+        "@autoware_tensorrt_vad//:autoware_tensorrt_vad_component",
+        "@autoware_tensorrt_vad//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "117",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-gpu",
+    ],
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@autoware_tensorrt_vad//:node_library",
+        "@googletest//:gtest_main",
+        "@image_transport//:image_transport_library",
+    ],
+)
