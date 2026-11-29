@@ -30151,3 +30151,48 @@ factory/service cases; no original functional suite is omitted. Targeted
 Buildifier, clang-format, XML and whitespace checks pass. The separate policy
 provider qualifies its own fallback behavior; switcher and driving-mode manager
 remain later tasks.
+
+
+<a id="phase-917-decider-policy"></a>
+
+## 2026-11-29 — Phase 9.17.1: Default command-mode decision policy
+
+Purpose: integrate the production policy independently of the configurable
+framework. Inspect CMake, manifest, the single source/header, original plugin XML
+and fallback algorithm; CMake declares no functional tests. The policy maps four
+operation modes, retains its previously selected mode when only drivability is
+lost, and chooses pull-over, comfortable stop, emergency stop or unknown when
+the requested mode is unavailable. These are current implementation semantics,
+not an independent assessment of vehicle fail-safe policy.
+
+Add package-owned MODULE/BUILD with a root override after its framework provider.
+Build the original source into its XML-named shared library, linking the exported
+framework API dynamically. Register the original XML under the framework's
+plugin category and depend on the framework index; this makes the original
+class discoverable without component-to-root dependencies or a framework-to-policy
+cycle. Keep the original YAML's concrete policy name unchanged.
+
+Add four root-owned cases that instantiate the actual class through pluginlib:
+operation/MRM enum mapping; drivability required for a new Autoware request but
+not a manual-mode request; retaining the selected mode until availability is
+lost; and ordered MRM fallback through unknown followed by recovery to the
+requested mode. The framework's separate test policy intentionally has no MRM
+fallback, keeping each module's failures distinguishable.
+
+Required policy gate, after qualifying the framework:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_command_mode_decider_plugins//... \
+  //bazel/tests/autoware_command_mode_decider_plugins:runtime_test
+```
+
+The complete plugin package builds and all four cases pass in 0.029 seconds,
+with zero failures, errors, skips or disabled cases. The combined gate confirms
+all sixty-five targets, eight framework/policy cases and fifty generated wire
+types; its cached results agree with the saved local logs/XML. Targeted
+Buildifier, clang-format and whitespace checks pass. No original implementation
+change is required. Full simulator, vehicle MRM orchestration and enabled-Agnocast
+execution remain outside this selected RCLCPP-node gate.

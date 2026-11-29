@@ -2916,6 +2916,27 @@ and actual ROS publication. CMake declares no original functional suite.
 Synthetic fixtures qualify execution, not driving accuracy or full CARLA
 integration. Phase 9.17 is next; keep the existing SDK/compiler/SM pins.
 
+### Phase 9.17: System command modes, MRM, diagnostics and monitoring (in progress)
+
+9.17.1 qualifies the command-mode decider framework and default policy plugin
+at separate commit boundaries. All four framework and four policy cases pass,
+including status/readiness/expiry, actual component/service/publication behavior,
+mode conversion, manual/Autoware availability, retained-mode behavior and MRM
+fallback. Its interface prerequisite also passes fifty generated wire-type
+round-trips. Neither component declares original functional tests.
+Use Cyclone DDS with Agnocast disabled for this RCLCPP-node baseline; build the
+original switchable executor command and reuse unchanged executor qualification.
+This does not claim an enabled-Agnocast runtime check for these commands.
+
+Follow with switcher/plugin and driving-mode management, then redundancy/MRM,
+and diagnostic/monitoring groups. Keep required local dependencies in the graph,
+inventory complete original suites and external prerequisites per module, and
+validate transitions, timeout/recovery and plugin/resource discovery. The
+[coverage ledger](UNIVERSE_COVERAGE.md#phase-917-system-command-modes-mrm-diagnostics-and-monitoring)
+owns the eighteen-package inventory. Run sequential builds and complete module
+gates before committing each boundary; system/simulator or deployment gates are
+needed only when a changed product actually requires them.
+
 ### Per-group adoption and acceptance
 
 Before implementing each module, inventory its CMake targets, original test

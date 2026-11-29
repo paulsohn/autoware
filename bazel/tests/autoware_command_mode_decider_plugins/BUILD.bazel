@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.cpp"],
+    data = ["@autoware_command_mode_decider_plugins//:ament_index"],
+    dynamic_deps = [
+        "@autoware_command_mode_decider//:component",
+        "@autoware_command_mode_decider//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "119",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@autoware_adapi_v1_msgs//:cc",
+        "@autoware_command_mode_decider//:plugin_api",
+        "@autoware_command_mode_types",
+        "@autoware_system_msgs//:cc",
+        "@googletest//:gtest",
+        "@pluginlib//:pluginlib_library",
+    ],
+)

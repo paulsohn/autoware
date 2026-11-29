@@ -1,0 +1,34 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "plugin_library",
+    srcs = ["src/command_mode_decider.cpp"],
+    hdrs = ["src/command_mode_decider.hpp"],
+    deps = [
+        "@autoware_adapi_v1_msgs//:cc",
+        "@autoware_command_mode_decider//:plugin_api",
+        "@autoware_command_mode_types",
+        "@autoware_system_msgs//:cc",
+        "@pluginlib//:pluginlib_library",
+    ],
+)
+
+cc_shared_library(
+    name = "autoware_command_mode_decider_plugins",
+    dynamic_deps = [
+        "@autoware_command_mode_decider//:component",
+        "@autoware_command_mode_decider//:runtime_dynamic_deps",
+    ],
+    deps = [":plugin_library"],
+)
+
+ament_index(
+    libraries = [":autoware_command_mode_decider_plugins"],
+    package_xml = "package.xml",
+    plugin_category = "autoware_command_mode_decider",
+    plugins = ["plugins.xml"],
+    deps = ["@autoware_command_mode_decider//:ament_index"],
+)
