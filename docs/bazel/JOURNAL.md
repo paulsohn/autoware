@@ -28285,3 +28285,105 @@ Rust panic/backtrace assertions cover the earlier missing runtime inputs;
 directory traversal exposes the filesystem collision before correction. These
 results qualify the patch behavior with GNU selected. Adding the patch files
 alone does not change the default platform or execute an application gate.
+
+
+<a id="unified-gnu-runtime"></a>
+
+## 2026-11-29: Select one shared GNU application runtime
+
+Purpose: select libstdc++ 13.3.0 at the root Linux platform with Clang 21.1.8,
+glibc 2.34, CUDA 13.2.2 and TensorRT 10.16.1.11 unchanged. Apply the two prepared
+LLVM patches and add native target/build-tool and Rust runtime probes. Keep
+TensorRT, embedded Python and graphics on the same declared GNU provider;
+remove their independent libstdc++ archive inputs while retaining libgcc and
+vendor runtime resources. The platform selection and these in-process runtime
+inputs change together.
+
+Deselect CUDA CRT/Eigen libc++ patches and remove the unsupported-libc++ policy
+flag. The stock-header gate passes both Eigen host/device cases and all seventeen
+original CUDA-utils cases. Unused patch files remain for a separate cleanup.
+Sparse consumers use direct SDK providers and ordinary C++ rules. Remove the
+optional runtime-override argument and update every caller with the ABI switch;
+unused adapter definitions remain for the following cleanup. No component source
+implementation changes here.
+
+The generic fixture exchanges strings/vectors and exceptions through a DSO with
+both ordinary dependency link modes. It checks one mapped GNU runtime against
+the declared provider, traverses directories, and executes as a genrule tool.
+Rust catches a panic and captures a backtrace. Probe display credentials from
+the same execution environment for the GLX companion:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors //third_party/runtime:all //third_party/graphics_runtime:all \
+  @qtbase//:core_sync_headers
+
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel build --config=runtime --config=no-agnocast --dynamic_mode=off \
+  //third_party/runtime:cpp_probe_static_deps
+```
+
+All five positive runners and Qt header generation pass; the explicit fully
+static GNU link fails with the intended diagnostic. Reuse matching results for
+unchanged inputs. The Python loader entry below records the complete four-runner
+plotting/embedding gate and removal of the incompatible deep-binding shim.
+Full core, enabled communication and remaining GPU/model acceptance are recorded
+at closure after the module cleanups; do not infer them from a successful link.
+
+
+<a id="gnu-python-loader"></a>
+
+## 2026-11-29: Native Python wheels share exception-runtime bindings
+
+Purpose: qualify the complete plotting/embedding gate against the selected GNU
+runtime, without disabling plotting or replacing upstream tests. Inspect the
+root with_python launcher, its former embedded_python/sitecustomize.py, the
+native test dependencies and actual loaded libraries. GNU libstdc++ 13.3.0 and
+the numerical wheels' pinned libgcc support are already declared inputs; keep
+their versions and the writable Agg/font-cache setup.
+
+Symptom/cause/fix: all three plotting runners terminate with signals during
+Matplotlib initialization, while the two-case simple embedding fixture passes.
+Host disk/shared-memory checks show available capacity. Reproduce the smallest
+original pyplot test under GDB with its existing runfiles/Python environment.
+The stack passes from Matplotlib ft2font through GCC libgcc_s _Unwind_Resume /
+_Unwind_RaiseException_Phase2, GNU __gxx_personality_v0, then LLVM libunwind's
+_Unwind_GetLanguageSpecificData / unw_get_proc_info before crashing. The
+unwind context is being interpreted by a different unwinder implementation.
+
+The root sitecustomize shim sets RTLD_DEEPBIND, originally to separate GNU wheel
+exceptions from a libc++ embedding process. It gives the extension/dependency
+symbol scope priority over global bindings; see the
+[dlopen reference](https://man7.org/linux/man-pages/man3/dlopen.3.html).
+A single GNU C++ runtime does not make those independently bound unwinder
+contexts interchangeable. Remove that shim, its BUILD data entry and the extra
+sitecustomize-directory injection from with_python.py. Retain ordinary Python
+wheel import paths and the declared GNU runtime/libgcc inputs. This is a root
+harness correction, not an Autoware or Matplotlib source patch; it is not an
+upstream AWF finding. No replacement symbol-isolation mechanism is introduced.
+
+Run the unchanged whole suites, with plots enabled and actual embedded Python:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors --run_under=//bazel/tests:with_python \
+  --build_event_json_file=/tmp/autoware-gnu-plots.bep.json \
+  @autoware_pyplot//... @autoware_trajectory//... @autoware_route_handler//... \
+  //bazel/tests/autoware_learning_based_vehicle_model:embedding_test \
+  > /tmp/autoware-gnu-plots.log 2>&1
+```
+
+All four runners execute and pass after this single loader-policy correction.
+Native XML reports one pyplot case, 293 trajectory cases, 158 active route-handler
+cases and two embedding cases: 454 active cases pass, zero failures/errors and
+no dependency-related skips. Route-handler preserves its one original disabled
+case separately. Pyplot produces two PNGs and one SVG; the trajectory/route
+suites retain SVG outputs. Keep their PLOT/ENABLE_TEST_PLOT settings enabled.
+Update the adoption checklist and steady-state loader convention so future
+integrations validate extension exception paths as well as simple C++ linkage.
+Native/API, enabled Agnocast and GPU qualification are recorded in the runtime
+entry above.

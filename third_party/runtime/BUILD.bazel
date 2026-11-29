@@ -1,7 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library")
 load("@rules_python//python:defs.bzl", "py_library", "py_test")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":defs.bzl", "runtime_libraries")
 load(":python.bzl", "runtime_python")
 
-exports_files(["defs.bzl", "python.bzl"])
+exports_files([
+    "defs.bzl",
+    "python.bzl",
+])
 
 py_library(
     name = "test_message",
@@ -27,4 +34,70 @@ py_test(
     srcs = ["test_python.py"],
     main = "test_python.py",
     deps = [":test_python_closure"],
+)
+
+cc_library(
+    name = "cpp_probe_library",
+    testonly = True,
+    srcs = ["test_cpp_library.cpp"],
+    hdrs = ["test_cpp_library.hpp"],
+)
+
+cc_shared_library(
+    name = "cpp_probe_shared",
+    testonly = True,
+    deps = [":cpp_probe_library"],
+)
+
+[
+    cc_binary(
+        name = "cpp_probe_" + kind,
+        testonly = True,
+        srcs = ["test_cpp.cpp"],
+        dynamic_deps = [":cpp_probe_shared"],
+        linkstatic = static,
+        deps = [":cpp_probe_library"],
+    )
+    for kind, static in [
+        ("static_deps", True),
+        ("dynamic_deps", False),
+    ]
+]
+
+runtime_libraries(
+    name = "cpp_probe_runtime",
+    libraries = ["@llvm//runtimes/libstdcxx:libstdcxx_shared_soname"],
+)
+
+sh_test(
+    name = "cpp_runtime_test",
+    srcs = ["test_cpp.sh"],
+    args = [
+        "$(location :cpp_probe_static_deps)",
+        "$(location :cpp_probe_dynamic_deps)",
+        "$(location :cpp_probe_runtime)",
+    ],
+    data = [
+        ":cpp_exec_probe",
+        ":cpp_probe_dynamic_deps",
+        ":cpp_probe_runtime",
+        ":cpp_probe_static_deps",
+    ],
+    env = {"LD_LIBRARY_PATH": "lib"},
+)
+
+# Exercise the same runtime provider when a C++ executable is a build tool.
+genrule(
+    name = "cpp_exec_probe",
+    testonly = True,
+    srcs = [":cpp_probe_runtime"],
+    outs = ["cpp_exec_probe.txt"],
+    cmd = 'LD_LIBRARY_PATH=$$(dirname "$(location :cpp_probe_runtime)") "$(location :cpp_probe_static_deps)" "$(location :cpp_probe_runtime)" > "$@"',
+    tools = [":cpp_probe_static_deps"],
+)
+
+rust_test(
+    name = "rust_runtime_test",
+    srcs = ["test_rust.rs"],
+    edition = "2021",
 )

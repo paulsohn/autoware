@@ -27,7 +27,7 @@ _runtime_launcher = rule(
     outputs = {"out": "%{name}.py"},
 )
 
-def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, libstdcxx_runtime, run_under, timeout, tags, is_test, runtime_libraries = []):
+def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_under, timeout, tags, is_test, runtime_libraries = []):
     """Make bare-name builder dlopen portable for tests and ordinary executables."""
     binary = name + "_binary"
     cc_binary(
@@ -42,7 +42,7 @@ def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, libstdc
     )
     runtime_files = [
         Label("@tensorrt_artifacts//:usr/lib/x86_64-linux-gnu/libnvinfer.so.10"),
-        libstdcxx_runtime or Label("@tensorrt_libstdcxx//:lib/libstdc++.so.6.0.30"),
+        Label("@llvm//runtimes/libstdcxx:libstdcxx_shared_soname"),
         Label("@tensorrt_libgcc//:lib/libgcc_s.so.1"),
     ] + runtime_libraries
     runner_args = ["--run-under", "$(rlocationpath " + str(run_under) + ")"] if run_under else []
@@ -67,10 +67,10 @@ def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, libstdc
         **({"timeout": timeout} if is_test else {})
     )
 
-def tensorrt_cc_test(name, srcs, deps, data = [], local_defines = [], dynamic_deps = [], libstdcxx_runtime = None, run_under = None, timeout = "moderate", tags = []):
+def tensorrt_cc_test(name, srcs, deps, data = [], local_defines = [], dynamic_deps = [], run_under = None, timeout = "moderate", tags = []):
     """Run a native suite with the declared SDK and GNU runtime."""
-    _native_program(name, srcs, deps, data, local_defines, dynamic_deps, libstdcxx_runtime, run_under, timeout, tags, True)
+    _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_under, timeout, tags, True)
 
-def tensorrt_cc_binary(name, srcs = [], deps = [], data = [], dynamic_deps = [], local_defines = [], tags = [], libstdcxx_runtime = None, runtime_libraries = []):
+def tensorrt_cc_binary(name, srcs = [], deps = [], data = [], dynamic_deps = [], local_defines = [], tags = [], runtime_libraries = []):
     """Run a native preparation tool with the same SDK discovery as native tests."""
-    _native_program(name, srcs, deps, data, local_defines, dynamic_deps, libstdcxx_runtime, None, None, tags, False, runtime_libraries)
+    _native_program(name, srcs, deps, data, local_defines, dynamic_deps, None, None, tags, False, runtime_libraries)

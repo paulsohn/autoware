@@ -1,6 +1,9 @@
 platform(
     name = "linux",
-    constraint_values = ["@llvm//constraints/libc:gnu.2.34"],
+    constraint_values = [
+        "@llvm//constraints/libc:gnu.2.34",
+        "@llvm//constraints/cxxstdlib:libstdcxx.13.3.0",
+    ],
     parents = ["@platforms//host"],
     visibility = ["//visibility:public"],
 )

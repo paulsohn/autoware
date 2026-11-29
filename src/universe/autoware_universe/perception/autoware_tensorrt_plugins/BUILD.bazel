@@ -1,7 +1,6 @@
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
-load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 load("@rules_cuda//cuda:defs.bzl", "cuda_library")
-load("@spconv//:defs.bzl", "spconv_cc_shared_library", "spconv_cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -43,9 +42,8 @@ cuda_library(
     ],
 )
 
-spconv_cc_shared_library(
+cc_shared_library(
     name = "cuda_ops",
-    features = ["-static_link_cpp_runtimes"],
     shared_lib_name = "libcuda_ops.so",
     deps = [":cuda_ops_library"],
 )
@@ -96,10 +94,9 @@ cc_library(
     alwayslink = True,
 )
 
-spconv_cc_shared_library(
+cc_shared_library(
     name = "plugins",
     dynamic_deps = [":cuda_ops"],
-    features = ["-static_link_cpp_runtimes"],
     shared_lib_name = "libautoware_tensorrt_plugins.so",
     deps = [":plugins_library"],
 )
@@ -117,7 +114,7 @@ ament_index(
     package_xml = "package.xml",
 )
 
-spconv_cc_test(
+cc_test(
     name = "reference_kernels_test",
     srcs = [
         "test/argsort_kernel_test.cpp",

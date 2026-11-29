@@ -15,8 +15,7 @@ def main():
     command = [str(Path(sys.argv[1]).resolve()), *sys.argv[2:]]
     env = dict(os.environ)
     env["PYTHONHOME"] = sys.base_prefix
-    python_paths = [str(Path(__file__).parent / "embedded_python"), *sys.path]
-    env["PYTHONPATH"] = os.pathsep.join(str(Path(p).resolve()) for p in python_paths)
+    env["PYTHONPATH"] = os.pathsep.join(str(Path(p).resolve()) for p in sys.path)
     env["MPLBACKEND"] = "Agg"
     output = Path(env["TEST_UNDECLARED_OUTPUTS_DIR"])
     env["MPLCONFIGDIR"] = str(Path(env["TEST_TMPDIR"]) / "matplotlib")
@@ -29,7 +28,7 @@ def main():
     runtime_dirs = [
         str(Path(files.Rlocation(path)).resolve().parent)
         for path in (
-            "python_libstdcxx_linux_x86_64/lib/libstdc++.so.6.0.30",
+            "_main/lib/libstdc++.so.6",
             "python_libgcc_linux_x86_64/lib/libgcc_s.so.1",
         )
     ]

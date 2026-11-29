@@ -76,7 +76,6 @@ rclcpp_components_register_node(
 tensorrt_cc_binary(
     name = "autoware_ptv3_node",
     srcs = [":ptv3_native_main.cpp"],
-    libstdcxx_runtime = "@spconv//:gnu_runtime",
     runtime_libraries = ["@spconv//:runtime_library"],
     data = ["@autoware_tensorrt_plugins//:plugins"],
     deps = ["@rclcpp_components//:rclcpp_components_library"],

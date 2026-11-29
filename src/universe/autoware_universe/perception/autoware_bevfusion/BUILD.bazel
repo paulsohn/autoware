@@ -44,22 +44,18 @@ cuda_library(
     hdrs = _GPU_HEADERS,
     copts = [
         "-std=c++17",
-        "-Xcompiler=-fvisibility-inlines-hidden",
         "--expt-relaxed-constexpr",
         "--extended-lambda",
-        "-include",
-        "spconv/point2voxel_compat.hpp",
     ],
     includes = ["include"],
     deps = [
         "@autoware_cuda_utils",
-        "@spconv//:point2voxel_compat",
+        "@spconv",
     ],
 )
 
 cc_shared_library(
     name = "autoware_bevfusion_cuda_lib",
-    dynamic_deps = ["@spconv//:point2voxel_bridge"],
     shared_lib_name = "libautoware_bevfusion_cuda_lib.so",
     deps = [
         ":kernels",
@@ -76,7 +72,6 @@ cc_library(
     ),
     copts = [
         "-Wno-deprecated-declarations",
-        "-fvisibility-inlines-hidden",
     ],
     includes = ["include"],
     deps = [
@@ -141,7 +136,6 @@ cc_library(
     name = "node_library",
     srcs = glob(["src/*.cpp"]),
     hdrs = ["include/autoware/bevfusion/bevfusion_node.hpp"],
-    copts = ["-fvisibility-inlines-hidden"],
     includes = ["include"],
     deps = [
         ":library",
@@ -186,7 +180,6 @@ tensorrt_cc_binary(
         ":autoware_bevfusion_component",
         ":runtime_dynamic_deps",
     ],
-    libstdcxx_runtime = "@spconv//:gnu_runtime",
     runtime_libraries = ["@spconv//:runtime_library"],
     deps = ["@rclcpp_components//:rclcpp_components_library"],
 )

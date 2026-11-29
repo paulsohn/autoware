@@ -15,10 +15,9 @@ alias(
 filegroup(
     name = "runtime_libs",
     srcs = [
+        "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
         "@tensorrt_artifacts//:runtime_libs",
         "@tensorrt_libgcc//:lib/libgcc_s.so.1",
-        "@tensorrt_libstdcxx//:lib/libstdc++.so.6",
-        "@tensorrt_libstdcxx//:lib/libstdc++.so.6.0.30",
     ],
 )
 

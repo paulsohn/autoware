@@ -33,6 +33,28 @@ For every slice:
 4. Run a behavior check when the target is executable.
 5. Journal commands, results, and diagnosed failures before committing.
 
+<a id="cpp-runtime-qualification"></a>
+
+## C++ runtime qualification (in progress)
+
+The Linux root selects Clang 21.1.8, libstdc++ 13.3.0 and glibc 2.34. The
+TensorRT, Python and graphics runtime inputs use the same GNU provider. Five
+generic runtime/graphics runners, QtCore header generation and four plotting/
+embedding runners pass. Keep compiler, SDK and architecture pins fixed. Finish
+the sparse-SDK cleanup, unused-patch removal and scoped source reversals before
+closing the wider core/communication/GPU gate. See the
+[experiment](JOURNAL.md#unified-gnu-runtime).
+
+<a id="libcpp-cleanup"></a>
+
+### Cleanup of libc++ workarounds (in progress)
+
+- [ ] Restore original component-interface callback bindings.
+- [ ] Restore original trajectory-checker constexpr fixtures.
+- [ ] Restore the calibration test's sequential execution policy.
+- [ ] Remove the goal planner's experimental-library option.
+- [ ] Reclassify the corresponding upstream findings after validation.
+
 ## Documentation roles
 
 - PLAN.md defines the Bazel adoption strategy, phase boundaries, and durable
@@ -61,6 +83,12 @@ only when your current target demonstrates the need.
   [evidence: local source selection](JOURNAL.md#2026-11-26-root-local-dependencies-without-placeholder-versions);
   [published external providers](JOURNAL.md#2026-11-22-phase-732--published-angles-dependency);
   [evidence: local interface adoption](JOURNAL.md#2026-11-17-local-interface-adoption--autoware_adapi_v1_msgs).
+- [ ] Select one application C++ runtime and verify target/build-tool behavior,
+  including filesystem traversal and native-extension exception paths, as well
+  as linkage.
+  [Runtime policy](DEVELOPING.md#c-runtime-policy);
+  [evidence: GNU runtime qualification](JOURNAL.md#unified-gnu-runtime);
+  [native extension binding](JOURNAL.md#gnu-python-loader).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);
@@ -1205,9 +1233,10 @@ undeclared-output directory. Keep new harness sources outside components.
 This group is complete: pyplot's one case, all 293 trajectory cases, 158 active
 route-handler cases (one upstream-disabled case retained), all 21 test-helper
 cases and all 19 trajectory examples pass. Trajectory and route-handler each
-produce 87 SVG figures; pyplot produces two PNGs and one SVG. The GNU wheel
-runtimes are pinned Bazel archives, with native loader tracing confirming their
-use. Trajectory keeps its upstream C++17 implementation contract and needs
+produce 87 SVG figures; pyplot produces two PNGs and one SVG. The current
+launcher uses the root-selected GNU C++ runtime and pinned wheel/libgcc inputs
+with ordinary extension bindings; the [GNU loader gate](JOURNAL.md#gnu-python-loader)
+revalidates all four plotting/embedding runners. Trajectory keeps its upstream C++17 implementation contract and needs
 current-target expected/TF header fixes plus a four-ULP floating-point test
 comparison; the journal and UPSTREAM_AWF.md record scope and evidence.
 The next larger group covers six packages: autoware_planning_test_manager,
@@ -1422,11 +1451,11 @@ only after current consumers pass their complete suites.
 
 ### Initial decisions and validation boundaries
 
-- Keep the current LLVM/libc++ 21.1.8 C++ toolchain. First try nvcc with that
-  hermetic host compiler; do not bundle a project-wide LLVM upgrade into CUDA
-  adoption. Keep CUDA language flags local to the targets that require them.
-  The accepted vendor spconv C++ ABI closure uses GNU 13.3.0 through a configured
-  shared-library boundary; application code remains on libc++.
+- Keep hermetic Clang 21.1.8 as the host compiler and keep CUDA language flags
+  local to targets that require them. The current root selection uses one shared
+  libstdc++ 13.3.0 for application and SDK consumers; see the
+  [runtime qualification](#cpp-runtime-qualification). Earlier libc++
+  boundary/header experiments remain historical evidence in JOURNAL.md.
 - Try CUDA 13.2.2, matching the JetPack 7.2.1 planning baseline. Fetch the NVIDIA
   [redistributable manifest](https://developer.download.nvidia.com/compute/cuda/redist/redistrib_13.2.2.json)
   and required component archives with checksums. Add SDK components when an
@@ -1457,8 +1486,9 @@ only after current consumers pass their complete suites.
   test mains and any CUDA test-object registration needed by the linker.
   Separate successful compilation, GPU execution and reproducibility claims.
   Measure reproducibility before adding compiler wrappers or deterministic-output
-  patches. The accepted CUDA/libc++ header corrections and their actual gates
-  are recorded in Phase 6.1; later consumers establish additional needs separately.
+  patches. Phase 6.1 records the initial CUDA/libc++ corrections and their
+  replacement by stock headers under GNU; later consumers establish additional
+  needs separately.
 
 ### Phase 6.1: CUDA foundation and direct-provider experiment (complete)
 
@@ -1475,8 +1505,8 @@ owning CUDA target/toolchain or add the smallest justified compatibility target.
 Preserve the original package/manifest; this is a Bazel mapping experiment, not
 permission to discard real local libraries, interfaces or package resources.
 
-Accepted result: upstream rules_cuda 0.4.0, CUDA 13.2.2 redistributables and the
-existing LLVM/libc++ 21.1.8 toolchain pass all 17 original CUDA-utils cases on
+Initial acceptance: upstream rules_cuda 0.4.0, CUDA 13.2.2 redistributables and
+LLVM/libc++ 21.1.8 passed all 17 original CUDA-utils cases on
 sm_120, with no skips. Only cccl, crt, cudart, nvcc and nvvm are needed here;
 use shared cudart. Keep the toolkit/root architecture settings in
 third_party/cuda/cuda.MODULE.bazel and .bazelrc, and the header library/tests package-local.
@@ -1484,15 +1514,14 @@ No dependency-meta Bazel module is needed for this validated non-LTO build.
 The configured compile/link actions contain no LTO-enable flags; revalidate
 that conclusion if LTO or device-link settings change.
 
-CUDA 13.2 explicitly rejects libc++ on x86; the product CUDA flags acknowledge
-that unsupported combination. A pinned CRT 13.2.86 override applies narrow
-math-header compatibility patches after the observed pow/isnan/classification
-failures. Use standard http_archive plus override_repo rather than forking
-rules_cuda for a patch tag. The replacement exports only the required CRT
-component file/header interfaces and preserves its vendor payload/license.
-This is tested compatibility, not NVIDIA-supported libc++ or an SBSA result.
-No rule, architecture, culibos or nvcc reproducibility patch was required by
-this consumer. The complete native headless core regression also passed.
+The initial x86 libc++ experiment required a policy override and narrow CRT
+math-header corrections. The current GNU 13.3.0 profile uses stock CRT and Eigen
+headers: both Eigen host/device cases and all 17 original CUDA-utils cases pass,
+so compatibility patch selection and the policy override are removed.
+Delete the unused files in the separate CUDA/Eigen cleanup. Keep the
+TensorView Clang lambda correction; its compiler-parsing issue is independent
+of the standard library. See [current evidence](JOURNAL.md#unified-gnu-runtime).
+ARM/SBSA remains unvalidated.
 
 ### Phase 6.2: TensorRT foundation (complete)
 
@@ -1507,8 +1536,9 @@ checked-in dummy ONNX fixture and GPU engine builds, plus the complete unchanged
 CUDA-utils suite as the affected SDK regression. Build the public shared-library
 export, not only the static library. SDK inputs are the six pinned x86 NVIDIA
 10.16.1.11-1+cuda13.2 header/runtime payloads, with declared builder-resource and
-GNU runtime libraries; audit ELF ABI/dependency requirements. Try the existing
-pinned GNU 12.2 runtime before changing it. Keep CMake-only finder/meta packages
+GNU runtime libraries; audit ELF ABI/dependency requirements. The initial
+experiment tried the pinned GNU 12.2 runtime; the current profile selects the
+root GNU 13.3.0 provider. Keep CMake-only finder/meta packages
 out of the graph only if direct providers preserve their required effects.
 New SDK/test support stays with its module; no model-repository import or DDS
 matrix is part of this foundation gate.
@@ -1517,8 +1547,10 @@ Accepted result: the pinned x86 TensorRT 10.16.1.11-1+cuda13.2 SDK passes the
 complete 13-case original suite through the real shared export, plus all 17
 CUDA-utils cases. The SDK module owns six NVIDIA package URL/hash inputs,
 shared imports, system header classification and runtime-only builder data.
-The native test launcher uses resolved runfiles and pinned GNU 12.2 runtimes;
-an engine-build process snapshot confirms those mappings. Inspected imported
+The native test launcher uses resolved runfiles. Initial engine-build process
+snapshots confirmed the then-pinned GNU 12.2 runtime; current consumers use the
+root GNU 13.3.0 provider and its [qualification gate](JOURNAL.md#unified-gnu-runtime).
+Inspected imported
 libraries require at most GLIBC 2.27/GLIBCXX 3.4.22/CXXABI 1.3.11. Keep the
 NVIDIA driver host-provided and leave runtime-image/platform validation later.
 
@@ -1691,7 +1723,7 @@ or alter the existing runtime/backend contract.
 
 Accepted results: the complete plugin library (seven CUDA/twenty-four C++
 sources, eleven creators) passes all eighteen original cases and two added
-libc++/TensorRT loading/serialized-engine checks. The classifier passes five
+native TensorRT loading/serialized-engine checks. The classifier passes five
 added inference/preprocessing cases; YOLOX passes all fourteen original cases,
 including real FP16 detection, segmentation and Cyclone ROS delivery. Its local
 utility/interface/decompressor closure passes complete suites. Launcher tests
@@ -2674,10 +2706,10 @@ reproduced empty-frame/row-size correction is a separate source commit. See its
 [module gate](JOURNAL.md#phase-914-ground-cuda).
 Next: Phase 9.15, BEV and multimodal perception fusion.
 
-Accepted SDK input: keep Eigen 5.0.1.bcr.1 and select the narrowly guarded
-nvcc 13.2/libc++ 21 invocation-trait patch after the independent host/device
-reproducer and affected original suites pass; see the
-[SDK experiment](JOURNAL.md#phase-914-eigen-cuda).
+Accepted SDK input: keep Eigen 5.0.1.bcr.1. Its initial libc++ invocation-trait
+correction is recorded in the [SDK experiment](JOURNAL.md#phase-914-eigen-cuda).
+The current GNU profile passes the stock-header host/device gate and removes
+that unused patch; see [runtime qualification](JOURNAL.md#unified-gnu-runtime).
 
 Start at 195/244 packages. Adopt CUDA point-cloud preprocessing first, preserving
 all five components/commands, both libraries and all 15 original cases. Require
@@ -2701,8 +2733,9 @@ Image-projection/PointPainting passes all 15 original and 10 companion cases,
 plus the selected enabled Agnocast camera-association gate. See its
 [module experiment](JOURNAL.md#phase-915-projection-fusion).
 BEVFusion passes four native CUDA cases and three default-path/cold-warm runtime
-cases, including both modalities and all-six-camera readiness. Its existing
-implementation stays on libc++ through the qualified Point2Voxel C adapter.
+cases, including both modalities and all-six-camera readiness. Its initial gate used a libc++ caller through the Point2Voxel C adapter. The
+current GNU profile uses the direct SDK API, with model-consumer qualification
+tracked in the runtime task above.
 See the [BEVFusion gate](JOURNAL.md#phase-915-bevfusion).
 StreamPETR passes all four GPU and two Python cases, including its three native
 FP16 stages, five-camera readiness, temporal updates and desynchronization

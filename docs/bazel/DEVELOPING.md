@@ -664,10 +664,13 @@ bazel test --local_test_jobs=1 --nocache_test_results --test_output=errors \
   @autoware_pyplot//... @autoware_trajectory//... @autoware_route_handler//...
 ```
 
-The launcher supplies Bazel's Python and wheel paths, pinned GNU wheel runtimes,
-headless Agg rendering and a writable font cache. Its Linux extension-loader
-configuration isolates wheel symbols from the native LLVM C++ runtime. Figures
-are retained in each test's undeclared outputs; GTest writes the normal XML
+The launcher supplies Bazel's Python and wheel paths, the root-selected GNU runtime,
+headless Agg rendering and a writable font cache. Use normal Python extension
+symbol lookup so wheel exceptions share the native process's runtime bindings.
+Do not force RTLD_DEEPBIND here: mixing a wheel's GCC unwinder with the native
+LLVM exception-context accessors caused a plotting crash; see the
+[loader experiment](JOURNAL.md#gnu-python-loader). Figures are retained in each
+test's undeclared outputs; GTest writes the normal XML
 report. Keep PLOT enabled and trajectory's ENABLE_TEST_PLOT=1 setting. The original
 route-handler suite includes one upstream-disabled case, reported separately.
 
@@ -1086,8 +1089,9 @@ are `//bazel/tests:vehicle_description_sample_launch_test` and
 `//bazel/tests:vehicle_description_awsim_launch_test` with `--config=no-agnocast`.
 
 Graphical consumers also exercise the platform driver's native ABI closure.
-The declared graphics runtime pins GLVND/X11 and GNU libgcc/libstdc++ 14.2; the
-runtime platform supplies the display and its compatible rendering driver.
+The declared graphics runtime pins GLVND/X11 and its GNU libgcc dependency,
+while using the root-selected libstdc++ provider. The runtime platform supplies
+the display and its compatible rendering driver.
 Run //third_party/graphics_runtime:all with authenticated DISPLAY/XAUTHORITY when
 changing that boundary. An EGL dispatch-only check does not prove that a Mesa
 or vendor GLX driver can load and create RViz's visual.
@@ -1769,6 +1773,42 @@ full domain-resource switching are deferred. No automatic OS or host service
 installation is performed. See the
 [adoption gate](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
 
+## C++ runtime policy
+
+The root Linux platform selects Clang 21.1.8, libstdc++ 13.3.0 and the glibc
+2.34 ABI floor. Compiler and standard-library selection are separate settings.
+Use ordinary C++ rules in components; select versions and platform constraints
+at the product root. LLVM's patched runtime provider gives binaries and shared
+libraries one shared libstdc++, even when ordinary dependencies use static
+archives. Fully static GNU links remain unsupported and fail explicitly. Rust executables
+also receive LLVM's static unwinder through their legacy toolchain input; that
+archive is separate from the C++ standard library.
+
+Ordinary dependency linkage is independent of this runtime policy. Compile
+private implementations as cc_library/cuda_library targets, assemble their
+shared owner with cc_shared_library, and use dynamic_deps for code supplied by
+other owners. This permits static implementation code inside a shared component
+without embedding another C++ runtime. See [native plugin libraries](#native-plugin-libraries)
+for component ownership.
+
+Publish @llvm//runtimes/libstdcxx:libstdcxx_shared_soname through runtime_libraries
+when assembling native runtime data. TensorRT, embedded Python and graphics
+consumers use that provider too; do not independently download another
+libstdc++. Preserve separately declared SDK/unwind dependencies and runtime
+resource discovery. No host GCC installation is required. Rebuild in-process C++ dependencies and
+all Agnocast shared-memory peers together when changing the standard library;
+do not combine peers with different message object layouts.
+
+Run //third_party/runtime:all after changing this policy. Its native fixture
+exchanges strings, vectors and exceptions across a DSO under both ordinary
+dependency link modes, traverses directories in target and build-tool executions,
+rejects LLVM C++ runtimes in process maps and checks
+that exactly one GNU runtime resolves to the declared provider. Also exercise
+exceptions from dynamically loaded native extensions when embedding Python; a
+common C++ standard library alone does not prevent incompatible unwinder bindings.
+Run the complete affected component suites and native consumers. A successful link
+alone cannot prove ABI compatibility or process shutdown safety.
+
 ## CUDA targets and tests
 
 The product root owns version selection from third_party/: it includes the
@@ -1776,20 +1816,16 @@ pinned CUDA configuration in third_party/cuda/cuda.MODULE.bazel, while .bazelrc
 selects the product GPU architecture and compiler. Consumer modules declare rules_cuda and
 use its toolchain extension's `cuda` repository; they must not auto-detect a host
 CUDA installation or depend on metarepository labels. The current toolkit is
-CUDA 13.2.2 with upstream rules_cuda 0.4.0, nvcc and hermetic Clang/libc++ 21.1.8.
-The default product GPU target is sm_120. This x86 libc++ configuration uses an
-explicit policy override and pinned CRT compatibility patches; it is tested
-here but not vendor-supported. Revalidate the patches when changing either SDK
-or standard library. ARM/SBSA has not been validated.
+CUDA 13.2.2 with upstream rules_cuda 0.4.0, nvcc and hermetic Clang 21.1.8
+with libstdc++ 13.3.0. The default product GPU target is sm_120. Use the stock
+CUDA CRT and Eigen 5.0.1.bcr.1 headers; the selected GNU configuration does not
+need a libc++ policy override or the earlier CRT/invocation-trait patches.
+ARM/SBSA has not been validated.
 
-Eigen 5.0.1.bcr.1 also has a root-selected compatibility patch for nvcc 13.2
-with libc++ 21. It uses CUDA's invocation-result trait for device expressions;
-normal C++ compilation retains the standard trait. CUDA consumers of Eigen
-must declare @cuda//:libcudacxx as well as their Eigen/runtime providers.
-Run //third_party/cuda:eigen_test on a real GPU to check host and device matrix/
-vector expressions when changing these inputs. Keep the compiler/version guard
-and patch verification current; do not infer compatibility from header parsing
-alone.
+CUDA consumers of Eigen must declare @cuda//:libcudacxx as well as their
+Eigen/runtime providers. Run //third_party/cuda:eigen_test on a real GPU to
+check host and device matrix/vector expressions when changing these inputs.
+Header parsing alone does not establish compatibility.
 
 CUDA preprocessing consumers of CPU concatenation templates should use
 @autoware_pointcloud_preprocessor//:concatenate_headers, plus the existing
@@ -1849,8 +1885,8 @@ binary uses the SDK-owned runtime launcher. Declare model fixtures with data and
 rootpath definitions. The launcher resolves runtime anchors through runfiles,
 adds the SDK/GNU directories for bare-name builder dlopen, preloads the selected
 GNU libstdc++ so vendor RTTI and internal exceptions bind the GNU C++ ABI, and
-preserves native GTest XML/exit status. LD_LIBRARY_PATH alone does not establish
-that symbol-binding order when the application also uses libc++abi. Never link the builder-resource libraries directly; their
+preserves native GTest XML/exit status. Native applications and vendor libraries
+use the same root-selected GNU provider. Never link builder-resource libraries directly; their
 SONAMEs intentionally prohibit that use. The helper's runtime data includes
 pinned GNU runtimes and the builder resources, not incidental host SDK installs. A
 caller-owned fixture executable can be supplied through run_under; it receives
@@ -1859,12 +1895,10 @@ under bazel/tests/, and set timeout="long" for genuine multi-minute model builds
 The wrapper must preserve native exit/XML results and keep engine-cache outputs
 in writable temporary storage.
 
-Do not import libc++-built Python ROS bindings into that vendor-preloaded fixture
-process. Run a ROS probe as a separate declared Python binary with LD_PRELOAD
-removed, while retaining SDK setup for native children. The traffic-light
-pipeline companion demonstrates this boundary: its in-process rclpy probe
-aborted with InvalidHandle under the GNU preload, while the isolated probe
-verifies service responses and clean shutdown in the normal ROS environment.
+Keep allocator and vendor preloads confined to their intended native process.
+Run ROS probes as separate declared Python binaries without inherited LD_PRELOAD,
+while retaining SDK setup for native children. This keeps native process setup
+from implicitly changing every Python extension's loading environment.
 
 Use tensorrt_cc_binary from the same defs.bzl for a standalone native preparation
 tool needing that SDK/ABI runtime environment. It forwards command-line arguments
@@ -2019,48 +2053,27 @@ Run the full original module/consumer suites and added cache gate from the
 
 ## Sparse SDK and TensorRT plugins
 
-The pinned spconv 2.3.8/cumm 0.5.3 SDK exposes GNU C++ containers. Use
-@spconv//:defs.bzl's spconv_cc_shared_library or spconv_cc_test at its consumer
-boundary to compile that closure with the pinned GNU 13.3.0 platform. The raw
-:spconv target rejects other standard-library configurations during analysis.
-Keep its C++ container calls within that GNU boundary. Keep ordinary implementation
-cc_library targets beneath the configured shared target, with dynamic C++
-runtimes and explicit dynamic_deps for separately exported libraries.
+The pinned spconv 2.3.8/cumm 0.5.3 SDK exposes GNU C++ containers. Depend on
+@spconv directly from ordinary cc_library/cc_shared_library/cc_test targets.
+The root selects libstdc++ 13.3.0; the raw SDK target rejects unqualified
+standard-library configurations during analysis. The SDK and application share
+TensorView objects and exceptions directly, including Point2Voxel. No private
+platform transition or C adapter is needed. Retain the qualified TensorView
+Clang lambda patch: it addresses compiler parsing independently of the standard
+library. Run @spconv//... when changing this boundary.
 
-For the static 3D Point2Voxel operation, libc++ code can use
-`@spconv//:point2voxel_compat` and include `spconv/point2voxel_compat.hpp`.
-Put `@spconv//:point2voxel_bridge` in the owning DSO's `dynamic_deps`. This GNU
-adapter owns its pinned runtime and exchanges borrowed buffer descriptions,
-scalar options, a count and bounded error text through C. Each standard library
-keeps its own TensorView objects and exceptions. Other SDK C++ APIs require the
-GNU provider above.
+Native consumers load @autoware_tensorrt_plugins//:plugins as runtime data through
+dlopen, as TrtCommon does. Check the TensorRT versioned interfaces and retain
+plugin registration/lifetime tests. Do not call the registry's loadLibrary API
+on this self-registering plugin DLL.
 
-Compile every translation unit that instantiates TensorView with
-`-fvisibility-inlines-hidden`, including the GNU adapter and libc++ consumers.
-For nvcc use `-Xcompiler=-fvisibility-inlines-hidden`. This prevents same-named
-inline implementations from binding across ABIs. When preserving an existing
-source's SDK include, preinclude the compatibility header with `-include
-spconv/point2voxel_compat.hpp` in that operation's build rule. Keep native CUDA
-behavior tests as `cc_test`; the adapter's declared GNU runtime supplies their
-link/runtime dependency without a TensorRT builder launcher. Run
-`@spconv//:point2voxel_compat_test` and inspect the owning DSOs' exports after
-changing this boundary.
-
-Native libc++ consumers load @autoware_tensorrt_plugins//:plugins as runtime data
-through dlopen, as TrtCommon does, and exchange only TensorRT's versioned opaque
-interfaces. Check getInterfaceInfo rather than using cross-runtime RTTI. Do not
-call the registry's loadLibrary API on this self-registering plugin DLL. No
-STL/container ownership crosses the standard-library boundary.
-
-For a native TensorRT test requiring this plugin, supply
-libstdcxx_runtime="@spconv//:gnu_runtime" to tensorrt_cc_test and declare the DLL
-in data. The helper resolves that source-built runtime before the vendor SDK's
-bare-name builder loads; it does not search a host GCC installation. Other
-TensorRT tests retain the default runtime. Run the complete package and added
-interop gates sequentially on a supported GPU:
+For a native TensorRT test requiring this plugin, declare the DLL in data.
+The tensorrt_cc_test helper selects the same source-built GNU runtime used by
+the rest of the application. It does not search a host GCC installation. Run
+the complete package and added interop gates sequentially on a supported GPU:
 
 ```sh
-bazel test --config=no-agnocast --nocache_test_results --test_output=errors @spconv//:abi_test @autoware_tensorrt_plugins//...
+bazel test --config=no-agnocast --nocache_test_results --test_output=errors @spconv//... @autoware_tensorrt_plugins//...
 bazel test --config=no-agnocast --nocache_test_results --test_output=errors //bazel/tests:tensorrt_plugins_test
 ```
 
@@ -2641,11 +2654,10 @@ writable product-selected cache before engine preparation; keep indexed inputs
 immutable. HOME-only downloads do not provide the required package index.
 
 Native TensorRT commands that load spconv-backed plugins must pass
-`libstdcxx_runtime = "@spconv//:gnu_runtime"` and
 `runtime_libraries = ["@spconv//:runtime_library"]` to `tensorrt_cc_binary`,
-with the plugin target in `data`. This declares the GNU ABI and native SDK
-lookup directories. Keep that preload within the native command; run Python ROS
-peers in their own environment. Default consumers retain the TensorRT runtime.
+with the plugin target in `data`. This declares native SDK lookup directories;
+the GNU runtime is already selected by the helper. Keep preloads within the
+native command and run Python ROS peers in their own environment.
 
 `@autoware_ptv3//...` exposes the CUDA/core/component DSOs, native command and
 all seven original test runners. Include its `:ament_index` for config/launch,
@@ -2728,8 +2740,8 @@ one definition in the CPU DSO and none in the PointPainting DSO.
 Use `@autoware_bevfusion//:library` with `:autoware_bevfusion_lib` and
 `:runtime_dynamic_deps` for the existing shared SDK owners. Run the indexed
 `autoware_bevfusion_node` SDK launcher. The voxelization translation unit uses
-the qualified Point2Voxel compatibility provider; keep TensorView inline
-visibility isolated in CUDA, CPU and node consumers. Model variant, concrete
+the direct Point2Voxel SDK provider with the same GNU C++ ABI as its CUDA, CPU
+and node consumers. Model variant, concrete
 camera calibration, precision, voxel profile and writable cache are consumer
 settings. The component package owns its implementation, command/component
 records and config/launch resources. Validate both native model modalities with

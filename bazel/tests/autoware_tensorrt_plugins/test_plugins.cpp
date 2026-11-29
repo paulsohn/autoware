@@ -13,8 +13,8 @@
 #include <set>
 #include <string>
 
-#ifndef _LIBCPP_VERSION
-#error "The plugin boundary test must remain a native libc++ consumer"
+#if !defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
+#error "The plugin test must use the selected GNU C++ runtime"
 #endif
 
 namespace
@@ -36,7 +36,7 @@ void * load()
   return library;
 }
 
-TEST(TensorRTPlugins, LoadsAllElevenCreatorsAcrossTheCxxAbiBoundary)
+TEST(TensorRTPlugins, LoadsAllElevenCreatorsFromSharedLibrary)
 {
   auto library = load();
   ASSERT_NE(library, nullptr) << dlerror();

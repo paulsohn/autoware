@@ -6,8 +6,8 @@
 #include <iostream>
 #include <memory>
 
-#ifndef _LIBCPP_VERSION
-#error "This regression must exercise the libc++ consumer of the GNU-built SDK"
+#if !defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
+#error "This regression must exercise the selected GNU C++ runtime"
 #endif
 
 namespace

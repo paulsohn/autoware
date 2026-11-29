@@ -16,7 +16,7 @@ cc_library(
     ],
 )
 
-spconv_cc_test(
+cc_test(
     name = "abi_test",
     srcs = ["test_abi.cpp"],
     tags = [
@@ -99,21 +99,15 @@ cc_import(
 )
 
 cc_test(
-    name = "point2voxel_compat_test",
-    srcs = ["test_point2voxel_compat.cpp"],
-    copts = ["-fvisibility-inlines-hidden"],
-    data = [
-        ":gnu_runtime",
-        ":runtime_library",
-    ],
-    dynamic_deps = [":point2voxel_bridge"],
+    name = "point2voxel_test",
+    srcs = ["test_point2voxel.cpp"],
     tags = [
         "no-remote",
         "no-sandbox",
         "requires-gpu",
     ],
     deps = [
-        ":point2voxel_compat",
+        ":spconv",
         "@googletest//:gtest_main",
     ],
 )

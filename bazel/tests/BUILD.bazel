@@ -1,3 +1,4 @@
+load("//third_party/runtime:defs.bzl", "runtime_libraries")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
 load("//bazel/runtime:cyclonedds.bzl", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("//bazel/runtime:defs.bzl", "executable_template")
@@ -1196,14 +1197,20 @@ py_pytest(
     deps = ["@ros2agnocast"],
 )
 
+runtime_libraries(
+    name = "embedded_python_runtime",
+    libraries = [
+        "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
+        "@python_libgcc_linux_x86_64//:runtime",
+    ],
+)
+
 # Supplies embedded Python and headless plotting to unchanged native test suites.
 py_binary(
     name = "with_python",
     srcs = ["with_python.py"],
     data = [
-        "embedded_python/sitecustomize.py",
-        "@python_libgcc_linux_x86_64//:runtime",
-        "@python_libstdcxx_linux_x86_64//:runtime",
+        ":embedded_python_runtime",
     ],
     deps = [
         requirement("matplotlib"),
@@ -1802,7 +1809,6 @@ tensorrt_cc_test(
     name = "tensorrt_plugins_test",
     srcs = ["autoware_tensorrt_plugins/test_plugins.cpp"],
     data = ["@autoware_tensorrt_plugins//:plugins"],
-    libstdcxx_runtime = "@spconv//:gnu_runtime",
     local_defines = ['PLUGIN_TEST_LIBRARY=\\\"$(rootpath @autoware_tensorrt_plugins//:plugins)\\\"'],
     deps = [
         "@cuda//:cuda_runtime",

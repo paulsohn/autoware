@@ -48,12 +48,6 @@
     "SHA256": "da36bd4d30c13b40b697fa8b72cc09d309ff36a5bd9750341ef78492bf3f3966"
   },
   {
-    "Package": "libstdc++6",
-    "Version": "14.2.0-4ubuntu2~24.04.1",
-    "Filename": "pool/main/g/gcc-14/libstdc++6_14.2.0-4ubuntu2~24.04.1_amd64.deb",
-    "SHA256": "a51f8de7829211db961a31f02158058ad1a95f92ac6d0a5dff6350e2821c54c0"
-  },
-  {
     "Package": "libx11-6",
     "Version": "2:1.8.7-1build1",
     "Filename": "pool/main/libx/libx11/libx11-6_1.8.7-1build1_amd64.deb",
