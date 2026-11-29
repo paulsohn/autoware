@@ -29905,3 +29905,40 @@ No native dependency uses this host ROS installation. Targeted Buildifier,
 XML and whitespace checks pass. Publish the three verified LFS objects before
 pushing the augmented subtree. These are resource checks, not TensorRT inference
 or component completion; the following module still needs native/GPU/ROS gates.
+
+
+<a id="phase-916-vad-tf2"></a>
+
+## 2026-11-29 — Phase 9.16: VAD Lyrical exception header
+
+Purpose: unblock compilation of the original VAD coordinate transformer with
+pinned Lyrical RCR, Clang 21.1.8 and libstdc++ 13.3.0. The native build fails
+at e2e/autoware_tensorrt_vad/lib/coordinate_transformer.cpp:17 with
+`fatal error: 'tf2/exceptions.h' file not found`. Replace only that include with
+tf2/exceptions.hpp. Keep the transform lookup, exception handling and working
+but deprecated tf2_ros .h wrappers unchanged. This is a ROS header compatibility
+fix, independent of Bazel source selection and product configuration.
+
+Inspect the original implementation and the selected TF2 headers before editing.
+Upstream Universe main e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still uses the
+old include (checked 2026-11-29). PR #13209 adds VAD manifest dependencies rather
+than this header correction; AWF's Lyrical tracker is related context. Record
+that distinction in [upstream feedback](UPSTREAM_AWF.md#vad-lyrical-exceptions-header).
+
+With the accompanying package definitions and indexed runtime resources, run:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_tensorrt_vad//... \
+  //bazel/tests/autoware_tensorrt_vad:runtime_test \
+  //bazel/tests:vad_launch_paths_test //bazel/tests:vad_model_resources_test
+```
+
+The complete native library/component/command builds. All five native cases pass
+in 68.805 seconds with zero failures, skips or disabled cases; both two-case
+resource companions pass. A focused replay of the configured coordinate-transformer
+compile action also succeeds. This establishes the header correction under the
+selected profile, not qualification of older ROS releases or driving accuracy.
+Keep this one-line source correction separate from the Bazel integration commit.

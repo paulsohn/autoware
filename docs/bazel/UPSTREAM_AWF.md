@@ -3461,6 +3461,29 @@ were unchanged. This is historical evidence for that profile, not an active
 GNU defect or a reason to revert the retained Lyrical source corrections.
 
 
+<a id="vad-lyrical-exceptions-header"></a>
+
+## TensorRT VAD: Lyrical exceptions header
+
+- [ ] Associate a matching upstream issue/PR. Checked 2026-11-29: Universe main
+  e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 retains tf2/exceptions.h in
+  e2e/autoware_tensorrt_vad/lib/coordinate_transformer.cpp. A repository-scoped
+  VAD/tf2 PR search finds [#13209](https://github.com/autowarefoundation/autoware_universe/pull/13209),
+  whose VAD changes add manifest dependencies only, and the unrelated node-design
+  PR #12991; neither supplies this correction. The
+  [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+  is transition context, not a matching fix.
+
+Clang 21.1.8/libstdc++ 13.3.0 with pinned Lyrical RCR fails at line 17 with
+`fatal error: 'tf2/exceptions.h' file not found`. Replace this one include with
+tf2/exceptions.hpp, retaining the implementation and exception handling. Replaying
+the configured Bazel compile action for this translation unit succeeds; only the
+existing tf2_ros/buffer.h deprecation warning remains. The complete native module
+build and all five GPU/ROS/plugin cases subsequently pass, with zero failures,
+skips or disabled cases, alongside both two-case resource companions. No upstream
+submission is claimed. See the [source-fix experiment](JOURNAL.md#phase-916-vad-tf2)
+and [module acceptance](JOURNAL.md#phase-916-vad-native).
+
 ## Diffusion Planner original test: Lyrical TF header
 
 - [ ] Associate a matching upstream issue/PR. Checked 2026-11-29: Universe main
