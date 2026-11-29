@@ -3427,3 +3427,22 @@ The test-only hunk of 9e4cb8df6 removed the execution policy because it was
 unavailable in libc++ 21.1.8. The loop remained sequential and its assertions
 were unchanged. This is historical evidence for that profile, not an active
 GNU defect or a reason to revert the retained Lyrical source corrections.
+
+
+## Diffusion Planner original test: Lyrical TF header
+
+- [ ] Associate a matching upstream issue/PR. Checked 2026-11-29: Universe main
+  e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still includes Quaternion.h in
+  planning/autoware_diffusion_planner/test/preprocessing_utils_edge_case_test.cpp;
+  a repository-scoped Diffusion Planner/Lyrical PR search finds no match.
+  The [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+  and [toolchain issue](https://github.com/autowarefoundation/autoware_universe/issues/13590)
+  are related transition context, not a specific association.
+
+On Ubuntu 24.04 x86_64, Clang 21.1.8/libstdc++ 13.3.0, C++23 and Lyrical RCR,
+the original suite fails to compile because tf2/LinearMath/Quaternion.h is absent.
+Replace that one include with tf2/LinearMath/Quaternion.hpp, retaining all
+seventeen test sources and their assertions. The complete original runner then
+passes 122 cases, zero failures/skips/disabled cases; the component and native
+launcher build. This does not qualify models or end-to-end planning behavior.
+See the [reproducer and evidence](JOURNAL.md#phase-916-diffusion-tf2).

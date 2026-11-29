@@ -29035,3 +29035,39 @@ before pushing the augmented subtree. The native consumer commit updates its
 standalone and parent launchers together; this prerequisite alone does not
 qualify the planner package. No GPU inference, vehicle accuracy, Fast DDS,
 full simulator or deployment-export result is claimed here.
+
+
+<a id="phase-916-diffusion-tf2"></a>
+
+## 2026-11-29 — Phase 9.16: Diffusion Planner Lyrical test include
+
+Purpose: unblock the complete original planner suite on the selected Lyrical
+TF headers without changing its assertions. Compiling
+planning/autoware_diffusion_planner/test/preprocessing_utils_edge_case_test.cpp
+fails with tf2/LinearMath/Quaternion.h not found. The selected tf2 provider
+exports Quaternion.hpp. Replace only that include spelling; retain all original
+122 cases and all seventeen test sources. This is source compatibility, separate
+from the native Bazel declarations and model/cache behavior task.
+
+Check AWF's Lyrical tracker autoware#7404 and its linked Universe toolchain issue
+#13590, current Universe main e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 and
+repository-scoped Diffusion Planner/Lyrical PR search on 2026-11-29. Main still
+contains the legacy include; the scoped PR search returns no matching fix.
+Those broad trackers are related context, not a specific upstream association.
+
+With the package's baseline TensorRT Bazel declarations and indexed test_map
+prepared, run from the root:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_diffusion_planner//...
+```
+
+The component, standalone executable and indexed resources build. The single
+original runner passes all 122 cases, zero failures/errors/skips/disabled cases.
+Native engine generation/inference, enabled launcher behavior and added root
+companions remain the separate package integration gate; this result does not
+close that task or Phase 9.16. No host ROS native headers, Fast DDS, simulator
+or deployment-export check is used for this correction.
