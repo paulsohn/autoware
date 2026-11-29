@@ -28525,3 +28525,42 @@ actual CUDA preprocessing and calibrated/miscalibrated inference, beyond merely
 compiling <execution>. Separate that former libc++ policy observation from the
 still-active upstream Lyrical finding. The other package reversals and wider
 GNU gate are recorded in their own entries.
+
+
+<a id="gnu-goal-planner-cleanup"></a>
+
+## 2026-11-29: Goal planner without the libc++ experimental option
+
+Purpose: remove a standard-library-specific build option after selecting GNU.
+Inspect the original goal-planner integration and its five std::execution::par
+stable_sort calls in goal_planner_module.cpp. Delete only the comment and
+-fexperimental-library copts from its BUILD.bazel. Keep all production/test
+sources, the execution policies, dependency declarations, dynamic-library
+ownership and indexed resources unchanged. The original flag exposed libc++'s
+experimental PSTL; the selected GNU headers supply those overloads without it.
+Successful compilation does not establish a parallel-speedup claim.
+
+The acceptance boundary is the whole original package suite plus its existing
+root behavior companion. The latter loads the actual GoalPlannerModuleManager
+plugin through the indexed package, checks its configuration/parameter update
+and native library, and requires clean shutdown:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors --build_event_json_file=/tmp/autoware-gnu-goal-planner.bep.json \
+  @autoware_behavior_path_goal_planner_module//... \
+  //bazel/tests/autoware_behavior_path_planner:goal_planner_runtime_test \
+  > /tmp/autoware-gnu-goal-planner.log 2>&1
+```
+
+Both runners execute and pass. The native XML registers 17 cases: fifteen
+active cases pass and the two pre-existing DISABLED_TestUtilWithMap cases remain
+suppressed. There are zero failures/errors or runtime-prerequisite skips.
+The root plugin behavior check passes. No source workaround, replacement
+sorting algorithm or global experimental-library option is needed. All four
+scoped libc++ cleanups are qualified; the runtime entry above records the
+ordinary core, plotting/embedding, enabled Agnocast and GPU/model consumer gates.
+Active upstream feedback retains broader fixes and separates
+the retired libc++-specific findings.

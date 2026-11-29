@@ -9,8 +9,6 @@ cc_library(
     srcs = glob(["src/**/*.cpp"]),
     hdrs = glob(["include/**/*.hpp"]),
     strip_include_prefix = "include",
-    # libc++ 21 gates the existing parallel STL calls behind this opt-in.
-    copts = ["-fexperimental-library"],
     deps = [
         "@ament_index_cpp//:ament_index_cpp_library",
         "@autoware_behavior_path_planner_common",

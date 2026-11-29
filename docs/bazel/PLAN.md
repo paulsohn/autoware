@@ -52,8 +52,8 @@ closing the wider core/communication/GPU gate. See the
 - [x] Restore original component-interface callback bindings.
 - [x] Restore original trajectory-checker constexpr fixtures.
 - [x] Restore the calibration test's sequential execution policy.
-- [ ] Remove the goal planner's experimental-library option.
-- [ ] Reclassify the corresponding upstream findings after validation.
+- [x] Remove the goal planner's experimental-library option.
+- [x] Reclassify the corresponding upstream findings after validation.
 
 ## Documentation roles
 
