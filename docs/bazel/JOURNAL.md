@@ -30094,3 +30094,60 @@ combined gate confirms all sixty-five interface/framework/policy targets and
 three test runners, reusing unchanged passing results. Commit this prerequisite
 separately from its consumer modules; no message content or source-selection
 change is required.
+
+
+<a id="phase-917-decider"></a>
+
+## 2026-11-29 — Phase 9.17.1: Command-mode decider framework
+
+Purpose: integrate the configurable command-mode decider framework before its
+concrete policy provider. Inspect its CMake, manifest, two public headers, three
+implementation sources, default YAML and actual launch remappings. CMake declares
+no functional tests. The component is an ordinary rclcpp::Node; its original
+entrypoint selects the ROS-aware CallbackIsolatedAgnocastExecutor or RCLCPP
+MultiThreadedExecutor. Use Cyclone DDS and Agnocast off for this framework's
+required behavioral gate, compile the original switchable command, and reuse
+existing executor qualification. No enabled-Agnocast runtime result is implied.
+All required interfaces and command-mode constants have local source providers.
+The [request/status declarations](#phase-917-command-interfaces) must be extended
+for this consumer before compilation can complete.
+
+Add a module and root versionless dependency/adjacent override. Expose plugin
+and status implementations as :plugin_api, the node as :node_library, and one
+shared component owning both. Export the public plugin_api from that shared
+owner: a downstream plugin must link the same API implementation rather than
+embed a second copy. Analysis rejects a plugin consuming an unexported static
+API from the component; exports_filter on that API resolves the ownership error.
+Collect existing ROS/message/diagnostic/plugin shared owners and use the wrapper
+rule with agnocast_only=False and ros2_executor=MultiThreadedExecutor. Index
+component registration, wrapper metadata, original launch/YAML and executable;
+keep concrete policy selection outside the framework module.
+
+Under bazel/tests/autoware_command_mode_decider, add an indexed test policy that
+returns the requested mode without fallback. It isolates framework behavior from
+the separately integrated production policy. Four cases cover status readiness,
+network/vehicle/completed flags and unknown modes; exact one-second expiry and
+refresh; factory rejection of unknown plugins and manual initial operation mode;
+and actual ROS services/publications before readiness, invalid/unavailable mode
+rejection, accepted requests, request retry, transition rollback, successful
+transition, manual driver override and control recovery. Load the actual component
+factory and read the original YAML, overriding policy, mode set and timer periods
+only in the fixture. Keep original sources and tests unchanged.
+
+Required gate:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_command_mode_decider//... \
+  //bazel/tests/autoware_command_mode_decider:runtime_test
+```
+
+The complete module builds, including the original switchable command, index
+and component. All four root behavior cases pass in 0.520 seconds with zero
+failures, errors, skips or disabled cases. This includes both real component
+factory/service cases; no original functional suite is omitted. Targeted
+Buildifier, clang-format, XML and whitespace checks pass. The separate policy
+provider qualifies its own fallback behavior; switcher and driving-mode manager
+remain later tasks.

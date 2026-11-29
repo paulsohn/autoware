@@ -1,0 +1,3 @@
+<library path="decider_fixture">
+  <class base_class_type="autoware::command_mode_decider::DeciderPlugin" type="bazel_tests::Decider"/>
+</library>

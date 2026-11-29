@@ -2520,6 +2520,12 @@ local_path_override(
     path = "src/universe/autoware_universe/e2e/autoware_tensorrt_vad",
 )
 
+bazel_dep(name = "autoware_command_mode_decider")
+local_path_override(
+    module_name = "autoware_command_mode_decider",
+    path = "src/universe/autoware_universe/system/autoware_command_mode_decider",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
