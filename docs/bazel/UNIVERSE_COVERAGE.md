@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **222/244** packages have both definitions
-and root local overrides; **22** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **223/244** packages have both definitions
+and root local overrides; **21** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -398,7 +398,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 - [ ] [autoware_diagnostic_graph_merger](../../src/universe/autoware_universe/system/autoware_diagnostic_graph_merger/package.xml)
 - [ ] [autoware_diagnostic_graph_test_examples](../../src/universe/autoware_universe/examples/autoware_diagnostic_graph_test_examples/package.xml)
 - [x] [autoware_driving_mode_manager](../../src/universe/autoware_universe/system/autoware_driving_mode_manager/package.xml) — Original suite, interfaces and RCLCPP/Agnocast transitions; [evidence](JOURNAL.md#phase-917-driving-manager).
-- [ ] [autoware_generic_service_divider](../../src/universe/autoware_universe/system/autoware_generic_service_divider/package.xml)
+- [x] [autoware_generic_service_divider](../../src/universe/autoware_universe/system/autoware_generic_service_divider/package.xml)
 - [x] [autoware_mrm_in_lane_stop_operator](../../src/universe/autoware_universe/system/autoware_mrm_in_lane_stop_operator/package.xml)
 - [x] [autoware_mrm_reset_manager](../../src/universe/autoware_universe/system/autoware_mrm_reset_manager/package.xml)
 - [x] [autoware_mrm_steering_hold_stop_operator](../../src/universe/autoware_universe/system/autoware_mrm_steering_hold_stop_operator/package.xml)

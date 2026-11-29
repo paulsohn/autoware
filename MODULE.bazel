@@ -2592,6 +2592,12 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_topic_relay_controller",
 )
 
+bazel_dep(name = "autoware_generic_service_divider")
+local_path_override(
+    module_name = "autoware_generic_service_divider",
+    path = "src/universe/autoware_universe/system/autoware_generic_service_divider",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

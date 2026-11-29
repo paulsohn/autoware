@@ -30881,3 +30881,33 @@ retain the original policy and are not a newly claimed combined profile.
 
 Verification uses the exact sequential batch commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
+
+
+<a id="phase-917-service-divider"></a>
+
+## 2026-11-30 — Phase 9.17.5: Generic service division
+
+Purpose: integrate type-erased service fan-out without coupling the base to one
+service type. Inspect four core sources/public API, eight plugin sources, node,
+plugin XML, launch/config and the complete seven-case original driver. Preserve
+one shared core owner, a separate plugin DSO matching the XML library name, and
+one component/command. Collect canonical RCR dynamic owners and declare message
+indexes for runtime dlsym/introspection lookup; root selects the local module.
+
+Expose all seven original cases unchanged: both success, main/sub/both failures,
+consecutive calls, startup gating until both servers exist, and disappearance/
+timeout. Add root factory coverage for all eight declared plugins, their error
+responses and service introspection libraries, plus actual blank-configuration
+component diagnostic publication. All seven original and both added cases pass
+in the [primary batch](#phase-917-batch-verification). The complete core/plugin/
+component/command/index closure builds. This component uses ordinary RCLCPP nodes;
+no new enabled-wrapper runtime claim is made for it. The switchable command is
+compiled with its original ROS-aware callback-isolated executor selection.
+
+The [narrow virtual-signature fix](#phase-917-divider-api) is a separate source
+commit. Its related upstream replacement remains a distinct proposal; do not
+replace this implementation or adopt extra lifecycle patches preemptively.
+
+
+Verification uses the exact sequential batch commands above. Buildifier,
+clang-format, XML parsing and whitespace checks pass for this module.

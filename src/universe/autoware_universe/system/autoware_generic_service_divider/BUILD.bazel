@@ -1,0 +1,159 @@
+load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "core_library",
+    srcs = [
+        "src/generic_client.cpp",
+        "src/generic_service.cpp",
+        "src/service_divider_plugin_base.cpp",
+        "src/service_typesupport_helpers.cpp",
+    ],
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rcpputils//:rcpputils_library",
+        "@rosidl_runtime_cpp//:rosidl_runtime_cpp_library",
+        "@rosidl_typesupport_introspection_cpp//:rosidl_typesupport_introspection_cpp_library",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "base_dynamic_deps",
+    dynamic_deps = [
+        "@ament_index_cpp//:ament_index_cpp",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper",
+        "@autoware_system_msgs//:cc_shared",
+        "@autoware_vehicle_msgs//:cc_shared",
+        "@diagnostic_updater//:transitive_dynamic_deps",
+        "@pluginlib//:transitive_dynamic_deps",
+        "@rclcpp_components//:rclcpp_components",
+        "@rcpputils//:transitive_dynamic_deps",
+        "@rosidl_typesupport_introspection_cpp//:transitive_dynamic_deps",
+        "@std_srvs//:cc_shared",
+        "@tier4_system_msgs//:cc_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "core",
+    dynamic_deps = [":base_dynamic_deps"],
+    shared_lib_name = "libautoware_generic_service_divider_core.so",
+    deps = [":core_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        ":core",
+        ":base_dynamic_deps",
+    ],
+)
+
+cc_library(
+    name = "plugin_library",
+    srcs = glob(["plugins/*.cpp"]),
+    deps = [
+        ":core_library",
+        "@autoware_common_msgs//:cc",
+        "@autoware_system_msgs//:cc",
+        "@autoware_vehicle_msgs//:cc",
+        "@pluginlib//:pluginlib_library",
+        "@std_srvs//:cc",
+        "@tier4_system_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "plugins",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libautoware_generic_service_divider_plugins.so",
+    deps = [":plugin_library"],
+)
+
+cc_library(
+    name = "node_library",
+    srcs = ["src/generic_service_divider_node.cpp"],
+    deps = [
+        ":core_library",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@pluginlib//:pluginlib_library",
+    ],
+)
+
+cc_shared_library(
+    name = "component",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libautoware_generic_service_divider_node_component.so",
+    deps = [":node_library"],
+)
+
+autoware_agnocast_node(
+    name = "autoware_generic_service_divider_node",
+    package_name = "autoware_generic_service_divider",
+    agnocast_only = False,
+    component = ":component",
+    plugin = "generic_service_divider::GenericServiceDividerNode",
+    ros2_executor = "MultiThreadedExecutor",
+)
+
+register_ament_files(
+    name = "executables",
+    files = [":autoware_generic_service_divider_node"],
+    prefix = "lib/autoware_generic_service_divider",
+    strip_prefix = "*",
+)
+
+ament_index(
+    components = [":autoware_generic_service_divider_node_components"],
+    data = glob([
+        "config/**",
+        "launch/**",
+    ]) + [
+        ":autoware_generic_service_divider_node_plugin",
+        ":executables",
+    ],
+    libraries = [
+        ":core",
+        ":plugins",
+        ":component",
+    ],
+    package_xml = "package.xml",
+    plugin_category = "autoware_generic_service_divider",
+    plugins = ["plugins.xml"],
+    deps = [
+        "@autoware_agnocast_wrapper//:ament_package",
+        "@autoware_system_msgs//:ament_index",
+        "@autoware_vehicle_msgs//:ament_index",
+        "@std_srvs//:ament_index",
+        "@tier4_system_msgs//:ament_index",
+    ],
+)
+
+cc_test(
+    name = "test_generic_service_divider",
+    srcs = ["test/test_generic_service_divider.cpp"],
+    data = [":ament_index"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "131",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        ":core_library",
+        "@autoware_system_msgs//:cc",
+        "@googletest//:gtest",
+        "@pluginlib//:pluginlib_library",
+    ],
+)

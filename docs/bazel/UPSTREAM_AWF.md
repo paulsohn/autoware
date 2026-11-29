@@ -3578,6 +3578,8 @@ handling, independent of the selected ROS distribution. See the
 
 <a id="generic-service-divider-override-signatures"></a>
 
+Local fix: `4c119063b` (2026-11-30).
+
 ## Generic service divider: match RCLCPP virtual callback signatures
 
 - [ ] Associate a matching upstream fix. Checked 2026-11-30: main

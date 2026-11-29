@@ -1,0 +1,37 @@
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+collect_transitive_dynamic_deps(
+    name = "test_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_generic_service_divider//:runtime_dynamic_deps",
+        "@class_loader//:class_loader",
+    ],
+)
+
+cc_test(
+    name = "factory_test",
+    srcs = ["test_factories.cpp"],
+    args = ["$(rootpath @autoware_generic_service_divider//:component)"],
+    data = [
+        "@autoware_generic_service_divider//:ament_index",
+        "@autoware_generic_service_divider//:component",
+    ],
+    dynamic_deps = [":test_dynamic_deps"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "132",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@autoware_generic_service_divider//:core_library",
+        "@class_loader//:class_loader_library",
+        "@diagnostic_msgs//:cc",
+        "@googletest//:gtest",
+        "@pluginlib//:pluginlib_library",
+        "@rclcpp_components//:rclcpp_components_library",
+    ],
+)
