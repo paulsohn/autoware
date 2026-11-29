@@ -1,0 +1,75 @@
+Affected module/version: llvm 0.8.25.rcr.0, source-built libstdc++ 13.3.0.
+Observed failure: Qt syncqt crashes in recursive_directory_iterator; fs_dir.cc
+and cow-fs_dir.cc emit identical weak _Dir::advance symbols with different path
+layouts when compiled by the pinned Clang 21.1.8.
+Rationale/scope: register a GCC-13.3.0-only source workaround for the qualified
+inline-namespace definition. Preserve compiler/runtime pins and both GNU ABIs;
+do not change Qt, use a host runtime or disable sandboxing.
+Verification: syncqt reproduces SIGSEGV on one temporary header; the same binary
+succeeds with the host runtime as a diagnostic comparison. The generic C++
+fixture reproduces the crash in cpp_exec_probe. With the workaround, both target
+and execution probes, all five runtime/graphics runners and QtCore header
+generation pass. Broader application qualification belongs to the root GNU
+integration task.
+Upstream status: checked hermetic-llvm main GCC_PATCHES on 2026-11-28; it has no
+GCC 13.3.0 patch entry. LLVM PR 233862 fixes this compiler namespace-identity
+defect and was merged on 2026-11-03 as 06d9b37f6648a56b8a91df7aee027535993c7298.
+The pinned compiler still reproduces it; this is a source workaround, not a
+compiler backport or upgrade.
+References:
+https://github.com/llvm/llvm-project/pull/233862
+https://github.com/hermeticbuild/hermetic-llvm/blob/main/3rd_party/gcc/version.bzl
+
+diff --git a/3rd_party/gcc/version.bzl b/3rd_party/gcc/version.bzl
+--- a/3rd_party/gcc/version.bzl
++++ b/3rd_party/gcc/version.bzl
+@@ -234,6 +234,9 @@
+     return "//3rd_party/gcc/patches:" + path
+ 
+ GCC_PATCHES = {
++    "13.3.0": [
++        _libstdcxx_patch("13.3.0/libstdcxx-filesystem-abi-namespace.patch"),
++    ],
+     "10.5.0": [
+         _libstdcxx_patch("10.x/libstdcxx-cow-string-inst.patch"),
+         _libstdcxx_patch("10.x/libstdcxx-constinit.patch"),
+diff --git a/3rd_party/gcc/patches/13.3.0/libstdcxx-filesystem-abi-namespace.patch b/3rd_party/gcc/patches/13.3.0/libstdcxx-filesystem-abi-namespace.patch
+new file mode 100644
+--- /dev/null
++++ b/3rd_party/gcc/patches/13.3.0/libstdcxx-filesystem-abi-namespace.patch
+@@ -0,0 +1,35 @@
++Affected source: GCC libstdc++ 13.3.0, src/c++17/fs_dir.cc.
++Observed failure: Clang 21.1.8 omits the inline __cxx11 namespace from the
++qualified fs::_Dir definition. Its weak advance functions then collide with
++cow-fs_dir.cc, mixing incompatible path layouts during directory traversal.
++Rationale/scope: qualify that definition through an explicit ABI namespace alias;
++retain both public string ABIs, the source version and existing filesystem logic.
++Verification: syncqt and the generic target/execution directory traversal probe
++reproduce SIGSEGV before this workaround; both probes, all five runtime/graphics
++runners and QtCore header generation pass with it.
++Upstream status: LLVM PR 233862 fixes this compiler defect (merged 2026-11-03,
++06d9b37f6648a56b8a91df7aee027535993c7298). The pinned compiler remains affected;
++this source workaround does not backport that compiler change.
++Reference: https://github.com/llvm/llvm-project/pull/233862
++
++--- a/libstdc++-v3/src/c++17/fs_dir.cc
+++++ b/libstdc++-v3/src/c++17/fs_dir.cc
++@@ -37,12 +37,17 @@
++ #include "../filesystem/dir-common.h"
++ 
++ namespace fs = std::filesystem;
+++#if _GLIBCXX_USE_CXX11_ABI
+++namespace fs_abi = std::filesystem::__cxx11;
+++#else
+++namespace fs_abi = std::filesystem;
+++#endif
++ namespace posix = std::filesystem::__gnu_posix;
++ 
++ template class std::__shared_ptr<fs::_Dir>;
++ template class std::__shared_ptr<fs::recursive_directory_iterator::_Dir_stack>;
++ 
++-struct fs::_Dir : _Dir_base
+++struct fs_abi::_Dir : _Dir_base
++ {
++   _Dir(const fs::path& p, bool skip_permission_denied, bool nofollow,
++        [[maybe_unused]] bool filename_only, error_code& ec)

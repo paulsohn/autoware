@@ -1,0 +1,4 @@
+exports_files([
+    "patches/gnu_filesystem_abi.patch",
+    "patches/gnu_shared_runtime.patch",
+])

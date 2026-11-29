@@ -1,0 +1,89 @@
+Affected module/version: llvm 0.8.25.rcr.0, Linux GNU C++ runtime routing.
+Observed failure: selecting libstdcxx.13.3.0 makes a default cc_binary and
+cc_shared_library request the intentionally unsupported static libstdc++ target.
+Rationale/scope: extend the module's existing single shared C++ runtime model
+from libc++ to libstdc++. Ordinary dependency linkage may remain static without
+embedding another C++ runtime. Preserve the explicit fully static GNU-link error
+and existing libc++ tool archives. GNU execution tools use the shared provider
+as well; an empty static list must not silently remove their C++ runtime. Keep
+every non-GNU/non-Linux branch. Retain a static unwinder in the legacy runtime
+input for Rust binary rules; this supplies no static GNU C++ library. Keep
+compiler and runtime source pins fixed.
+Verification: the unpatched target probe fails at libstdcxx_static_runtime_lib.
+The execution-tool probe reproduces missing C++ symbols; the Rust probe
+reproduces missing _Unwind_* symbols. With this patch, all five generic
+runtime/graphics runners pass, including target/tool C++ behavior and Rust
+panic/backtrace assertions. The GNU static-runtime guard remains explicit.
+Broader application qualification belongs to the root GNU integration task.
+Upstream status: inspected hermeticbuild/hermetic-llvm main on 2026-11-28,
+runtimes/cxxstdlib/BUILD.bazel cbba18024cc2cd412ae5d9e3b728509a66004bea.
+Its routing differs from this RCR module's cc_shared_runtime integration; it is
+not a matching patch or local validation evidence. No upstream association yet.
+Reference: https://github.com/hermeticbuild/hermetic-llvm/blob/main/runtimes/cxxstdlib/BUILD.bazel
+
+diff --git a/runtimes/cxxstdlib/BUILD.bazel b/runtimes/cxxstdlib/BUILD.bazel
+--- a/runtimes/cxxstdlib/BUILD.bazel
++++ b/runtimes/cxxstdlib/BUILD.bazel
+@@ -96,6 +96,21 @@
+     # TODO(corentin): replace this with MinGW libstdc++ DLL/import-library
+     # wiring once Windows libstdc++ support is intentionally added.
+     cmd = "echo 'libstdc++ is currently supported only for Linux targets; Windows/MinGW libstdc++ is intentionally unsupported.' >&2; exit 1",
++)
++
++config_setting(
++    name = "fully_static_link",
++    values = {"dynamic_mode": "off"},
++)
++
++filegroup(
++    name = "libstdcxx_selected_static_runtime_lib",
++    srcs = select({
++        ":fully_static_link": [":libstdcxx_static_runtime_lib"],
++        # Rust binaries read legacy runtime inputs rather than cc_runtimes.
++        # C++ links resolve these symbols from the shared unwinder first.
++        "//conditions:default": ["//runtimes/libunwind:libunwind.static"],
++    }),
+ )
+ 
+ # One libc++ per process on Linux.
+@@ -135,6 +150,10 @@
+ cc_shared_runtime(
+     name = "cxx_runtime",
+     shared_libraries = select({
++        ":libstdcxx_linux": [
++            ":libstdcxx_dynamic_runtime_lib",
++            "//runtimes/libunwind:libunwind.shared",
++        ],
+         ":libcxx_linux_static_link": [],
+         ":libcxx_linux": [
+             "@llvm-project//libcxx:libcxx.shared",
+@@ -163,7 +182,7 @@
+ filegroup(
+     name = "static_runtime_lib",
+     srcs = select({
+-        ":libstdcxx_linux": [":libstdcxx_static_runtime_lib"],
++        ":libstdcxx_linux": [":libstdcxx_selected_static_runtime_lib"],
+         ":libstdcxx_windows": [":libstdcxx_windows_unsupported"],
+         ":libcxx_windows_msvc_vcruntime": ["//runtimes/libcxx:libcxx.static"],
+         ":libcxx_linux_static_link": [
+diff --git a/runtimes/cxxstdlib/cc_runtimes_toolchain.bzl b/runtimes/cxxstdlib/cc_runtimes_toolchain.bzl
+--- a/runtimes/cxxstdlib/cc_runtimes_toolchain.bzl
++++ b/runtimes/cxxstdlib/cc_runtimes_toolchain.bzl
+@@ -46,7 +46,7 @@
+         requested_features = ctx.features,
+         unsupported_features = ctx.disabled_features,
+     )
+-    if ctx.configuration.is_tool_configuration():
++    if ctx.configuration.is_tool_configuration() and ctx.files.static_libraries:
+         # Exec-configuration tools (e.g. genrule tools that get copied out of
+         # bazel-out/... into the working directory before running) link the
+         # static archives so they are self-contained and do not depend on
+@@ -62,6 +62,8 @@
+         ]
+         files = ctx.files.static_libraries
+     else:
++        # GNU has no qualified static archive here; execution tools must also
++        # receive its declared shared runtime and normal Bazel runfiles/rpaths.
+         libraries = [
+             cc_common.create_library_to_link(
+                 actions = ctx.actions,

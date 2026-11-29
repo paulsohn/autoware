@@ -15,6 +15,119 @@ For each finding, record:
 
 ## Findings
 
+### Clang-built libstdc++ filesystem merges the two string ABIs
+
+- [x] Associate the confirmed compiler defect with [LLVM PR 233862](https://github.com/llvm/llvm-project/pull/233862).
+- [ ] Associate an RCR seed-compiler correction or runtime-source workaround.
+
+Verified 2026-11-28 with llvm 0.8.25.rcr.0, Clang 21.1.8, source-built
+libstdc++ 13.3.0 and Bazel 9.3.2 on Linux x86_64/glibc 2.34. Local workaround:
+[gnu_filesystem_abi.patch](../../third_party/llvm/patches/gnu_filesystem_abi.patch).
+
+`@qtbase//:core_sync_headers` crashes in `syncqt` with SIGSEGV. GDB reaches
+`path::_List` copying from `recursive_directory_iterator`. The same executable
+also crashes outside the sandbox on a directory containing one tiny header,
+but succeeds with the host GNU runtime as a diagnostic comparison. The loaded
+library is the declared pinned provider; neither sandbox permissions nor missing
+runfiles cause this failure.
+
+The GCC source declares `_Dir` in `std::filesystem::__cxx11`, then defines it
+through `struct fs::_Dir`. Clang drops that inline namespace from the qualified
+definition. `nm -C` on both `fs_dir.pic.o` and `cow-fs_dir.pic.o` shows identical
+weak `_Dir::advance` symbols, despite their incompatible string/path layouts.
+The linker can therefore select the wrong implementation inside one libstdc++.
+This is not a process loading two different C++ runtimes.
+
+Keep both ABIs and explicitly qualify the class definition through an alias for
+`std::filesystem::__cxx11` when `_GLIBCXX_USE_CXX11_ABI` is true, otherwise the
+existing `std::filesystem`. Register this source patch for GCC 13.3.0 in the
+LLVM extension. Afterward, object inspection shows distinct ABI symbols.
+The generic fixture traverses its declared runtime directory using both iterator
+types in application and execution configurations; its build-tool invocation
+reproduced the crash before the workaround and passes with it.
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  //third_party/runtime:all
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel build --config=runtime --config=no-agnocast \
+  @qtbase//:core_sync_headers
+```
+
+Both commands pass with the workaround; the complete five-runner generic
+runtime/graphics gate also passes. The root runtime-selection task records broader application qualification
+separately; these commands qualify the dependency correction under GNU.
+
+Upstream checked 2026-11-28: PR 233862 specifically diagnoses this libstdc++
+filesystem collision and corrects Clang's semantic declaration context. It
+merged on 2026-11-03 as `06d9b37f6648a56b8a91df7aee027535993c7298`; its compiler
+patch includes qualified-definition mangling, namespace lookup and PCH tests.
+Our pinned compiler still reproduces the defect. Current hermetic-llvm
+[GCC patch registration](https://github.com/hermeticbuild/hermetic-llvm/blob/main/3rd_party/gcc/version.bzl)
+has no GCC 13.3.0 entry. Prefer a qualified seed compiler containing the upstream
+fix; the source workaround permits retaining the current pins. Do not treat
+the compiler PR as evidence that an older seed binary is fixed.
+
+### LLVM GNU runtime routing omits default links and execution tools
+
+- [ ] Associate this correction and its target/execution regression with an upstream RCR change.
+
+Verified 2026-11-28 with llvm 0.8.25.rcr.0, rules_cc 0.2.26.rcr.0,
+Bazel 9.3.2, Clang 21.1.8, Linux x86_64/glibc 2.34 and source-built
+libstdc++ 13.3.0. Local patch:
+[gnu_shared_runtime.patch](../../third_party/llvm/patches/gnu_shared_runtime.patch).
+The wider application qualification is tracked in the
+[GNU runtime experiment](JOURNAL.md#unified-gnu-runtime).
+
+The pinned module deliberately provides only a dynamic GNU runtime. A default
+cc_binary or cc_shared_library nevertheless requests its unsupported
+static_runtime_lib target because ordinary dependencies are linked statically.
+This is separate from requesting a fully static application. Extend the existing
+Linux cc_shared_runtime provider to GNU and keep the GNU C++ archive out of
+the legacy runtime input for ordinary links, retaining the explicit
+--dynamic_mode=off failure.
+
+A second failure then appears in execution configurations: cc_shared_runtime's
+helper unconditionally chooses static_libraries for build tools. GNU's empty
+list silently drops the runtime and rules_rust's bootstrap_process_wrapper
+fails to link operator new, std::string and exception symbols. Prefer tool
+archives only when they exist; otherwise use the shared provider with normal
+Bazel runfiles/rpaths. Existing libc++ execution-tool archives remain unchanged.
+
+Rust binaries additionally read the legacy cc_toolchain runtime inputs instead
+of this optional toolchain. An empty GNU input leaves the Rust process_wrapper
+with undefined _Unwind_Resume/_Unwind_RaiseException/backtrace symbols. Retain
+LLVM's static unwinder there, as the release already does for libc++; this
+supplies no static GNU C++ library. A panic-catching/backtrace test reproduced
+the omission in 6.2 seconds and passes after this addition.
+
+Minimal project regression:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  //third_party/runtime:all
+```
+
+Its C++ fixture exchanges strings/vectors and exceptions through a DSO with both
+ordinary-dependency link modes. A genrule also executes the same program as a
+build tool. The program requires one mapped GNU runtime, rejects libc++/libc++abi
+and checks file identity against its declared provider. The original release
+fails at the unsupported archive. With only application routing corrected, the
+execution-tool probe fails on undefined C++ symbols; it reproduced independently
+in 3.3 seconds. Both paths pass with the full local patch. Explicit --dynamic_mode=off
+still triggers the intended GNU static-runtime diagnostic.
+
+Upstream status checked 2026-11-28: hermeticbuild/hermetic-llvm main's
+[runtime BUILD](https://github.com/hermeticbuild/hermetic-llvm/blob/main/runtimes/cxxstdlib/BUILD.bazel)
+had file blob cbba18024cc2cd412ae5d9e3b728509a66004bea and a different
+runtime layout from this RCR release, including different GNU static support. It is not a matching patch or local validation evidence. The
+proposed upstream action is to align GNU support with the release's single-runtime
+model and test both target and execution configurations. A shared build tool
+must keep its declared runtime resources when it is executed or relocated.
+
+
 ### rclpy statically embeds ROS/DDS globals in its Python extension
 
 Local correction: `a2dcb386`.

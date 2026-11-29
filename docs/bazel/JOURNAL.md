@@ -28262,3 +28262,26 @@ versionless root bazel_dep/local_path_override against each actual path. It find
 206/244 with 38 remaining. Mark BEVDet accepted in the existing ledger. Phase 9.15
 has four accepted modules and the explicitly deferred BEVFormer item, which
 remains among those 38. No Phase 9.16 work is started by this boundary.
+<a id="gnu-llvm-support"></a>
+
+## 2026-11-29: LLVM dependency support for the GNU runtime profile
+
+Purpose: prepare llvm 0.8.25.rcr.0 for a root-selected libstdc++ 13.3.0 profile
+without changing Clang 21.1.8 or the glibc 2.34 floor. Keep these dependency
+corrections separate from root platform and application changes. This commit
+adds the patch files and their public BUILD exports; the runtime-selection
+commit applies them through the root LLVM override.
+
+The shared-runtime patch supplies GNU libraries to ordinary and execution links,
+retains the legacy Rust unwinder input and preserves the fully-static rejection.
+The filesystem patch gives the two GCC string ABIs distinct _Dir definitions
+when compiled by the pinned Clang. Both files include symptom, scope, verification
+and upstream references before the diff. UPSTREAM_RCR.md records the detailed
+reproducers and the matching upstream compiler fix.
+
+Validation uses the selected GNU integration profile: five generic runtime/
+graphics runners and QtCore header generation pass. The execution probe and
+Rust panic/backtrace assertions cover the earlier missing runtime inputs;
+directory traversal exposes the filesystem collision before correction. These
+results qualify the patch behavior with GNU selected. Adding the patch files
+alone does not change the default platform or execute an application gate.
