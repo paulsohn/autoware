@@ -1,0 +1,4 @@
+<library path="switcher_fixture">
+  <class base_class_type="autoware::command_mode_switcher::CommandPlugin" type="bazel_tests::Stop"/>
+  <class base_class_type="autoware::command_mode_switcher::CommandPlugin" type="bazel_tests::Autonomous"/>
+</library>

@@ -30241,3 +30241,48 @@ types and the explicit service request/response/event case passes. The complete
 package builds, including its generated backends, alongside the switcher. Keep
 this prerequisite separate from its consumers. Targeted formatting and whitespace
 checks pass; no original message or implementation change is required.
+
+
+<a id="phase-917-switcher"></a>
+
+## 2026-11-29 — Phase 9.17.2: Command-mode switcher framework
+
+Purpose: integrate all four original sources, the public command-plugin API,
+component and switchable command. Inspect original CMake/manifest, selector
+interfaces, private status publication, default YAML and launcher. There is no
+original functional suite. Preserve RCLCPP MultiThreadedExecutor fallback and
+ROS-aware CallbackIsolatedAgnocastExecutor compilation, selecting Cyclone DDS
+and Agnocast off for this ordinary rclcpp::Node behavioral baseline. Reuse the
+unchanged executor qualification; no enabled-runtime result is claimed here.
+
+Own the command-plugin implementation in the component and explicitly export
+:plugin_api for downstream plugin consumers. Collect existing message/plugin/
+RCLCPP shared owners and index original launch/config, component/wrapper records
+and command. Add the root module/override after its existing prerequisites.
+New root fixtures supply two indexed test commands independently of the seven
+production plugins, avoiding a framework-to-provider dependency cycle.
+
+Two root cases exercise default plugin state/parameter naming and the actual
+component factory with source/vehicle/filter/election peers. Check unknown and
+duplicate plugin handling, first-supported request selection, waiting for an
+absent source service then recovery, transition-filter enable/clear requests,
+vehicle mode changes, exclusive selected status and ECU loss/recovery. Read the
+original YAML and change only fixture plugin/rate/ECU settings. No source behavior
+is changed to simplify these checks.
+
+Required gate:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_command_mode_switcher//... \
+  //bazel/tests/autoware_command_mode_switcher:runtime_test
+```
+
+The complete module and both behavior cases pass with Cyclone DDS/Agnocast off,
+zero failures, skips or disabled cases. The combined interface/framework gate
+builds forty-two non-test targets and passes all three runners. The full command,
+component and indexes build; source and vehicle peers exercise the original
+callbacks. Buildifier, clang-format, XML parsing and whitespace checks pass. The
+seven production plugins retain a separate qualification boundary.

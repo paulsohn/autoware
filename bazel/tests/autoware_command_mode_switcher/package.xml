@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>bazel_command_mode_switcher_tests</name>
+  <version>0.0.0</version>
+  <description>Test commands for the switcher framework</description>
+  <maintainer email="paulsohnjp@gmail.com">Taeseung Sohn</maintainer>
+  <license>Apache-2.0</license>
+</package>

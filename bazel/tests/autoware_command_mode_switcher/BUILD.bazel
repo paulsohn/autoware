@@ -1,0 +1,76 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_testonly = True)
+
+cc_library(
+    name = "fixture_library",
+    srcs = ["plugin.cpp"],
+    deps = [
+        "@autoware_command_mode_switcher//:plugin_api",
+        "@autoware_command_mode_types",
+        "@pluginlib//:pluginlib_library",
+    ],
+)
+
+cc_shared_library(
+    name = "fixture",
+    dynamic_deps = [
+        "@autoware_command_mode_switcher//:component",
+        "@autoware_command_mode_switcher//:runtime_dynamic_deps",
+    ],
+    shared_lib_name = "libswitcher_fixture.so",
+    deps = [":fixture_library"],
+)
+
+ament_index(
+    name = "fixture_index",
+    export_name = "bazel_command_mode_switcher_tests",
+    libraries = [":fixture"],
+    package_xml = "package.xml",
+    plugin_category = "autoware_command_mode_switcher",
+    plugins = ["plugins.xml"],
+    deps = ["@autoware_command_mode_switcher//:ament_index"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "test_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_command_mode_switcher//:component",
+        "@autoware_command_mode_switcher//:runtime_dynamic_deps",
+        "@class_loader//:class_loader",
+    ],
+)
+
+cc_test(
+    name = "runtime_test",
+    timeout = "moderate",
+    srcs = ["test_runtime.cpp"],
+    args = ["$(rootpath @autoware_command_mode_switcher//:component)"],
+    data = [
+        ":fixture_index",
+        "@autoware_command_mode_switcher//:component",
+    ],
+    dynamic_deps = [":test_dynamic_deps"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "120",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@autoware_command_mode_switcher//:plugin_api",
+        "@autoware_command_mode_types",
+        "@autoware_vehicle_msgs//:cc",
+        "@class_loader//:class_loader_library",
+        "@googletest//:gtest",
+        "@pluginlib//:pluginlib_library",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@tier4_external_api_msgs//:cc",
+        "@tier4_system_msgs//:cc",
+    ],
+)

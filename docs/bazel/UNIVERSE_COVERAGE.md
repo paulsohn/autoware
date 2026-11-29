@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-29: **212/244** packages have both definitions
-and root local overrides; **32** remain without definitions. The census table
+Current adoption progress, 2026-11-29: **213/244** packages have both definitions
+and root local overrides; **31** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -394,7 +394,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 
 - [ ] [autoware_adapi_visualizers](../../src/universe/autoware_universe/system/autoware_default_adapi_helpers/autoware_adapi_visualizers/package.xml)
 - [x] [autoware_command_mode_decider](../../src/universe/autoware_universe/system/autoware_command_mode_decider/package.xml) — Cyclone/RCLCPP baseline; [evidence](JOURNAL.md#phase-917-decider).
-- [ ] [autoware_command_mode_switcher](../../src/universe/autoware_universe/system/autoware_command_mode_switcher/package.xml)
+- [x] [autoware_command_mode_switcher](../../src/universe/autoware_universe/system/autoware_command_mode_switcher/package.xml) — Cyclone/RCLCPP gate and recovery baseline; [evidence](JOURNAL.md#phase-917-switcher).
 - [ ] [autoware_diagnostic_graph_merger](../../src/universe/autoware_universe/system/autoware_diagnostic_graph_merger/package.xml)
 - [ ] [autoware_diagnostic_graph_test_examples](../../src/universe/autoware_universe/examples/autoware_diagnostic_graph_test_examples/package.xml)
 - [ ] [autoware_driving_mode_manager](../../src/universe/autoware_universe/system/autoware_driving_mode_manager/package.xml)
