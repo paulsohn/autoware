@@ -245,7 +245,8 @@ class drive_controller:
         if self.use_trained_model and drive_functions.use_memory_for_training:
             print("use_memory_diff", self.use_memory_diff)
         if self.use_trained_model:
-            self.model = torch.load(model_file_name)
+            # Training stores whole model objects; load only trusted checkpoints.
+            self.model = torch.load(model_file_name, weights_only=False)
             polynomial_reg_info = np.load(self.load_polynomial_reg_dir + "/polynomial_reg_info.npz")
             self.A_for_polynomial_reg = polynomial_reg_info["A"]
             self.b_for_polynomial_reg = polynomial_reg_info["b"]

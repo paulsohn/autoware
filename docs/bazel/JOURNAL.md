@@ -29634,3 +29634,43 @@ results; it is not a new execution of every runner. This qualifies the pinned
 CPU provider, including the compatibility correction, for its declared profile.
 Smart MPC's extension/controller/ROS definitions are the next module task. No
 GPU, middleware-matrix, simulator-product or deployment-export gate is claimed.
+
+
+<a id="phase-916-smart-mpc-checkpoint"></a>
+
+## 2026-11-29 — Phase 9.16: Smart MPC whole-model checkpoint compatibility
+
+Purpose: make the existing controller consume its original trusted checkpoint
+with the selected PyTorch 2.15.0 CPU runtime. Inspect the original NN trainers:
+both save self.model through torch.save, not a state_dict. The source-owned
+wheel_base_changed sample likewise pickles DriveNeuralNetworkWithMemory and its
+NumPy metadata. Plain torch.load now takes the weights-only default introduced
+in PyTorch 2.6 and raises UnpicklingError for that class before native conversion.
+Saving/loading a whole torch.nn.Linear object with current defaults independently
+reproduces the format mismatch; it does not require a Bazel build definition.
+
+Change only the controller's runtime load call to weights_only=False and explain
+that these are trusted whole-model checkpoints. Preserve the original model,
+polynomial metadata and producer format; do not globally change loader defaults,
+add a host install or regenerate fixtures. This keeps the historical pickle
+trust boundary explicit. A future restricted state-dict format requires a
+separate coordinated producer/consumer change. Current upstream main
+e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still has the plain load call; a scoped
+smart_mpc/weights_only issue/PR search found no association on 2026-11-29.
+[Upstream finding](UPSTREAM_AWF.md#smart-mpc-legacy-whole-model-checkpoints-with-current-pytorch).
+
+Verification uses the complete consumer gate below. The learned case loads the
+actual tracked checkpoint/NPZ through drive_controller, converts it to Eigen
+and predicts finite outputs. All seven cases pass after the independently
+required fixture/runtime corrections in the following entries. No original
+functional test suite exists to omit. Older Torch versions, colcon execution,
+vehicle accuracy and online adaptation remain unqualified. Commit this source
+compatibility fix separately from Bazel definitions.
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_smart_mpc_trajectory_follower//... \
+  //bazel/tests/autoware_smart_mpc_trajectory_follower:runtime_test
+```

@@ -66,6 +66,37 @@ describes that review, not proof that no other upstream work exists.
 
 ## Findings
 
+### Smart MPC legacy whole-model checkpoints with current PyTorch
+
+- [ ] Associate an upstream issue or PR; a repository-scoped smart_mpc/weights_only
+  search found none on 2026-11-29.
+
+Repository/package: autoware_universe 0.53.2 snapshot
+62a5739d4d5a34f27f6aa15702c8ff59fa4d862c,
+autoware_smart_mpc_trajectory_follower. Verified with CPython 3.14, CPU PyTorch
+2.15.0, NumPy 2.4.6, ROS Lyrical and Clang 21.1.8/libstdc++ 13.3.0 on Linux
+x86_64. This is PyTorch serialization compatibility, not a ROS API change.
+
+Both original neural trainers save torch.save(self.model, ...), and the original
+sample checkpoint contains a DriveNeuralNetworkWithMemory object. The runtime's
+plain torch.load call now takes the restricted weights-only path and raises
+UnpicklingError before native model conversion. This failure is independent of
+Bazel: saving a whole torch.nn.Linear object and loading it with the current
+default reproduces the format mismatch. See the
+[PyTorch load contract](https://docs.pytorch.org/docs/2.15/generated/torch.load.html).
+
+Preserve the existing trusted whole-object format by explicitly passing
+weights_only=False at the runtime load call, with a trust-boundary comment.
+Do not globally disable the restricted loader or silently regenerate the model.
+A future state-dict format would need coordinated producer/consumer migration.
+Current upstream main e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still uses the
+plain call (checked 2026-11-29); no matching fix was adopted. The local change is
+validated by loading the tracked sample checkpoint through the real controller,
+converting its model to the native implementation and predicting finite outputs.
+All seven package behavior cases pass; older Torch releases and colcon execution
+are not qualified by that result. [Experiment](JOURNAL.md#phase-916-smart-mpc-checkpoint).
+
+
 ### Nearest-lanelet tests assume unspecified tie ordering
 
 Local source test fix: `ffc328da`, separate from the Bazel definitions.
