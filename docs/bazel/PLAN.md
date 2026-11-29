@@ -49,7 +49,7 @@ closing the wider core/communication/GPU gate. See the
 
 ### Cleanup of libc++ workarounds (in progress)
 
-- [ ] Restore original component-interface callback bindings.
+- [x] Restore original component-interface callback bindings.
 - [ ] Restore original trajectory-checker constexpr fixtures.
 - [ ] Restore the calibration test's sequential execution policy.
 - [ ] Remove the goal planner's experimental-library option.
@@ -1183,9 +1183,10 @@ Pose initialization is the current three-package group: component-interface
 utilities, motion utilities and the pose initializer. Their complete existing
 C++ gates pass (25, 118 and 23 cases). Preserve the manifest fragments, service/
 subscription registration and introspection checks, and motion benchmark case.
-The callback adaptor needs a current Clang/libc++ compatibility fix: move its
-named member-function pointer into std::bind so RCLCPP can match its traits.
-Keep this source correction separate from eventual build-definition commits.
+The initial Clang/libc++ profile required moving named member-function pointers
+into std::bind for RCLCPP trait matching. The current GNU profile restores all
+six original bindings and passes the complete package suite; see the
+[validated reversal](JOURNAL.md#gnu-callback-cleanup).
 The executable gate checks DIRECT/AUTO initialization, reset/state publication,
 trigger order, empty-input rejection and clean exit in both backends. Register
 only LocalizationInitializationState from the ADAPI package centrally and run

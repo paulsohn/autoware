@@ -28431,3 +28431,33 @@ Both original suites pass all nineteen cases with zero skips. The complete
 74-runner SDK/GPU gate also passes after deletion. Reuse those matching results
 and inspect exports/dependency labels for references to removed files; do not
 restore obsolete flags or upgrade CUDA/Eigen to make the cleanup pass.
+
+
+<a id="gnu-callback-cleanup"></a>
+
+## 2026-11-29: Original component-interface callback bindings with GNU
+
+Purpose: reduce source changes after choosing libstdc++ 13.3.0. Inspect
+5b15d6774 and the component-interface member-callback finding before editing.
+Reverse only that commit's six std::move additions in rclcpp.hpp, preserving
+all callback signatures and the existing subscription/service test assertions.
+The resulting header matches its pre-fix source blob ae900b8fb. No Bazel
+provider or ROS API correction is removed.
+
+The libc++ binder-reference trait mismatch was specific to that tested library
+profile. Under GNU, both member-callback forms and the manifest/registration
+consumers compile without the workaround. Validate the complete package rather
+than only its original exposing callback case:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_component_interface_utils//...
+```
+
+All four runners pass: 12 callback/utility cases, six registration cases, five
+manifest JSON cases and two manifest-drift cases. XML reports zero failures,
+errors and skips. Bazel recompiles all four consumers, then reuses passing test
+results because their GNU executable contents are unchanged. Dependent core
+and other cleanup-package gates are recorded in the wider runtime entry above.
