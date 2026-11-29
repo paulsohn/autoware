@@ -2928,7 +2928,9 @@ Use Cyclone DDS with Agnocast disabled for this RCLCPP-node baseline; build the
 original switchable executor command and reuse unchanged executor qualification.
 This does not claim an enabled-Agnocast runtime check for these commands.
 
-Follow with switcher/plugin and driving-mode management, then redundancy/MRM,
+9.17.2 qualifies the switcher framework (two cases) and all seven plugin
+factories/behaviors (three cases), plus both ElectionStatus interface companions.
+Next is driving-mode management, then redundancy/MRM,
 and diagnostic/monitoring groups. Keep required local dependencies in the graph,
 inventory complete original suites and external prerequisites per module, and
 validate transitions, timeout/recovery and plugin/resource discovery. The

@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-29: **213/244** packages have both definitions
-and root local overrides; **31** remain without definitions. The census table
+Current adoption progress, 2026-11-29: **214/244** packages have both definitions
+and root local overrides; **30** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -408,7 +408,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 - [ ] [autoware_topic_relay_controller](../../src/universe/autoware_universe/system/autoware_topic_relay_controller/package.xml)
 - [ ] [autoware_velodyne_monitor](../../src/universe/autoware_universe/system/autoware_velodyne_monitor/package.xml)
 - [x] [autoware_command_mode_decider_plugins](../../src/universe/autoware_universe/system/autoware_command_mode_decider_plugins/package.xml) — Cyclone/RCLCPP baseline; [evidence](JOURNAL.md#phase-917-decider-policy).
-- [ ] [autoware_command_mode_switcher_plugins](../../src/universe/autoware_universe/system/autoware_command_mode_switcher_plugins/package.xml)
+- [x] [autoware_command_mode_switcher_plugins](../../src/universe/autoware_universe/system/autoware_command_mode_switcher_plugins/package.xml) — Seven factories and ROS plugin behavior; [evidence](JOURNAL.md#phase-917-switcher-plugins).
 - [ ] [autoware_redundancy_switcher_interface_plugins](../../src/universe/autoware_universe/system/autoware_redundancy_switcher_interface_plugins/package.xml)
 
 ### Phase 9.18: Evaluation and simulator adapters

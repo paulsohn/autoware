@@ -30286,3 +30286,40 @@ builds forty-two non-test targets and passes all three runners. The full command
 component and indexes build; source and vehicle peers exercise the original
 callbacks. Buildifier, clang-format, XML parsing and whitespace checks pass. The
 seven production plugins retain a separate qualification boundary.
+
+
+<a id="phase-917-switcher-plugins"></a>
+
+## 2026-11-29 — Phase 9.17.2: Command-mode switcher plugins
+
+Purpose: build and qualify all seven original command providers. Inventory the
+seven source/header pairs, original XML, CMake/manifest and comfortable-stop
+parameters in the framework YAML. No original functional tests are declared.
+Add a module/adjacent root override after the framework, one shared plugin owner
+with its original XML library name and a package-owned plugin index depending
+on the base index. Link the exported framework API and existing message/utility
+shared owners; keep source selection and production logic unchanged.
+
+Three root cases load every original class, verify each mode/source identity and
+default source behavior, drive autonomous completion true/false through ROS, and
+exercise comfortable-stop activation, constrained zero-velocity publication,
+hazard enable, moving/stopped odometry, completion, cancellation and hazard
+disable. Use original YAML values and actual plugin callbacks. These fixtures
+qualify provider behavior, not vehicle actuation or whole-system MRM policy.
+
+Verification:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_command_mode_switcher_plugins//... \
+  //bazel/tests/autoware_command_mode_switcher_plugins:runtime_test
+```
+
+The complete library/index package builds and all three cases pass, zero failures,
+skips or disabled cases. All seven classes instantiate from the declared index.
+Buildifier, clang-format, XML and whitespace checks pass. The framework's two
+cases and the prerequisite's two runners remain unchanged passing evidence.
+This closes the switcher/provider pair at separate module boundaries and brings
+Universe declaration progress to 214/244; driving-mode management is next.

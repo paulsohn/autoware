@@ -1,0 +1,46 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "plugin_library",
+    srcs = glob(["src/*.cpp"]),
+    hdrs = glob(["src/*.hpp"]),
+    deps = [
+        "@autoware_command_mode_switcher//:plugin_api",
+        "@autoware_command_mode_types",
+        "@autoware_internal_planning_msgs//:cc",
+        "@autoware_utils",
+        "@autoware_vehicle_msgs//:cc",
+        "@nav_msgs//:cc",
+        "@pluginlib//:pluginlib_library",
+        "@tier4_system_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_command_mode_switcher//:component",
+        "@autoware_command_mode_switcher//:runtime_dynamic_deps",
+        "@autoware_internal_planning_msgs//:cc_shared",
+        "@autoware_utils//:runtime_dynamic_deps",
+        "@nav_msgs//:cc_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "autoware_command_mode_switcher_plugins",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":plugin_library"],
+)
+
+ament_index(
+    libraries = [":autoware_command_mode_switcher_plugins"],
+    package_xml = "package.xml",
+    plugin_category = "autoware_command_mode_switcher",
+    plugins = ["plugins.xml"],
+    deps = ["@autoware_command_mode_switcher//:ament_index"],
+)
