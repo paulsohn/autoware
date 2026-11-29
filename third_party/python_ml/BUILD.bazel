@@ -1,5 +1,5 @@
 load("@pip_ros//:requirements.bzl", "requirement")
-load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -56,6 +56,14 @@ filegroup(
     ],
 )
 
+py_library(
+    name = "runtime",
+    srcs = ["python_ml_runtime.py"],
+    data = ["@libgcc//:lib/libgcc_s.so.1"],
+    imports = ["."],
+    deps = ["@rules_python//python/runfiles"],
+)
+
 py_test(
     name = "runtime_test",
     srcs = ["test_runtime.py"],
@@ -76,6 +84,7 @@ py_test(
     deps = [
         ":numba",
         ":plotly",
+        ":runtime",
         ":simplejson",
         ":sklearn",
         ":torch",

@@ -411,6 +411,23 @@ no matching upstream association is recorded for that version.
 
 ## 2026-11-27: Native ROS imports before Matplotlib can abort fresh font discovery
 
+Follow-up verified 2026-11-29 under the unified GNU runtime: the Smart MPC test
+passes native model/controller and ROS cases, then segfaults while initializing
+a fresh Matplotlib 3.10.9 font cache. The same simulation case passes alone.
+GDB reaches a font-error throw, LLVM libunwind.so.1's _Unwind_Resume and unwind_phase2,
+then GNU libgcc's __gcc_personality_v0/parse_lsda_header with an invalid exception
+context. This establishes incompatible mixed unwinder bindings, even with one
+libstdc++. It is separate from the earlier libc++ wording below.
+
+The declared GNU unwinder bootstrap, called before native imports, makes the
+entire seven-case gate pass in one interpreter. A malformed in-memory font
+explicitly raises and catches RuntimeError after ROS activity, so the check does
+not rely on a prepopulated font cache or the installed font set. The generic CPU
+provider's four cases also pass. Keep the old plotting-first result as a scoped
+startup workaround, not an SDK fix. [Current bootstrap and reproduction](JOURNAL.md#phase-916-python-unwinder).
+
+### Earlier import-order experiment
+
 The pinned MRM analyzer imports native ROS/rosbag helpers before pyplot. With a
 fresh MPLCONFIGDIR its --help process aborts with libc++abi reporting an uncaught
 std::runtime_error: "Can not load face (unknown file format; error code 0x2)".

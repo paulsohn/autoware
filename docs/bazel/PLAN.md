@@ -129,6 +129,7 @@ only when your current target demonstrates the need.
   [Runtime policy](DEVELOPING.md#c-runtime-policy);
   [evidence: GNU runtime qualification](JOURNAL.md#unified-gnu-runtime);
   [native extension binding](JOURNAL.md#gnu-python-loader);
+  [Python/GNU unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder);
   [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.

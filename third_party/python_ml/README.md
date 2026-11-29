@@ -23,6 +23,22 @@ use the host libstdc++ to hide a missing ABI export. The selected Clang currentl
 needs [the scoped compatibility workaround](../llvm/patches/gnu_exception_ptr_abi.patch).
 Its complete rebuilt-runtime and native Python/JIT gate passes.
 
+Python entrypoints mixing these wheels with registry-built ROS extensions must
+preload the GNU unwinder before any native imports. Depend on
+`@python_ml//:runtime` and retain the returned handle:
+
+```python
+from python_ml_runtime import preload_gnu_unwinder
+_unwinder = preload_gnu_unwinder()
+```
+
+The helper resolves the declared libgcc input through its own repository mapping
+and loads it globally. Publishing a library under lib/ alone does not establish
+which unwinder binds first. A Bazel-owned bootstrap can call the unchanged
+component entrypoint afterward. Do not replace this with a font-cache warmup,
+import-order workaround or host library. Smart MPC verifies ROS and fresh-cache
+Matplotlib in the same interpreter, including a deliberate native font exception.
+
 Run the provider's complete four-case gate and the affected generic runtime suite:
 
 ```sh

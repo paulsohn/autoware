@@ -1809,6 +1809,23 @@ common C++ standard library alone does not prevent incompatible unwinder binding
 Run the complete affected component suites and native consumers. A successful link
 alone cannot prove ABI compatibility or process shutdown safety.
 
+### Scientific Python and GNU unwinding
+
+For CPU scientific-Python consumers, use the pinned providers under
+`@python_ml` and `@scipy`; reuse RCR NumPy rather than adding a second copy.
+Python entrypoints combining GNU-built wheels and registry-built native ROS
+extensions must select GNU unwinding before any native imports. Depend on
+`@python_ml//:runtime`, call preload_gnu_unwinder and retain its returned handle
+in a Bazel-owned bootstrap before importing the original entrypoint. Preserve the
+component's original program and use its public input/history initialization API.
+[Provider usage](../../third_party/python_ml/README.md).
+
+A lib/ data dependency or one shared libstdc++ does not determine which unwinder
+binds first. Do not hide an unwind failure with a populated font cache or early
+plotting import. Exercise native exceptions after ROS imports with a fresh cache,
+as well as actual controller/simulator outputs. Put writable Numba and plotting
+caches outside source/runfiles. [Evidence](JOURNAL.md#phase-916-python-unwinder).
+
 ## CUDA targets and tests
 
 The product root owns version selection from third_party/: it includes the

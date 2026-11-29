@@ -29674,3 +29674,54 @@ env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
   --test_output=errors @autoware_smart_mpc_trajectory_follower//... \
   //bazel/tests/autoware_smart_mpc_trajectory_follower:runtime_test
 ```
+
+
+<a id="phase-916-python-unwinder"></a>
+
+## 2026-11-29 — Phase 9.16: GNU unwinder bootstrap for scientific Python
+
+Purpose: safely combine registry-built native ROS extensions and CPU numerical
+wheels inside one interpreter. The Smart MPC checkpoint/model/controller and ROS
+cases pass, but the following simulator import segfaults in fresh-cache font
+discovery. Enable PYTHONFAULTHANDLER=1 to locate font_manager.addfont/FT2Font.
+Run the same test under GDB with Bazel's generated stage-two bootstrap, declared
+Python/runfiles, selected lib/ search path and a fresh MPLCONFIGDIR. The isolated
+simulation case passes, while the full ordered suite faults. Capture bt at the
+native fault: Matplotlib's font-error throw enters LLVM libunwind's
+_Unwind_Resume/unwind_phase2, then GNU libgcc's __gcc_personality_v0 and
+parse_lsda_header with an invalid context. One C++ standard library does not
+prevent mixed unwind implementations from interpreting each other's context.
+This supplies a specific cause for the earlier plotting load-order finding.
+
+Keep SDK/compiler pins and all seven consumer cases. Add the generic
+python_ml_runtime.py helper and public @python_ml//:runtime library beside the
+CPU wheel provider. Resolve its declared libgcc input through its own runfiles
+repository mapping and load it RTLD_GLOBAL before any native imports. Retain the
+handle. Indexing a file in lib/ alone does not choose the first global binding.
+Reuse this helper in the provider test and consumer entrypoint/test bootstrap;
+do not duplicate an absolute repository path or use a host libgcc. This follows
+the existing TensorRT launcher selecting GNU unwinding before native startup.
+The consumer's original Python implementation stays unchanged except for the
+separately recorded checkpoint compatibility correction.
+
+Run the whole generic provider and the whole consumer gate sequentially:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_output=errors @python_ml//...
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_smart_mpc_trajectory_follower//... \
+  //bazel/tests/autoware_smart_mpc_trajectory_follower:runtime_test
+```
+
+All four generic numerical cases pass. All seven consumer cases execute together
+and pass, including fresh-cache plotting after ROS and a deliberate malformed
+in-memory font raising/catching RuntimeError. This regression does not rely on
+font-cache warming, font availability, process isolation or moving plotting
+before ROS. Existing generic C++/Rust runtime definitions are unchanged; reuse
+their earlier passing evidence. Document the bootstrap as a steady-state runtime
+convention and link it from the adoption checklist. No simulator product, OCI,
+GPU or Fast DDS rerun is required by this scoped Python bootstrap gate.

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 from python.runfiles import runfiles
+from python_ml_runtime import preload_gnu_unwinder
 
 
 class CpuLearningRuntime(unittest.TestCase):
@@ -18,7 +19,7 @@ class CpuLearningRuntime(unittest.TestCase):
         cls.directory = tempfile.TemporaryDirectory()
         os.environ['NUMBA_CACHE_DIR'] = cls.directory.name
         resolver = runfiles.Create()
-        cls.unwinder = ctypes.CDLL(resolver.Rlocation(sys.argv[1]), mode=ctypes.RTLD_GLOBAL)
+        cls.unwinder = preload_gnu_unwinder()
         library = Path(resolver.Rlocation(sys.argv[2])).resolve(strict=True)
         cls.stdlib = ctypes.CDLL(str(library), mode=ctypes.RTLD_GLOBAL)
         cls.stdlib_path = library
