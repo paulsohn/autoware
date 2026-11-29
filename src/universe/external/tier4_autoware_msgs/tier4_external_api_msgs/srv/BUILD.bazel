@@ -36,3 +36,9 @@ ros_service(
 )
 
 ros_service(name = "GetAccelBrakeMapCalibrationData", src = "GetAccelBrakeMapCalibrationData.srv", deps = [])
+
+ros_service(
+    name = "ResetMrm",
+    src = "ResetMrm.srv",
+    deps = ["//msg:ResponseStatus"],
+)

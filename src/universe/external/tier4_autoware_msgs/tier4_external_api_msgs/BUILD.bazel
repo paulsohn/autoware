@@ -10,6 +10,7 @@ default_generators(
     ],
     package_xml = "package.xml",
     deps = [
+        "//srv:ResetMrm",
         "//msg:CalibrationStatus",
         "//msg:CalibrationStatusArray",
         "//msg:ControlCommand",

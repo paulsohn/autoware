@@ -30726,3 +30726,22 @@ types, including request, response and event for this service. The actual
 relay service and in-lane client also pass on RCLCPP and enabled Agnocast. Commit this
 interface prerequisite separately from the implementation consumers. No source
 completeness validator or manually duplicated collector registration is added.
+
+
+<a id="phase-917-reset-interface"></a>
+
+## 2026-11-30 — Phase 9.17.5: ResetMrm service
+
+Purpose: supply the local service used by MRM reset orchestration. Inspect the original
+.srv file, caller includes and existing package generators. Add one package-local
+ros_service declaration and include it in default_generators. The response uses
+tier4_external_api_msgs/ResponseStatus; preserve all original fields and constants.
+Keep root local source selection and the existing package-level interface
+collector. No ROS definition, source-selection or runtime-policy change is needed.
+
+The complete interface package builds in the shared [primary gate](#phase-917-batch-verification).
+Its generated serialization companion round-trips all 32 registered wire
+types, including request, response and event for this service. The actual
+reset client/server also pass on RCLCPP and enabled Agnocast. Commit this
+interface prerequisite separately from the implementation consumers. No source
+completeness validator or manually duplicated collector registration is added.
