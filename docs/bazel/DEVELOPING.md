@@ -1895,6 +1895,12 @@ under bazel/tests/, and set timeout="long" for genuine multi-minute model builds
 The wrapper must preserve native exit/XML results and keep engine-cache outputs
 in writable temporary storage.
 
+Declare an indexed plugin DSO in its owner's ament_index(libraries=...), even
+when register_ament_files also exposes it under share/. The library declaration
+collects transitive shared runtime inputs; a data-file registration alone does
+not. Assert that the requested plugin loads, since successful model execution
+can miss a plugin-load error when that graph does not require it.
+
 Pass env to tensorrt_cc_test when a native fixture needs declared environment
 values. The SDK runner preserves them while prepending its selected runtime
 library directories. Keep fixture-specific resource assumptions with the caller.

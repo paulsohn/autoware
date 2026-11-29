@@ -29106,3 +29106,45 @@ No case is skipped. Targeted Buildifier and whitespace checks pass. The fixture
 and package declarations are recorded in the following adoption entry; this
 helper change alone does not introduce an Autoware dependency or qualify a
 model. No Fast DDS, full simulator or deployment-export gate is run.
+
+
+<a id="phase-916-plugin-index"></a>
+
+## 2026-11-29 — Phase 9.16 prerequisite: Indexed TensorRT plugin closure
+
+Purpose: make the existing plugin's declared runtime dependencies available when
+it is loaded from an indexed share. Inspect the plugin's BUILD, ELF NEEDED/
+RUNPATH entries, RCR ament_index library collection and the successful model
+runner's stderr. The native model tests passed while TrtCommon logged
+libcuda_ops.so not found for the requested plugin. Standard model operators did
+not require that custom library, so model outputs alone missed the defect.
+
+Registering :plugins as a share data file preserves its path but does not export
+its shared-library closure. The owner previously declared only :cuda_ops in
+ament_index(libraries=...). Add :plugins there too; RCR then gathers that
+CcSharedLibraryInfo's transitive runtime files into the indexed lib directory,
+including SpConv and the other CUDA dependencies. Preserve the public indexed
+share path and all original source/kernels. Do not link an application against
+the plugin merely to force it into the process.
+
+The consumer fixture selects LD_LIBRARY_PATH=lib through the SDK helper and
+asserts RTLD_NOW loading of the actual indexed plugin. Retain its handle for
+TensorRT creator lifetime. Verify the complete affected boundary from root:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_tensorrt_plugins//... \
+  //bazel/tests:tensorrt_plugins_test \
+  //bazel/tests/autoware_diffusion_planner:runtime_test
+```
+
+All three runners pass: eighteen original kernel cases, two existing plugin
+creator/engine cases, and four consumer cases. The unchanged kernel/plugin
+results reuse matching GNU-profile evidence; the four-case consumer executes.
+Its log confirms successful plugin loads throughout engine generation/reload,
+with no missing-library errors or dependency-related skips. Targeted Buildifier
+and whitespace checks pass. This is an index metadata fix, not a C++ plugin or
+loader implementation patch; no upstream source finding is implied. Full
+simulator, deployment exports and Fast DDS are not rerun.

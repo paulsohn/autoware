@@ -110,7 +110,10 @@ register_ament_files(
 
 ament_index(
     data = [":plugin_files"],
-    libraries = [":cuda_ops"],
+    libraries = [
+        ":cuda_ops",
+        ":plugins",
+    ],
     package_xml = "package.xml",
 )
 
