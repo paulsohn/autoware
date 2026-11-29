@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-29: **207/244** packages have both definitions
-and root local overrides; **37** remain without definitions. The census table
+Current adoption progress, 2026-11-29: **208/244** packages have both definitions
+and root local overrides; **36** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -384,7 +384,7 @@ Consume CenterPoint/clustering/preprocessing from earlier groups when required. 
 Handle the larger model/scientific-Python closures per component, with separately committed model providers. Preserve the flat, launch-selected diffusion model convention. Check input/history state, output trajectories/commands, model metadata, interpreter/native ABI lifetimes, GPU behavior when required and complete original tools/tests. Do not label research smoke outputs as vehicle/accuracy qualification.
 
 - [x] [autoware_diffusion_planner](../../src/universe/autoware_universe/planning/autoware_diffusion_planner/package.xml) — TensorRT FP32 single-/multi-step baseline; [evidence](JOURNAL.md#phase-916-diffusion-planner).
-- [ ] [autoware_simpl_prediction](../../src/universe/autoware_universe/perception/autoware_simpl_prediction/package.xml)
+- [x] [autoware_simpl_prediction](../../src/universe/autoware_universe/perception/autoware_simpl_prediction/package.xml) — FP32/GPU/Cyclone baseline; [evidence](JOURNAL.md#phase-916-simpl-prediction).
 - [ ] [autoware_smart_mpc_trajectory_follower](../../src/universe/autoware_universe/control/autoware_smart_mpc_trajectory_follower/package.xml)
 - [ ] [autoware_tensorrt_vad](../../src/universe/autoware_universe/e2e/autoware_tensorrt_vad/package.xml)
 

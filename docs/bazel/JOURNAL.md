@@ -29381,3 +29381,117 @@ subtree. The following consumer task updates the actual ONNX lookup and selects
 a separate writable cache, then exposes the entire original suite plus GPU/ROS
 behavior companions. No native GPU, package-completion, Fast DDS, simulator or
 deployment-export result is claimed by this resource prerequisite.
+
+
+<a id="phase-916-simpl-prediction"></a>
+
+## 2026-11-29 — Phase 9.16: SIMPL Prediction native integration
+
+Purpose: adopt the full CUDA/TensorRT CMake library, component/standalone node,
+eleven original test sources (49 declared cases), launch/config resources and
+v0.1 model inputs. Inspect CMake/package manifests, every source/header/test,
+model card/export shapes, original ONNX/engine parameters, preprocessing,
+relative pose encoding, history handling, postprocessing and node subscriptions.
+Required baseline: the selected x86 GNU/CUDA/TensorRT stack, Cyclone DDS, FP32,
+50 agents/eight history steps, 300 polylines/ten points, six modes/80 future steps.
+The CMake fallback excluding the detector/node when CUDA is absent is not the
+selected profile; do not substitute a CPU stub for this native inference gate.
+
+Add package-owned MODULE/BUILD, a root adjacent versionless local override,
+cc_library and the original-named shared component/executable. Register
+SimplNode through the standard RCLCPP factory, with tensorrt_cc_binary supplying
+SDK loading for its executable. The original node does not use an Agnocast
+wrapper; do not introduce one. Preserve all original C++ implementation/tests.
+Select existing CUDA/TensorRT providers instead of an empty CMake finder module.
+Keep shared SDK/message libraries in their owners. Graph analysis exposes
+lanelet2_utils, geometry and math libraries swallowed by the component but also
+needed by the native fixture; make them explicit component DSO roots so their
+symbols are exported consistently. No SDK/source patch is inferred from that
+Bazel ownership correction.
+
+Index the original resources and executable with the v0.1 development model
+provider. Add its runtime manifest dependency. In the standalone launch, replace
+HOME/data_path model discovery with model_path defaulting to the provider's
+find-pkg-share lookup. Pass model_path and a separate engine_path through the
+actual YAML. The parent prediction launcher delegates to this component and
+contains no additional SIMPL model-path default. Keep unrelated data arguments
+and reference Ansible files unchanged. The common loader already accepts the
+explicit engine path: its caller must provision that path's writable parent.
+The launch argument documents this prerequisite; the native fixture creates its
+own temporary engine directory before constructing the detector. The default
+cache directory is a development convenience, not automatic model/profile
+identity or a qualified deployment binding.
+
+Keep added tests under bazel/tests. The model-resource companion verifies the
+real indexed payload, digest and relocated prefix. The launch companion resolves
+the actual XML/YAML through normalized rlocationpath inputs, checks the separate
+engine path, runtime manifest and export-time shape/metadata agreement. Declare
+those source-file labels directly as data prerequisites for their location
+expansions; an indirect filegroup label does not authorize individual label
+expansions. Both resource companions pass their two inner cases. The earlier
+provider entry records successful colcon symlink installation and LFS checks.
+
+Prepare a native GPU/ROS companion with two cases: actual preprocessing and
+inference over consecutive agent histories, static output sizes, finite public
+predictions and saved-engine reload; and a live node consuming map/odometry/
+tracked objects, publishing multimodal paths and removing a missing tracked
+agent. Use map points spaced below the polyline-break threshold so the fixture
+exercises actual map features rather than all-zero padding. Check observable
+valid-agent outputs; padded rows are not published object predictions. Use the
+node's original builder workspace setting in the direct inference profile so
+cache reload does not silently change that builder option. Copy the indexed
+ONNX into a read-only directory and generate engine/layer files outside it.
+This is an execution contract, not an accuracy or performance qualification.
+
+Short verification completed before native building:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel build --nobuild --config=runtime --config=no-agnocast \
+  @autoware_simpl_prediction//... \
+  //bazel/tests/autoware_simpl_prediction:runtime_test \
+  //bazel/tests:simpl_launch_paths_test
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors //bazel/tests:simpl_launch_paths_test
+```
+
+The complete fifteen-target graph analyzes successfully with zero build actions;
+this is not a native build result. The launcher/default-shape companion executes
+and passes both cases. Targeted Buildifier, clang-format, Python lint and XML/
+whitespace checks pass. A syntax-only replay of the fixture's analyzed compile
+command uses the package's source include directory while its unbuilt virtual
+header tree is absent and resolves cached external source paths explicitly.
+That fixture syntax check passes; it does not replace native compilation or
+execution. The user runs the complete gate below locally:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors \
+  --build_event_json_file=/tmp/autoware-phase916-simpl-native.bep.json \
+  @autoware_simpl_prediction//... \
+  //bazel/tests/autoware_simpl_prediction:runtime_test \
+  //bazel/tests:simpl_launch_paths_test \
+  //bazel/tests:simpl_model_resources_test \
+  > /tmp/autoware-phase916-simpl-native.log 2>&1
+```
+
+Inspect the current test.xml and test.log for each target: all four runners
+pass. The full original suite retains all 49 cases, with zero failures, errors,
+skips or disabled cases. Both native cases execute and pass: the model builds
+an engine from read-only inputs, predicts finite public-agent paths over
+consecutive histories, reloads the unchanged engine cache, and the live ROS node
+publishes predictions and removes a missing tracked agent. Both resource
+companions pass their two inner cases. The native log confirms actor [50,12,8],
+lane [300,10,4] and RPE [350,350,5] profiles, successful engine loading and no
+TensorRT error lines. No original implementation or test source change is needed.
+
+This closes the selected SIMPL FP32/GPU/Cyclone baseline. Smart MPC and TensorRT
+VAD remain in Phase 9.16. Synthetic forecasts are not accuracy/performance
+qualification. The alternate CMake CPU-only profile, other precisions/platforms,
+Fast DDS, full simulator, OCI/deployment exports, production model injection and
+engine-producing Bazel build actions are outside this gate. Keep the production
+model/resource separation deferred to 9.21; the current indexed weights remain
+development/test defaults.

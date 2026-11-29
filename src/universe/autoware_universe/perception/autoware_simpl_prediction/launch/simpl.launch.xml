@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <launch>
   <!-- model parameters -->
-  <arg name="data_path" default="$(env HOME)/autoware_data/ml_models"/>
+  <arg name="model_path" default="$(find-pkg-share autoware_simpl_prediction_models)/simpl.onnx"/>
+  <arg name="engine_path" default="$(env HOME)/.cache/autoware/simpl_prediction/v0.1/simpl.engine" description="writable profile-specific engine path; provision its parent before launch"/>
   <arg name="param_path" default="$(find-pkg-share autoware_simpl_prediction)/config/simpl.param.yaml"/>
 
   <!-- I/O topics -->

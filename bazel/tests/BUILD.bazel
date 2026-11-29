@@ -3066,3 +3066,22 @@ py_test(
     precompile = "disabled",
     deps = ["@ament_index_python"],
 )
+
+py_test(
+    name = "simpl_launch_paths_test",
+    srcs = ["models/test_simpl_resources.py"],
+    args = [
+        "$(rlocationpath @autoware_simpl_prediction//:launch/simpl.launch.xml)",
+        "$(rlocationpath @autoware_simpl_prediction//:config/simpl.param.yaml)",
+        "$(rlocationpath @autoware_simpl_prediction//:package.xml)",
+    ],
+    data = [
+        "@autoware_simpl_prediction//:launch/simpl.launch.xml",
+        "@autoware_simpl_prediction//:config/simpl.param.yaml",
+        "@autoware_simpl_prediction//:package.xml",
+        "@autoware_simpl_prediction_models//:ament_index",
+    ],
+    main = "models/test_simpl_resources.py",
+    precompile = "disabled",
+    deps = ["@ament_index_python", "@launch", "@launch_ros", "@rules_python//python/runfiles", requirement("pyyaml")],
+)

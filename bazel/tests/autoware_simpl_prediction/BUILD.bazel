@@ -1,0 +1,23 @@
+load("@tensorrt//:defs.bzl", "tensorrt_cc_test")
+
+tensorrt_cc_test(
+    name = "runtime_test",
+    timeout = "long",
+    srcs = ["test_runtime.cpp"],
+    data = ["@autoware_simpl_prediction//:ament_index"],
+    dynamic_deps = [
+        "@ament_index_cpp//:ament_index_cpp",
+        "@autoware_simpl_prediction",
+        "@autoware_simpl_prediction//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "115",
+    },
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@autoware_lanelet2_utils",
+        "@autoware_simpl_prediction//:library",
+        "@googletest//:gtest",
+    ],
+)

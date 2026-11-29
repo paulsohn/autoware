@@ -2883,8 +2883,10 @@ separate module boundaries. Supply the launch-selected Diffusion Planner v5.0
 model repository in the agreed flat directory first, then qualify its native
 planner and complete original suite. The [Diffusion Planner baseline](JOURNAL.md#phase-916-diffusion-planner)
 now passes all 122 original cases, four native GPU/ROS cases and its resource
-companions, including the affected SDK/plugin gates. Next is SIMPL, followed by
-the scientific-Python/pybind11 controller and VAD. Model providers are independently validated commits;
+companions, including the affected SDK/plugin gates. The [SIMPL baseline](JOURNAL.md#phase-916-simpl-prediction)
+now passes all 49 original cases, two GPU/ROS cases and both resource companions;
+its v0.1 provider also passes colcon interoperability. Next are the
+scientific-Python/pybind11 controller and VAD. Model providers are independently validated commits;
 resource checks do not qualify native inference. Inventory each component's
 optional backends and tools before selecting its required configurations.
 

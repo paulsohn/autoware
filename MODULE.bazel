@@ -2489,6 +2489,12 @@ local_path_override(
     path = "src/universe/autoware_universe/planning/autoware_diffusion_planner",
 )
 
+bazel_dep(name = "autoware_simpl_prediction")
+local_path_override(
+    module_name = "autoware_simpl_prediction",
+    path = "src/universe/autoware_universe/perception/autoware_simpl_prediction",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
