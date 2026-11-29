@@ -2881,25 +2881,25 @@ when 9.4/9.11 provide them and again during the baseline audit.
 ### Phase 9.16: Learned prediction, planning and control (in progress)
 
 Integrate Diffusion Planner, SIMPL Prediction, Smart MPC and TensorRT VAD at
-separate module boundaries. Supply the launch-selected Diffusion Planner v5.0
-model repository in the agreed flat directory first, then qualify its native
-planner and complete original suite. The [Diffusion Planner baseline](JOURNAL.md#phase-916-diffusion-planner)
-now passes all 122 original cases, four native GPU/ROS cases and its resource
-companions, including the affected SDK/plugin gates. The [SIMPL baseline](JOURNAL.md#phase-916-simpl-prediction)
-now passes all 49 original cases, two GPU/ROS cases and both resource companions;
-its v0.1 provider also passes colcon interoperability. Next are the
-scientific-Python/pybind11 controller and VAD. Smart MPC first requires a
-CPU-only PyTorch/Numba/scikit-learn provider reusing the selected NumPy/SciPy
-and GNU runtime. Qualify native imports, JIT, gradients/checkpoint serialization
-and regression before adopting the controller. That gate exposed missing GNU
-exception-pointer compatibility exports; the [scoped compiler workaround](JOURNAL.md#phase-916-exception-ptr-abi)
-now passes the complete four-runner runtime/Python gate. Continue with the
-controller/extension module. Its CMake declares no functional
-test suite; prepare nominal controller, Python/C++ model parity, a short seeded
-simulation and live ROS command checks, with offline training tools inventoried
-separately from automated tests. Model providers are independently validated commits;
-resource checks do not qualify native inference. Inventory each component's
-optional backends and tools before selecting its required configurations.
+separate module boundaries, with independently validated model providers.
+The [Diffusion Planner baseline](JOURNAL.md#phase-916-diffusion-planner) passes
+all 122 original cases, four native GPU/ROS cases and resource companions,
+including affected SDK/plugin gates. The [SIMPL baseline](JOURNAL.md#phase-916-simpl-prediction)
+passes all 49 original cases, two GPU/ROS cases and both resource companions;
+its v0.1 provider also passes colcon interoperability.
+
+The [Smart MPC baseline](JOURNAL.md#phase-916-smart-mpc) now passes all seven
+CPU controller/native NN/Cyclone cases, including the actual indexed executable,
+legacy sample checkpoint, iLQR/MPPI/hybrid outputs, MLP/LSTM parity, short
+simulation and native font exception after ROS. Its CMake has no original
+functional suite. The generic scientific-Python provider passes all four cases.
+The exposed [GNU ABI export correction](JOURNAL.md#phase-916-exception-ptr-abi),
+[unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder) and
+[checkpoint compatibility fix](JOURNAL.md#phase-916-smart-mpc-checkpoint) have
+separate evidence. Offline GPy training, online adaptation and vehicle accuracy
+are not claims of this runtime baseline. Next is TensorRT VAD. Inventory its
+backend/model/tools before selecting the complete required gate; resource checks
+alone do not qualify inference.
 
 ### Per-group adoption and acceptance
 

@@ -1,0 +1,148 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+
+package(default_visibility = ["//visibility:public"])
+
+alias(
+    name = "autoware_smart_mpc_trajectory_follower",
+    actual = ":python",
+)
+
+cc_binary(
+    name = "autoware_smart_mpc_trajectory_follower/proxima_calc.so",
+    srcs = ["autoware_smart_mpc_trajectory_follower/src/proxima_calc.cpp"],
+    copts = ["-fvisibility=hidden"],
+    linkshared = True,
+    linkstatic = False,
+    deps = [
+        "@rosdistro//cc:eigen",
+        "@rosdistro//cc:pybind11",
+        "@rules_python//python/cc:current_py_cc_headers",
+        "@rules_python//python/cc:current_py_cc_libs",
+    ],
+)
+
+py_library(
+    name = "python",
+    srcs = glob([
+        "autoware_smart_mpc_trajectory_follower/*.py",
+        "autoware_smart_mpc_trajectory_follower/scripts/*.py",
+    ]),
+    data = [":autoware_smart_mpc_trajectory_follower/proxima_calc.so"],
+    imports = ["."],
+    deps = [
+        "@ament_index_python",
+        "@python_ml//:numba",
+        "@python_ml//:sklearn",
+        "@python_ml//:torch",
+        "@scipy",
+        requirement("numpy"),
+        requirement("pyyaml"),
+    ],
+)
+
+py_library(
+    name = "neural_training_tools",
+    srcs = glob(
+        ["autoware_smart_mpc_trajectory_follower/training_and_data_check/*.py"],
+        exclude = ["autoware_smart_mpc_trajectory_follower/training_and_data_check/train_drive_GP_model.py"],
+    ),
+    deps = [
+        ":python",
+        requirement("matplotlib"),
+    ],
+)
+
+py_library(
+    name = "simulator",
+    srcs = glob(["autoware_smart_mpc_trajectory_follower/python_simulator/*.py"]),
+    data = glob(["autoware_smart_mpc_trajectory_follower/python_simulator/*.csv"]),
+    imports = ["autoware_smart_mpc_trajectory_follower/python_simulator"],
+    deps = [
+        ":neural_training_tools",
+        ":python",
+        "@python_ml//:plotly",
+        "@python_ml//:simplejson",
+        requirement("matplotlib"),
+        requirement("pandas"),
+    ],
+)
+
+py_library(
+    name = "node_library",
+    srcs = ["scripts/pympc_trajectory_follower.py"],
+    imports = ["scripts"],
+    deps = [
+        ":python",
+        "@autoware_adapi_v1_msgs//:py",
+        "@autoware_control_msgs//:py",
+        "@autoware_internal_debug_msgs//:py",
+        "@autoware_planning_msgs//:py",
+        "@autoware_vehicle_msgs//:py",
+        "@builtin_interfaces//:py",
+        "@diagnostic_msgs//:py",
+        "@diagnostic_updater//:diagnostic_updater_py",
+        "@geometry_msgs//:py",
+        "@nav_msgs//:py",
+        "@rcl_interfaces//:py",
+        "@rclpy",
+        "@std_msgs//:py",
+        "@visualization_msgs//:py",
+    ],
+)
+
+py_binary(
+    name = "pympc_trajectory_follower",
+    srcs = ["bazel_main.py"],
+    data = [":resources"],
+    main = "bazel_main.py",
+    precompile = "disabled",
+    deps = [
+        ":node_library",
+        "@python_ml//:runtime",
+    ],
+)
+
+register_ament_files(
+    name = "python_files",
+    files = glob(["autoware_smart_mpc_trajectory_follower/**/*.py"]) + [":autoware_smart_mpc_trajectory_follower/proxima_calc.so"],
+    prefix = "lib/python3.14/site-packages",
+)
+
+register_ament_files(
+    name = "parameters",
+    files = glob(["autoware_smart_mpc_trajectory_follower/param/**"]),
+    strip_prefix = "autoware_smart_mpc_trajectory_follower",
+)
+
+ament_index(
+    name = "resources",
+    data = [
+        ":parameters",
+        ":python_files",
+    ],
+    libraries = ["@python_ml//:gnu_runtime"],
+    package_xml = "package.xml",
+    deps = ["@autoware_vehicle_cmd_gate//:ament_index"],
+)
+
+register_ament_files(
+    name = "node_executable",
+    files = [":pympc_trajectory_follower"],
+    prefix = "lib/autoware_smart_mpc_trajectory_follower",
+    renames = {":pympc_trajectory_follower": "pympc_trajectory_follower.py"},
+    strip_prefix = "*",
+)
+
+ament_index(
+    data = [":node_executable"],
+    package_xml = "package.xml",
+    deps = [":resources"],
+)
+
+exports_files(glob([
+    "autoware_smart_mpc_trajectory_follower/python_simulator/*.csv",
+    "sample_models/wheel_base_changed/*",
+]))

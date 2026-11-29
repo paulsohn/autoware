@@ -1650,6 +1650,12 @@ local_path_override(
     path = "src/universe/autoware_universe/control/autoware_vehicle_cmd_gate",
 )
 
+bazel_dep(name = "autoware_smart_mpc_trajectory_follower")
+local_path_override(
+    module_name = "autoware_smart_mpc_trajectory_follower",
+    path = "src/universe/autoware_universe/control/autoware_smart_mpc_trajectory_follower",
+)
+
 bazel_dep(name = "autoware_operation_mode_transition_manager")
 local_path_override(
     module_name = "autoware_operation_mode_transition_manager",

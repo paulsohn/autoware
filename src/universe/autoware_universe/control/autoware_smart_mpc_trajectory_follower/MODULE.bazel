@@ -1,0 +1,29 @@
+module(
+    name = "autoware_smart_mpc_trajectory_follower",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "ament_index_python", version = "0.0.0")
+bazel_dep(name = "autoware_adapi_v1_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_control_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_internal_debug_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_planning_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_vehicle_cmd_gate", version = "0.0.0")
+bazel_dep(name = "autoware_vehicle_msgs", version = "0.0.0")
+bazel_dep(name = "builtin_interfaces", version = "0.0.0")
+bazel_dep(name = "diagnostic_msgs", version = "0.0.0")
+bazel_dep(name = "diagnostic_updater", version = "0.0.0")
+bazel_dep(name = "geometry_msgs", version = "0.0.0")
+bazel_dep(name = "nav_msgs", version = "0.0.0")
+bazel_dep(name = "python_ml", version = "0.0.0")
+bazel_dep(name = "rcl_interfaces", version = "0.0.0")
+bazel_dep(name = "rclpy", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "scipy", version = "0.0.0")
+bazel_dep(name = "std_msgs", version = "0.0.0")
+bazel_dep(name = "visualization_msgs", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+
+pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+use_repo(pip_ros, "pip_ros")

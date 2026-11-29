@@ -29725,3 +29725,116 @@ before ROS. Existing generic C++/Rust runtime definitions are unchanged; reuse
 their earlier passing evidence. Document the bootstrap as a steady-state runtime
 convention and link it from the adoption checklist. No simulator product, OCI,
 GPU or Fast DDS rerun is required by this scoped Python bootstrap gate.
+
+
+<a id="phase-916-smart-mpc"></a>
+
+## 2026-11-29 — Phase 9.16: Smart MPC controller integration
+
+Purpose: adopt the installed Python controller and Eigen/pybind11 extension,
+ROS executable, indexed parameters and native neural-model adapters. Inspect
+CMake, package.xml, every Python entrypoint/import, proxima_calc's exports,
+controller modes, simulator data/cwd assumptions and the original sample
+checkpoint. CMake has no original functional suite; its test dependencies are
+lint support. run_auto_test and test_figure_eight_param orchestrate research
+simulations/training rather than defining self-contained unit tests. Required
+runtime profile: Linux x86_64/CPython 3.14, selected GNU C++ runtime, CPU Torch,
+Cyclone DDS, nominal iLQR/MPPI/hybrid control and MLP/LSTM native inference.
+Offline GPy model training, vehicle performance qualification and online model
+adaptation are not selected runtime profiles; do not imply those experiments
+were executed by the automated gate.
+
+Add package-owned MODULE/BUILD and a versionless adjacent root override after
+its vehicle_cmd_gate resource dependency. Consume the already qualified generic
+CPU Python provider and existing RCR Eigen/pybind11/Python development providers.
+Build proxima_calc.so with shared linkage inside the installed Python package
+namespace. Expose the original controller modules as a Python library, original
+node source as an executable/importable node, neural training helpers and a
+separate simulator library. Keep the original C++ and other Python implementation/tests intact; the
+checkpoint loader has the separately validated compatibility correction.
+The offline GP trainer remains indexed source but has no runnable Bazel training
+target until its separate GPy dependency/profile is qualified.
+
+Register the Python tree with its package-relative hierarchy preserved under
+lib/python3.14/site-packages; do not flatten nested scripts into one directory.
+Register param beneath share/<package>/param, and the original-named executable
+beneath lib/<package>. Index the selected GNU runtime/unwinder with the resources.
+Keep a resource-only index separate from the index adding the executable to
+avoid an executable -> index -> executable dependency cycle. Name the Bazel
+binary pympc_trajectory_follower and rename its indexed executable to the
+original .py filename. A generated shell launcher named like the importable
+Python module shadows that source on PYTHONPATH; keeping the generated target
+suffix-free preserves both original imports and the installed command name.
+A small package-owned Bazel bootstrap selects the generic GNU unwinder before
+importing/calling the original node main. No original node implementation change
+is needed. The controller's
+optional limit-file lookup refers to vehicle_cmd_gate, so include that owner's
+index rather than copying its YAML into this package. The default read_limit_file
+setting remains false. Simulators use original bare sibling imports and relative
+CSV/config paths: export their original directory on the simulator target's
+Python import path, and have the root fixture stage data in a writable temporary
+working directory. Keep writable NumPy/Numba/plotting outputs out of source and
+runfiles. No host installation, HOME model fixture or workspace-path injection
+is needed by this gate.
+
+Keep one root seven-case test: indexed parameters/Python/executable layout and
+actual indexed executable startup observed through ROS graph discovery;
+MLP predictions and Jacobian against Torch autograd; LSTM sequence parity and
+memory reset; finite bounded nominal control/horizons in all three advertised
+MPC modes; the original sample learned checkpoint through the real controller;
+a short seeded original simulation with finite saved state/control CSVs; and a live ROS peer delivering trajectory,
+odometry, acceleration, steering and operation state, observing actual control
+commands and predicted trajectory. The source-owned sample checkpoint/NPZ and
+slalom CSV are declared file inputs, not downloaded or silently taken from HOME.
+MLP/LSTM parity fixtures use deterministic synthetic networks; none claims model
+accuracy. Inventory the original training orchestration instead of launching
+hours-long data collection as a unit test. Production checkpoint selection and
+resource/software separation remain deferred to 9.21.
+
+Short validation: targeted Buildifier, Python lint and whitespace checks pass.
+The complete thirteen-target package/root-test graph analyzes successfully with
+zero build actions. Use RCR's actual cc:eigen label; the CMake Eigen3 package
+name is not its Bazel target name. Analysis is not native compilation, JIT or
+ROS execution. Pause before the potentially long native/JIT gate:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors \
+  @autoware_smart_mpc_trajectory_follower//... \
+  //bazel/tests/autoware_smart_mpc_trajectory_follower:runtime_test \
+  > /tmp/autoware-phase916-smart-mpc-native.log 2>&1
+```
+
+Native build and all seven cases pass, with zero skips. Bazel's fallback XML
+records one successful runner; its unittest log reports the seven cases and all
+three nominal-mode subcases. The final runner takes about 42 seconds. The indexed
+command actually joins the ROS graph, learned sample checkpoint conversion
+succeeds, MLP predictions/Jacobian and LSTM memory match Torch, all nominal modes
+produce finite bounded controls/horizons, the live ROS peer receives control and
+predicted trajectories, and the original simulator saves finite state/command
+samples. The same interpreter then catches a malformed-font native exception
+after ROS activity with a fresh font cache, qualifying the GNU bootstrap too.
+The generic CPU provider's full four-case gate also passes after adopting that
+helper. Check actual logs alongside XML; do not infer inner case counts from the
+fallback XML alone.
+
+Consequential fixture corrections: direct get_optimal_control bypasses required
+input-history timestamp setup, so use update_input_queue_and_get_optimal_control
+as the real node/simulator do. The original perturbed-simulation metric return
+uses plotting-initialized statistics; asking for those metrics with plotting
+disabled was the wrong smoke-test contract. Use the unchanged nominal simulator
+with save_file=True into a temporary directory and inspect its real CSV outputs.
+Do not patch controller timestamps or simulator plotting solely to satisfy
+incorrect fixture assumptions. The generated .py launcher import collision is
+fixed by separate command/module identities. The actual PyTorch loader and GNU
+unwinder failures have their own source/dependency entries above.
+
+This closes the selected CPU controller/native NN/Cyclone baseline, not offline
+GPy training, online adaptation, vehicle accuracy, learned-node deployment model
+selection or the deferred production resource layout. TensorRT VAD remains in
+Phase 9.16. No Fast DDS, GPU, full simulator-product or deployment-export check
+is required or claimed here. Targeted Buildifier, Python lint and whitespace
+checks pass; preserve source compatibility, generic dependency bootstrap and
+component integration as separate commits.

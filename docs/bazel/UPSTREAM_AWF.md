@@ -76,6 +76,7 @@ Repository/package: autoware_universe 0.53.2 snapshot
 autoware_smart_mpc_trajectory_follower. Verified with CPython 3.14, CPU PyTorch
 2.15.0, NumPy 2.4.6, ROS Lyrical and Clang 21.1.8/libstdc++ 13.3.0 on Linux
 x86_64. This is PyTorch serialization compatibility, not a ROS API change.
+Local compatibility commit: 96c6bb81e.
 
 Both original neural trainers save torch.save(self.model, ...), and the original
 sample checkpoint contains a DriveNeuralNetworkWithMemory object. The runtime's
