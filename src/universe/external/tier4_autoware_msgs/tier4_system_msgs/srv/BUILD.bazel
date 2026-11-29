@@ -3,6 +3,12 @@ load("@rosidl_default_generators//:defs.bzl", "ros_service")
 package(default_visibility = ["//visibility:public"])
 
 ros_service(
+    name = "ResetRedundancySwitcher",
+    src = "ResetRedundancySwitcher.srv",
+    deps = ["@autoware_common_msgs//msg:ResponseStatus"],
+)
+
+ros_service(
     name = "ChangeMrmRequest",
     src = "ChangeMrmRequest.srv",
     deps = ["@autoware_common_msgs//msg:ResponseStatus"],

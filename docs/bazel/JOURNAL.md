@@ -30448,3 +30448,25 @@ as a steady-state rule, linked from the adoption checklist; tests must not depen
 on source/link registration order. This closes the selected module at 215/244
 Universe packages. No original suite is omitted or dependency skip accepted.
 Fast DDS and full simulator/deployment reruns are outside this gate.
+
+
+<a id="phase-917-redundancy-interfaces"></a>
+
+## 2026-11-29 — Phase 9.17.4: Redundancy control-unit and reset interfaces
+
+Purpose: supply the existing local protocol used by redundancy interfaces,
+adapters and ADAPI forwarding. Source inspection identifies ActiveControlUnit.msg
+and ResetRedundancySwitcher.srv as required headers absent from the package's
+Bazel selection. Declare the message with builtin_interfaces/Time, the service
+with autoware_common_msgs/ResponseStatus, and add both to default_generators.
+Preserve original fields/constants and local source selection. The top-level
+collector's existing package provider exposes them automatically.
+
+The complete package and CDR gate pass via `bazel test --config=runtime
+ --config=no-agnocast @tier4_system_msgs//...
+ //bazel/interfaces:tier4_system_serialization_test` in the clean environment.
+All fifty-seven generated wire types round-trip, including the new reset
+request/response/event. The actual redundancy framework's latched control-unit
+publication and reset client provide consumer evidence. Commit this protocol
+prerequisite separately from the implementation modules; no ROS message content
+or runtime policy is changed.

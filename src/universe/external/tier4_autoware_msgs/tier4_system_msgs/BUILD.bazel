@@ -11,6 +11,7 @@ default_generators(
     ],
     package_xml = "package.xml",
     deps = [
+        "//msg:ActiveControlUnit",
         "//msg:CommandFilterStatus",
         "//msg:CommandSourceStatus",
         "//msg:CommandModeAvailability",
@@ -47,6 +48,7 @@ default_generators(
         "//srv:ChangeTrajectorySource",
         "//srv:OperateMrm",
         "//srv:ResetDiagGraph",
+        "//srv:ResetRedundancySwitcher",
         "//srv:SetDiagGraphOverride",
     ],
 )
