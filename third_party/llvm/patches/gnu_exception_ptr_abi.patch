@@ -1,0 +1,36 @@
+Affected module/version: llvm 0.8.25.rcr.0, Clang 21.1.8 and source-built
+libstdc++ 13.3.0 on Linux x86_64.
+Observed failure: loading llvmlite 0.50.0 with the selected GNU runtime fails on
+_ZNSt15__exception_ptr13exception_ptrC1ERKS0_@CXXABI_1.3.3. The matching C2
+symbol exists, but the complete C1 constructor and D1 destructor variants do not.
+Rationale/scope: disable Clang constructor/destructor aliasing for libsupcxx
+objects only, retaining GCC's used inline ABI definitions. Keep all compiler,
+SDK/runtime versions, both string ABIs and application compilation flags.
+Verification: the pinned Clang compiles a header-free used constructor/copy/
+destructor reproducer with only C2/D2 by default; -Xclang
+-mno-constructor-aliases emits all six C1/C2/D1/D2 variants. Process-map/native
+wheel checks expose the missing runtime symbol. After the fix, all four generic
+runtime/Python runners pass, including the native JIT and complete-object export
+checks in both target and build-tool processes (verified 2026-11-29).
+Upstream status: LLVM PR 226572 addresses this exact used-symbol aliasing defect.
+The PR merged 2026-09-30 as 7d812d2b8aad397ed65a664ca2304500ba311b3f
+(verified via the GitHub API on 2026-11-29); the selected compiler reproduces
+the defect. hermetic-llvm main has no -mno-constructor-aliases workaround.
+The local change is not a compiler backport.
+References:
+https://github.com/llvm/llvm-project/pull/226572
+https://github.com/hermeticbuild/hermetic-llvm/blob/main/3rd_party/gcc/gcc.BUILD.bazel
+
+diff --git a/3rd_party/gcc/gcc.BUILD.bazel b/3rd_party/gcc/gcc.BUILD.bazel
+--- a/3rd_party/gcc/gcc.BUILD.bazel
++++ b/3rd_party/gcc/gcc.BUILD.bazel
+@@ -1003,7 +1003,8 @@
+         ":libsupcxx_private_headers",
+         ":libsupcxx_unwind_h",
+     ] + LIBSTDCXX_ARM_EHABI_HEADERS,
+-    copts = LIBSTDCXX_BUILD_COPTS,
++    # Clang 21 drops used C1/D1 compatibility symbols when aliasing C2/D2.
++    copts = LIBSTDCXX_BUILD_COPTS + ["-Xclang", "-mno-constructor-aliases"],
+     implementation_deps = LIBSTDCXX_BUILD_HEADER_DEPS,
+     includes = [
+         "libgcc",

@@ -128,7 +128,8 @@ only when your current target demonstrates the need.
   as linkage.
   [Runtime policy](DEVELOPING.md#c-runtime-policy);
   [evidence: GNU runtime qualification](JOURNAL.md#unified-gnu-runtime);
-  [native extension binding](JOURNAL.md#gnu-python-loader).
+  [native extension binding](JOURNAL.md#gnu-python-loader);
+  [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);

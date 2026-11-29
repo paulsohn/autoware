@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "test_cpp_library.hpp"
 
+#include <dlfcn.h>
+
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -42,6 +44,16 @@ int main(int argc, char ** argv)
   if (argc != 2 || !std::filesystem::equivalent(*libraries.begin(), argv[1])) {
     std::cerr << "Loaded a different GNU runtime than the declared provider\n";
     return 7;
+  }
+  // Older binary consumers call these out-of-line complete-object variants.
+  for (const auto * symbol :
+       {"_ZNSt15__exception_ptr13exception_ptrC1Ev",
+        "_ZNSt15__exception_ptr13exception_ptrC1ERKS0_",
+        "_ZNSt15__exception_ptr13exception_ptrD1Ev"}) {
+    if (!dlvsym(RTLD_DEFAULT, symbol, "CXXABI_1.3.3")) {
+      std::cerr << "Missing GNU exception_ptr compatibility export: " << symbol << '\n';
+      return 10;
+    }
   }
   const std::filesystem::path runtime(argv[1]);
   bool found = false;

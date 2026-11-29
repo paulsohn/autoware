@@ -29495,3 +29495,73 @@ Fast DDS, full simulator, OCI/deployment exports, production model injection and
 engine-producing Bazel build actions are outside this gate. Keep the production
 model/resource separation deferred to 9.21; the current indexed weights remain
 development/test defaults.
+
+
+<a id="phase-916-exception-ptr-abi"></a>
+
+## 2026-11-29 — Phase 9.16: GNU exception-pointer compatibility exports
+
+Purpose: retain the binary ABI required by a current Python/native controller
+consumer without changing its source, using a host C++ runtime or changing the
+selected compiler/runtime versions. With Clang 21.1.8, libstdc++ 13.3.0 and
+llvmlite 0.50.0, loading libllvmlite.so fails on the complete copy constructor
+_ZNSt15__exception_ptr13exception_ptrC1ERKS0_ at CXXABI_1.3.3. Inspect the
+provider's dynamic symbol table with nm -D: its base C2 form exists but complete
+C1/default-C1 and D1 forms are missing. This is not a newer GLIBCXX requirement:
+readelf --version-info shows llvmlite's maximum GLIBCXX_3.4.22 and GLIBC_2.27,
+within the selected runtime/platform. Inspect GCC's libsupc++/eh_ptr.cc and
+exception_ptr.h: the compatibility translation unit marks these inline members
+used specifically to retain historical out-of-line ABI exports.
+
+Reproduce independently with this header-free input and the selected compiler:
+
+```cpp
+struct Retained {
+  __attribute__((used)) Retained() {}
+  __attribute__((used)) Retained(const Retained &) {}
+  __attribute__((used)) ~Retained() {}
+};
+```
+
+```sh
+clang++ --version  # must identify the tested Clang 21.1.8
+clang++ -std=c++11 -O1 -fPIC -c retained.cpp -o default.o
+clang++ -std=c++11 -O1 -fPIC -Xclang -mno-constructor-aliases \
+  -c retained.cpp -o retained.o
+nm default.o
+nm retained.o
+```
+
+Both compiles execute successfully. Default output has only three C2/D2 symbols;
+disabling constructor aliasing emits all six C1/C2/D1/D2 variants. LLVM PR 226572
+addresses this exact used-symbol aliasing defect and merged 2026-09-30 as
+7d812d2b8aad397ed65a664ca2304500ba311b3f. Check its actual compiler changes;
+this PR is not itself validation of the local workaround. GitHub API status and
+hermetic-llvm main build flags were checked 2026-11-29: main lacks this flag
+workaround and the pinned compiler still exhibits the defect.
+
+Stage gnu_exception_ptr_abi.patch against the pinned LLVM module's gcc.BUILD.bazel:
+add -Xclang -mno-constructor-aliases to libsupcxx_objects copts only. Preserve
+application flags and all source/compiler/runtime pins. Add the patch to the
+root's adjacent LLVM override and export it in third_party/llvm/BUILD.bazel.
+Extend the existing target/execution C++ runtime probe to require all three
+complete-object exports at CXXABI_1.3.3 using dlvsym. Existing cross-DSO exception,
+resource traversal and single-runtime checks remain intact. Run that whole
+runtime suite together with the new Python wheel gate before accepting this fix.
+The generic compiler reproducer passes. Patch dry-run succeeds and the combined
+nineteen-target provider/runtime graph analyzes successfully with zero build
+actions. The rebuilt runtime passes its complete generic suite:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_output=errors //third_party/runtime/...
+```
+
+The target/build-tool probes both pass complete-object export checks alongside
+existing directory traversal, exceptions and one mapped GNU runtime. Python and
+Rust runners also pass their two inner cases each. The dependent CPU-wheel gate
+passes all four cases, including Numba JIT; its separate entry records that
+provider. A clean rerun selects unchanged passing cached results for all four
+runners. No GPU, full simulator or deployment export rerun is required by this
+ABI-only change; broader workload qualification remains outside this gate.

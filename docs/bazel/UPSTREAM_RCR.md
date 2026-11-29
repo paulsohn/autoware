@@ -15,6 +15,36 @@ For each finding, record:
 
 ## Findings
 
+### Clang omits required libstdc++ exception-pointer ABI exports
+
+- [x] Associate the compiler defect with [LLVM PR 226572](https://github.com/llvm/llvm-project/pull/226572).
+- [ ] Associate an upstream RCR libsupc++ build workaround or seed compiler update.
+
+Verified 2026-11-29 with llvm 0.8.25.rcr.0, Clang 21.1.8, libstdc++ 13.3.0,
+Bazel 9.3.2 and Linux x86_64/glibc 2.34. The Python CPU-wheel gate
+`@python_ml//:runtime_test` cannot load llvmlite 0.50.0 because
+exception_ptr's complete copy constructor C1 is absent at CXXABI_1.3.3;
+`nm -D` confirms its C2 variant is present. Its maximum GLIBCXX requirement is
+3.4.22, so checking version ceilings alone misses this export defect.
+
+GCC's eh_ptr.cc marks historical inline exception_ptr members used. The pinned
+Clang's default constructor aliasing drops their C1/D1 symbols despite that
+attribute. A header-free three-member reproducer emits only C2/D2 by default
+and all six complete/base variants with `-Xclang -mno-constructor-aliases`.
+[Exact commands and current gate](JOURNAL.md#phase-916-exception-ptr-abi).
+The compiler PR merged 2026-09-30 as 7d812d2b8aad397ed65a664ca2304500ba311b3f
+(status checked via API); the selected compiler still reproduces the defect.
+Current hermetic-llvm main has no constructor-alias disabling workaround.
+
+Proposed action: retain used constructor/destructor compatibility exports through
+a corrected seed compiler or scope alias disabling to libsupc++ objects. The
+[local patch](../../third_party/llvm/patches/gnu_exception_ptr_abi.patch) uses the
+latter. All four generic runtime/Python runners pass after rebuilding, including
+Numba JIT and the target/build-tool complete-object export checks. This is local
+verification, not an upstream acceptance claim. Keep the process-map check so a
+host GNU runtime cannot conceal missing exports.
+
+
 ### Clang-built libstdc++ filesystem merges the two string ABIs
 
 - [x] Associate the confirmed compiler defect with [LLVM PR 233862](https://github.com/llvm/llvm-project/pull/233862).

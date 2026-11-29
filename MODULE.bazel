@@ -25,6 +25,7 @@ single_version_override(
     patches = [
         "//third_party/llvm:patches/gnu_shared_runtime.patch",
         "//third_party/llvm:patches/gnu_filesystem_abi.patch",
+        "//third_party/llvm:patches/gnu_exception_ptr_abi.patch",
     ],
 )
 bazel_dep(name = "rules_rs", version = "0.1.0")
