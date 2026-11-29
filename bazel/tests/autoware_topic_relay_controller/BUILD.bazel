@@ -1,0 +1,33 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "transport_test",
+    srcs = ["test_transport.cpp"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_topic_relay_controller//:ament_index",
+        "@std_msgs//:ament_index",
+        "@tf2_msgs//:ament_index",
+    ],
+    dynamic_deps = [
+        "@autoware_topic_relay_controller//:component",
+        "@autoware_topic_relay_controller//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "130",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/system_safety/runtime",
+        "//bazel/tests/system_safety/runtime:test_main",
+        "@autoware_topic_relay_controller//:node_library",
+    ] + [
+        "@std_msgs//:cc",
+        "@tf2_msgs//:cc",
+        "@tier4_system_msgs//:cc",
+    ],
+)

@@ -30857,3 +30857,27 @@ not physical braking performance or vehicle safety certification.
 
 Verification uses the exact sequential batch commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
+
+
+<a id="phase-917-topic-relay"></a>
+
+## 2026-11-30 — Phase 9.17.5: Typed and serialized topic relay
+
+Purpose: integrate relay control, republishing, throttling and TF filtering.
+Inspect the source/header, original parameters/launch and CMake; no original
+functional suite exists. Compile the wrapper component against tf2_msgs and the
+local ChangeTopicRelayControl provider, preserve the multi-threaded/isolated
+command, and index original config/launch plus wrapper resources. Root test data
+also declares std_msgs/tf2_msgs indexes for runtime generic typesupport lookup.
+
+The five root cases cover normal serialized Int32 forwarding with service
+OFF/ON recovery, keep-last timer republishing and update, burst throttling, TF
+parent/child filtering with control recovery, and nonpositive throttle-rate
+rejection. Use broad bounded behavioral checks, not a real-time throughput claim.
+All five pass in both batch backends. Full component/command/index builds, with
+no production source or control-policy change. Mixed keep-last/throttle options
+retain the original policy and are not a newly claimed combined profile.
+
+
+Verification uses the exact sequential batch commands above. Buildifier,
+clang-format, XML parsing and whitespace checks pass for this module.
