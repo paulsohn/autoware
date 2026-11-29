@@ -30771,3 +30771,28 @@ whole-vehicle failover. The component, command and indexed launch closure build.
 
 Verification uses the exact sequential batch commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
+
+
+<a id="phase-917-in-lane-stop"></a>
+
+## 2026-11-30 — Phase 9.17.5: In-lane stop operator
+
+Purpose: integrate driving-mode to stop-profile/relay orchestration. Inspect all
+three original sources, private mode/table headers, CMake/manifest and launch/YAML;
+there is no original functional suite. Compile the mode helpers and wrapper node
+into one shared component, preserve the original multi-threaded/isolated command,
+and index config/launch plus wrapper resources. Declare the local relay service,
+nav_msgs and QoS providers directly.
+
+The root companion first checks profile-name rejection and name-to-ID binding.
+Its live case publishes mode information, drives the real relay service through
+rejection/recovery, checks activation, unchanged-profile retention, direct
+moderate-to-emergency transition, cancellation and stopped-odometry MRM state.
+Use independent executor callback groups for blocking relay calls and responses.
+Both cases pass in each batch backend. Full library/component/command/index
+builds; no production source or mode-policy change is needed. These synthetic
+peers qualify orchestration, not a physical vehicle's stopping distance.
+
+
+Verification uses the exact sequential batch commands above. Buildifier,
+clang-format, XML parsing and whitespace checks pass for this module.

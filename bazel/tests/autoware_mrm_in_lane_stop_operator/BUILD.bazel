@@ -1,0 +1,30 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "transport_test",
+    srcs = ["test_transport.cpp"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_mrm_in_lane_stop_operator//:ament_index",
+    ],
+    dynamic_deps = [
+        "@autoware_mrm_in_lane_stop_operator//:component",
+        "@autoware_mrm_in_lane_stop_operator//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "127",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/system_safety/runtime",
+        "//bazel/tests/system_safety/runtime:test_main",
+        "@autoware_mrm_in_lane_stop_operator//:node_library",
+    ] + [
+        "@nav_msgs//:cc",
+        "@tier4_system_msgs//:cc",
+    ],
+)

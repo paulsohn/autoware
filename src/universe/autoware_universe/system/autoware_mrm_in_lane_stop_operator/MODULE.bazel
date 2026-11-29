@@ -1,0 +1,12 @@
+module(
+    name = "autoware_mrm_in_lane_stop_operator",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "autoware_agnocast_wrapper", version = "0.0.0")
+bazel_dep(name = "autoware_qos_utils", version = "0.0.0")
+bazel_dep(name = "nav_msgs", version = "0.0.0")
+bazel_dep(name = "rclcpp_components", version = "0.0.0")
+bazel_dep(name = "tier4_system_msgs", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
