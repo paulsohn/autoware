@@ -28408,3 +28408,26 @@ execution 2. The twenty-module consumer gate additionally passes BEVFusion and
 PTV3 native inference. Exact combined commands and limitations are consolidated
 in the [GNU runtime experiment](#unified-gnu-runtime). No source workaround or
 precision/model change is required by this cleanup.
+
+
+<a id="gnu-cuda-patch-cleanup"></a>
+
+## 2026-11-29: Remove unused CUDA and Eigen compatibility patches
+
+Purpose: delete files no longer selected by the GNU profile. Remove the old
+CUDA CRT repository BUILD/export files, both libc++ CRT patches and Eigen's
+nvcc/libc++ invocation-trait patch. Root selection already uses the stock pinned
+headers, so this file cleanup does not change the tested toolkit or library.
+Retain the TensorView Clang lambda correction, which has a separate cause.
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_output=errors \
+  //third_party/cuda:all @autoware_cuda_utils//...
+```
+
+Both original suites pass all nineteen cases with zero skips. The complete
+74-runner SDK/GPU gate also passes after deletion. Reuse those matching results
+and inspect exports/dependency labels for references to removed files; do not
+restore obsolete flags or upgrade CUDA/Eigen to make the cleanup pass.

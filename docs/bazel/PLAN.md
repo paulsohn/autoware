@@ -1517,8 +1517,7 @@ that conclusion if LTO or device-link settings change.
 The initial x86 libc++ experiment required a policy override and narrow CRT
 math-header corrections. The current GNU 13.3.0 profile uses stock CRT and Eigen
 headers: both Eigen host/device cases and all 17 original CUDA-utils cases pass,
-so compatibility patch selection and the policy override are removed.
-Delete the unused files in the separate CUDA/Eigen cleanup. Keep the
+so the unused compatibility patches and policy override are removed. Keep the
 TensorView Clang lambda correction; its compiler-parsing issue is independent
 of the standard library. See [current evidence](JOURNAL.md#unified-gnu-runtime).
 ARM/SBSA remains unvalidated.
