@@ -30829,3 +30829,31 @@ one-/five-second timers remain real; no production source is modified.
 
 Verification uses the exact sequential batch commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
+
+
+<a id="phase-917-steering-hold-stop"></a>
+
+## 2026-11-30 — Phase 9.17.5: Steering-hold stop operator
+
+Purpose: integrate constant-jerk stop logic and the wrapper node. Inspect all
+three implementation files, headers, schemas, YAML/launch and CMake's two original
+drivers. Preserve all seventeen profile/logic cases and seven node-I/O cases,
+using gtest_main (the pinned GoogleTest target includes Google Mock). Compile the
+three sources, shared component, switchable command and indexed resource closure.
+No implementation or original assertion changes are needed.
+
+The added root transport case checks pre-input silence, measured-state mirroring,
+positive-acceleration clamping, held steering while braking, emergency profile
+selection, stale-input suppression after cancellation and fresh-input recovery.
+An initial expectation incorrectly mirrors positive acceleration: source and
+original tests establish the intentional nonpositive clamp; correct only the new
+expectation. The complete primary gate passes all 24 original cases and the
+companion. The enabled CMake profile retains the seventeen pure logic cases and
+excludes the original RCLCPP-only node driver; run those seventeen without heap
+preloading and run the real wrapper companion with the declared hook/device.
+Both enabled selections pass. This qualifies software profiles and transport,
+not physical braking performance or vehicle safety certification.
+
+
+Verification uses the exact sequential batch commands above. Buildifier,
+clang-format, XML parsing and whitespace checks pass for this module.
