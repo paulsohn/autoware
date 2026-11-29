@@ -17,6 +17,7 @@ class PythonInterfacesTest(unittest.TestCase):
                               ('autoware_control_performance_analysis', 'ErrorStamped'),
                               ('autoware_planning_msgs', 'Trajectory'), ('geometry_msgs', 'Pose'),
                               ('yabloc_particle_filter', 'ParticleArray'),
+                              ('autoware_driving_mode_manager', 'DebugModeFlags'),
                               ('autoware_trajectory_validator', 'ValidationReportArray')]:
             with self.subTest(package=package):
                 self.assertTrue(Path(get_package_share_directory(package)).is_dir())

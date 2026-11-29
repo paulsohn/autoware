@@ -229,6 +229,8 @@ only when your current target demonstrates the need.
   [Native point-layout fixtures](DEVELOPING.md#original-test-source-layout);
   [evidence: both LiDAR layouts](JOURNAL.md#2026-11-26-phase-98--lidar-marker-localization).
   [Evidence: textually included C++ implementation](JOURNAL.md#2026-11-22-phase-732--static-obstacle-avoidance-scene-plugin).
+  [Independent fixture state](DEVELOPING.md#original-test-source-layout);
+  [timeout isolation/shuffle evidence](JOURNAL.md#phase-917-driving-timeout-tests).
 - [ ] Inventory complete module suites, runtime prerequisites and required
   middleware configurations before implementing each task.
   [Placeholder-suite behavior checks](DEVELOPING.md#validation-and-commits);
@@ -2930,7 +2932,10 @@ This does not claim an enabled-Agnocast runtime check for these commands.
 
 9.17.2 qualifies the switcher framework (two cases) and all seven plugin
 factories/behaviors (three cases), plus both ElectionStatus interface companions.
-Next is driving-mode management, then redundancy/MRM,
+9.17.3 qualifies the driving-mode manager's sixteen original cases, generated
+interfaces, live RCLCPP/Agnocast orchestration and top-level interface consumers.
+Its independent timeout-fixture correction also passes isolated and shuffled
+checks. Next is redundancy/MRM,
 and diagnostic/monitoring groups. Keep required local dependencies in the graph,
 inventory complete original suites and external prerequisites per module, and
 validate transitions, timeout/recovery and plugin/resource discovery. The

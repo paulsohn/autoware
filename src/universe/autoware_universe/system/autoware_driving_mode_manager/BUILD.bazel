@@ -1,0 +1,179 @@
+load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rosidl_default_generators//:defs.bzl", "default_generators")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+default_generators(
+    dependencies = ["@builtin_interfaces"],
+    deps = [
+        "//msg:DebugModeFlags",
+        "//msg:DebugModeFlagsItem",
+        "//msg:DebugModeRequest",
+    ],
+)
+
+cc_library(
+    name = "core_library",
+    srcs = glob(["src/core/*.cpp"]),
+    hdrs = glob([
+        "include/**/*.hpp",
+        "src/core/*.hpp",
+        "src/type/*.hpp",
+    ]),
+    includes = [
+        "include",
+        "src",
+    ],
+    deps = ["@rclcpp//:rclcpp_library"],
+)
+
+cc_shared_library(
+    name = "core",
+    dynamic_deps = ["@rclcpp//:rclcpp"],
+    shared_lib_name = "libautoware_driving_mode_manager_core.so",
+    deps = [":core_library"],
+)
+
+cc_library(
+    name = "plugin_library",
+    srcs = ["src/plugin/default.cpp"],
+    hdrs = ["src/plugin/default.hpp"],
+    includes = ["src"],
+    deps = [
+        ":core_library",
+        "@pluginlib//:pluginlib_library",
+    ],
+)
+
+cc_shared_library(
+    name = "default_plugin",
+    dynamic_deps = [
+        ":core",
+        "@pluginlib//:transitive_dynamic_deps",
+    ],
+    shared_lib_name = "libautoware_driving_mode_manager_plugin.so",
+    deps = [":plugin_library"],
+)
+
+cc_library(
+    name = "node_library",
+    srcs = [
+        "src/driving_mode_manager.cpp",
+        "src/ros_interface.cpp",
+    ],
+    hdrs = [
+        "src/driving_mode_manager.hpp",
+        "src/ros_interface.hpp",
+    ],
+    includes = ["src"],
+    deps = [
+        ":cc",
+        ":core_library",
+        "@autoware_adapi_v1_msgs//:cc",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
+        "@autoware_system_msgs//:cc",
+        "@autoware_vehicle_msgs//:cc",
+        "@diagnostic_msgs//:cc",
+        "@pluginlib//:pluginlib_library",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@tier4_system_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        ":cc_shared",
+        ":core",
+        "@autoware_adapi_v1_msgs//:cc_shared",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper",
+        "@autoware_system_msgs//:cc_shared",
+        "@autoware_vehicle_msgs//:cc_shared",
+        "@diagnostic_msgs//:cc_shared",
+        "@pluginlib//:transitive_dynamic_deps",
+        "@rclcpp_components//:rclcpp_components",
+        "@tier4_system_msgs//:cc_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "component",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libautoware_driving_mode_manager_common.so",
+    deps = [":node_library"],
+)
+
+autoware_agnocast_node(
+    name = "driving_mode_manager_node",
+    package_name = "autoware_driving_mode_manager",
+    agnocast_only = True,
+    component = ":component",
+    plugin = "autoware::driving_mode_manager::DrivingModeManager",
+)
+
+register_ament_files(
+    name = "executables",
+    files = [":driving_mode_manager_node"],
+    prefix = "lib/autoware_driving_mode_manager",
+    strip_prefix = "*",
+)
+
+ament_index(
+    components = [":driving_mode_manager_node_components"],
+    data = glob([
+        "config/**",
+        "launch/**",
+    ]) + [
+        ":driving_mode_manager_node_plugin",
+        ":executables",
+        ":idl",
+    ],
+    libraries = [
+        ":cc_shared",
+        ":py",
+        ":component",
+        ":default_plugin",
+    ],
+    package_xml = "package.xml",
+    plugin_category = "autoware_driving_mode_manager",
+    plugins = ["plugins.xml"],
+)
+
+cc_library(
+    name = "test_support",
+    testonly = True,
+    srcs = [
+        "test/util/mock.cpp",
+        "test/util/util.cpp",
+    ],
+    hdrs = glob(["test/**/*.hpp"]),
+    includes = ["test"],
+    deps = [
+        ":core_library",
+        ":plugin_library",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "original_tests",
+    srcs = [
+        "test/test_core_config.cpp",
+        "test/test_core_status.cpp",
+        "test/test_core_task.cpp",
+        "test/test_transition.cpp",
+    ],
+    dynamic_deps = [
+        ":core",
+        ":default_plugin",
+        "@pluginlib//:transitive_dynamic_deps",
+        "@rclcpp//:rclcpp",
+    ],
+    deps = [
+        ":test_support",
+        "@googletest//:gtest_main",
+    ],
+)

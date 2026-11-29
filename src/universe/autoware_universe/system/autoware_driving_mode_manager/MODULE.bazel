@@ -1,0 +1,22 @@
+module(
+    name = "autoware_driving_mode_manager",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "autoware_adapi_v1_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_agnocast_wrapper", version = "0.0.0")
+bazel_dep(name = "autoware_planning_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_system_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_utils_diagnostics", version = "0.0.0")
+bazel_dep(name = "autoware_vehicle_msgs", version = "0.0.0")
+bazel_dep(name = "builtin_interfaces", version = "0.0.0")
+bazel_dep(name = "diagnostic_msgs", version = "0.0.0")
+bazel_dep(name = "diagnostic_updater", version = "0.0.0")
+bazel_dep(name = "pluginlib", version = "0.0.0")
+bazel_dep(name = "rclcpp", version = "0.0.0")
+bazel_dep(name = "rclcpp_components", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rosidl_default_generators", version = "0.0.0")
+bazel_dep(name = "tier4_system_msgs", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "googletest", version = "1.17.0")

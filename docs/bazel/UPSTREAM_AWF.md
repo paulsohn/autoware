@@ -3551,4 +3551,5 @@ Assign and restore the intended timeout inside each of the two timeout cases,
 without changing task code, assertions or production defaults. All sixteen
 cases, both isolated timeout cases and ten shuffled full-suite iterations pass
 with Clang 21.1.8/libstdc++ 13.3.0. This is test-order correctness, not a
-Lyrical-specific implementation correction. See the [reproducer and results](JOURNAL.md#phase-917-driving-timeout-tests).
+Lyrical-specific implementation correction. Local correction: `dfe9d2e05`.
+See the [reproducer and results](JOURNAL.md#phase-917-driving-timeout-tests).

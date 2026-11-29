@@ -1407,6 +1407,11 @@ initialization/shutdown; test bodies reuse an active context. If the original
 suite itself initializes an active context twice, reproduce the failure and
 correct the redundant call without dropping assertions or test files.
 
+Fixtures must initialize and restore the static parameters they depend on.
+Do not rely on another test or source/link registration order to supply them.
+When such a dependency is exposed, verify the affected cases in isolation and
+the complete suite in shuffled order; retain all original assertions.
+
 If another backend needs a different test initializer, retain the original driver
 for its existing backend. Expose the unchanged test CPP through a test-only
 textual_hdrs provider and include it in an adapter under bazel/tests, renaming

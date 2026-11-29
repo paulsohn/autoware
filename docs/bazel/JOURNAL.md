@@ -30386,3 +30386,65 @@ round-trips, including service request/response/event. The actual manager's
 transport gate also sends a BEHAVIOR request for emergency stop and checks the
 resulting mode/source transition. This prerequisite is committed separately from
 its consumer; no message-definition or implementation correction is required.
+
+
+<a id="phase-917-driving-manager"></a>
+
+## 2026-11-29 — Phase 9.17.3: Driving-mode manager
+
+Purpose: adopt the complete mixed interface/core/plugin/component package.
+Inventory original CMake/manifest, six core sources, ROS adapter and node,
+default plugin, three debug messages, public/private headers, original YAML/launch
+and all six test/helper sources. Preserve the original sixteen-case suite.
+Apply the independently qualified [timeout-test setup fix](#phase-917-driving-timeout-tests)
+and [local MRM-service declarations](#phase-917-mrm-request-interface).
+
+Declare three messages and their local/builtin Time dependencies, then use
+standard generated C++/Python/type-support targets. Separate the core's shared
+owner from the default plugin and ROS component; link the same core into all
+consumers. Export original headers, plugin XML and component/wrapper metadata.
+The node retains its original SingleThreadedExecutor/AgnocastOnlyCallbackIsolatedExecutor
+selection through the wrapper rule. Index original configuration/launch, command,
+interface descriptions, generated libraries and plugin. Root owns the adjacent
+local override and the debug-message provider in all_interfaces. No component
+uses product paths or root test labels.
+
+Keep original tests package-local and added transport/serialization companions
+under bazel/tests/autoware_driving_mode_manager. The transport case loads the
+actual component factory, original parameters and production plugin; it verifies
+service rejection before readiness, status/flag input initialization, stop to
+autonomous transition with source/filter/vehicle peers, and an emergency-stop
+MRM request yielding mode 2001/source 21. Peers use wrapper publishers/services,
+so the same case exercises RCLCPP and actual enabled Agnocast transport. Synthetic
+gate acknowledgements qualify orchestration, not physical vehicle actuation.
+
+Required sequential gates, in a clean caller environment:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @tier4_system_msgs//... \
+  //bazel/interfaces:tier4_system_serialization_test \
+  @autoware_driving_mode_manager//... //bazel/tests/autoware_driving_mode_manager/...
+test -c /dev/agnocast
+bazel test --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --run_under=//bazel/agnocast:with_heaphook --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=AGNOCAST_BRIDGE_MODE=off --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors //bazel/tests/autoware_driving_mode_manager:transport_test
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors //bazel/interfaces:descriptor_test //bazel/interfaces:python_interfaces_test
+```
+
+The complete module/interface gate builds seventy-eight non-test targets and
+passes all four runners: sixteen original cases, three debug wire types,
+fifty-three dependency wire types, and live RCLCPP transport. The enabled
+heap-hook-preloaded transport case passes separately, with the device probed in
+the same execution environment. Core test isolation/shuffle evidence is recorded
+with the source fix. The collector's three descriptor cases pass, and its Python
+consumer resolves the new DebugModeFlags package/index, interface file and type
+support alongside existing providers. Buildifier, clang-format, Python lint,
+XML parsing and whitespace checks pass. Retain independent fixture-state setup
+as a steady-state rule, linked from the adoption checklist; tests must not depend
+on source/link registration order. This closes the selected module at 215/244
+Universe packages. No original suite is omitted or dependency skip accepted.
+Fast DDS and full simulator/deployment reruns are outside this gate.

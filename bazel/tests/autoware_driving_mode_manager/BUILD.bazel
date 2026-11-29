@@ -1,0 +1,44 @@
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_test")
+load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
+
+interface_serialization_test(package = "autoware_driving_mode_manager")
+
+collect_transitive_dynamic_deps(
+    name = "test_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_driving_mode_manager//:runtime_dynamic_deps",
+        "@class_loader//:class_loader",
+    ],
+)
+
+cc_test(
+    name = "transport_test",
+    srcs = ["test_transport.cpp"],
+    args = ["$(rootpath @autoware_driving_mode_manager//:component)"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_driving_mode_manager//:ament_index",
+        "@autoware_driving_mode_manager//:component",
+    ],
+    dynamic_deps = [":test_dynamic_deps"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "122",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@autoware_adapi_v1_msgs//:cc",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
+        "@autoware_system_msgs//:cc",
+        "@autoware_vehicle_msgs//:cc",
+        "@class_loader//:class_loader_library",
+        "@googletest//:gtest",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@tier4_system_msgs//:cc",
+    ],
+)
