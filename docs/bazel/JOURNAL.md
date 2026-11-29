@@ -30062,3 +30062,35 @@ compressed-stream end-to-end inference, production model injection, centralized
 engine builds or deployment export. Compressed plugin loading is checked, while
 the ROS inference fixture uses raw frames. No Fast DDS or full simulator-product
 rerun is required or claimed. Continue with Phase 9.17 system services/monitoring.
+
+
+<a id="phase-917-command-interfaces"></a>
+
+## 2026-11-29 — Phase 9.17.1: Command-mode request/status interfaces
+
+Purpose: supply the message closure required by the first command-mode consumer.
+Its first compile fails on missing tier4_system_msgs/msg/command_mode_status_item.hpp.
+The original .msg sources exist locally, but the package's handwritten Bazel
+selection omits CommandModeRequest, CommandModeRequestItem, CommandModeStatus and
+CommandModeStatusItem. Add those four ros_message declarations and select them
+in the package's default_generators. Register the timestamp dependency on
+builtin_interfaces/Time and each container's local item dependency. Preserve all
+message content and existing source selection; do not fetch a registry substitute.
+
+The top-level all_interfaces consumer already selects this package's generated
+provider, so it needs no second list of these four interfaces. Validate the whole
+message package and its existing generated-type CDR round-trip companion:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors @tier4_system_msgs//... \
+  //bazel/interfaces:tier4_system_serialization_test
+```
+
+The complete interface package builds and its serialization companion passes:
+all fifty declared generated wire types round-trip through CDR. The subsequent
+combined gate confirms all sixty-five interface/framework/policy targets and
+three test runners, reusing unchanged passing results. Commit this prerequisite
+separately from its consumer modules; no message content or source-selection
+change is required.

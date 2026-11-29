@@ -18,6 +18,36 @@ ros_message(
 )
 
 ros_message(
+    name = "CommandModeRequest",
+    src = "CommandModeRequest.msg",
+    deps = [
+        "//msg:CommandModeRequestItem",
+        "@builtin_interfaces//msg:Time",
+    ],
+)
+
+ros_message(
+    name = "CommandModeRequestItem",
+    src = "CommandModeRequestItem.msg",
+    deps = [],
+)
+
+ros_message(
+    name = "CommandModeStatus",
+    src = "CommandModeStatus.msg",
+    deps = [
+        "//msg:CommandModeStatusItem",
+        "@builtin_interfaces//msg:Time",
+    ],
+)
+
+ros_message(
+    name = "CommandModeStatusItem",
+    src = "CommandModeStatusItem.msg",
+    deps = [],
+)
+
+ros_message(
     name = "DiagGraphStatus",
     src = "DiagGraphStatus.msg",
     deps = [
