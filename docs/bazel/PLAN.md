@@ -2948,6 +2948,12 @@ claims. Preserve source and original tests under the working rules; added peers,
 adapters and fixtures belong in bazel/. Introduce dependencies/compatibility fixes
 only after the current target demonstrates their need, preferring local snapshots.
 
+Use `python3 bazel/tests/universe_coverage/inventory.py <package> ...` to list
+manifest dependencies, source/test files, resource directories and CMake test
+declarations. Omit package names to inventory the whole snapshot for 9.20. This
+read-only report supports manual contract review; it does not evaluate CMake
+conditions, prove Bazel source coverage or replace behavioral evidence.
+
 Build the affected libraries/executables/indexes and pass the complete existing
 suite plus relevant behavior checks in every required configuration. Packages
 without original functional tests need meaningful public-API/ROS behavior gates.

@@ -30196,3 +30196,25 @@ types; its cached results agree with the saved local logs/XML. Targeted
 Buildifier, clang-format and whitespace checks pass. No original implementation
 change is required. Full simulator, vehicle MRM orchestration and enabled-Agnocast
 execution remain outside this selected RCLCPP-node gate.
+
+
+<a id="phase-917-inventory"></a>
+
+## 2026-11-29 — Phase 9.17: Repeatable source-contract inventory
+
+Purpose: keep package review repeatable while handling the remaining Universe
+modules and preparing the Phase 9.20 evidence audit. Add the read-only
+bazel/tests/universe_coverage/inventory.py CLI. It enumerates package manifests,
+local declaration presence, dependencies, source/test files, resource directories,
+plugin XML and original CMake test declaration lines. Pass package names for a
+focused report or omit them for the entire snapshot; no build, mutation, source
+completeness enforcement or test substitution is performed. CMake conditions and
+macro expansion still require direct review.
+
+Verification: `python3 bazel/tests/universe_coverage/inventory.py
+ autoware_command_mode_switcher autoware_command_mode_switcher_plugins` reports
+four framework sources, seven plugin sources, the original plugin XML and no
+original functional-test declarations, matching manual CMake/source inspection.
+The whole-snapshot report contains 244 distinct packages, 212 with definition
+pairs. Python lint and whitespace checks pass. This tool checks inventory output,
+not ROS runtime behavior, and needs no middleware or simulator rerun.
