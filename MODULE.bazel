@@ -2574,6 +2574,12 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_mrm_in_lane_stop_operator",
 )
 
+bazel_dep(name = "autoware_mrm_reset_manager")
+local_path_override(
+    module_name = "autoware_mrm_reset_manager",
+    path = "src/universe/autoware_universe/system/autoware_mrm_reset_manager",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **219/244** packages have both definitions
-and root local overrides; **25** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **220/244** packages have both definitions
+and root local overrides; **24** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -400,7 +400,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 - [x] [autoware_driving_mode_manager](../../src/universe/autoware_universe/system/autoware_driving_mode_manager/package.xml) — Original suite, interfaces and RCLCPP/Agnocast transitions; [evidence](JOURNAL.md#phase-917-driving-manager).
 - [ ] [autoware_generic_service_divider](../../src/universe/autoware_universe/system/autoware_generic_service_divider/package.xml)
 - [x] [autoware_mrm_in_lane_stop_operator](../../src/universe/autoware_universe/system/autoware_mrm_in_lane_stop_operator/package.xml)
-- [ ] [autoware_mrm_reset_manager](../../src/universe/autoware_universe/system/autoware_mrm_reset_manager/package.xml)
+- [x] [autoware_mrm_reset_manager](../../src/universe/autoware_universe/system/autoware_mrm_reset_manager/package.xml)
 - [ ] [autoware_mrm_steering_hold_stop_operator](../../src/universe/autoware_universe/system/autoware_mrm_steering_hold_stop_operator/package.xml)
 - [x] [autoware_redundancy_adapi_switcher](../../src/universe/autoware_universe/system/autoware_redundancy_adapi_switcher/package.xml)
 - [x] [autoware_redundancy_switcher_interface](../../src/universe/autoware_universe/system/autoware_redundancy_switcher_interface/package.xml) — 55 original cases and RCLCPP/Agnocast component checks; [evidence](JOURNAL.md#phase-917-redundancy-framework).

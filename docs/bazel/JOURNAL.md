@@ -30796,3 +30796,36 @@ peers qualify orchestration, not a physical vehicle's stopping distance.
 
 Verification uses the exact sequential batch commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
+
+
+<a id="phase-917-reset-manager"></a>
+
+## 2026-11-30 — Phase 9.17.5: MRM reset orchestration
+
+Purpose: integrate initialization/readiness and reset forwarding. Inspect the
+single source/header, required launch parameters, YAML, CMake and manifest; no
+original functional suite exists. Declare the local ResetMrm service and existing
+diagnostic/redundancy reset, SetBool, ADAPI and QoS providers. Expose the component,
+switchable multi-threaded/isolated command and original indexed resources.
+
+The root companion uses real servers and three profiles: redundant automatic,
+non-redundant automatic and redundant with automatic-ready actions disabled.
+Check initial rejection/retry, readiness prerequisites and leaving initialization,
+periodic redundant reset while unready, manual policy retention, successful
+forwarding, failed responses, timeout and recovery. Non-redundant operation must
+not call the switcher/interface servers. All three cases pass on both backends
+through the [shared gate](#phase-917-batch-verification).
+
+The initial enabled group fails only its later parameterized scenarios: a ready
+state retained from an earlier scenario changes initialization immediately, or
+suppresses the expected unready periodic reset. The failing non-redundant case
+passes unchanged in isolation with --test_arg=--gtest_filter=*/1. Give each
+independent profile a unique node/topic namespace, then run all three together;
+both complete backend gates pass. Fix test isolation rather than changing the
+production readiness policy or increasing timeouts. Apply the linked independent
+fixture-state convention from the start of another integration. The original
+one-/five-second timers remain real; no production source is modified.
+
+
+Verification uses the exact sequential batch commands above. Buildifier,
+clang-format, XML parsing and whitespace checks pass for this module.
