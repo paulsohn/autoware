@@ -3553,3 +3553,23 @@ cases, both isolated timeout cases and ten shuffled full-suite iterations pass
 with Clang 21.1.8/libstdc++ 13.3.0. This is test-order correctness, not a
 Lyrical-specific implementation correction. Local correction: `dfe9d2e05`.
 See the [reproducer and results](JOURNAL.md#phase-917-driving-timeout-tests).
+
+
+<a id="redundancy-adapter-uninitialized-destruction"></a>
+
+## Redundancy adapter destructor dereferences an uninitialized node
+
+- [ ] Associate a matching upstream issue/PR. Checked 2026-11-30: Universe main
+  e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 retains the unconditional destructor
+  log in system/autoware_redundancy_switcher_interface_plugins/src/redundancy_switcher/redundancy_switcher_adapter.cpp.
+  A scoped RedundancySwitcherAdapter/destructor PR search finds no match.
+  No submission is claimed.
+
+Create a plugin through its factory and release it before initialize(). The UDS
+adapter segfaults because node_ is null; GDB shows Node::get_logger reached from
+RedundancySwitcherAdapter::~RedundancySwitcherAdapter. Guard the final log with
+if (node_), preserving stop/join and initialized behavior. All fifty original
+cases and both added factory/real-datagram cases pass; the protocol case also
+passes with enabled Agnocast and the heap hook. This is valid C++ object-lifecycle
+handling, independent of the selected ROS distribution. See the
+[reproducer and verification](JOURNAL.md#phase-917-redundancy-plugin-lifetime).

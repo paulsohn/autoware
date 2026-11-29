@@ -30519,3 +30519,39 @@ preloaded and bridge mode off. The device was already verified in that execution
 environment. Buildifier, clang-format, XML parsing and whitespace checks pass.
 No production source change, hardware switcher behavior or whole-vehicle failover
 is claimed; the three production adapters retain a separate module boundary.
+
+
+<a id="phase-917-redundancy-plugin-lifetime"></a>
+
+## 2026-11-30 — Phase 9.17.4: Safe destruction before adapter initialization
+
+Purpose: support normal plugin-factory ownership before initialize() is called.
+The new root dynamic-factory case creates and releases the three public adapter
+classes without a ROS node. RedundancySwitcherAdapter segfaults on release.
+GDB identifies Node::get_logger called by its destructor: node_ starts null and
+is assigned only by initialize, but the final destructor log dereferences it
+unconditionally. Thread stop/join already handles the uninitialized state.
+
+Guard only the log with if (node_); retain receiver shutdown/join, initialized
+logging and every protocol/policy path. This also permits cleanup when a caller
+fails before initialization. Do not force node creation merely to destroy a
+factory-created C++ object. Upstream main
+ e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 retains the unconditional log on
+2026-11-30, and a scoped destructor PR search finds no match. See
+[upstream feedback](UPSTREAM_AWF.md#redundancy-adapter-uninitialized-destruction).
+
+Using the accompanying module definitions, reproduce and verify through:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_redundancy_switcher_interface_plugins//... \
+  //bazel/tests/autoware_redundancy_switcher_interface_plugins/...
+```
+
+Before the fix the factory runner exits by SIGSEGV before completing its case.
+After the fix all fifty original cases, the three-class factory case and the
+real CBOR datagram client case pass (six runners, 52 cases). The protocol case
+also passes with the declared heap hook and enabled Agnocast. Keep the guard
+in a separate source-fix commit from module definitions and fixture packaging.
+This is a lifecycle correctness fix, not a Lyrical-specific compatibility change.

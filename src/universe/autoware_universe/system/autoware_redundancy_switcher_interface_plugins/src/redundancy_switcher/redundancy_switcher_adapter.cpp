@@ -112,7 +112,9 @@ RedundancySwitcherAdapter::~RedundancySwitcherAdapter()
   if (uds_receiver_thread_.joinable()) {
     uds_receiver_thread_.join();
   }
-  RCLCPP_INFO(node_->get_logger(), "RedundancySwitcherAdapter destroyed");
+  if (node_) {
+    RCLCPP_INFO(node_->get_logger(), "RedundancySwitcherAdapter destroyed");
+  }
 }
 
 void RedundancySwitcherAdapter::uds_receive_loop()
