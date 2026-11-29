@@ -358,6 +358,12 @@ local_path_override(
     path = "src/models/diffusion_planner",
 )
 
+bazel_dep(name = "autoware_tensorrt_vad_models")
+local_path_override(
+    module_name = "autoware_tensorrt_vad_models",
+    path = "src/models/vad",
+)
+
 bazel_dep(name = "autoware_simpl_prediction_models")
 local_path_override(
     module_name = "autoware_simpl_prediction_models",

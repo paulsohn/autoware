@@ -204,6 +204,9 @@ only when your current target demonstrates the need.
   [Vendor C++ ABI boundaries](DEVELOPING.md#sparse-sdk-and-tensorrt-plugins);
   [explicit ABI constraints and C adapter evidence](JOURNAL.md#phase-915-point2voxel-abi);
   [evidence: sparse SDK](JOURNAL.md#2026-11-19-phase-641--sparse-convolution-sdk-compatibility).
+- [ ] Keep model checkout paths independent of the selected model version.
+  [Model resource convention](DEVELOPING.md#model-resources);
+  [VAD provider evidence](JOURNAL.md#phase-916-vad-models).
 - [ ] Declare caller-owned resources for dynamic runtime package selection.
   [Deployment identities and indexed asset switching](../../assets/README.md#proposed-software-and-deployment-identities);
   [application/platform rationale](#application-and-platform-boundary-rationale).
@@ -2900,6 +2903,18 @@ separate evidence. Offline GPy training, online adaptation and vehicle accuracy
 are not claims of this runtime baseline. Next is TensorRT VAD. Inventory its
 backend/model/tools before selecting the complete required gate; resource checks
 alone do not qualify inference.
+
+VAD first adopts the official v0.1 model repository at immutable
+1539e852f94d7a9afdc32b90cf65149fd0b429aa under src/models/vad,
+with its own model index and colcon metadata. Then adopt its three CUDA kernels,
+full library/node and native/ROS companions. Required baseline: six-camera
+640x384 export, original FP16 backbone/FP32 heads, first-frame plus temporal
+inference and BEV-buffer reuse, finite six-command planning output, writable
+engine caches outside read-only model inputs, and actual ROS publication.
+CMake declares no original functional suite. CPU conversion/synchronization and
+actual CUDA preprocessing/postprocessing checks complement, rather than replace,
+that native model gate. Keep current SDK/compiler/SM pins, investigate changes
+only when these targets fail, and pause before long native builds.
 
 ### Per-group adoption and acceptance
 

@@ -2193,6 +2193,11 @@ original cases across three targets must pass.
 
 ## Model resources
 
+Keep local model repository paths stable under src/models/ without version-only
+directories. Pin the selected version through the repository revision and
+metadata; resolve runtime inputs through its package share. A checkout at
+src/models/vad can select v0.1 without adding v0.1 to source or indexed paths.
+
 src/models/tensorrt_yolox owns module/package autoware_tensorrt_yolox_models.
 Its :models filegroup exposes weights/metadata and :ament_index registers their
 original filenames in its own share directory. Runtime consumers declare that

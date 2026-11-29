@@ -14,8 +14,10 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
 - `src/` contains source snapshots imported as squashed git subtrees. Edit these
   files in place. Do not run `vcs import` or `vcs pull` into `src/`.
 - Import model repositories as squashed git subtrees under `src/models/`,
-  preserving their existing model-data-directory-relative subpaths where
-  practical. Each model repository owns one Bazel module, one ament package
+  preserving model-family/purpose subpaths where practical, but omitting
+  version-only directories from the local checkout path. Select versions through
+  pinned revisions and repository metadata instead. Each model repository owns
+  one Bazel module, one ament package
   index and its model/metadata targets; keep MODULE.bazel, BUILD.bazel,
   package.xml and minimal colcon/ament_cmake build support inside that boundary.
   Do not replace these indexes with a metarepository-owned aggregate package.

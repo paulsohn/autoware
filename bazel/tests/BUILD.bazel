@@ -3085,3 +3085,14 @@ py_test(
     precompile = "disabled",
     deps = ["@ament_index_python", "@launch", "@launch_ros", "@rules_python//python/runfiles", requirement("pyyaml")],
 )
+
+
+py_test(
+    name = "vad_model_resources_test",
+    srcs = ["models/test_indexed_model_package.py"],
+    args = ["autoware_tensorrt_vad_models", "5"],
+    data = ["@autoware_tensorrt_vad_models//:ament_index"],
+    main = "models/test_indexed_model_package.py",
+    precompile = "disabled",
+    deps = ["@ament_index_python"],
+)

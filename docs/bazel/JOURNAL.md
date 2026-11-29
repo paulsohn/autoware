@@ -29838,3 +29838,70 @@ Phase 9.16. No Fast DDS, GPU, full simulator-product or deployment-export check
 is required or claimed here. Targeted Buildifier, Python lint and whitespace
 checks pass; preserve source compatibility, generic dependency bootstrap and
 component integration as separate commits.
+
+
+<a id="phase-916-vad-models"></a>
+
+## 2026-11-29 — Phase 9.16: VAD model repository
+
+Purpose: provide the coherent backbone, first-frame head and temporal head for
+TensorRT VAD before qualifying the native component. Inspect the original
+CMake/package/launch/config, model README, parameter JSON, deployment metadata
+and immutable Hugging Face blobs API. Ansible's reference entry selects
+AutowareFoundation/tensorrt_vad v0.1 at data-directory-relative vad/v0.1; do not
+modify that reference implementation. Resolve its immutable commit to
+1539e852f94d7a9afdc32b90cf65149fd0b429aa, then import the repository as a
+squashed subtree at src/models/vad, preserving original README, attributes,
+parameter JSON and deployment metadata. If fetching from a repository with
+unrelated history fails during have/ack negotiation, fetch into an empty
+non-shallow temporary Git repository and fetch that immutable commit locally
+before subtree add; this retains the original commit/history rather than
+inventing a substitute snapshot.
+
+Materialize the original Git LFS payloads through immutable resolve URLs,
+checking published byte count and SHA-256 before putting them in the checkout:
+backbone 98,422,204 bytes, head 149,881,872 bytes, head_no_prev 149,883,556 bytes.
+Record the three hashes in SHA256SUMS alongside parameter JSON and deployment
+metadata. Preserve LFS clean-filter storage and publish the actual objects with
+the containing repository. Pointers alone are not model availability.
+
+Add the repository-owned autoware_tensorrt_vad_models MODULE/BUILD, package.xml,
+minimal ament_cmake install, provenance and :models/:ament_index targets. Root
+selects its versionless dependency/adjacent override before source consumers.
+Register the flat checkout files directly under this package's share: source
+checkout paths omit version-only directories; the immutable revision and
+metadata select v0.1. Consumers must not append v0.1 to the indexed share path. The following component task updates actual launch/YAML paths and
+selects independent writable engine-cache paths for all three networks.
+
+Export metadata specifies six RGB cameras at 640x384, 106x200 BEV with 256
+features, three decoder layers, 300 object queries, six trajectory modes/steps,
+100 map queries with 20 points, 18 CAN-bus values and six ego commands. Preserve
+those model constraints while keeping precision/cache selection with consumers.
+Production deployment model binding remains deferred to 9.21; the indexed bytes
+are the current development/test defaults, not a centralized engine-build rule.
+
+Verification commands:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors @autoware_tensorrt_vad_models//... \
+  //bazel/tests:vad_model_resources_test
+source /opt/ros/jazzy/setup.bash
+export ROS_LOG_DIR=/tmp/autoware-phase916-vad-colcon-ros-log
+colcon --log-base /tmp/autoware-phase916-vad-colcon-log build \
+  --base-paths src/models/vad --symlink-install \
+  --build-base /tmp/autoware-phase916-vad-colcon-build \
+  --install-base /tmp/autoware-phase916-vad-colcon-install
+source /tmp/autoware-phase916-vad-colcon-install/setup.bash
+```
+
+Both indexed-model companion cases pass: five hashed payload/metadata files are
+materialized, the package resolves through ament and an isolated copied prefix
+resolves the same data. The flattened path passes this gate too. Colcon builds
+one data-only package successfully; lookup resolves its index and all five
+hashed payloads are leaf symlinks back into src/models/vad with matching hashes.
+No native dependency uses this host ROS installation. Targeted Buildifier,
+XML and whitespace checks pass. Publish the three verified LFS objects before
+pushing the augmented subtree. These are resource checks, not TensorRT inference
+or component completion; the following module still needs native/GPU/ROS gates.
