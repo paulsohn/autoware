@@ -29071,3 +29071,38 @@ Native engine generation/inference, enabled launcher behavior and added root
 companions remain the separate package integration gate; this result does not
 close that task or Phase 9.16. No host ROS native headers, Fast DDS, simulator
 or deployment-export check is used for this correction.
+
+
+<a id="phase-916-sdk-test-environment"></a>
+
+## 2026-11-29 — Phase 9.16 prerequisite: TensorRT test environments
+
+Purpose: let SDK-wrapped native tests consume a declared fixture environment,
+including the library directory of an indexed ROS prefix. Inspect
+third_party/tensorrt/defs.bzl and test_runner.py. The wrapper already preserves
+and extends LD_LIBRARY_PATH before exec; only the macro lacked the normal
+py_test env argument. Add optional env={} to tensorrt_cc_test and forward it to
+the Python test wrapper, leaving SDK/runtime discovery, native binaries and
+existing callers unchanged. Do not put ROS or Autoware package assumptions in
+the generic SDK helper.
+
+With the indexed Diffusion Planner fixture prepared, set its env to
+LD_LIBRARY_PATH=lib. The SDK launcher still prepends the root-selected TensorRT
+and GNU runtime directories. Verify through the complete local gate:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @tensorrt//... \
+  //bazel/tests/autoware_diffusion_planner:runtime_test
+```
+
+The SDK ABI runner's single case passes with reusable unchanged-code evidence;
+the new fixture executes four passing cases, including RTLD_NOW loading from
+an indexed share and actual single-/multi-step GPU inference with live ROS
+output. That demonstrates the explicit fixture environment survives SDK setup.
+No case is skipped. Targeted Buildifier and whitespace checks pass. The fixture
+and package declarations are recorded in the following adoption entry; this
+helper change alone does not introduce an Autoware dependency or qualify a
+model. No Fast DDS, full simulator or deployment-export gate is run.

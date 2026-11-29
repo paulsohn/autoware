@@ -27,7 +27,7 @@ _runtime_launcher = rule(
     outputs = {"out": "%{name}.py"},
 )
 
-def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_under, timeout, tags, is_test, runtime_libraries = []):
+def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_under, timeout, tags, is_test, runtime_libraries = [], env = {}):
     """Make bare-name builder dlopen portable for tests and ordinary executables."""
     binary = name + "_binary"
     cc_binary(
@@ -64,12 +64,12 @@ def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_und
         deps = [Label("@rules_python//python/runfiles")],
         tags = ["no-remote", "no-sandbox", "requires-gpu"] + tags,
         precompile = "disabled",
-        **({"timeout": timeout} if is_test else {})
+        **({"timeout": timeout, "env": env} if is_test else {})
     )
 
-def tensorrt_cc_test(name, srcs, deps, data = [], local_defines = [], dynamic_deps = [], run_under = None, timeout = "moderate", tags = []):
+def tensorrt_cc_test(name, srcs, deps, data = [], local_defines = [], dynamic_deps = [], run_under = None, timeout = "moderate", tags = [], env = {}):
     """Run a native suite with the declared SDK and GNU runtime."""
-    _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_under, timeout, tags, True)
+    _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_under, timeout, tags, True, env = env)
 
 def tensorrt_cc_binary(name, srcs = [], deps = [], data = [], dynamic_deps = [], local_defines = [], tags = [], runtime_libraries = []):
     """Run a native preparation tool with the same SDK discovery as native tests."""
