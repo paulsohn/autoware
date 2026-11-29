@@ -43,7 +43,8 @@ public:
     const std::string & encoder_model_path, const std::string & decoder_model_path,
     const std::string & turn_indicator_model_path, const std::string & plugins_path, int batch_size,
     const std::string & precision = "fp32", bool use_cuda_graph = false, int dpm_solver_steps = 10,
-    std::unordered_map<std::string, std::shared_ptr<Guidance>> guidances = {});
+    std::unordered_map<std::string, std::shared_ptr<Guidance>> guidances = {},
+    const std::string & engine_cache_directory = "");
   ~MultiStepInference() override;
 
   void load_engines(
@@ -57,6 +58,7 @@ private:
   std::string plugins_path_;
   std::string precision_{"fp32"};
   bool use_cuda_graph_{false};
+  std::string engine_cache_directory_;
   std::unordered_map<std::string, std::shared_ptr<Guidance>> guidances_;
 
   std::unique_ptr<autoware::tensorrt_common::TrtCommon> encoder_trt_ptr_{nullptr};

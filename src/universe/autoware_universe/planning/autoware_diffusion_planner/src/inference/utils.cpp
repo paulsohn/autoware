@@ -102,21 +102,29 @@ ProfileDims make_profile_dims(
 }
 
 std::string engine_file_path(
-  const std::string & model_path, const int batch_size, const std::string & precision)
+  const std::string & model_path, const int batch_size, const std::string & precision,
+  const std::string & engine_cache_directory)
 {
   const std::filesystem::path engine_path(model_path);
-  return (engine_path.parent_path() / (engine_path.stem().string() + "_batch" +
-                                       std::to_string(batch_size) + "_" + precision + ".engine"))
+  const auto parent = engine_cache_directory.empty()
+                        ? engine_path.parent_path()
+                        : std::filesystem::path(engine_cache_directory);
+  return (parent / (engine_path.stem().string() + "_batch" + std::to_string(batch_size) + "_" +
+                    precision + ".engine"))
     .string();
 }
 
 std::unique_ptr<TrtCommon> setup_engine(
   const std::string & model_path, const std::string & plugins_path, const int batch_size,
   const std::string & precision, const std::vector<NetworkIO> & network_io,
-  const std::vector<ProfileDims> & profile_dims)
+  const std::vector<ProfileDims> & profile_dims, const std::string & engine_cache_directory)
 {
+  if (!engine_cache_directory.empty()) {
+    std::filesystem::create_directories(engine_cache_directory);
+  }
   const auto trt_config = autoware::tensorrt_common::TrtCommonConfig(
-    model_path, precision, engine_file_path(model_path, batch_size, precision), 1ULL << 30, -1,
+    model_path, precision,
+    engine_file_path(model_path, batch_size, precision, engine_cache_directory), 1ULL << 30, -1,
     false);
   auto trt_ptr = std::make_unique<TrtCommon>(
     trt_config, std::make_shared<Profiler>(), std::vector<std::string>{plugins_path});

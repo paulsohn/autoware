@@ -187,6 +187,8 @@ void DiffusionPlanner::set_up_params()
   params_.backend = this->declare_parameter<std::string>("model.backend", "tensorrt");
   params_.trt_precision = this->declare_parameter<std::string>("model.precision", "fp32");
   params_.use_cuda_graph = this->declare_parameter<bool>("model.use_cuda_graph", true);
+  params_.engine_cache_directory =
+    this->declare_parameter<std::string>("model.engine_cache_directory", "");
   params_.plugins_path = this->declare_parameter<std::string>("plugins_path", "");
   params_.build_only = this->declare_parameter<bool>("build_only", false);
   params_.planning_frequency_hz = this->declare_parameter<double>("planning_frequency_hz", 10.0);
@@ -342,6 +344,7 @@ SetParametersResult DiffusionPlanner::on_parameter(
     const auto previous_batch_size = params_.batch_size;
     const auto previous_dpm_solver_steps = params_.dpm_solver_steps;
     const auto previous_backend = params_.backend;
+    const auto previous_engine_cache_directory = params_.engine_cache_directory;
     const auto previous_trt_precision = params_.trt_precision;
     const auto previous_use_cuda_graph = params_.use_cuda_graph;
     const auto previous_line_string_max_step_m = params_.line_string_max_step_m;
@@ -365,6 +368,8 @@ SetParametersResult DiffusionPlanner::on_parameter(
       parameters, "model.multi_step_model.dpm_solver_steps", temp_params.dpm_solver_steps);
     update_param<std::string>(parameters, "model.backend", temp_params.backend);
     update_param<std::string>(parameters, "model.precision", temp_params.trt_precision);
+    update_param<std::string>(
+      parameters, "model.engine_cache_directory", temp_params.engine_cache_directory);
     update_param<bool>(parameters, "model.use_cuda_graph", temp_params.use_cuda_graph);
     update_param<bool>(parameters, "ignore_neighbors", temp_params.ignore_neighbors);
     update_param<bool>(
@@ -438,6 +443,7 @@ SetParametersResult DiffusionPlanner::on_parameter(
     }
     const bool model_paths_changed =
       temp_params.base_model_directory != previous_base_model_directory ||
+      temp_params.engine_cache_directory != previous_engine_cache_directory ||
       temp_params.args_filename != previous_args_filename ||
       temp_params.single_step_model_filename != previous_single_step_model_filename ||
       temp_params.encoder_model_filename != previous_encoder_model_filename ||

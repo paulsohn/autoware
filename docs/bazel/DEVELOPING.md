@@ -1963,6 +1963,14 @@ bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
   @autoware_tensorrt_common//... //bazel/tests:tensorrt_runtime_cache_test
 ```
 
+For Diffusion Planner, pass model.engine_cache_directory to select a writable
+cache separately from model.base_model_directory. Both TensorRT model forms
+forward it to the common loader; the node creates the cache directory and reloads
+models when that parameter changes. An empty value preserves legacy model-adjacent
+outputs. The indexed standalone launch supplies a development cache argument;
+product profiles must choose the model/GPU/SDK/profile-specific cache identity
+and must not infer compatibility from a matching filename alone.
+
 ### Engine compilation policy
 
 Keep Universe components parameterized: they own preparation/inference APIs,

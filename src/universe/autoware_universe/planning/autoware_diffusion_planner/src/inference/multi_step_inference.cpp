@@ -37,12 +37,14 @@ MultiStepInference::MultiStepInference(
   const std::string & encoder_model_path, const std::string & decoder_model_path,
   const std::string & turn_indicator_model_path, const std::string & plugins_path, int batch_size,
   const std::string & precision, bool use_cuda_graph, int dpm_solver_steps,
-  std::unordered_map<std::string, std::shared_ptr<Guidance>> guidances)
+  std::unordered_map<std::string, std::shared_ptr<Guidance>> guidances,
+  const std::string & engine_cache_directory)
 : batch_size_(batch_size),
   dpm_solver_steps_(dpm_solver_steps),
   plugins_path_(plugins_path),
   precision_(precision),
   use_cuda_graph_(use_cuda_graph),
+  engine_cache_directory_(engine_cache_directory),
   guidances_(std::move(guidances))
 {
   const std::vector<int64_t> encoding_shape = {batch_size_, ENCODING_TOKEN_NUM, HIDDEN_DIM};
@@ -138,7 +140,7 @@ void MultiStepInference::load_engines(
 
   encoder_trt_ptr_ = setup_engine(
     encoder_model_path, plugins_path_, batch_size_, precision_, encoder_network_io,
-    encoder_profile_dims);
+    encoder_profile_dims, engine_cache_directory_);
 
   std::vector<ProfileDims> decoder_profile_dims;
   std::vector<NetworkIO> decoder_network_io;
@@ -155,7 +157,7 @@ void MultiStepInference::load_engines(
 
   decoder_trt_ptr_ = setup_engine(
     decoder_model_path, plugins_path_, batch_size_, precision_, decoder_network_io,
-    decoder_profile_dims);
+    decoder_profile_dims, engine_cache_directory_);
 
   std::vector<ProfileDims> turn_indicator_profile_dims;
   std::vector<NetworkIO> turn_indicator_network_io;
@@ -171,7 +173,7 @@ void MultiStepInference::load_engines(
 
   turn_indicator_trt_ptr_ = setup_engine(
     turn_indicator_model_path, plugins_path_, batch_size_, precision_, turn_indicator_network_io,
-    turn_indicator_profile_dims);
+    turn_indicator_profile_dims, engine_cache_directory_);
 
   bind_encoder_buffers();
   bind_decoder_buffers();

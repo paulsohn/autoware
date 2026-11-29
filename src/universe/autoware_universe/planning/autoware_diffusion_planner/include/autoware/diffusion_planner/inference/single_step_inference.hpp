@@ -48,7 +48,8 @@ public:
    */
   SingleStepInference(
     const std::string & model_path, const std::string & plugins_path, int batch_size,
-    const std::string & precision = "fp32", bool use_cuda_graph = false);
+    const std::string & precision = "fp32", bool use_cuda_graph = false,
+    const std::string & engine_cache_directory = "");
   ~SingleStepInference() override;
 
   /**
@@ -68,6 +69,7 @@ private:
   std::string plugins_path_;
   std::string precision_{"fp32"};
   bool use_cuda_graph_{false};
+  std::string engine_cache_directory_;
   std::unique_ptr<autoware::tensorrt_common::TrtCommon> network_trt_ptr_{nullptr};
   CudaGraphExecutor network_cuda_graph_;
   /**

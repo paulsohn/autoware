@@ -153,6 +153,7 @@ struct DiffusionPlannerParams
   std::string decoder_model_path;
   std::string turn_indicator_model_path;
   std::string args_path;
+  std::string engine_cache_directory;
   std::string plugins_path;
   std::string backend;
   std::string trt_precision;

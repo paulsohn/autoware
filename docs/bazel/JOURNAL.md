@@ -29148,3 +29148,56 @@ with no missing-library errors or dependency-related skips. Targeted Buildifier
 and whitespace checks pass. This is an index metadata fix, not a C++ plugin or
 loader implementation patch; no upstream source finding is implied. Full
 simulator, deployment exports and Fast DDS are not rerun.
+
+
+<a id="phase-916-diffusion-cache"></a>
+
+## 2026-11-29 — Phase 9.16: Diffusion Planner writable engine cache
+
+Purpose: allow the native planner to consume read-only indexed ONNX/normalization
+resources while generating engines on the execution device. Inspect
+inference/utils.cpp's engine_file_path/setup_engine, both inference constructors,
+DiffusionPlannerParams, model loading and ROS parameter-update/reload handling.
+Previously the helper always used model_path.parent_path(); TrtCommon must open
+its derived engine path for writing and fails when that directory is read-only.
+The explicit writable engine_path already exists in the common loader; do not
+change its implementation or make source/model resources writable.
+
+Add optional engine_cache_directory parameters to the planner's TensorRT helper
+and single-/multi-step constructors, defaulting to the existing adjacent-path
+behavior for source callers that omit them. Forward the value from the core.
+Expose model.engine_cache_directory on the node and include changes in the
+model-reload decision. For a nonempty value, create that directory and place
+engine/layer outputs there, retaining the existing filename, batch and precision
+suffixes. The product/caller selects model/GPU/SDK/profile identity; this change
+is not an automatic content-addressed cache or a concurrency protocol. ONNX
+Runtime branches and model outputs/precision choices are unchanged.
+
+Inspect AWF Universe main e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 on
+2026-11-29: its helper still derives the engine from the ONNX parent. A scoped
+Diffusion Planner/cache PR search finds related model/version work but no
+matching separate-cache change. This is an immutable-resource compatibility
+fix rather than a ROS-distribution-specific one.
+
+With the following native Bazel fixture prepared, verify the complete original
+suite and actual GPU/cache/ROS behavior:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_diffusion_planner//... \
+  //bazel/tests/autoware_diffusion_planner:runtime_test
+```
+
+All 122 original cases and four native cases pass without skips or disabled
+cases. The native fixture copies indexed inputs into a read-only directory,
+uses a separate fresh cache, performs FP32 batch-one single_step and ten-step
+multi_step inference over consecutive frames, checks finite trajectories and
+candidate/indicator outputs, and reloads the saved engines. No generated file
+appears beside the read-only inputs. A live rclcpp node publishes a trajectory
+and handles the guidance service with the same cache parameter. Real indexed
+plugin loading also passes. This proves the selected x86 profiles, not accuracy,
+performance, optional ONNX Runtime/FP16, or a live cache-parameter update scenario.
+Targeted clang-format and whitespace checks pass. No Fast DDS, simulator, OCI or
+Agnocast executor-mode rerun is used for this source correction.
