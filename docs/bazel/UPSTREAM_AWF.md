@@ -3445,4 +3445,33 @@ Replace that one include with tf2/LinearMath/Quaternion.hpp, retaining all
 seventeen test sources and their assertions. The complete original runner then
 passes 122 cases, zero failures/skips/disabled cases; the component and native
 launcher build. This does not qualify models or end-to-end planning behavior.
-See the [reproducer and evidence](JOURNAL.md#phase-916-diffusion-tf2).
+Local correction: 1a1610001. See the [reproducer and evidence](JOURNAL.md#phase-916-diffusion-tf2).
+
+
+## Diffusion Planner engine output requires writable model inputs
+
+- [ ] Associate a matching upstream issue/PR. Checked 2026-11-29: Universe main
+  e7b5ec13a0a3bf9deecb089fada12b79e6cdc9e4 still derives engine output from the
+  ONNX parent directory. A repository-scoped Diffusion Planner/cache PR search
+  returns related model/version work, not a matching separate-cache fix.
+
+The helper in planning/autoware_diffusion_planner/src/inference/utils.cpp always
+places the engine beside the selected ONNX file. TrtCommon requires opening
+that output for writing, so an installed read-only model share cannot prepare
+its engine there. This affects immutable/indexed deployment resources beyond
+Bazel and is independent of the Lyrical transition.
+
+Local source correction 01f643f52 adds model.engine_cache_directory and forwards
+it through both TensorRT inference forms. Create the selected cache directory;
+retain model-adjacent output when the option is empty for existing callers.
+Changing the node parameter participates in the model-reload decision. The
+caller owns model/GPU/SDK/profile identity; this is not content validation or
+concurrent cache publication.
+
+On x86_64 with Clang 21.1.8/libstdc++ 13.3.0, CUDA 13.2.2 and TensorRT 10.16.1.11,
+all 122 original cases and four native GPU/ROS cases pass. The latter uses
+read-only model inputs, a separate fresh cache, both FP32 model forms, saved
+engine reload and live node output. Optional ORT/FP16, live cache-parameter
+updates, ARM and the upstream CMake build are not qualified by this evidence.
+See the [source-change reproducer](JOURNAL.md#phase-916-diffusion-cache) and
+[complete module gate](JOURNAL.md#phase-916-diffusion-planner).

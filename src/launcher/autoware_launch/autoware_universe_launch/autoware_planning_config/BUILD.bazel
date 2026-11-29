@@ -5,4 +5,5 @@ package(default_visibility = ["//visibility:public"])
 ament_index(
     package_xml = "package.xml",
     data = glob(["config/**"]),
+    deps = ["@autoware_diffusion_planner_models//:ament_index"],
 )

@@ -29201,3 +29201,107 @@ plugin loading also passes. This proves the selected x86 profiles, not accuracy,
 performance, optional ONNX Runtime/FP16, or a live cache-parameter update scenario.
 Targeted clang-format and whitespace checks pass. No Fast DDS, simulator, OCI or
 Agnocast executor-mode rerun is used for this source correction.
+
+
+<a id="phase-916-diffusion-planner"></a>
+
+## 2026-11-29 — Phase 9.16: Diffusion Planner native integration
+
+Purpose: adopt the TensorRT-baseline library/node, all seventeen original GTest
+sources and the launch-selected indexed v5.0 model provider. Inspect CMakeLists,
+package.xml, public/private headers, config/launch defaults, original test_map,
+normalization and tensor APIs, model loading, history handling and guidance
+services. The baseline requires the selected x86 CUDA/TensorRT stack and GPU
+access, Cyclone DDS, FP32 batch-one single_step and the default ten-step
+multi_step. Optional ONNX Runtime is not auto-detected from host paths; this
+matches the CMake profile without onnxruntime. FP16/ORT and other platforms need
+separate qualification rather than inheriting these results.
+
+Add package-owned MODULE/BUILD declarations and a root adjacent versionless
+local override before launcher consumers. Declare required local dependencies,
+registry header libraries and shared runtime owners explicitly. Use a library
+and component DSO, then the existing ROS-aware Agnocast node helper with the
+TensorRT SDK binary launcher, agnocast_only=False and the original plugin name.
+The component remains rclcpp::Node; do not link unused wrapper machinery into
+it. Doing so created non-exported duplicate runtime ownership. Root geometry/
+math implementations in the component so the original test utility consumer
+shares those symbols. Declare src/**/*.hpp as private compilation inputs as
+well as the public headers; guidance sources include a sibling utils.hpp.
+Map the inspected CUDA CMake finder shim to the existing SDK providers instead
+of creating an empty dependency module.
+
+Index config/launch/test_map, component records and executable. Keep original
+tests in place, exposing all seventeen sources as the original single runner.
+That suite's sole source compatibility correction is the separately committed
+[tf2 include](#phase-916-diffusion-tf2). Put new GPU/ROS and resource companions
+under bazel/tests. Build-only model setup is not enough: exercise actual core
+preprocessing/history, inference/postprocessing and a live node's outputs.
+
+Resolve both standalone and parent planning YAML model defaults exclusively
+through find-pkg-share autoware_diffusion_planner_models, with no v5.0 directory
+below that package share. Remove data_path and its propagation from all three
+affected launch files. Declare model runtime dependencies in the component and
+planning-config manifests/modules/indexes. The default rule-based execution
+selection is unchanged; the planning-config index now brings the v5.0 weights
+into its resource closure. Adding a complete learned-planning product is a
+separate composition task, not a claim made by this component gate.
+
+Use the separately validated [writable-cache API](#phase-916-diffusion-cache),
+with a caller-owned model/GPU/SDK/profile cache directory outside immutable
+weights. The standalone launch supplies a development cache argument and
+forwards it after YAML parameters. Keep concrete profile and cache identity
+product-owned. The [SDK test environment](#phase-916-sdk-test-environment) and
+[indexed plugin closure](#phase-916-plugin-index) supply native runtime loading;
+assert loading the requested plugin, even when the selected model could run
+without its custom operators. Retain plugin handles for creator lifetime.
+
+The first added C++ companion incorrectly passed bare {} for an explicitly
+constructed ROS UUID; use dp::UUID{}. For Python Runfiles.Rlocation arguments,
+use $(rlocationpaths ...): external $(rootpaths ...) values start with ../ and
+fail logical runfiles-key normalization before the assertions. Preserve the
+resource assertions and fix the argument representation at the BUILD boundary.
+
+Run the complete affected gate from the repository root, honoring user.bazelrc
+and executing native tests sequentially:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors \
+  --build_event_json_file=/tmp/autoware-phase916-diffusion-native.bep.json \
+  @autoware_diffusion_planner//... \
+  @tensorrt//... @autoware_tensorrt_plugins//... \
+  //bazel/tests:tensorrt_plugins_test \
+  //bazel/tests/autoware_diffusion_planner:runtime_test \
+  //bazel/tests:diffusion_planner_launch_paths_test \
+  //bazel/tests:diffusion_planner_model_resources_test \
+  > /tmp/autoware-phase916-diffusion-native.log 2>&1
+```
+
+The user runs the longer gate locally. Inspect its current bazel-testlogs XML
+and logs: all seven runners pass, with no failures/errors/skips/disabled cases:
+
+- 122 original planner cases, retaining every original assertion.
+- Four native cases: indexed plugin loading; read-only single-/multi-step models
+  with fresh engine generation, consecutive-frame outputs and cache reload;
+  and live ROS trajectory publication plus a guidance service.
+- Two launcher-resource cases and two model materialization/relocation cases.
+- One SDK ABI case, eighteen original plugin-kernel cases and two existing
+  plugin creator/engine cases. These unchanged SDK/kernel/plugin results reuse
+  their matching GNU-profile cache evidence.
+
+The native log confirms all requested plugin loads succeed, replacing the
+previous missing-library errors. Trajectories/candidates/indicators and finite
+outputs pass on synthetic fixtures; this is not vehicle accuracy or performance
+qualification. Both actual model YAML defaults resolve to the flat provider,
+metadata major version 5 agrees, and no removed model data_path argument remains
+in the three inspected launch files. The earlier provider entry records hash
+and colcon --symlink-install evidence. Targeted Buildifier, clang-format, Python
+static checks, XML parsing and whitespace checks pass. No pre-commit is run.
+
+This closes the selected Diffusion Planner baseline, not Phase 9.16. SIMPL,
+Smart MPC and TensorRT VAD remain. Full simulator, deployment exports, Fast DDS,
+Agnocast executor-mode behavior, ARM, optional ORT/FP16 and live cache-parameter
+updates are outside this gate; no passing result is claimed for them. Reuse
+unchanged evidence and inventory those contracts during the wider package audit.

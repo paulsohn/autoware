@@ -191,6 +191,7 @@ only when your current target demonstrates the need.
   [node-free publisher metadata evidence](JOURNAL.md#phase-913-traffic-classifier);
   [evidence: TensorRT SDK](JOURNAL.md#2026-11-18-phase-62--tensorrt-binary-sdk);
   [explicit plugin-command SDK/GNU runtime](JOURNAL.md#phase-914-plugin-command-runtime);
+  [indexed plugin dependency closure](JOURNAL.md#phase-916-diffusion-planner);
   [vendor RTTI and exception binding](JOURNAL.md#2026-11-23-phase-652--tensorrt-calibration-and-c-runtime-compatibility).
   [Writable engine caches and caller-owned identity](DEVELOPING.md#common-library-engine-cache);
   [cache failure/invalidation evidence](JOURNAL.md#2026-11-23-phase-652--preserve-the-tensorrt-engine-output-identity);
@@ -2880,8 +2881,10 @@ when 9.4/9.11 provide them and again during the baseline audit.
 Integrate Diffusion Planner, SIMPL Prediction, Smart MPC and TensorRT VAD at
 separate module boundaries. Supply the launch-selected Diffusion Planner v5.0
 model repository in the agreed flat directory first, then qualify its native
-planner and complete original suite. Continue with SIMPL, the scientific-Python/
-pybind11 controller and VAD. Model providers are independently validated commits;
+planner and complete original suite. The [Diffusion Planner baseline](JOURNAL.md#phase-916-diffusion-planner)
+now passes all 122 original cases, four native GPU/ROS cases and its resource
+companions, including the affected SDK/plugin gates. Next is SIMPL, followed by
+the scientific-Python/pybind11 controller and VAD. Model providers are independently validated commits;
 resource checks do not qualify native inference. Inventory each component's
 optional backends and tools before selecting its required configurations.
 

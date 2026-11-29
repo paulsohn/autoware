@@ -1905,6 +1905,11 @@ Pass env to tensorrt_cc_test when a native fixture needs declared environment
 values. The SDK runner preserves them while prepending its selected runtime
 library directories. Keep fixture-specific resource assumptions with the caller.
 
+Use $(rlocationpath ...) or $(rlocationpaths ...) for arguments consumed by
+Python Runfiles.Rlocation; external $(rootpath ...) values may begin with ../
+and are not normalized runfiles keys. Native rootpath arguments still suit
+callers that consume ordinary filesystem paths relative to the runfiles root.
+
 Keep allocator and vendor preloads confined to their intended native process.
 Run ROS probes as separate declared Python binaries without inherited LD_PRELOAD,
 while retaining SDK setup for native children. This keeps native process setup

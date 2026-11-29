@@ -1,0 +1,167 @@
+load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+# The declared profile uses TensorRT. Optional ONNX Runtime is not auto-detected.
+cc_library(
+    name = "library",
+    srcs = glob(
+        [
+            "src/**/*.cpp",
+            "src/**/*.hpp",
+        ],
+        exclude = ["src/inference/onnxruntime_inference.cpp"],
+    ),
+    hdrs = glob(
+        ["include/**/*.hpp"],
+        exclude = ["include/**/onnxruntime_inference.hpp"],
+    ),
+    copts = [
+        "-Wno-deprecated-declarations",
+        "-Wno-narrowing",
+    ],
+    includes = ["include"],
+    deps = [
+        "@autoware_cuda_utils",
+        "@autoware_internal_debug_msgs//:cc",
+        "@autoware_internal_planning_msgs//:cc",
+        "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib_library",
+        "@autoware_lanelet2_utils",
+        "@autoware_map_msgs//:cc",
+        "@autoware_motion_utils",
+        "@autoware_object_recognition_utils",
+        "@autoware_perception_msgs//:cc",
+        "@autoware_planning_factor_interface",
+        "@autoware_planning_msgs//:cc",
+        "@autoware_tensorrt_common//:autoware_tensorrt_common_library",
+        "@autoware_traffic_light_utils",
+        "@autoware_trajectory",
+        "@autoware_utils",
+        "@autoware_utils_diagnostics",
+        "@autoware_utils_geometry",
+        "@autoware_utils_uuid",
+        "@autoware_vehicle_info_utils",
+        "@autoware_vehicle_msgs//:cc",
+        "@geometry_msgs//:cc",
+        "@lanelet2_core//:lanelet2_core_library",
+        "@lanelet2_routing//:lanelet2_routing_library",
+        "@lanelet2_traffic_rules//:lanelet2_traffic_rules_library",
+        "@nav_msgs//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.geometry",
+        "@rosdistro//cc:nlohmann_json",
+        "@rosdistro//cc:tl_expected",
+        "@std_msgs//:cc",
+        "@std_srvs//:cc",
+        "@tf2_geometry_msgs//:tf2_geometry_msgs_library",
+        "@visualization_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_internal_debug_msgs//:cc_shared",
+        "@autoware_internal_planning_msgs//:cc_shared",
+        "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib",
+        "@autoware_lanelet2_utils//:runtime_dynamic_deps",
+        "@autoware_map_msgs//:cc_shared",
+        "@autoware_motion_utils//:runtime_dynamic_deps",
+        "@autoware_object_recognition_utils//:runtime_dynamic_deps",
+        "@autoware_perception_msgs//:cc_shared",
+        "@autoware_planning_factor_interface//:runtime_dynamic_deps",
+        "@autoware_planning_msgs//:cc_shared",
+        "@autoware_tensorrt_common",
+        "@autoware_traffic_light_utils//:shared",
+        "@autoware_traffic_light_utils//:runtime_dynamic_deps",
+        "@autoware_trajectory//:runtime_dynamic_deps",
+        "@autoware_utils//:runtime_dynamic_deps",
+        "@autoware_vehicle_msgs//:cc_shared",
+        "@geometry_msgs//:cc_shared",
+        "@lanelet2_core//:lanelet2_core",
+        "@lanelet2_routing//:lanelet2_routing",
+        "@lanelet2_traffic_rules//:lanelet2_traffic_rules",
+        "@nav_msgs//:cc_shared",
+        "@rclcpp_components//:rclcpp_components",
+        "@std_msgs//:cc_shared",
+        "@std_srvs//:cc_shared",
+        "@tf2_geometry_msgs//:tf2_geometry_msgs",
+        "@visualization_msgs//:cc_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "autoware_diffusion_planner_component",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libautoware_diffusion_planner_component.so",
+    deps = [
+        ":library",
+        "@autoware_utils_geometry",
+        "@autoware_utils_math",
+    ],
+)
+
+autoware_agnocast_node(
+    name = "autoware_diffusion_planner_node",
+    package_name = "autoware_diffusion_planner",
+    agnocast_only = False,
+    binary_rule = tensorrt_cc_binary,
+    component = ":autoware_diffusion_planner_component",
+    plugin = "autoware::diffusion_planner::DiffusionPlanner",
+)
+
+register_ament_files(
+    name = "executables",
+    files = [":autoware_diffusion_planner_node"],
+    prefix = "lib/autoware_diffusion_planner",
+    strip_prefix = "*",
+)
+
+ament_index(
+    components = [":autoware_diffusion_planner_node_components"],
+    data = glob([
+        "config/**",
+        "launch/**",
+        "test_map/**",
+    ]) + [
+        ":autoware_diffusion_planner_node_plugin",
+        ":executables",
+    ],
+    libraries = [":autoware_diffusion_planner_component"],
+    package_xml = "package.xml",
+    deps = [
+        "@autoware_diffusion_planner_models//:ament_index",
+        "@autoware_tensorrt_plugins//:ament_index",
+        "@autoware_vehicle_info_utils//:ament_index",
+    ],
+)
+
+cc_test(
+    name = "test_diffusion_planner",
+    timeout = "long",
+    srcs = glob([
+        "test/*.cpp",
+        "test/*.hpp",
+    ]),
+    data = [":ament_index"],
+    dynamic_deps = [
+        ":autoware_diffusion_planner_component",
+        ":runtime_dynamic_deps",
+        "@autoware_test_utils//:runtime_dynamic_deps",
+    ],
+    env = {"ROS_DOMAIN_ID": "110"},
+    deps = [
+        ":library",
+        "@autoware_test_utils",
+        "@googletest//:gtest",
+    ],
+)
+
+exports_files(["package.xml"] + glob([
+    "config/**",
+    "launch/**",
+]))

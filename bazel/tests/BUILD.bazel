@@ -3046,3 +3046,13 @@ py_test(
     precompile = "disabled",
     deps = ["@ament_index_python"],
 )
+
+py_test(
+    name = "diffusion_planner_launch_paths_test",
+    srcs = ["models/test_diffusion_resources.py"],
+    args = ["$(rlocationpaths @autoware_planning_launch//:diffusion_launch_resources)"],
+    data = ["@autoware_diffusion_planner//:ament_index", "@autoware_planning_config//:ament_index", "@autoware_planning_launch//:diffusion_launch_resources"],
+    main = "models/test_diffusion_resources.py",
+    precompile = "disabled",
+    deps = ["@ament_index_python", "@launch", "@launch_ros", "@rules_python//python/runfiles", requirement("pyyaml")],
+)

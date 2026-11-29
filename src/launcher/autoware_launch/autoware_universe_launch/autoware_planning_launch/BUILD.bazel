@@ -58,3 +58,8 @@ ament_index(
         "@rclcpp_components//:ament_package",
     ],
 )
+
+filegroup(
+    name = "diffusion_launch_resources",
+    srcs = ["launch/planning.launch.xml", "launch/learning_based_planning/diffusion_planner.launch.xml"],
+)
