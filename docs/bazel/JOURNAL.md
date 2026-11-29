@@ -28461,3 +28461,29 @@ manifest JSON cases and two manifest-drift cases. XML reports zero failures,
 errors and skips. Bazel recompiles all four consumers, then reuses passing test
 results because their GNU executable contents are unchanged. Dependent core
 and other cleanup-package gates are recorded in the wider runtime entry above.
+
+
+<a id="gnu-checker-cleanup"></a>
+
+## 2026-11-29: Original trajectory-checker constexpr fixture with GNU
+
+Purpose: remove the floating-abs workaround needed by the former libc++ profile.
+Inspect 7d6c78100 and reverse only its seven constexpr-to-const substitutions in
+test_trajectory_checker_diag.cpp. Preserve std::abs, the acceleration constant,
+all trajectory-length calculations and assertions. The selected Clang 21.1.8 /
+libstdc++ 13.3.0 combination accepts the original constant expressions; library
+choice matters here in addition to the compiler executable's version.
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors @autoware_planning_validator_trajectory_checker//...
+```
+
+The full package builds, including its shared plugin and indexed resources.
+All 25 original cases pass (seven direct checks and eighteen diagnostics), with
+zero failures/errors/skips. This is a source reversal, not an implementation or
+assertion change. Move the former libc++ finding out of active upstream feedback;
+its original result remains evidence for that profile, not a GNU defect.
+The wider GNU qualification is recorded in the runtime entry above.

@@ -1384,24 +1384,6 @@ original control-evaluator cases, installed startup and the complete safety
 group pass. [Control source-fix evidence](JOURNAL.md#2026-11-22-phase-732--control-evaluator-lyrical-logging-api).
 No older-ROS verification or new submission is claimed.
 
-### Trajectory-checker diagnostic fixture requires constexpr floating abs
-
-- [ ] Associate with a matching upstream change. Reviewed 2026-11-22: the
-  [current diagnostic test](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/planning_validator/autoware_planning_validator_trajectory_checker/test/test_trajectory_checker_diag.cpp)
-  retains constexpr std::abs for the forward-trajectory acceleration fixture.
-  The Lyrical/toolchain trackers and scoped checker/constexpr PR search identify
-  no matching fix. No submission is claimed.
-- LLVM/libc++ 21.1.8/C++23 rejects that initializer because its floating abs
-  overload is not constexpr, followed by six dependent initializer errors.
-  Make those seven locals const; preserve the original std::abs call, formulas,
-  inputs and every assertion. This avoids an unnecessary compile-time evaluation
-  requirement in a runtime diagnostic test.
-- All 25 original cases (seven direct and eighteen diagnostics) pass in 43.2
-  seconds, followed by the complete 51-case/12-target consumer group, Cyclone
-  DDS/Agnocast off, zero failures/skips/disabled cases. No older-toolchain result
-  is implied. See the
-  [source-fix journal](JOURNAL.md#2026-11-22-phase-732--trajectory-checker-fixture-math-portability).
-
 ### PID controller retains unused experimental optional headers
 
 - [ ] Associate with a matching upstream change. Reviewed 2026-11-22: current
@@ -3413,3 +3395,26 @@ pose initialization's 23 original C++ cases also pass with the corrected public
 header. Both actual pose-initializer executables and all eleven expanded bridge
 regression cases pass too. Humble/Jazzy, GCC/libstdc++ and upstream CMake builds
 were not rerun.
+
+### Trajectory-checker diagnostic fixture requires constexpr floating abs
+
+Status, 2026-11-29: the seven original constexpr declarations have been restored.
+All 25 original GNU package cases pass. See the
+[source reversal](JOURNAL.md#gnu-checker-cleanup). The following evidence
+describes the former libc++ profile; it is not an active GNU integration defect.
+
+- [ ] Associate with a matching upstream change. Reviewed 2026-11-22: the
+  [current diagnostic test](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/planning_validator/autoware_planning_validator_trajectory_checker/test/test_trajectory_checker_diag.cpp)
+  retains constexpr std::abs for the forward-trajectory acceleration fixture.
+  The Lyrical/toolchain trackers and scoped checker/constexpr PR search identify
+  no matching fix. No submission is claimed.
+- LLVM/libc++ 21.1.8/C++23 rejects that initializer because its floating abs
+  overload is not constexpr, followed by six dependent initializer errors.
+  Make those seven locals const; preserve the original std::abs call, formulas,
+  inputs and every assertion. This avoids an unnecessary compile-time evaluation
+  requirement in a runtime diagnostic test.
+- All 25 original cases (seven direct and eighteen diagnostics) pass in 43.2
+  seconds, followed by the complete 51-case/12-target consumer group, Cyclone
+  DDS/Agnocast off, zero failures/skips/disabled cases. No older-toolchain result
+  is implied. See the
+  [source-fix journal](JOURNAL.md#2026-11-22-phase-732--trajectory-checker-fixture-math-portability).

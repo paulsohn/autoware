@@ -50,7 +50,7 @@ closing the wider core/communication/GPU gate. See the
 ### Cleanup of libc++ workarounds (in progress)
 
 - [x] Restore original component-interface callback bindings.
-- [ ] Restore original trajectory-checker constexpr fixtures.
+- [x] Restore original trajectory-checker constexpr fixtures.
 - [ ] Restore the calibration test's sequential execution policy.
 - [ ] Remove the goal planner's experimental-library option.
 - [ ] Reclassify the corresponding upstream findings after validation.
