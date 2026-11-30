@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **240/244** packages have both definitions
-and root local overrides; **4** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **241/244** packages have both definitions
+and root local overrides; **3** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -432,7 +432,7 @@ Reuse the qualified Qt/RViz/native-runtime providers. Validate factories, plugin
 - [x] [autoware_traffic_light_rviz_plugin](../../src/universe/autoware_universe/visualization/autoware_traffic_light_rviz_plugin/package.xml) — Factory plus map-backed text/bulb rendering, timeout and subscription lifecycle pass.
 - [x] [tier4_active_generator_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_active_generator_rviz_plugin/package.xml) — Factory plus score/UUID selection and empty-message GUI reset pass.
 - [x] [tier4_camera_view_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_camera_view_rviz_plugin/package.xml) — All four factories plus initialized camera updates and both tool activations pass.
-- [ ] [tier4_manual_lane_change_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_manual_lane_change_rviz_plugin/package.xml)
+- [x] [tier4_manual_lane_change_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_manual_lane_change_rviz_plugin/package.xml) — Factory plus actual Left/Auto/Right service requests pass.
 - [ ] [tier4_perception_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_perception_rviz_plugin/package.xml)
 - [ ] [tier4_traffic_light_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_traffic_light_rviz_plugin/package.xml)
 

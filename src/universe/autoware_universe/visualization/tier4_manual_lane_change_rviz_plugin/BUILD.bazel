@@ -1,0 +1,58 @@
+load("@qt//:qt.bzl", "qt_cc_library", "qt_cc_shared_library")
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+
+package(default_visibility = ["//visibility:public"])
+
+qt_cc_library(
+    name = "tier4_manual_lane_change_rviz_plugin_library",
+    srcs = glob(["src/**/*.cpp"]),
+    hdrs = ["src/tier4_manual_lane_change_rviz_plugin.hpp"],
+    defines = [
+        "PLUGINLIB__DISABLE_BOOST_FUNCTIONS",
+        "QT_NO_KEYWORDS",
+    ],
+    includes = ["src"],
+    moc_hdrs = ["src/tier4_manual_lane_change_rviz_plugin.hpp"],
+    deps = [
+        "@pluginlib//:pluginlib_library",
+        "@qtbase//:widgets",
+        "@rclcpp//:rclcpp_library",
+        "@rosdistro//cc:OgreMain_library",
+        "@rosdistro//cc:OgreOverlay_library",
+        "@rosdistro//cc:eigen",
+        "@rviz_common//:rviz_common_library",
+        "@rviz_rendering//:rviz_rendering_library",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@pluginlib//:pluginlib",
+        "@rclcpp//:rclcpp",
+        "@rviz_common//:rviz_common",
+        "@rviz_rendering//:rviz_rendering",
+        "@tier4_external_api_msgs//:cc_shared",
+        "@std_msgs//:cc_shared",
+        "@rosdistro//cc:OgreMain",
+        "@rosdistro//cc:OgreOverlay",
+    ],
+)
+
+qt_cc_shared_library(
+    name = "tier4_manual_lane_change_rviz_plugin",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libtier4_manual_lane_change_rviz_plugin.so",
+    deps = [":tier4_manual_lane_change_rviz_plugin_library"],
+)
+
+ament_index(
+    data = [],
+    libraries = [":tier4_manual_lane_change_rviz_plugin"],
+    package_xml = "package.xml",
+    plugin_categories = {"lane_change_plugin.xml": "rviz_common"},
+    deps = ["@rviz_common//:ament_index"],
+)

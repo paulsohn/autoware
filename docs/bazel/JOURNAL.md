@@ -32187,6 +32187,25 @@ label/style update and widget paint. Complete both runners in the
 Both package runners pass with the selected GNU/Cyclone profile; the original
 functional-suite inventory is empty and no required case is skipped.
 
+<a id="phase-919-manual-lane-panel"></a>
+
+## 2026-11-30 — Phase 9.19: Manual lane-selection panel (complete)
+
+Purpose: expose the original ManualLaneSelection export and SetPreferredLane
+client. Inspect its constructor-created ROS node and Qt spin timer. Declare
+local external-API and std_msgs headers with shared owners, plus Qt/RViz and
+pluginlib. Preserve lane_change_plugin.xml at the share root. Its other
+manifest/CMake planning-message declarations are unused by the current source.
+No original functional tests or implementation changes are needed.
+
+The companion loads and paints the actual panel, starts the real service peer,
+clicks Left, Auto and Right, and checks requests against LEFT/AUTO/RIGHT constants
+in that order while the panel's own Qt timer spins responses. Complete both
+factory and interaction runners in the [gate](#phase-919-rviz-gate).
+
+Both package runners pass with the selected GNU/Cyclone profile; the original
+functional-suite inventory is empty and no required case is skipped.
+
 <a id="phase-919-traffic-display"></a>
 
 ## 2026-11-30 — Phase 9.19: Map-backed traffic-light display (complete)
