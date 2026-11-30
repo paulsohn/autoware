@@ -1,0 +1,22 @@
+module(
+    name = "matplotlibcpp17",
+    version = "1.0.4",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+
+pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+use_repo(pip_ros, "pip_ros")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "matplotlibcpp17_source",
+    build_file = "//:source.BUILD.bazel",
+    sha256 = "f0055606a080f25c45a33c40d09510609617a4c87721e8612e0a41e5b1ff38cb",
+    strip_prefix = "matplotlibcpp17-4d025b5975b701598fce8487cd8feaf82eb5923f",
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/soblin/matplotlibcpp17/tar.gz/4d025b5975b701598fce8487cd8feaf82eb5923f"],
+)

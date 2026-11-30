@@ -1,0 +1,14 @@
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+"""Give an embedded CPython program the same runtime as its declared launcher."""
+import os
+import sys
+
+from python.runfiles import runfiles
+
+binary = runfiles.Create().Rlocation('@NATIVE_RLOCATION@')
+environment = dict(os.environ)
+environment['PYTHONHOME'] = sys.base_prefix
+environment['PYTHONPATH'] = os.pathsep.join(sys.path)
+environment['PYTHONNOUSERSITE'] = '1'
+os.execve(binary, [binary, *sys.argv[1:]], environment)

@@ -32752,3 +32752,36 @@ and all three example behaviors pass. Results contain no failures or skipped
 groups. No source compatibility change or new external dependency is needed.
 This closes the optional example gap for this module; goal-planner plotting
 examples have a separate dependency/runtime contract.
+
+<a id="phase-9202-matplotlibcpp17"></a>
+
+## 2026-12-01 — Phase 9.20.2: Declared matplotlibcpp17 embedding runtime
+
+Purpose: provide the plotting dependency required by the two upstream
+goal-planner examples without CMake FetchContent(master) or host Python
+installation. Inspect matplotlibcpp17's CMake interface, include tree and
+pybind11 embedding calls. Pin revision 4d025b5975b701598fce8487cd8feaf82eb5923f
+with archive SHA256 f0055606a080f25c45a33c40d09510609617a4c87721e8612e0a41e5b1ff38cb.
+The provider lives under third_party/matplotlibcpp17 with a root local override
+and recursive-discovery exclusion. Its source overlay exports headers and
+declares the selected Python headers/library and RCR pybind11 facade.
+
+The runnable contract includes Python's standard library and Matplotlib wheels,
+not just a C++ link. A small Python launcher uses the selected interpreter's
+base prefix and import paths for the embedded process, with user-site imports
+disabled. Generate the native executable's runfiles identity through a Starlark
+template action. An initial py_binary.args-based design fails when a subprocess
+executes the command directly: those defaults are supplied by bazel run, so the
+output-image argument is mistaken for the binary. The generated main preserves
+the correct native identity for direct/indexed execution and forwards arguments.
+Keep that generic runtime support with its dependency rather than making a
+source component depend on a root test launcher.
+
+Run `bazel test --config=runtime --config=no-agnocast --test_output=errors @matplotlibcpp17//:render_test`
+in the clean caller environment. The sandboxed runner passes using the Agg
+backend: an actual C++ plotting program embeds the selected interpreter,
+imports the pinned Matplotlib closure, accepts the requested output path and
+renders a nonuniform PNG larger than 100 pixels on each axis. No host pip or
+apt dependency is used. This verifies the SDK/runtime boundary; goal-planner
+algorithm/resource compatibility and its two actual plots remain a separate
+package gate.

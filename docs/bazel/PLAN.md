@@ -144,6 +144,7 @@ only when your current target demonstrates the need.
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);
+  [embedded Python and plotting](DEVELOPING.md#embedded-python-and-plotting-tests);
   [evidence: calibration tools](JOURNAL.md#phase-912-calibrator).
 - [ ] Declare subprocess tool dependencies and isolate host-dependent test inputs.
   [Native subprocess utilities](DEVELOPING.md#native-subprocess-utilities);

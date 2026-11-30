@@ -1,0 +1,33 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+load(":defs.bzl", "matplotlib_cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "defs.bzl",
+    "source.BUILD.bazel",
+    "run_embedded.py.in",
+])
+
+alias(
+    name = "matplotlibcpp17",
+    actual = "@matplotlibcpp17_source//:headers",
+)
+
+matplotlib_cc_binary(
+    name = "render",
+    testonly = True,
+    srcs = ["test_render.cpp"],
+)
+
+py_test(
+    name = "render_test",
+    srcs = ["test_render.py"],
+    args = ["$(rootpath :render)"],
+    data = [":render"],
+    env = {"MPLBACKEND": "Agg"},
+    main = "test_render.py",
+    precompile = "disabled",
+    deps = [requirement("pillow")],
+)

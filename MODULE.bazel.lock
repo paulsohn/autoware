@@ -3678,7 +3678,7 @@
     "@@rosdistro+//python:defs.bzl%pip_ros": {
       "general": {
         "bzlTransitiveDigest": "9Lo4vffzojkJFl8F7izU13Eu993Njp8l2kLZiHz7mD0=",
-        "usagesDigest": "83iqMEqcXmd99TME4vJy8X5OfMdsDX7lizXi7f+d+yE=",
+        "usagesDigest": "oLOlYfDevMCSv3gT0jQK7eg7bEIMTYC8JVHtxs/LCcU=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",
