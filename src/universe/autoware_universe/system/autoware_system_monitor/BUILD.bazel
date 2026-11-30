@@ -1,0 +1,688 @@
+load("@linux_tools//:defs.bzl", "with_linux_tools")
+load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "reader_headers",
+    hdrs = glob(["include/system_monitor/*_reader/*.hpp"]) + ["include/system_monitor/boost_process.hpp"],
+    includes = ["include"],
+    deps = ["@rosdistro//cc:boost.serialization"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@diagnostic_msgs//:cc_shared",
+        "@diagnostic_updater//:transitive_dynamic_deps",
+        "@rcl_interfaces//:cc_shared",
+        "@rclcpp_components//:rclcpp_components",
+        "@rosdistro//cc:boost.asio_shared",
+        "@rosdistro//cc:boost.filesystem_shared",
+        "@rosdistro//cc:boost.serialization_shared",
+        "@rosdistro//cc:boost.thread_shared",
+        "@std_msgs//:cc_shared",
+        "@tier4_external_api_msgs//:cc_shared",
+    ],
+)
+
+cc_library(
+    name = "cpu_monitor_library",
+    srcs = [
+        "src/cpu_monitor/cpu_monitor_base.cpp",
+        "src/cpu_monitor/cpu_usage_statistics.cpp",
+        "src/cpu_monitor/intel_cpu_monitor.cpp",
+    ],
+    hdrs = glob(["include/system_monitor/cpu_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "cpu_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libcpu_monitor_lib.so",
+    deps = [":cpu_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "cpu_monitor_binary",
+    component = ":cpu_monitor_lib",
+    node_name = "cpu_monitor",
+    plugin = "CPUMonitor",
+)
+
+with_linux_tools(
+    name = "cpu_monitor",
+    binary = ":cpu_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/cpu_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "hdd_monitor_library",
+    srcs = ["src/hdd_monitor/hdd_monitor.cpp"],
+    hdrs = glob(["include/system_monitor/hdd_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "hdd_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libhdd_monitor_lib.so",
+    deps = [":hdd_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "hdd_monitor_binary",
+    component = ":hdd_monitor_lib",
+    node_name = "hdd_monitor",
+    plugin = "HddMonitor",
+)
+
+with_linux_tools(
+    name = "hdd_monitor",
+    binary = ":hdd_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/hdd_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "mem_monitor_library",
+    srcs = ["src/mem_monitor/mem_monitor.cpp"],
+    hdrs = glob(["include/system_monitor/mem_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "mem_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libmem_monitor_lib.so",
+    deps = [":mem_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "mem_monitor_binary",
+    component = ":mem_monitor_lib",
+    node_name = "mem_monitor",
+    plugin = "MemMonitor",
+)
+
+with_linux_tools(
+    name = "mem_monitor",
+    binary = ":mem_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/mem_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "net_monitor_library",
+    srcs = [
+        "src/net_monitor/net_monitor.cpp",
+        "src/net_monitor/nl80211.cpp",
+    ],
+    hdrs = glob(["include/system_monitor/net_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@libnl//:genl",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "net_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libnet_monitor_lib.so",
+    deps = [":net_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "net_monitor_binary",
+    component = ":net_monitor_lib",
+    node_name = "net_monitor",
+    plugin = "NetMonitor",
+)
+
+with_linux_tools(
+    name = "net_monitor",
+    binary = ":net_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/net_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "ntp_monitor_library",
+    srcs = ["src/ntp_monitor/ntp_monitor.cpp"],
+    hdrs = glob(["include/system_monitor/ntp_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@autoware_utils//:system_stop_watch",
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "ntp_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libntp_monitor_lib.so",
+    deps = [":ntp_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "ntp_monitor_binary",
+    component = ":ntp_monitor_lib",
+    node_name = "ntp_monitor",
+    plugin = "NTPMonitor",
+)
+
+with_linux_tools(
+    name = "ntp_monitor",
+    binary = ":ntp_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/ntp_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "process_monitor_library",
+    srcs = ["src/process_monitor/process_monitor.cpp"],
+    hdrs = glob(["include/system_monitor/process_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@autoware_utils//:system_stop_watch",
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "process_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libprocess_monitor_lib.so",
+    deps = [":process_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "process_monitor_binary",
+    component = ":process_monitor_lib",
+    node_name = "process_monitor",
+    plugin = "ProcessMonitor",
+)
+
+with_linux_tools(
+    name = "process_monitor",
+    binary = ":process_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/process_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "gpu_monitor_library",
+    srcs = [
+        "src/gpu_monitor/gpu_monitor_base.cpp",
+        "src/gpu_monitor/nvml_gpu_monitor.cpp",
+    ],
+    hdrs = glob(["include/system_monitor/gpu_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = [
+        "_CPU_INTEL_",
+        "_GPU_NVML_",
+    ],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@cuda//:nvml",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "gpu_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libgpu_monitor_lib.so",
+    deps = [":gpu_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "gpu_monitor_binary",
+    component = ":gpu_monitor_lib",
+    node_name = "gpu_monitor",
+    plugin = "GPUMonitor",
+)
+
+with_linux_tools(
+    name = "gpu_monitor",
+    binary = ":gpu_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/gpu_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_library(
+    name = "voltage_monitor_library",
+    srcs = ["src/voltage_monitor/voltage_monitor.cpp"],
+    hdrs = glob(["include/system_monitor/voltage_monitor/*.hpp"]) + [
+        "include/system_monitor/boost_process.hpp",
+        "include/system_monitor/system_monitor_utility.hpp",
+    ],
+    defines = ["_CPU_INTEL_"],
+    includes = ["include"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+cc_shared_library(
+    name = "voltage_monitor_lib",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libvoltage_monitor_lib.so",
+    deps = [":voltage_monitor_library"],
+)
+
+rclcpp_components_register_node(
+    name = "voltage_monitor_binary",
+    component = ":voltage_monitor_lib",
+    node_name = "voltage_monitor",
+    plugin = "VoltageMonitor",
+)
+
+with_linux_tools(
+    name = "voltage_monitor",
+    binary = ":voltage_monitor_binary",
+    install_binary = "lib/autoware_system_monitor/voltage_monitor_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_binary(
+    name = "msr_reader_binary",
+    srcs = ["reader/msr_reader/msr_reader.cpp"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+with_linux_tools(
+    name = "msr_reader",
+    binary = ":msr_reader_binary",
+    install_binary = "lib/autoware_system_monitor/msr_reader_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_binary(
+    name = "hdd_reader_binary",
+    srcs = ["reader/hdd_reader/hdd_reader.cpp"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+with_linux_tools(
+    name = "hdd_reader",
+    binary = ":hdd_reader_binary",
+    install_binary = "lib/autoware_system_monitor/hdd_reader_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_binary(
+    name = "traffic_reader_binary",
+    srcs = [
+        "reader/traffic_reader/traffic_reader_main.cpp",
+        "reader/traffic_reader/traffic_reader_service.cpp",
+    ],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":reader_headers"] + [
+        "@boost.process//:boost.process_v1",
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.filesystem",
+        "@rosdistro//cc:boost.foreach",
+        "@rosdistro//cc:boost.range",
+        "@rosdistro//cc:boost.regex",
+        "@rosdistro//cc:boost.serialization",
+        "@rosdistro//cc:boost.thread",
+        "@rosdistro//cc:fmt",
+        "@std_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)
+
+with_linux_tools(
+    name = "traffic_reader",
+    binary = ":traffic_reader_binary",
+    install_binary = "lib/autoware_system_monitor/traffic_reader_binary",
+    install_tools = "lib/autoware_system_monitor/linux_tools",
+)
+
+cc_binary(
+    name = "free1",
+    testonly = True,
+    srcs = ["test/src/mem_monitor/free1.cpp"],
+)
+
+register_ament_files(
+    name = "executables",
+    files = [
+        ":cpu_monitor",
+        ":cpu_monitor_binary",
+        ":gpu_monitor",
+        ":gpu_monitor_binary",
+        ":hdd_monitor",
+        ":hdd_monitor_binary",
+        ":hdd_reader",
+        ":hdd_reader_binary",
+        ":mem_monitor",
+        ":mem_monitor_binary",
+        ":msr_reader",
+        ":msr_reader_binary",
+        ":net_monitor",
+        ":net_monitor_binary",
+        ":ntp_monitor",
+        ":ntp_monitor_binary",
+        ":process_monitor",
+        ":process_monitor_binary",
+        ":traffic_reader",
+        ":traffic_reader_binary",
+        ":voltage_monitor",
+        ":voltage_monitor_binary",
+    ],
+    prefix = "lib/autoware_system_monitor",
+    strip_prefix = "*",
+)
+
+register_ament_files(
+    name = "runtime_tools",
+    files = ["@linux_tools//:runtime"],
+    prefix = "lib/autoware_system_monitor/linux_tools",
+)
+
+ament_index(
+    components = [
+        ":cpu_monitor_binary_record",
+        ":hdd_monitor_binary_record",
+        ":mem_monitor_binary_record",
+        ":net_monitor_binary_record",
+        ":ntp_monitor_binary_record",
+        ":process_monitor_binary_record",
+        ":gpu_monitor_binary_record",
+        ":voltage_monitor_binary_record",
+    ],
+    data = glob([
+        "launch/**",
+        "config/**",
+    ]) + [
+        ":executables",
+        ":runtime_tools",
+    ],
+    libraries = [
+        ":cpu_monitor_lib",
+        ":hdd_monitor_lib",
+        ":mem_monitor_lib",
+        ":net_monitor_lib",
+        ":ntp_monitor_lib",
+        ":process_monitor_lib",
+        ":gpu_monitor_lib",
+        ":voltage_monitor_lib",
+    ],
+    package_xml = "package.xml",
+)
+
+cc_library(
+    name = "test_cpu_source",
+    testonly = True,
+    includes = ["."],
+    textual_hdrs = ["test/src/cpu_monitor/test_intel_cpu_monitor.cpp"],
+    deps = [
+        ":cpu_monitor_library",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_library(
+    name = "test_mem_source",
+    testonly = True,
+    includes = ["."],
+    textual_hdrs = ["test/src/mem_monitor/test_mem_monitor.cpp"],
+    deps = [
+        ":mem_monitor_library",
+        "@googletest//:gtest",
+        "@rosdistro//cc:boost.format",
+    ],
+)
+
+cc_library(
+    name = "test_process_source",
+    testonly = True,
+    includes = ["."],
+    textual_hdrs = ["test/src/process_monitor/test_process_monitor.cpp"],
+    deps = [
+        ":process_monitor_library",
+        "@googletest//:gtest",
+    ],
+)
+
+filegroup(
+    name = "process_test_data",
+    srcs = glob(["test/data/process_monitor/*.tar.bz2"]),
+)
+
+cc_test(
+    name = "test_hdd_reader",
+    srcs = ["test/src/hdd_reader/test_hdd_reader.cpp"],
+    deps = [
+        ":reader_headers",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "test_mount_source",
+    testonly = True,
+    includes = ["."],
+    textual_hdrs = ["test/src/hdd_monitor/test_hdd_monitor_mount_point_characterization.cpp"],
+    deps = [
+        "@diagnostic_msgs//:cc",
+        "@googletest//:gtest",
+        "@rclcpp_components//:component_manager_library",
+    ],
+)
+
+exports_files(glob(["test/data/process_monitor/*.tar.bz2"]))

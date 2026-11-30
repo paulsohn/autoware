@@ -1,0 +1,25 @@
+module(
+    name = "autoware_system_monitor",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "ament_index_cpp", version = "0.0.0")
+bazel_dep(name = "autoware_utils", version = "0.0.0")
+bazel_dep(name = "boost.process", version = "1.90.0.bcr.1")
+bazel_dep(name = "diagnostic_msgs", version = "0.0.0")
+bazel_dep(name = "diagnostic_updater", version = "0.0.0")
+bazel_dep(name = "libnl", version = "3.7.0")
+bazel_dep(name = "linux_tools", version = "0.0.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rcl_interfaces", version = "0.0.0")
+bazel_dep(name = "rclcpp_components", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "std_msgs", version = "0.0.0")
+bazel_dep(name = "tier4_external_api_msgs", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
+bazel_dep(name = "rules_cuda", version = "0.4.0")
+
+cuda = use_extension("@rules_cuda//cuda:extensions.bzl", "toolchain")
+use_repo(cuda, "cuda")

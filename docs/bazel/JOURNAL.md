@@ -31068,6 +31068,85 @@ than relying on transitive imports. Full build passes without a graphical displa
 See the shared gate and the [upstream finding](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
 
 
+<a id="phase-917-system-monitor"></a>
+
+## 2026-11-30 — Phase 9.17.6: System monitoring
+
+Purpose: build all eight x86 components/commands and the three reader commands
+with declared tools, libraries and resource indexes. Inspect active CMake
+conditions, source/header/config/launch files, all original drivers and process
+archives. Use pinned Linux utilities, BCR libnl genl and Boost.Process v1,
+existing RCR diagnostics/messages and the existing CUDA extension's NVML
+component. Only the GPU library consumes NVML. Register private tools and both
+SDK-aware/native commands in the component-owned index. The disk reader's
+privileged /usr/bin/umount path remains outside the qualified operations; do not
+run it against host devices during acceptance.
+
+Register eleven existing local tier4_external_api_msgs monitoring definitions
+and nested dependencies before consumers. Fields remain unchanged; both wire
+runners pass, including all 43 registered types in the generated runner.
+
+The configured build exposes static ownership conflicts from the full
+Autoware utility facade in every DSO. Only NTP/process use its legacy stop-watch
+header: add narrow system_stop_watch/stop_watch header targets in the existing
+facade/provider modules, preserving source includes/namespaces and removing unused
+facade dependencies elsewhere. Their consumers and all seventeen unchanged
+utils_system cases pass. Expose existing Boost.Process v1 headers separately
+from BCR's compiled v2 target, with a prefaced patch. Use canonical shared Asio,
+filesystem, thread and serialization owners. Do not label unrelated compiled
+libraries as safely repeatable to suppress ownership errors.
+
+Apply source fixes only after compiler or original behavior failures establish
+the need, and keep them separate from build definitions:
+
+- Align Boost.Process v1 selection, io_context and run exception handling with
+  merged AWF PR #13591 (2026-11-10; checked 2026-11-30). Retain its cross-version
+  header; omit unrelated process-stat exception-mask changes.
+- Supply the MSR reader's direct Boost.Range include. Declare Boost.Foreach,
+  Range and the original memory driver's Format headers explicitly.
+- Adapt two dynamic fmt strings with fmt::runtime and format regex error enums
+  as integers. The selected fmt is 12.2.0.bcr.1.rcr.0.
+- Own path strings through regex use in the x86 thermal/frequency/MSR paths;
+  Clang diagnoses dangling pointers into temporary generic_string() results.
+- Canonicalize mount-point inputs before exact mount-table matching. Descend
+  stacked mapper slaves to the physical device, with cycle protection and the
+  existing first-backing-device policy. Four original cases fail before this
+  fix; all eight pass afterward. See the
+  [upstream finding](UPSTREAM_AWF.md#system-monitor-mount-resolution). A real
+  LVM -> dm-crypt -> NVMe chain demonstrates
+  why a one-level lookup returns another /dev/dm-* device. Current upstream main
+  still has both limitations; PR #13329 is related feature work, not these fixes.
+
+Preserve the active Intel CPU, memory, process, reader validation and mount
+characterization drivers. Root adapters stage free1 and all seventeen archives
+in TEST_TMPDIR because originals expect writable siblings of argv[0]. Declare
+any $(rootpath <file>) label directly in data, even if a filegroup also carries
+it. The original memory threshold cases assume a non-error machine baseline;
+provide stable free output in a root-owned fixture, keeping the original failure
+command override and every assertion. The separate runtime companion uses the
+real pinned free command and actual host measurements.
+
+The mount driver uses real /proc mount data, /dev and /sys in a private
+namespace/chroot. A direct probe establishes that a plain /boot bind fails while
+recursive binding succeeds because locked child mounts must remain visible.
+Recursively clone whole mount trees, then mark every clone read-only. Select
+ordinary same-filesystem leaf directories for the subdirectory and mapper cases,
+avoiding child partitions and recursive self-bindings. Resolve canonical runfile
+keys with explicit source_repo rather than caller-file inference after the
+namespace re-exec. Compose a root test-only index for the driver's extra
+component-manager shared closure; component index data alone does not supply it.
+Stage indexed libraries/resources, retain original XML and fail on skipped cases.
+No host mount or original assertion is changed.
+
+The complete shared gate passes fourteen CPU, three memory, twenty process,
+four reader-validation and eight mount cases: 49 original cases without skips.
+Three added cases pass all eight indexed factories, actual CPU/memory/network
+publication/diagnostics and real NVML/GPU-component status. All three reader
+help commands pass. ARM/old GPU/network/NTP drivers commented out in original
+CMake are not claimed active suites. This qualifies x86 software paths, not
+privileged reader operations, physical sensor accuracy or OS provisioning.
+
+
 <a id="phase-917-velodyne-monitor"></a>
 
 ## 2026-11-30 — Phase 9.17.6: Velodyne HTTP monitoring

@@ -171,6 +171,7 @@ bazel_dep(name = "filters", version = "2.2.2-3.rcr.2")
 bazel_dep(name = "nav2_msgs", version = "1.5.2-2.rcr.0")
 bazel_dep(name = "rosbag2_storage_sqlite3", version = "0.33.4-1.rcr.0")
 
+bazel_dep(name = "libnl", version = "3.7.0")
 bazel_dep(name = "boost.process", version = "1.90.0.bcr.1")
 single_version_override(
     module_name = "boost.process",
@@ -2654,6 +2655,12 @@ bazel_dep(name = "autoware_velodyne_monitor")
 local_path_override(
     module_name = "autoware_velodyne_monitor",
     path = "src/universe/autoware_universe/system/autoware_velodyne_monitor",
+)
+
+bazel_dep(name = "autoware_system_monitor")
+local_path_override(
+    module_name = "autoware_system_monitor",
+    path = "src/universe/autoware_universe/system/autoware_system_monitor",
 )
 
 # Launcher source modules.
