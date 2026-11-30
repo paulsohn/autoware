@@ -5,22 +5,26 @@
 using namespace standalone;
 namespace
 {
+/// Identify events that track peer matches or changes in liveliness.
 bool is_match(rmw_event_type_t k)
 {
   return k == RMW_EVENT_SUBSCRIPTION_MATCHED || k == RMW_EVENT_PUBLICATION_MATCHED ||
          k == RMW_EVENT_LIVELINESS_CHANGED;
 }
+/// Identify incompatible-type events on publishers and subscriptions.
 bool is_type(rmw_event_type_t k)
 {
   return k == RMW_EVENT_SUBSCRIPTION_INCOMPATIBLE_TYPE ||
          k == RMW_EVENT_PUBLISHER_INCOMPATIBLE_TYPE;
 }
 }  // namespace
+/// Report whether this RMW tracks the specified event kind.
 bool rmw_event_type_is_supported(rmw_event_type_t k)
 {
   return k == RMW_EVENT_MESSAGE_LOST || deadline_event(k) || is_match(k) || is_type(k) ||
          k == RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE || k == RMW_EVENT_OFFERED_QOS_INCOMPATIBLE;
 }
+/// Compare the peer snapshot with the previous set and update event status.
 void Event::update(
   const std::vector<Peer> & graph, std::chrono::steady_clock::time_point snapshot_start)
 {
@@ -87,6 +91,7 @@ bool standalone::event_ready(const void * opaque)
   return handle && handle->implementation_identifier == id &&
          static_cast<Event *>(handle->data)->pending;
 }
+/// Read the event status and consume its pending change.
 rmw_ret_t rmw_take_event(const rmw_event_t * handle, void * out, bool * taken)
 {
   if (!handle || handle->implementation_identifier != id || !out || !taken)
@@ -121,6 +126,7 @@ rmw_ret_t rmw_take_event(const rmw_event_t * handle, void * out, bool * taken)
   e.added = e.removed = 0;
   return RMW_RET_OK;
 }
+/// Set the callback function for the event.
 rmw_ret_t rmw_event_set_callback(rmw_event_t * handle, rmw_event_callback_t cb, const void * data)
 {
   if (!handle || handle->implementation_identifier != id) return RMW_RET_INVALID_ARGUMENT;
@@ -140,10 +146,12 @@ bool standalone::deadline_event(rmw_event_type_t kind)
 {
   return kind == RMW_EVENT_OFFERED_DEADLINE_MISSED || kind == RMW_EVENT_REQUESTED_DEADLINE_MISSED;
 }
+/// Start monitoring the sample deadline for this endpoint event.
 Deadline::Deadline(std::shared_ptr<Event> status)
 : event(std::move(status)), period(deadline_ns(event->qos.deadline)), worker([this] { run(); })
 {
 }
+/// Wake and join the timer worker before releasing its state.
 Deadline::~Deadline()
 {
   {
@@ -153,6 +161,7 @@ Deadline::~Deadline()
   changed.notify_one();
   worker.join();
 }
+/// Account for elapsed deadline periods and advance the next deadline.
 void Deadline::advance(Clock::time_point now)
 {
   if (next > now) return;
@@ -161,6 +170,7 @@ void Deadline::advance(Clock::time_point now)
   auto remaining = period - elapsed % period;
   next = remaining < Clock::time_point::max() - now ? now + remaining : Clock::time_point::max();
 }
+/// Update the deadline schedule when a sample arrives or is published.
 void Deadline::sample()
 {
   std::lock_guard lock(mutex);
@@ -170,6 +180,7 @@ void Deadline::sample()
   next = period < Clock::time_point::max() - now ? now + period : Clock::time_point::max();
   changed.notify_one();
 }
+/// Disarm the requested deadline when a disconnect snapshot still applies.
 void Deadline::disconnect(Clock::time_point snapshot_start)
 {
   std::lock_guard lock(mutex);
@@ -177,6 +188,7 @@ void Deadline::disconnect(Clock::time_point snapshot_start)
   next = Clock::time_point::max();
   changed.notify_one();
 }
+/// Wait for changes to the deadline and report missed periods.
 void Deadline::run()
 {
   std::unique_lock lock(mutex);

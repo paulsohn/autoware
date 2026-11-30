@@ -8,6 +8,7 @@
 
 namespace
 {
+/// Look up the generated CDR callbacks for the supplied message type.
 const message_type_support_callbacks_t * codec(const rosidl_message_type_support_t * ts)
 {
   auto support = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_cpp");
@@ -18,11 +19,13 @@ const message_type_support_callbacks_t * codec(const rosidl_message_type_support
   return support ? static_cast<const message_type_support_callbacks_t *>(support->data) : nullptr;
 }
 }  // namespace
+/// Identify the serialized ROS representation as CDR.
 const char * rmw_get_serialization_format()
 {
   return "cdr";
 }
 
+/// Serialize a ROS message into a rmw_serialized_message_t.
 rmw_ret_t rmw_serialize(
   const void * msg, const rosidl_message_type_support_t * ts, rmw_serialized_message_t * out)
 {
@@ -51,6 +54,7 @@ rmw_ret_t rmw_serialize(
     return RMW_RET_ERROR;
   }
 }
+/// Deserialize a ROS message.
 rmw_ret_t rmw_deserialize(
   const rmw_serialized_message_t * in, const rosidl_message_type_support_t * ts, void * msg)
 {
@@ -72,6 +76,7 @@ rmw_ret_t rmw_deserialize(
     return RMW_RET_ERROR;
   }
 }
+/// Return the generated finite maximum CDR size including its encapsulation header.
 rmw_ret_t rmw_get_serialized_message_size(
   const rosidl_message_type_support_t * ts, const rosidl_runtime_c__Sequence__bound * bounds,
   size_t * size)

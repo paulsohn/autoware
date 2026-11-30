@@ -15,11 +15,13 @@
 #include <string>
 using namespace standalone;
 
+/// Return the implementation identifier used to validate RMW handles.
 const char * rmw_get_implementation_identifier()
 {
   return id;
 }
 
+/// Set the severity threshold of the Agnocast logger.
 rmw_ret_t rmw_set_log_severity(rmw_log_severity_t severity)
 {
   switch (severity) {
@@ -36,6 +38,7 @@ rmw_ret_t rmw_set_log_severity(rmw_log_severity_t severity)
   }
 }
 
+/// Initialize empty context options with the supplied allocator.
 rmw_ret_t rmw_init_options_init(rmw_init_options_t * o, rcutils_allocator_t allocator)
 {
   if (!o || o->implementation_identifier || !rcutils_allocator_is_valid(&allocator))
@@ -48,6 +51,7 @@ rmw_ret_t rmw_init_options_init(rmw_init_options_t * o, rcutils_allocator_t allo
   return ret;
 }
 
+/// Finalize the given init options.
 rmw_ret_t rmw_init_options_fini(rmw_init_options_t * o)
 {
   if (auto ret = check_initialized_handle(o); ret != RMW_RET_OK) return ret;
@@ -58,6 +62,7 @@ rmw_ret_t rmw_init_options_fini(rmw_init_options_t * o)
   return ret == RMW_RET_OK ? sec : ret;
 }
 
+/// Copy the given source init options to the destination init options.
 rmw_ret_t rmw_init_options_copy(const rmw_init_options_t * src, rmw_init_options_t * dst)
 {
   if (!dst || dst->implementation_identifier) return RMW_RET_INVALID_ARGUMENT;
@@ -81,6 +86,7 @@ rmw_ret_t rmw_init_options_copy(const rmw_init_options_t * src, rmw_init_options
   return RMW_RET_OK;
 }
 
+/// Initialize the context in the registered Agnocast domain and join the gateway if configured.
 rmw_ret_t rmw_init(const rmw_init_options_t * o, rmw_context_t * ctx)
 {
   if (auto ret = check_initialized_handle(o); ret != RMW_RET_OK) return ret;
@@ -119,6 +125,7 @@ rmw_ret_t rmw_init(const rmw_init_options_t * o, rmw_context_t * ctx)
   return RMW_RET_OK;
 }
 
+/// Shutdown the middleware for a given context.
 rmw_ret_t rmw_shutdown(rmw_context_t * ctx)
 {
   if (auto ret = check_initialized_handle(ctx); ret != RMW_RET_OK) return ret;
@@ -131,6 +138,7 @@ rmw_ret_t rmw_shutdown(rmw_context_t * ctx)
   s->notify();
   return RMW_RET_OK;
 }
+/// Finalize a context.
 rmw_ret_t rmw_context_fini(rmw_context_t * ctx)
 {
   if (auto ret = check_initialized_handle(ctx); ret != RMW_RET_OK) return ret;
@@ -142,6 +150,7 @@ rmw_ret_t rmw_context_fini(rmw_context_t * ctx)
   return ret;
 }
 
+/// Allocate a guard that can wake waiters on the supplied context.
 rmw_guard_condition_t * rmw_create_guard_condition(rmw_context_t * ctx)
 {
   if (!state(ctx)) return nullptr;
@@ -151,6 +160,7 @@ rmw_guard_condition_t * rmw_create_guard_condition(rmw_context_t * ctx)
   if (handle) guard.release();
   return handle;
 }
+/// Release a guard condition created by this RMW.
 rmw_ret_t rmw_destroy_guard_condition(rmw_guard_condition_t * guard)
 {
   if (!guard || guard->implementation_identifier != id) return RMW_RET_INVALID_ARGUMENT;
@@ -158,6 +168,7 @@ rmw_ret_t rmw_destroy_guard_condition(rmw_guard_condition_t * guard)
   delete guard;
   return RMW_RET_OK;
 }
+/// Mark the guard as triggered and wake waiters on its context.
 rmw_ret_t rmw_trigger_guard_condition(const rmw_guard_condition_t * handle)
 {
   if (!handle || handle->implementation_identifier != id) return RMW_RET_INVALID_ARGUMENT;
@@ -181,6 +192,7 @@ standalone::GraphCache & standalone::graph_cache(const rmw_node_t * node)
 {
   return static_cast<LocalNode *>(node->data)->cache;
 }
+/// Create a node and return a handle to that node.
 rmw_node_t * rmw_create_node(rmw_context_t * ctx, const char * name, const char * ns)
 {
   auto * context = state(ctx);
@@ -218,6 +230,7 @@ rmw_node_t * rmw_create_node(rmw_context_t * ctx, const char * name, const char 
     return nullptr;
   }
 }
+/// Finalize a given node handle, reclaim the resources, and deallocate the node handle.
 rmw_ret_t rmw_destroy_node(rmw_node_t * node)
 {
   if (auto ret = check_initialized_handle(node); ret != RMW_RET_OK) return ret;
@@ -225,6 +238,7 @@ rmw_ret_t rmw_destroy_node(rmw_node_t * node)
   delete node;
   return RMW_RET_OK;
 }
+/// Return a guard condition which is triggered when the ROS graph changes.
 const rmw_guard_condition_t * rmw_node_get_graph_guard_condition(const rmw_node_t * node)
 {
   return node && node->implementation_identifier == id
@@ -239,6 +253,7 @@ struct WaitSignal
   Context & context;
   int fd = -1;
 
+  /// Register a wakeup descriptor with the context and return it to the polling thread.
   int attach()
   {
     if (fd >= 0) return fd;
@@ -252,6 +267,7 @@ struct WaitSignal
       context.signals.back() = fd;
     return fd;
   }
+  /// Unregister the descriptor before closing it so future notifications cannot write to it.
   ~WaitSignal()
   {
     if (fd < 0) return;
@@ -266,6 +282,7 @@ struct LocalWaitSet : rmw_wait_set_t
   WaitSignal signal;
   bool reuse = false;
   bool drain = false;
+  /// Associate the wait set with its context and select the eventfd reuse policy.
   explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx}
   {
     if (auto value = std::getenv("AGNOCAST_RMW_REUSE_WAIT_FD")) {
@@ -276,17 +293,20 @@ struct LocalWaitSet : rmw_wait_set_t
 };
 }  // namespace
 
+/// Create a wait set to store conditions that the middleware can wait on.
 rmw_wait_set_t * rmw_create_wait_set(rmw_context_t * ctx, size_t)
 {
   if (!state(ctx)) return nullptr;
   return new (std::nothrow) LocalWaitSet(state(ctx));
 }
+/// Destroy a wait set.
 rmw_ret_t rmw_destroy_wait_set(rmw_wait_set_t * set)
 {
   if (auto ret = check_initialized_handle(set); ret != RMW_RET_OK) return ret;
   delete static_cast<LocalWaitSet *>(set);
   return RMW_RET_OK;
 }
+/// Block until an entity becomes ready or the timeout expires, clearing inactive entries in the wait set.
 rmw_ret_t rmw_wait(
   rmw_subscriptions_t * subs, rmw_guard_conditions_t * guards, rmw_services_t * services,
   rmw_clients_t * clients, rmw_events_t * events, rmw_wait_set_t * set, const rmw_time_t * timeout)
@@ -366,6 +386,8 @@ rmw_ret_t rmw_wait(
           auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(remaining).count();
           ts = {ns / 1000000000, ns % 1000000000};
         }
+        // Route acquisition below can enqueue a sample under this same mutex. Release it
+        // before polling and reacquire it before inspecting the queues.
         lock.unlock();
         int n = ppoll(
           descriptors.data(), descriptors.size(), timeout || already_ready ? &ts : nullptr,

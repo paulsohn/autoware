@@ -10,6 +10,7 @@ namespace
 {
 using namespace rosidl_typesupport_introspection_cpp;
 enum class Op { eq, ne, lt, le, gt, ge };
+/// Apply the selected filter comparison to two values of the same type.
 template <class T>
 bool compare(const T & left, Op op, const T & right)
 {
@@ -29,6 +30,7 @@ bool compare(const T & left, Op op, const T & right)
   }
   return false;
 }
+/// Parse a numeric operand and build a comparison against the field at the given byte offset.
 template <class T>
 auto numeric(const std::string & value, size_t offset, Op op)
 {

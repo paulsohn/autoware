@@ -48,6 +48,7 @@ namespace
 {
 using namespace standalone;
 namespace fs = std::filesystem;
+/// Locate the native graph directory for the node's domain.
 std::string directory(const rmw_node_t * node)
 {
   struct stat ns{};
@@ -55,6 +56,7 @@ std::string directory(const rmw_node_t * node)
   return "/dev/shm/rmw_agnocast_graph_v1_" + std::to_string(geteuid()) + "_" +
          std::to_string(ns.st_ino) + "_" + std::to_string(node->context->actual_domain_id);
 }
+/// Read the live entity records from the domain's graph directory.
 std::vector<GraphRecord> snapshot(const rmw_node_t * node)
 {
   std::vector<GraphRecord> out;
@@ -102,6 +104,7 @@ std::vector<GraphRecord> snapshot(const rmw_node_t * node)
   }
   return out;
 }
+/// Extract the peer information needed for endpoint event updates.
 std::vector<Peer> endpoint_snapshot(const rmw_node_t * node)
 {
   std::vector<Peer> peers;
@@ -113,6 +116,7 @@ std::vector<Peer> endpoint_snapshot(const rmw_node_t * node)
          r.meta.qos});
   return peers;
 }
+/// Return a shared graph snapshot, refreshing the cache when the graph changes.
 std::shared_ptr<const std::vector<GraphRecord>> inventory(const rmw_node_t * node)
 {
   auto & graph = graph_cache(node);
@@ -155,6 +159,7 @@ std::shared_ptr<const std::vector<GraphRecord>> inventory(const rmw_node_t * nod
   }
   return graph.records;
 }
+/// Run a graph query against the node's inventory and translate failures into RMW errors.
 template <class F>
 rmw_ret_t inspect(const rmw_node_t * node, F f)
 {
@@ -169,6 +174,7 @@ rmw_ret_t inspect(const rmw_node_t * node, F f)
     return RMW_RET_ERROR;
   }
 }
+/// Copy the string list into an RMW caller's initially empty output array.
 rmw_ret_t strings(
   const std::vector<std::string> & values, rcutils_allocator_t * a, rcutils_string_array_t * out)
 {
@@ -182,6 +188,7 @@ rmw_ret_t strings(
     }
   return RMW_RET_OK;
 }
+/// Collect matching names and types into allocator-owned result arrays.
 rmw_ret_t names(
   const rmw_node_t * n, rcutils_allocator_t * a, const char * node, const char * ns,
   const char * kinds, rmw_names_and_types_t * out)
@@ -224,6 +231,7 @@ rmw_ret_t names(
     return RMW_RET_OK;
   });
 }
+/// Count graph records of the requested entity kind and name.
 rmw_ret_t count(const rmw_node_t * node, const char * name, char kind, size_t * out)
 {
   int valid = 0;
@@ -239,6 +247,7 @@ rmw_ret_t count(const rmw_node_t * node, const char * name, char kind, size_t * 
     return RMW_RET_OK;
   });
 }
+/// Collect node names, namespaces and optional enclave names from the graph.
 rmw_ret_t nodes(
   const rmw_node_t * node, rcutils_string_array_t * names, rcutils_string_array_t * namespaces,
   rcutils_string_array_t * enclaves)
@@ -370,6 +379,7 @@ standalone::GraphWatch::~GraphWatch()
   if (events >= 0) close(events);
   if (stop >= 0) close(stop);
 }
+/// Return all topic names and types for which a given remote node has subscriptions.
 rmw_ret_t rmw_get_subscriber_names_and_types_by_node(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * node_name,
   const char * node_namespace, bool no_demangle, rmw_names_and_types_t * topic_names_and_types)
@@ -378,6 +388,7 @@ rmw_ret_t rmw_get_subscriber_names_and_types_by_node(
            ? RMW_RET_INVALID_ARGUMENT
            : names(node, allocator, node_name, node_namespace, "S", topic_names_and_types);
 }
+/// Return all topic names and types for which a given remote node has publishers.
 rmw_ret_t rmw_get_publisher_names_and_types_by_node(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * node_name,
   const char * node_namespace, bool no_demangle, rmw_names_and_types_t * topic_names_and_types)
@@ -386,6 +397,7 @@ rmw_ret_t rmw_get_publisher_names_and_types_by_node(
            ? RMW_RET_INVALID_ARGUMENT
            : names(node, allocator, node_name, node_namespace, "P", topic_names_and_types);
 }
+/// Return all service names and types for which a given remote node has servers.
 rmw_ret_t rmw_get_service_names_and_types_by_node(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * node_name,
   const char * node_namespace, rmw_names_and_types_t * service_names_and_types)
@@ -394,6 +406,7 @@ rmw_ret_t rmw_get_service_names_and_types_by_node(
            ? RMW_RET_INVALID_ARGUMENT
            : names(node, allocator, node_name, node_namespace, "V", service_names_and_types);
 }
+/// Return all service names and types for which a given remote node has clients.
 rmw_ret_t rmw_get_client_names_and_types_by_node(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * node_name,
   const char * node_namespace, rmw_names_and_types_t * service_names_and_types)
@@ -402,24 +415,28 @@ rmw_ret_t rmw_get_client_names_and_types_by_node(
            ? RMW_RET_INVALID_ARGUMENT
            : names(node, allocator, node_name, node_namespace, "C", service_names_and_types);
 }
+/// Return all service names and types in the ROS graph.
 rmw_ret_t rmw_get_service_names_and_types(
   const rmw_node_t * node, rcutils_allocator_t * allocator,
   rmw_names_and_types_t * service_names_and_types)
 {
   return names(node, allocator, nullptr, nullptr, "VC", service_names_and_types);
 }
+/// Return all topic names and types in the ROS graph.
 rmw_ret_t rmw_get_topic_names_and_types(
   const rmw_node_t * node, rcutils_allocator_t * allocator, bool no_demangle,
   rmw_names_and_types_t * topic_names_and_types)
 {
   return names(node, allocator, nullptr, nullptr, "PS", topic_names_and_types);
 }
+/// Return the name and namespace of all nodes in the ROS graph.
 rmw_ret_t rmw_get_node_names(
   const rmw_node_t * node, rcutils_string_array_t * node_names,
   rcutils_string_array_t * node_namespaces)
 {
   return nodes(node, node_names, node_namespaces, nullptr);
 }
+/// List the node names, namespaces and enclave strings in the local graph.
 rmw_ret_t rmw_get_node_names_with_enclaves(
   const rmw_node_t * node, rcutils_string_array_t * node_names,
   rcutils_string_array_t * node_namespaces, rcutils_string_array_t * enclaves)
@@ -427,24 +444,29 @@ rmw_ret_t rmw_get_node_names_with_enclaves(
   if (!enclaves) return RMW_RET_INVALID_ARGUMENT;
   return nodes(node, node_names, node_namespaces, enclaves);
 }
+/// Count the number of known publishers matching a topic name.
 rmw_ret_t rmw_count_publishers(const rmw_node_t * node, const char * topic_name, size_t * count)
 {
   return ::count(node, topic_name, 'P', count);
 }
+/// Count the number of known subscribers matching a topic name.
 rmw_ret_t rmw_count_subscribers(const rmw_node_t * node, const char * topic_name, size_t * count)
 {
   return ::count(node, topic_name, 'S', count);
 }
+/// Count the number of known clients matching a service name.
 rmw_ret_t rmw_count_clients(const rmw_node_t * node, const char * service_name, size_t * count)
 {
   return ::count(node, service_name, 'C', count);
 }
+/// Count the number of known servers matching a service name.
 rmw_ret_t rmw_count_services(const rmw_node_t * node, const char * service_name, size_t * count)
 {
   return ::count(node, service_name, 'V', count);
 }
 namespace
 {
+/// Populate RMW endpoint information from matching graph records.
 template <class Array>
 rmw_ret_t endpoint_info(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * name, char kind,
@@ -520,24 +542,28 @@ rmw_ret_t endpoint_info(
   });
 }
 }  // namespace
+/// Retrieve endpoint information for each known client of a given service.
 rmw_ret_t rmw_get_clients_info_by_service(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * service_name,
   bool no_mangle, rmw_service_endpoint_info_array_t * clients_info)
 {
   return endpoint_info(node, allocator, service_name, 'C', no_mangle, clients_info);
 }
+/// Collect endpoint information for servers advertising the service name.
 rmw_ret_t rmw_get_servers_info_by_service(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * service_name,
   bool no_mangle, rmw_service_endpoint_info_array_t * servers_info)
 {
   return endpoint_info(node, allocator, service_name, 'V', no_mangle, servers_info);
 }
+/// Retrieve endpoint information for each known publisher of a given topic.
 rmw_ret_t rmw_get_publishers_info_by_topic(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * topic_name, bool no_mangle,
   rmw_topic_endpoint_info_array_t * publishers_info)
 {
   return endpoint_info(node, allocator, topic_name, 'P', no_mangle, publishers_info);
 }
+/// Retrieve endpoint information for each known subscription of a given topic.
 rmw_ret_t rmw_get_subscriptions_info_by_topic(
   const rmw_node_t * node, rcutils_allocator_t * allocator, const char * topic_name, bool no_mangle,
   rmw_topic_endpoint_info_array_t * subscriptions_info)
