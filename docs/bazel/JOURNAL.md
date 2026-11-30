@@ -33031,3 +33031,32 @@ nonblank decodable GIF, and clean no-data shutdown without an empty GIF.
 See the [build/index entry](#phase-9202-intersection-ttc). This is Matplotlib
 compatibility and tool lifecycle, not a change to planner algorithms or evidence
 of older ROS/colcon support.
+
+<a id="phase-9202-intersection-ttc"></a>
+
+## 2026-12-01 — Phase 9.20.2: Indexed intersection TTC command
+
+Purpose: cover the original CMake-installed scripts/ttc.py command alongside
+the intersection plugin. Use the declared GNU Python bootstrap with rclpy,
+Float64MultiArrayStamped, Matplotlib, NumPy, Pillow and imageio. Register its
+actual public ttc.py executable under lib/autoware_behavior_velocity_intersection_module.
+Keep component-local metadata and compose the added fixture under bazel/tests;
+no component refers to metarepository labels. Reuse the accepted roundabout TTC
+fixture pattern with intersection package/topic identities and its actual
+57-field object layout, rather than copying plotting logic.
+
+The first entrypoint run crashes importing ft2font after ROS; the
+[GNU bootstrap](#phase-9202-gnu-python-commands) selects the declared unwinder
+before original imports with a fresh cache. The subsequent buffer/shutdown
+failures and narrowly scoped source fixes are [recorded separately](#phase-9202-intersection-ttc-source).
+Tk rendering requires an authenticated inherited X11 display; the test must fail
+when this prerequisite is absent instead of skipping the command.
+
+Run all package targets and bazel/tests/autoware_behavior_velocity_intersection_module
+companions with runtime/no-agnocast and Cyclone DDS. All five runners pass:
+five original cases, the UUID regression, standard/experimental plugin behavior
+and the three command cases. The indexed command accepts ego/object publications,
+records a nonblank GIF after SIGINT, and exits cleanly without creating a GIF
+when no frames arrive; --help passes too. No active original tests or dependency
+failures are omitted. GUI simulator, performance and vehicle safety remain
+separate acceptance scopes.

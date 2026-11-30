@@ -1,4 +1,6 @@
-load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@python_ml//:defs.bzl", "gnu_py_binary")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 
@@ -46,9 +48,18 @@ cc_library(
 
 cc_library(
     name = "autoware_behavior_velocity_intersection_module",
-    srcs = glob(["src/**/*.cpp"], exclude = ["src/util.cpp"]),
-    hdrs = glob(["include/**/*.hpp", "src/**/*.hpp"]),
-    includes = ["include", "src"],
+    srcs = glob(
+        ["src/**/*.cpp"],
+        exclude = ["src/util.cpp"],
+    ),
+    hdrs = glob([
+        "include/**/*.hpp",
+        "src/**/*.hpp",
+    ]),
+    includes = [
+        "include",
+        "src",
+    ],
     deps = [":utils"] + _DEPENDENCIES,
 )
 
@@ -90,8 +101,33 @@ cc_shared_library(
     deps = [":autoware_behavior_velocity_intersection_module"],
 )
 
+gnu_py_binary(
+    name = "ttc.py",
+    srcs = ["scripts/ttc.py"],
+    data = ["@autoware_internal_debug_msgs//:ament_index"],
+    main = "scripts/ttc.py",
+    deps = [
+        requirement("matplotlib"),
+        "@autoware_internal_debug_msgs//:py",
+        "@rclpy",
+        requirement("numpy"),
+        "@imageio",
+        requirement("pillow"),
+    ],
+)
+
+register_ament_files(
+    name = "plotter_executable",
+    files = [":ttc.py"],
+    prefix = "lib/autoware_behavior_velocity_intersection_module",
+    strip_prefix = "*",
+)
+
 ament_index(
-    data = glob(["config/**", "test_data/**"]),
+    data = glob([
+        "config/**",
+        "test_data/**",
+    ]) + [":plotter_executable"],
     libraries = [":intersection_plugin"],
     package_xml = "package.xml",
     plugin_categories = {"plugins.xml": "autoware_behavior_velocity_planner"},
@@ -112,7 +148,11 @@ cc_test(
         "@autoware_velocity_smoother//:ament_index",
     ],
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "76"},
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "76",
+    },
     deps = [
         ":autoware_behavior_velocity_intersection_module",
         "@autoware_behavior_velocity_planner//:test_utils",

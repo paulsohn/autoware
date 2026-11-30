@@ -1,3 +1,4 @@
+load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_cc//cc:defs.bzl", "cc_test")
 load("@rules_python//python:defs.bzl", "py_test")
 
@@ -12,16 +13,22 @@ load("@rules_python//python:defs.bzl", "py_test")
         ],
         data = [
             "@autoware_behavior_velocity_planner//:" + executable,
+            "@autoware_behavior_velocity_intersection_module//:ament_index",
             "@autoware_behavior_velocity_planner//:ament_index",
             "@autoware_behavior_velocity_planner_common//:ament_index",
-            "@autoware_behavior_velocity_intersection_module//:ament_index",
             "@autoware_test_utils//:ament_index",
             "@autoware_velocity_smoother//:ament_index",
         ],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+        env = {
+            "ENABLE_AGNOCAST": "0",
+            "LD_LIBRARY_PATH": "lib",
+        },
         main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
         precompile = "disabled",
-        tags = ["no-remote", "no-sandbox"],
+        tags = [
+            "no-remote",
+            "no-sandbox",
+        ],
         deps = [
             "@ament_index_python",
             "@autoware_internal_planning_msgs//:py",
@@ -39,5 +46,40 @@ cc_test(
     name = "uuid_hash_test",
     srcs = ["uuid_hash_test.cpp"],
     dynamic_deps = ["@autoware_behavior_velocity_intersection_module//:runtime_dynamic_deps"],
-    deps = ["@autoware_behavior_velocity_intersection_module", "@googletest//:gtest_main"],
+    deps = [
+        "@autoware_behavior_velocity_intersection_module",
+        "@googletest//:gtest_main",
+    ],
+)
+
+py_test(
+    name = "plotter_test",
+    srcs = ["test_plotter.py"],
+    data = ["@autoware_behavior_velocity_intersection_module//:ament_index"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "168",
+    },
+    env_inherit = [
+        "DISPLAY",
+        "XAUTHORITY",
+        "XDG_RUNTIME_DIR",
+    ],
+    main = "test_plotter.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-display",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@python_ml//:runtime",
+        requirement("pillow"),
+        "@autoware_internal_debug_msgs//:py",
+        "@rcl_interfaces//:py",
+        "@rclpy",
+        "@std_msgs//:py",
+    ],
 )
