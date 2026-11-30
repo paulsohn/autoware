@@ -61,6 +61,9 @@ env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
 
 A successful build proves compilation and linking only. Use `bazel test` for
 test behavior and `bazel run` for an end-to-end node or system check.
+Before testing normal shutdown, wait for observable completion of the required
+operation. A first output can precede lazy publisher or other startup work;
+check the final required output rather than adding a fixed sleep.
 
 When changing related packages, prepare them together and list their existing
 targets in shared build/test invocations. Keep the complete runtime contract for

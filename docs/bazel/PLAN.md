@@ -160,6 +160,7 @@ only when your current target demonstrates the need.
   [pinned tools and actual-runtime evidence](JOURNAL.md#phase-917-linux-tools);
   [original-suite fixture isolation](JOURNAL.md#phase-917-system-monitor);
   [non-destructive subprocess log capture](JOURNAL.md#phase-9202-command-gate-log).
+  [complete-cycle shutdown readiness](JOURNAL.md#phase-9202-latency-cycle).
 - [ ] Establish source-preservation and added-test locations.
   [Evidence: tests outside component packages](JOURNAL.md#2026-11-17-keep-added-integration-tests-outside-component-packages).
 - [ ] Separate component ownership from product-level composition.

@@ -33744,3 +33744,40 @@ Bzlmod. Learned preparation/numeric qualification here uses the RCLCPP backend;
 enabled transport evidence is geometric. Neither the synthetic protocol models
 nor these software gates qualify trained-model accuracy, real-time behavior,
 other platforms, a full simulator or deployment export. No Fast DDS is selected.
+
+<a id="phase-9202-latency-cycle"></a>
+
+## 2026-12-01 — Phase 9.20.2: Latency-monitor complete-cycle fixture readiness
+
+Purpose: qualify the installed latency monitor's observable publication cycle
+and normal shutdown. The shared-main consumer refresh catches an intermittent
+failure after the numeric 350 ms assertion succeeds: SIGINT stops the context
+while the same first timer callback is still creating a debug publisher, so the
+process reports invalid context and exits one.
+
+Inspect PipelineLatencyMonitorNode::publish_total_latency and
+BasicDebugPublisher's per-name lazy publisher cache. The primary total sample
+is emitted before the debug publishers are initialized. Observing that first
+sample does not mean the entire publication callback has completed setup.
+The final pipeline_total_latency_ms debug publication follows all per-step
+publisher creation. Require that observable completion before testing a normal
+running process's shutdown; do not add a fixed delay or accept a failing exit.
+
+Extend only the root system_nodes latency fixture: subscribe to both the private
+output/total_latency_ms topic and the node namespace's
+pipeline_latency_monitor/debug/pipeline_total_latency_ms topic before publishing
+the 0.02-second control latency. Retain the original 330 ms offsets and require
+350 ms on both streams. Keep the existing zero-exit/SIGINT assertion and all
+other installed-command checks. No original node, debug helper, source test or
+build definition is changed, and no test/dependency group is skipped.
+
+The complete @autoware_pipeline_latency_monitor//... and shared
+//bazel/tests/system_nodes/... gate passes all fifteen runners with
+runtime/no-agnocast/Cyclone. This package has no original registered functional
+suite to invent a case count for. The focused
+//bazel/tests/system_nodes:latency_runtime_test also passes twenty sequential
+uncached runs with fresh processes; every run retains both numeric/output and
+clean-exit checks. The shared system-node fixture's other branches remain
+unchanged and pass together. This qualifies normal shutdown after a complete
+publication cycle, not cancellation at every intermediate initialization point
+or physical pipeline timing. No simulator, export or Fast DDS check is needed.

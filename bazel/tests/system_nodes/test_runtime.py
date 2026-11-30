@@ -166,9 +166,14 @@ class SystemRuntime(unittest.TestCase):
 
     def latency(self):
         messages = self.subscribe(Float64Stamped, self.private + '/output/total_latency_ms')
+        namespace = self.private.rsplit('/', 1)[0]
+        debug = self.subscribe(Float64Stamped,
+            namespace + '/pipeline_latency_monitor/debug/pipeline_total_latency_ms')
         publisher = self.peer.create_publisher(Float64Stamped, '/control/control_component_latency', 10)
         # Original offsets total 330 ms; the last step converts 0.02 seconds to 20 ms.
-        self.wait(lambda: any(abs(msg.data - 350.0) < 1e-6 for msg in messages),
+        # The final debug sample also completes the first lazy publisher setup.
+        self.wait(lambda: all(any(abs(msg.data - 350.0) < 1e-6 for msg in samples)
+                              for samples in (messages, debug)),
                   lambda: publisher.publish(Float64Stamped(stamp=self.peer.get_clock().now().to_msg(), data=0.02)))
 
     def mrm_operator(self):
