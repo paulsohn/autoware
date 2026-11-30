@@ -94,7 +94,7 @@ for path in glob.glob('/proc/[0-9]*/cmdline'):
     observer = run(0, "wire", " ".join([probe, *inodes]), environment=("-e", "RMW_IMPLEMENTATION="+rmw))
     assert observer.wait(timeout=15) == 0, "see wire observer log"
     # Join the running discovery owner from an independent native RMW context.
-    exe="/ws/build/manual-gateway/install/agnocast_cyclone_gateway/lib/agnocast_cyclone_gateway/topic_gateway"
+    exe="/ws/build/manual-gateway/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway"
     joiner=run(0,"joiner","python3 -c 'import rclpy; rclpy.init(); rclpy.shutdown()'",True,
                ("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/gateway.json","-e","AGNOCAST_GATEWAY_EXECUTABLE="+exe))
     assert joiner.wait(timeout=15)==0

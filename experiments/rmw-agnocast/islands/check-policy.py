@@ -1,4 +1,4 @@
-"""Run with PYTHONPATH=src/agnocast_cyclone_gateway."""
+"""Run with PYTHONPATH=src/rmw_agnocast_gateway."""
 from gateway_config import configured_routes
 from gateway_discovery import wanted_routes
 

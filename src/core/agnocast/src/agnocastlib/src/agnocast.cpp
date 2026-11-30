@@ -4,10 +4,7 @@
 #include "agnocast/agnocast_version.hpp"
 #include "agnocast/bridge/agnocast_bridge_manager.hpp"
 
-#include <ament_index_cpp/get_package_prefix.hpp>
-
 #include <dlfcn.h>
-#include <strings.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 
@@ -18,7 +15,6 @@
 #include <cstring>
 #include <mutex>
 #include <span>
-#include <string_view>
 #include <vector>
 
 extern "C" {
@@ -266,68 +262,6 @@ void poll_for_bridge_manager()
   exit(0);
 }
 
-// For the forked child, which by convention here sticks to async-signal-safe calls: no
-// RCLCPP_ERROR, no strerror().
-void write_stderr_with_errno(const std::string_view msg, const int err)
-{
-  constexpr size_t buf_size = 256;
-  std::array<char, buf_size> buf = {};
-  const int len = snprintf(
-    buf.data(), buf.size(), "%.*s (errno=%d)\n", static_cast<int>(msg.size()), msg.data(), err);
-  if (len > 0) {
-    const ssize_t written =
-      write(STDERR_FILENO, buf.data(), std::min(static_cast<size_t>(len), buf.size() - 1));
-    static_cast<void>(written);
-  }
-}
-
-constexpr const char * DISCOVERY_AGENT_PACKAGE = "ros2agnocast_discovery_agent";
-constexpr const char * DISCOVERY_AGENT_EXECUTABLE = "agnocast_discovery_agent";
-
-std::string resolve_discovery_agent_path()
-{
-  std::string candidate;
-  try {
-    candidate = ament_index_cpp::get_package_prefix(DISCOVERY_AGENT_PACKAGE) + "/lib/" +
-                DISCOVERY_AGENT_PACKAGE + "/" + DISCOVERY_AGENT_EXECUTABLE;
-  } catch (const std::exception &) {
-    // AMENT_PREFIX_PATH unset or empty, or the package is not indexed.
-    return "";
-  }
-  // R_OK too: the agent is a shebang script, so the interpreter has to read it.
-  return access(candidate.c_str(), R_OK | X_OK) == 0 ? candidate : "";
-}
-
-enum class claim_result { won, lost, failed };
-
-claim_result claim_discovery_agent(const uint32_t domain_id)
-{
-  struct ioctl_add_discovery_agent_args args = {};
-  args.domain_id = domain_id;
-  if (ioctl(agnocast_fd, AGNOCAST_ADD_DISCOVERY_AGENT_CMD, &args) < 0) {
-    write_stderr_with_errno(
-      "[ERROR] [Agnocast] Failed to claim the discovery agent singleton", errno);
-    return claim_result::failed;
-  }
-  return args.ret_owned_by_caller ? claim_result::won : claim_result::lost;
-}
-
-// Not `ros2 run`, which would Popen the agent as a grandchild under a different PID than the one
-// that claimed the singleton. exec preserves the pid, so the agent's own claim hits the kmod's
-// idempotent path and wins.
-[[noreturn]] void exec_discovery_agent(const char * agent_path)
-{
-  // const_cast is safe: execv does not modify argv.
-  // NOLINTBEGIN(cppcoreguidelines-pro-type-const-cast)
-  std::array<char *, 3> argv = {
-    const_cast<char *>(agent_path), const_cast<char *>("--exit-when-idle"), nullptr};
-  // NOLINTEND(cppcoreguidelines-pro-type-const-cast)
-  execv(agent_path, argv.data());
-  // The kmod releases the claim on process exit, so the slot is not leaked.
-  write_stderr_with_errno("[ERROR] [Agnocast] Failed to exec the discovery agent", errno);
-  _exit(EXIT_FAILURE);
-}
-
 struct semver
 {
   int major;
@@ -452,15 +386,6 @@ bool is_version_consistent(
   return true;
 }
 
-// Opt-out for deployments that manage the discovery agent themselves. getenv()
-// does not allocate, so this is safe before agnocast's allocator is ready.
-bool discovery_agent_auto_fork_disabled()
-{
-  const char * v = getenv("AGNOCAST_NO_DISCOVERY_AGENT");
-  return v != nullptr &&
-         (strcmp(v, "1") == 0 || strcasecmp(v, "true") == 0 || strcasecmp(v, "yes") == 0);
-}
-
 template <typename Func>
 pid_t spawn_daemon_process(Func && func)
 {
@@ -583,7 +508,7 @@ struct initialize_agnocast_result initialize_agnocast(
 
   bool should_spawn_bridge = false;
   // The standalone RMW owns its graph. An ordinary native endpoint must never
-  // start the ROS bridge manager or its discovery agent as a side effect.
+  // start the native ROS bridge manager as a side effect.
   const char * rmw = std::getenv("RMW_IMPLEMENTATION");
   const bool standalone_rmw = rmw && std::strcmp(rmw, "rmw_agnocast") == 0;
   auto bridge_mode = standalone_rmw ? BridgeMode::Off : get_bridge_mode();
@@ -600,34 +525,6 @@ struct initialize_agnocast_result initialize_agnocast(
 
   if (should_spawn_bridge) {
     spawn_daemon_process([]() { poll_for_bridge_manager(); });
-  }
-
-  // The forked agent inherits this process's IPC namespace and ROS_DOMAIN_ID, and self-exits when
-  // the scope empties. A missing agent is not fatal because the data plane does not depend on
-  // the observer; a fork() failure still is, as for the other daemons spawned here.
-  // ret_discovery_agent_exist is only an early-out hint.
-  if (!standalone_rmw && !add_process_args.ret_discovery_agent_exist && !discovery_agent_auto_fork_disabled()) {
-    const std::string agent_path = resolve_discovery_agent_path();
-    if (agent_path.empty()) {
-      RCLCPP_WARN(
-        logger,
-        "The discovery agent executable was not found in AMENT_PREFIX_PATH, so it is not "
-        "auto-started. Source the workspace that installs ros2agnocast_discovery_agent to enable "
-        "Agnocast observability.");
-    } else {
-      spawn_daemon_process([domain_id, agent_path]() {
-        // Claiming here rather than in the agent keeps the launch O(1): N processes starting at
-        // once cost one fork each, not N Python interpreters.
-        switch (claim_discovery_agent(domain_id)) {
-          case claim_result::won:
-            exec_discovery_agent(agent_path.c_str());
-          case claim_result::lost:
-            _exit(EXIT_SUCCESS);
-          case claim_result::failed:
-            _exit(EXIT_FAILURE);
-        }
-      });
-    }
   }
 
   void * mempool_ptr =

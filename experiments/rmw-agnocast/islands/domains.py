@@ -123,7 +123,7 @@ def exercise(backend, islands, run, docker, hook, out, mode):
     for c in islands:
         subprocess.run(["docker","exec","-i",c,"tee","/tmp/domain.json"],input=json.dumps(config),
                        text=True,check=True,stdout=subprocess.DEVNULL)
-    exe = "/ws/build/manual-gateway/install/agnocast_cyclone_gateway/lib/agnocast_cyclone_gateway/topic_gateway"
+    exe = "/ws/build/manual-gateway/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway"
     manual = mode == "inherited-manual"
     gateways = []
     if manual:

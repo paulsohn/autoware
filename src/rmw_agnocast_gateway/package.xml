@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>agnocast_cyclone_gateway</name>
+  <name>rmw_agnocast_gateway</name>
   <version>0.1.0</version>
   <description>Topic gateway between native Agnocast and a Cyclone DDS or Zenoh network.</description>
   <maintainer email="paulsohn@users.noreply.github.com">Paul Sohn</maintainer>

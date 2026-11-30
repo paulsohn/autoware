@@ -8,7 +8,7 @@ Use the existing Release three-LiDAR standalone CIE graph, packaged hook, export
 
 ```bash
 export LYRICAL_ROOT="$(cat build/agnocast-lyrical/universe-root)"
-experiments/buffer/run-lyrical.sh colcon --log-base build/manual-gateway/log build --paths src/rmw_agnocast_discovery_msgs src/agnocast_cyclone_gateway --build-base build/manual-gateway/obj --install-base build/manual-gateway/install --executor sequential
+experiments/buffer/run-lyrical.sh colcon --log-base build/manual-gateway/log build --paths src/rmw_agnocast_discovery_msgs src/rmw_agnocast_gateway --build-base build/manual-gateway/obj --install-base build/manual-gateway/install --executor sequential
 ```
 
 On a fresh peer setup, prepare the image and persistent network once:
@@ -97,7 +97,7 @@ Set `network_rmw` and `heaphook` once for the group. The default network is Cycl
 For an operator-managed group use the same file:
 
 ```bash
-ros2 run agnocast_cyclone_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONFIG"
+ros2 run rmw_agnocast_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONFIG"
 ```
 
 One supervisor owns the complete group and starts two worker processes per route. Matching groups share ownership irrespective of declaration order. An overlapping subset cannot silently attach to part of an existing group. Route locks reject duplicate destinations and local reciprocal forwarding, including across gateway processes in the same ownership scope. An endpoint process failure can restart the whole automatically owned group. Use separate owners for routes requiring independent failure recovery. Loop prevention across unrelated hosts is unqualified.
@@ -149,20 +149,20 @@ The configured export advertises the topic on the network before a reader exists
 
 ### Select the gateway network
 
-The installed package provides [cyclonedds.json](../../../src/agnocast_cyclone_gateway/config/cyclonedds.json) and [zenoh.json](../../../src/agnocast_cyclone_gateway/config/zenoh.json). Each exports native /topic as /from_robot/topic and imports network /to_robot/commands as local /commands. Cyclone is the default when network_rmw is omitted. The package retains its existing name and Cyclone dependency. Install rmw_zenoh_cpp on the gateway and peer to select Zenoh, and start a reachable Zenoh router using your usual session configuration. On the peer select the same RMW and ROS domain.
+The installed package provides [cyclonedds.json](../../../src/rmw_agnocast_gateway/config/cyclonedds.json) and [zenoh.json](../../../src/rmw_agnocast_gateway/config/zenoh.json). Each exports native /topic as /from_robot/topic and imports network /to_robot/commands as local /commands. Cyclone is the default when network_rmw is omitted. The package retains its existing name and Cyclone dependency. Install rmw_zenoh_cpp on the gateway and peer to select Zenoh, and start a reachable Zenoh router using your usual session configuration. On the peer select the same RMW and ROS domain.
 
 In the native application terminal, after sourcing both overlays and setting the heaphook, select either installed file. Copy the file and edit the heaphook field if the host uses another absolute hook path.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_agnocast
-export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix agnocast_cyclone_gateway)/lib/agnocast_cyclone_gateway/topic_gateway"
-export RMW_AGNOCAST_GATEWAY_CONFIG="$(ros2 pkg prefix --share agnocast_cyclone_gateway)/config/cyclonedds.json"
+export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix rmw_agnocast_gateway)/lib/rmw_agnocast_gateway/topic_gateway"
+export RMW_AGNOCAST_GATEWAY_CONFIG="$(ros2 pkg prefix --share rmw_agnocast_gateway)/config/cyclonedds.json"
 ```
 
 For Zenoh, change the final assignment before launching the native application:
 
 ```bash
-export RMW_AGNOCAST_GATEWAY_CONFIG="$(ros2 pkg prefix --share agnocast_cyclone_gateway)/config/zenoh.json"
+export RMW_AGNOCAST_GATEWAY_CONFIG="$(ros2 pkg prefix --share rmw_agnocast_gateway)/config/zenoh.json"
 ```
 
 Migrate launch environments using the old AGNOCAST_GATEWAY_CONFIG name to RMW_AGNOCAST_GATEWAY_CONFIG and restart contexts and gateways together when updating versions. For manual startup, pass --network-rmw rmw_zenoh_cpp or --network-rmw rmw_cyclonedds_cpp directly to topic_gateway. The gateway distinguishes route owners by network RMW and the selected network's profile settings.

@@ -147,7 +147,7 @@ def trial(backend, dynamic):
         launched=time.monotonic_ns()
         gateway=[]
         def start_gateway(i,label):
-            exe = "/ws/build/manual-gateway/install/agnocast_cyclone_gateway/lib/agnocast_cyclone_gateway/topic_gateway"
+            exe = "/ws/build/manual-gateway/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway"
             if os.getenv("ISLAND_AUTO")=="1":
                 return run(i,label,
                     """python3 -c 'import rclpy,time; rclpy.init(); time.sleep(90)'""",True,

@@ -67,7 +67,7 @@ if len(sys.argv)>2:
 
 out.mkdir()
 exe=Path(os.environ["AGNOCAST_GATEWAY_EXECUTABLE"])
-examples=exe.parents[2]/"share/agnocast_cyclone_gateway/config"
+examples=exe.parents[2]/"share/rmw_agnocast_gateway/config"
 def start(stack,name,cmd,env):
     log=stack.enter_context(name.open("w"))
     proc=subprocess.Popen(cmd,env=env,stdout=log,stderr=log)

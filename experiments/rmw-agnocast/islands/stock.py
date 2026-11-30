@@ -72,8 +72,8 @@ def exercise(backend, islands, run, docker, hook, out):
                            for case in cases if case[0] == "configured"])
     subprocess.run(["docker", "exec", "-i", islands[0], "tee", "/tmp/stock.json"],
                    input=json.dumps(config), text=True, stdout=subprocess.DEVNULL, check=True)
-    gateway = run(0, "gateway", "/ws/build/manual-gateway/install/agnocast_cyclone_gateway/lib/"
-                  "agnocast_cyclone_gateway/topic_gateway --config /tmp/stock.json")
+    gateway = run(0, "gateway", "/ws/build/manual-gateway/install/rmw_agnocast_gateway/lib/"
+                  "rmw_agnocast_gateway/topic_gateway --config /tmp/stock.json")
     result = {}
 
     def launch(i, label, command):

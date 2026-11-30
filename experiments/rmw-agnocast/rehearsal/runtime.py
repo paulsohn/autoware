@@ -88,7 +88,7 @@ with ExitStack() as cleanup:
     assert "rmw_cyclonedds_cpp" in peer_packages.splitlines()
     assert "rmw_zenoh_cpp" in peer_packages.splitlines()
     assert "rmw_agnocast" not in peer_packages.splitlines()
-    assert "agnocast_cyclone_gateway" not in peer_packages.splitlines()
+    assert "rmw_agnocast_gateway" not in peer_packages.splitlines()
 
     def run_case(name, transport, network=None, automatic=False):
         path=evidence/name
@@ -130,7 +130,7 @@ with ExitStack() as cleanup:
             until(lambda:sequences() and sequences()[-1]>=first+4,"five ordered samples")
             return list(range(first,first+5))
         def bridge(label):
-            return start(label,app,network,["ros2","run","agnocast_cyclone_gateway","topic_gateway",
+            return start(label,app,network,["ros2","run","rmw_agnocast_gateway","topic_gateway",
                                            "--config","/tmp/migration.json"])
         def bag(label,c,rmw,record_topic):
             return start(label,c,rmw,["ros2","bag","record","--topics",record_topic,
@@ -171,7 +171,7 @@ print(json.dumps(values))"""
         start("sub",app,transport,app_args("sub"))
         if transport==native:
             bag("local",app,native,topic)
-        extra=("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/migration.json","-e","AGNOCAST_GATEWAY_EXECUTABLE="+prefix+"/install/agnocast_cyclone_gateway/lib/agnocast_cyclone_gateway/topic_gateway") if automatic else ()
+        extra=("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/migration.json","-e","AGNOCAST_GATEWAY_EXECUTABLE="+prefix+"/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway") if automatic else ()
         start("pub",app,transport,app_args("pub"),extra)
         tick()
         for role,(pkg,exe) in packages.items():

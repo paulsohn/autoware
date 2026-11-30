@@ -7,7 +7,7 @@ export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 PYT
 export XML_CATALOG_FILES="$out/schema/catalog.xml" RMW_IMPLEMENTATION=rmw_zenoh_cpp
 cd "$out"
 pkgs=(rclcpp agnocast_cie_config_msgs agnocast_cie_thread_configurator agnocastlib rmw_agnocast
-      rmw_agnocast_discovery_msgs agnocast_cyclone_gateway
+      rmw_agnocast_discovery_msgs rmw_agnocast_gateway
       examples_rclcpp_minimal_publisher examples_rclcpp_minimal_subscriber)
 if [[ ${2:-} == --middleware-only ]]; then
   pkgs=(rclcpp agnocast_cie_config_msgs agnocast_cie_thread_configurator agnocastlib rmw_agnocast)

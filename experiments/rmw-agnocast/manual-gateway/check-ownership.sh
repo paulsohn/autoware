@@ -6,7 +6,7 @@ source build/standalone/o3-install/local_setup.bash
 source build/standalone/release-path/install/local_setup.bash
 source build/standalone/poll-install/local_setup.bash
 source build/manual-gateway/install/local_setup.bash
-export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix agnocast_cyclone_gateway)/lib/agnocast_cyclone_gateway/topic_gateway"
+export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix rmw_agnocast_gateway)/lib/rmw_agnocast_gateway/topic_gateway"
 if [[ -n ${TEST_GATEWAY_EXECUTABLE:-} ]]; then export AGNOCAST_GATEWAY_EXECUTABLE="$TEST_GATEWAY_EXECUTABLE"; fi
 export TEST_HEAPHOOK=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
 export ROS_DOMAIN_ID=175 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
