@@ -26,3 +26,9 @@ cc_library(
     hdrs = ["include/autoware_utils_math/constants.hpp"],
     strip_include_prefix = "include",
 )
+
+cc_library(
+    name = "accumulator",
+    hdrs = ["include/autoware_utils_math/accumulator.hpp"],
+    strip_include_prefix = "include",
+)

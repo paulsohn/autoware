@@ -31352,3 +31352,16 @@ preserve colors, geometry and custom behavior text. Three real marker/entrypoint
 cases and the original PEP257 test pass with the separately delivered package
 integration; retain the original copyright skip. See the
 [module gate](#phase-917-adapi-visualizers) and [upstream review](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
+
+
+<a id="phase-918-accumulator-provider"></a>
+
+## 2026-11-30 — Phase 9.18.1 prerequisite: Accumulator header provider (complete)
+
+Purpose: let evaluators consume the existing header-only accumulator without
+pulling compiled trigonometry into every component DSO. Inspect
+include/autoware_utils_math/accumulator.hpp and preserve the umbrella target.
+Add :accumulator with that header and strip_include_prefix="include". The full
+existing utils_math suite and both evaluator suites are selected in the
+[grouped gate](#phase-918-ros-adapter-gate). All forty original math cases pass,
+and the kinematic/localization consumers compile and pass their three cases.
