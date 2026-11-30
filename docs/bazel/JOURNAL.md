@@ -31018,3 +31018,16 @@ pip_ros NumPy owner. Root selects the local override and ignores the nested
 checkout during recursive discovery. No wheel environment or source patch is
 introduced. Both transformation cases and three visualizer/entrypoint cases pass
 through the [consumer gate](#phase-917-transformations).
+
+
+<a id="phase-917-boost-process-provider"></a>
+
+## 2026-11-30 — Phase 9.17.6 prerequisite: Boost.Process legacy headers
+
+Purpose: supply v1 subprocess APIs without the BCR target's unused compiled v2
+implementation. Inspect boost.process 1.90.0.bcr.1 BUILD and v1 headers. The
+prefaced patch adds :boost.process_v1 with its header/Boost dependency closure;
+root applies the adjacent version override. Keep the default v2 target intact.
+This avoids the observed multiple-DSO static ownership error. All 49 original
+monitor cases, three runtime cases and reader help paths pass in the
+[grouped gate](#phase-917-monitoring-gate). Other platforms are unqualified.

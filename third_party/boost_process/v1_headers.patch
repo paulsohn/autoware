@@ -1,0 +1,46 @@
+Affected module: boost.process 1.90.0.bcr.1.
+Observed failure: v1 consumers depend on the only public library, which also
+compiles v2 sources. Linking multiple component DSOs then fails Bazel's static
+library ownership check for boost.process despite using only the header-only API.
+Rationale/scope: expose the existing v1 headers and their declared Boost inputs
+as a separate header-only target. Preserve the default v2 target and its API.
+Verification: the complete x86 monitor build, all 49 original cases, three
+runtime cases and three reader help paths pass on 2026-11-30. No Windows
+qualification is claimed.
+Upstream: the inspected BCR release has no separate v1 target; no submission
+is tracked. The default v2 implementation is unchanged.
+
+diff --git a/BUILD.bazel b/BUILD.bazel
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -93,3 +93,30 @@
+         ":use_std_fs_enabled": [],
+     }),
+ )
++
++# The legacy API is header-only; do not link the v2 implementation into v1 consumers.
++cc_library(
++    name = "boost.process_v1",
++    hdrs = glob(["include/boost/process/v1/**/*.hpp"]) + ["include/boost/process/v1.hpp"],
++    includes = ["include"],
++    visibility = ["//visibility:public"],
++    deps = [
++        "@boost.algorithm",
++        "@boost.asio",
++        "@boost.assert",
++        "@boost.config",
++        "@boost.core",
++        "@boost.filesystem",
++        "@boost.fusion",
++        "@boost.io",
++        "@boost.iterator",
++        "@boost.move",
++        "@boost.optional",
++        "@boost.system",
++        "@boost.throw_exception",
++        "@boost.tokenizer",
++        "@boost.type_index",
++        "@boost.type_traits",
++        "@boost.utility",
++    ],
++)
