@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "original_test",
+    data = ["@autoware_localization_evaluator//:ament_index"],
+    dynamic_deps = [
+        "@autoware_localization_evaluator//:component",
+        "@autoware_localization_evaluator//:runtime_dynamic_deps",
+        "@ament_index_cpp//:ament_index_cpp",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "137",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/evaluator_runtime:test_main",
+        "@autoware_localization_evaluator//:original_tests",
+    ],
+)

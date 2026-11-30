@@ -31582,6 +31582,22 @@ samples. The runner uses TEST_TMPDIR for relative output files. The original
 case and complete component/command/resource build pass in the
 [grouped gate](#phase-918-ros-adapter-gate). No source change is needed.
 
+<a id="phase-918-localization-evaluator"></a>
+
+## 2026-11-30 — Phase 9.18.1: Localization evaluator (complete)
+
+Purpose: integrate the synchronized localization/reference-pose statistics
+component. Inspect its three sources, public headers, config and two original
+cases. Use the kinematic pattern plus the existing message_filters provider.
+Keep its approximate-time synchronization, YAML and behavior unchanged. Replace
+only three obsolete message_filters .h includes with their exported .hpp paths,
+as described in the [compatibility correction](#phase-918-localization-headers).
+Root original_test consumes the package's test-only source library, canonical runtime
+owners and indexed configuration, with TEST_TMPDIR as its output directory.
+The original suite checks lateral and absolute error means through real ROS
+publication. Both original cases and the complete component/command/resource
+build pass in the [grouped gate](#phase-918-ros-adapter-gate).
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)
