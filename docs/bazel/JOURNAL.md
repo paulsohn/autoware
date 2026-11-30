@@ -32167,3 +32167,23 @@ from Bazel declarations.
 
 Both package runners pass with the selected GNU/Cyclone profile; the original
 functional-suite inventory is empty and no required case is skipped.
+
+<a id="phase-919-traffic-display"></a>
+
+## 2026-11-30 — Phase 9.19: Map-backed traffic-light display (complete)
+
+Purpose: integrate the display's original Lanelet2 conversion, traffic-message
+subscription, Qt properties and OGRE text/bulb rendering. Declare those actual
+local/message/SDK inputs, moc the display header and preserve its plugin XML.
+No original functional suite or implementation change is required.
+
+The root companion initializes and enables the plugin in a real scene, publishes
+a serialized map with a red bulb and matching traffic-light group, then requires
+both text and bulb scene output. Inspect visibility rather than private member
+containers or generated OGRE object names. Save a rendered capture, exercise the
+original timeout hiding, and disable/re-enable while checking subscription
+removal/recovery. Complete factory and interaction runners in the
+[grouped gate](#phase-919-rviz-gate).
+
+Both package runners pass with the selected GNU/Cyclone profile; the original
+functional-suite inventory is empty and no required case is skipped.

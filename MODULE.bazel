@@ -2774,6 +2774,12 @@ local_path_override(
     path = "src/universe/autoware_universe/visualization/autoware_bag_time_manager_rviz_plugin",
 )
 
+bazel_dep(name = "autoware_traffic_light_rviz_plugin")
+local_path_override(
+    module_name = "autoware_traffic_light_rviz_plugin",
+    path = "src/universe/autoware_universe/visualization/autoware_traffic_light_rviz_plugin",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

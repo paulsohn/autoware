@@ -55,6 +55,7 @@ collect_transitive_dynamic_deps(
     )
     for package, xml in [
         ("autoware_bag_time_manager_rviz_plugin", "plugins/plugin_description.xml"),
+        ("autoware_traffic_light_rviz_plugin", "plugins/plugin_description.xml"),
         ("autoware_perception_rviz_plugin", "plugins_description.xml"),
         ("autoware_localization_rviz_plugin", "plugins/plugin_description.xml"),
         ("autoware_planning_rviz_plugin", "plugins/plugin_description.xml"),
@@ -155,5 +156,6 @@ qt_cc_library(
     )
     for package in [
         "autoware_bag_time_manager_rviz_plugin",
+        "autoware_traffic_light_rviz_plugin",
     ]
 ]

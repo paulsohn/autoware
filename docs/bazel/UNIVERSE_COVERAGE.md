@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **237/244** packages have both definitions
-and root local overrides; **7** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **238/244** packages have both definitions
+and root local overrides; **6** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -429,7 +429,7 @@ Prepare the seven ROS evaluator/infrastructure packages together in 9.18.1, then
 Reuse the qualified Qt/RViz/native-runtime providers. Validate factories, plugin/resource indexes, moc/slot ownership, publisher/service interactions and graphical operation where required. Declare bag playback and UI assets. Reuse the existing GUI simulator evidence until this product/plugin change actually requires its affected expensive gate.
 
 - [x] [autoware_bag_time_manager_rviz_plugin](../../src/universe/autoware_universe/visualization/autoware_bag_time_manager_rviz_plugin/package.xml) — Factory plus actual pause/resume/rate service workflow pass.
-- [ ] [autoware_traffic_light_rviz_plugin](../../src/universe/autoware_universe/visualization/autoware_traffic_light_rviz_plugin/package.xml)
+- [x] [autoware_traffic_light_rviz_plugin](../../src/universe/autoware_universe/visualization/autoware_traffic_light_rviz_plugin/package.xml) — Factory plus map-backed text/bulb rendering, timeout and subscription lifecycle pass.
 - [ ] [tier4_active_generator_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_active_generator_rviz_plugin/package.xml)
 - [ ] [tier4_camera_view_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_camera_view_rviz_plugin/package.xml)
 - [ ] [tier4_manual_lane_change_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_manual_lane_change_rviz_plugin/package.xml)
