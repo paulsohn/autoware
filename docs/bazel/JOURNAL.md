@@ -31354,6 +31354,123 @@ integration; retain the original copyright skip. See the
 [module gate](#phase-917-adapi-visualizers) and [upstream review](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
 
 
+<a id="phase-918-ros-adapter-gate"></a>
+
+## 2026-11-30 — Phase 9.18.1: ROS evaluator and infrastructure gate (complete)
+
+Purpose: integrate seven related ROS packages while retaining separate module
+acceptance and commits. Inspect each package.xml, CMake target/test declaration,
+source/header, parameter file and installed launch fixture. Use the existing
+Clang/libstdc++/Lyrical/Cyclone selection. Keep the demonstrated localization
+header/QoS compatibility correction separate from build definitions. No algorithm,
+original-test assertion or permanent aggregate target changes are needed.
+
+The original suite comprises one kinematic case, two localization cases, one
+metric-converter case, two diagnostic-storage cases, and the fault-injection
+launch suite's two live cases plus exit-code check. Preserve their source and
+assertions. Evaluation adapter, dummy infrastructure and redundancy selector have
+no original functional suite. Add public behavior peers under bazel/tests/.
+The converter additionally needs diagnostic/group coverage beyond its original
+metric publication test. The package entries below describe each contract.
+
+Prerequisites: generated local message bindings/indexes and the pinned RCR
+SDK closure. Enabled evaluation/selector gates additionally need the matching
+Agnocast kernel module, accessible /dev/agnocast and built heap hook in the same
+execution environment as the tests. Their peers use the existing backend-aware
+executor and main. Ordinary RCLCPP companions use a single-threaded executor and
+bounded polling, keeping callback observations on the test thread. Original
+metric tests own ROS initialization. Their added runner only changes the working
+directory to TEST_TMPDIR so destructor-written relative result files remain
+writable without changing the original tests or parameter defaults.
+
+Reproduce preparation from a non-Bazel snapshot by declaring each source module's
+node_library, canonical runtime_dynamic_deps, component DSO, registered node
+commands and ament index. Copy the node/executor/plugin names from CMake, and
+register commands under lib/<package>. Keep component dependencies logical and
+root overrides adjacent to their versionless bazel_dep declarations. Expose
+original test sources in test-only package libraries; compose runners and added
+peers at the root. Keep launch-test fixtures in a test-only index merged with the
+production index, matching the original CMake installation paths.
+
+The scenario adapter needs four local simulation message definitions, not an
+external simulator SDK. Inspect actual source requirements before introducing
+clients, bags or services. Fault injection requires diagnostic_aggregator's
+public status header; select the existing RCR 4.4.7-1.rcr.2 provider, absent from
+local snapshots. Use its public library and transitive dynamic owners. Header-only
+legacy utility selections avoid unrelated compiled utility owners in these DSOs.
+
+Run the following acceptance commands sequentially from the root with ignored
+user.bazelrc settings. Shell arrays batch work without changing package boundaries.
+Apply all module entries in this group before running the combined gate.
+
+```sh
+packages=(
+  @autoware_evaluation_adapter//...
+  @autoware_kinematic_evaluator//...
+  @autoware_localization_evaluator//...
+  @autoware_scenario_simulator_v2_adapter//...
+  @autoware_dummy_infrastructure//...
+  @autoware_fault_injection//...
+  @autoware_redundancy_command_selector//...
+  @tier4_simulation_msgs//...
+)
+companions=(
+  //bazel/tests/autoware_evaluation_adapter/...
+  //bazel/tests/autoware_kinematic_evaluator/...
+  //bazel/tests/autoware_localization_evaluator/...
+  //bazel/tests/autoware_scenario_simulator_v2_adapter/...
+  //bazel/tests/autoware_dummy_infrastructure/...
+  //bazel/tests/autoware_fault_injection/...
+  //bazel/tests/autoware_redundancy_command_selector/...
+  //bazel/tests/tier4_simulation_msgs/...
+  //bazel/tests/tier4_external_api_msgs/...
+  //bazel/interfaces:descriptor_test
+  //bazel/interfaces:python_interfaces_test
+  @autoware_utils_math//:test_autoware_utils_math
+  @autoware_utils_rclcpp//:test_autoware_utils_rclcpp
+)
+# Check declarations before compilation.
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel query \
+  "set(${packages[*]} ${companions[*]})" --output=label
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel build \
+  --config=runtime --config=no-agnocast "${packages[@]}" "${companions[@]}"
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
+  --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors "${packages[@]}" "${companions[@]}"
+# Probe the actual execution environment before the enabled gate.
+test -c /dev/agnocast && test -r /dev/agnocast && test -w /dev/agnocast
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
+  --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --run_under=//bazel/agnocast:with_heaphook --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
+  //bazel/tests/autoware_evaluation_adapter:runtime_test \
+  //bazel/tests/autoware_redundancy_command_selector:runtime_test
+```
+
+Result: all 111 selected targets build and all sixteen primary runners pass.
+The package-native suites preserve all six original cases, and the unchanged
+fault launch suite passes its two live cases and exit-code check. Nine added
+native behavior cases pass. Both full utility suites pass forty math and ten
+RCLCPP cases. Generated wire checks pass four simulation types and 47 external-API
+types, with the existing hand-written external-API runner and collection
+descriptor/Python checks also passing. Both enabled Agnocast runners pass all six
+cases with the heap hook and accessible kernel device. No required case is skipped.
+
+Package declarations and direct dependency labels resolve
+with bazel query. Queries exposed empty source/header resource patterns under
+strict glob settings. Select only directories that exist in each package rather
+than assuming a universal include/src/config layout. A root query cannot name a
+child module's private repository mapping; inspect it through the declaring
+consumer instead of adding an unnecessary root dependency. The lock records the
+new diagnostic_aggregator/launch_pytest inputs. All 28 selected BUILD/MODULE
+format checks, six added C++ file format checks, fourteen original XML parses,
+lock JSON parsing and git diff --check pass. These checks do not prove C++
+compilation, DSO ownership or runtime behavior by themselves; the full build and
+runtime gates above supply that evidence. Universe coverage advances from 228/244
+to 235/244. CARLA remains 9.18.2, so Phase 9.18 as a whole stays open. No full
+simulator, OCI or Fast DDS gate is selected here.
+
 <a id="phase-918-simulation-interfaces"></a>
 
 ## 2026-11-30 — Phase 9.18.1 prerequisite: Local simulation messages (complete)
@@ -31412,6 +31529,21 @@ namespace aliases, the umbrella facade and source includes. Both provider suites
 and actual evaluator/infrastructure consumers are in the
 [grouped gate](#phase-918-ros-adapter-gate). All forty math and ten RCLCPP
 original cases pass, along with the actual evaluator/infrastructure consumers.
+
+<a id="phase-918-evaluator-test-runtime"></a>
+
+## 2026-11-30 — Phase 9.18.1: Root evaluator test support (complete)
+
+Purpose: compose original source-owned suites without adding integration code to
+upstream packages. Add bazel/tests/evaluator_runtime :test_main with GTest setup
+and TEST_TMPDIR working-directory selection. Original tests retain ROS context
+ownership. Add :runtime with per-case context initialization, a single-threaded
+executor created after initialization, bounded spin/polling and shutdown after
+executor destruction. Reuse the existing system_safety runtime for switchable
+wrapper nodes rather than duplicating its backend selection or threaded cleanup.
+The [grouped gate](#phase-918-ros-adapter-gate) passes the three original
+evaluator/converter runners and both added ordinary-node behavior runners that
+consume this support. No application target depends on these root-only helpers.
 
 <a id="phase-918-localization-headers"></a>
 
