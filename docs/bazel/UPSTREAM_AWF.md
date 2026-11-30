@@ -1309,6 +1309,14 @@ shutdown also pass, along with the complete roundabout gate. See the
 for exact commands and the separate source/build commit boundaries. No upstream
 submission or older ROS/colcon verification is claimed.
 
+Intersection TTC reproduces the same removed canvas API and missing shutdown
+cleanup on 2026-12-01. Its [current script](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/behavior_velocity_planner/autoware_behavior_velocity_intersection_module/scripts/ttc.py)
+still has those calls; a scoped intersection/tostring_rgb PR search finds no
+matching fix. Apply the same RGB-buffer, frame-list and context guards. All
+three actual command cases and the complete native/plugin module gate pass.
+See the [intersection reproducer](JOURNAL.md#phase-9202-intersection-ttc-source).
+The association checkbox above remains open for this specific correction too.
+
 ### Path optimizer's production header includes unused GTest
 
 Local source fix: `88b93365`.

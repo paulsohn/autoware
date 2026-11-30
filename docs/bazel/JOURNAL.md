@@ -33007,3 +33007,27 @@ cases. Real StringStamped collision messages update TTC/TTV history, trim its
 configured depth, render nonblank axes and clear through the original key
 handler. The actual indexed command accepts messages and exits zero on SIGINT;
 help also works. No dependency skips or original source-test omissions remain.
+
+<a id="phase-9202-intersection-ttc-source"></a>
+
+## 2026-12-01 — Phase 9.20.2: Intersection TTC recording compatibility
+
+Purpose: run the original intersection TTC command with current Matplotlib/Tk
+and preserve its intended recording behavior. After the separately qualified
+GNU bootstrap, real debug messages reproduce AttributeError on the removed
+FigureCanvasTkAgg.tostring_rgb method. Extract RGB channels from buffer_rgba.
+Normal SIGINT also leaves cleanup uncalled and exits with KeyboardInterrupt;
+handle keyboard/context shutdown, destroy the node, call its writer and close
+the figure. Guard empty image lists and already-shut-down ROS contexts. These
+are the same previously demonstrated roundabout defects, now observed in this
+specific command; do not change TTC/object parsing, plotting or safety policy.
+
+The current upstream intersection script retains these calls on 2026-12-01,
+and a scoped intersection/tostring_rgb PR search finds no matching correction.
+The complete module gate passes with runtime/no-agnocast/Cyclone: five original
+cases, UUID regression, both plugin profiles and three actual command cases.
+The latter checks help, real ego/object messages rendered through Tk to a
+nonblank decodable GIF, and clean no-data shutdown without an empty GIF.
+See the [build/index entry](#phase-9202-intersection-ttc). This is Matplotlib
+compatibility and tool lifecycle, not a change to planner algorithms or evidence
+of older ROS/colcon support.
