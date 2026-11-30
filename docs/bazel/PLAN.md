@@ -2997,7 +2997,7 @@ compatibility and mount-resolution fixes separate from build definitions.
 The [journal](JOURNAL.md#phase-917-monitoring-gate) records commands, diagnosed
 failures and limitations. Universe coverage is 228/244; Phase 9.17 is closed.
 
-### Phase 9.18: Evaluation and simulator adapters (in progress)
+### Phase 9.18: Evaluation and simulator adapters (complete)
 
 #### Phase 9.18.1: ROS evaluators and simulated infrastructure (complete)
 
@@ -3026,7 +3026,7 @@ without changing synchronization or tests; deliver that source fix separately.
 Keep per-package commits after acceptance. Coverage advances to 235/244. The
 [journal gate](JOURNAL.md#phase-918-ros-adapter-gate) records exact commands, prerequisites and package contracts.
 
-#### Phase 9.18.2: CARLA client and adapter closure (planned)
+#### Phase 9.18.2: CARLA client and adapter closure (complete)
 
 Inspect the existing autoware_carla_interface implementation, client acquisition,
 entrypoints, interfaces and original tests. Integrate its required local source
@@ -3034,6 +3034,23 @@ and pinned SDK/runtime closure. Declare a real CARLA service and scenario inputs
 where required by acceptance; distinguish protocol peers from full simulator
 qualification. The separately proposed CARLA v2 import remains deferred to the
 later full-load milestone.
+
+The current package has four original Python suites and no original live-server
+suite. Qualify those without import skips, both C++ component commands, the
+camera combiner, indexed sensor calibration and the native client's bounded
+failure path. Required prerequisites are the local Lanelet2 extension Python
+bindings, registry Lanelet2 Python binding builds and a Python 3.14 CARLA 0.9.15
+client provider. Keep the protocol version aligned with this adapter's documented
+environment. Real CARLA world/vehicle/sensor and full-stack simulator qualification
+remain separate from these package gates.
+
+All 53 non-test targets and sixteen runners pass with 81 cases and no required
+skips: native client 3, Lanelet2 Python 19, local extensions 6, sensor resources 2,
+cv_bridge 17 and adapter 34. Root pins the Python-3.14/client-0.9.15 wheel and
+repairs declared native runtime paths; narrow Boost.Python/Lanelet2/cv_bridge
+SDK patches and one source logging correction are qualified separately.
+Universe coverage is 236/244. Phase 9.18 is closed; Phase 9.19 is next.
+See [module patterns, failures and acceptance](JOURNAL.md#phase-9182-carla-gate).
 
 ### Per-group adoption and acceptance
 

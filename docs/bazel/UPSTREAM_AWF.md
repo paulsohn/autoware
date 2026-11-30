@@ -3740,6 +3740,8 @@ The full component/command/index build and both original cases pass in the
 
 ## CARLA camera combiner: current rclpy logger method
 
+Local correction: `5881ad236` (2026-11-30).
+
 - [ ] Associate the single-call correction with a matching upstream issue/PR.
   Current [upstream source](https://github.com/autowarefoundation/autoware_universe/blob/main/simulator/autoware_carla_interface/src/autoware_carla_interface/multi_camera_combiner_node.py)
   still uses warn; a scoped matching-PR search returns no result on 2026-11-30.
