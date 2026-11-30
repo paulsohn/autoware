@@ -31068,6 +31068,28 @@ than relying on transitive imports. Full build passes without a graphical displa
 See the shared gate and the [upstream finding](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
 
 
+<a id="phase-917-velodyne-monitor"></a>
+
+## 2026-11-30 — Phase 9.17.6: Velodyne HTTP monitoring
+
+Purpose: integrate the monitor without a physical lidar. Inspect header/source,
+parameters, manifest and CMake; no original functional driver exists. Compile
+against the declared C++ REST SDK and diagnostic providers, own one shared
+component/command, and index original launch/config. No monitor implementation
+or JSON policy change is needed.
+
+Initially the indexed command is a missing input: the RCR registration macro
+emits only a component record when node_name is omitted. Supply
+node_name = "velodyne_monitor" to generate the original executable label and
+verify its actual executable behavior through the complete build/resource gate.
+
+The root HTTP fixture serves all four /cgi endpoints on loopback, including
+identity, temperature ADC values and motor RPM. Both cases pass normal/warning/
+error thresholds, HTTP 503 and recovery, actual diagnostic publication/device
+identity and indexed component registration. This qualifies HTTP/JSON software
+behavior, not lidar firmware, physical connectivity or malformed-JSON policy.
+
+
 <a id="phase-917-stop-watch-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: Header-only stop-watch provider

@@ -1,0 +1,36 @@
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+collect_transitive_dynamic_deps(
+    name = "test_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_velodyne_monitor//:runtime_dynamic_deps",
+        "@ament_index_cpp//:ament_index_cpp",
+    ],
+)
+
+cc_test(
+    name = "http_test",
+    srcs = ["test_http.cpp"],
+    data = ["@autoware_velodyne_monitor//:ament_index"],
+    dynamic_deps = [
+        ":test_dynamic_deps",
+        "@autoware_velodyne_monitor//:component",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "138",
+    },
+    local_defines = ["_TURN_OFF_PLATFORM_STRING"],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@autoware_velodyne_monitor//:node_library",
+        "@cpprestsdk",
+        "@diagnostic_msgs//:cc",
+        "@googletest//:gtest",
+    ],
+)
