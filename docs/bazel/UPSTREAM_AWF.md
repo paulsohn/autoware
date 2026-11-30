@@ -3787,3 +3787,26 @@ Clang 21.1.8/libstdc++ 13.3, Lyrical, Qt 6.10.2 and Cyclone DDS: actual
 pause/resume/rate requests and map-driven traffic-signal GUI/publication/reset.
 See the [reproducer and rule boundary](JOURNAL.md#phase-919-qt-includes).
 Older Qt and colcon/CMake builds were not run.
+
+<a id="feature-display-marker-duration"></a>
+
+## Feature-cloud display: current MarkerCommon duration API
+
+- [ ] Associate a matching upstream PR. Scoped package/chrono and MarkerCommon
+  PR searches on 2026-11-30 find no match. No submission is recorded.
+
+The source and moc translation units of tier4_perception_rviz_plugin reject
+float arguments to RViz 15.2.6's MarkerCommon::update, which accepts nanoseconds.
+Current [upstream caller](https://github.com/autowarefoundation/autoware_universe/blob/main/visualization/tier4_perception_rviz_plugin/include/tier4_perception_rviz_plugin/object_detection/detected_objects_wf_display.hpp)
+still forwards float seconds when inspected on 2026-11-30. This extends the
+previously demonstrated planning/perception caller issue to another package;
+[Universe#13620](https://github.com/autowarefoundation/autoware_universe/issues/13620)
+is related Lyrical context, not a matching patch.
+
+Retain the older float call through a templated invocability check and convert
+seconds to nanoseconds for the current API. Preserve geometry, lifetimes and
+original assertions. Both the factory and actual feature-cloud/colorbar companion
+pass, including Intensity/Cluster/Flat rendering under the selected GNU/Qt6
+profile. The complete shared RViz suite also passes all 28 runners.
+[Exact source diagnosis and acceptance](JOURNAL.md#phase-919-marker-duration).
+Older SDK/colcon execution is not claimed.

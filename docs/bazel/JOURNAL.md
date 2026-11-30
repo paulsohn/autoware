@@ -32012,3 +32012,21 @@ Universe#13620 explicitly tracks Qt-6/Qt-5 support, providing related context
 rather than a matching reviewed change. Complete both packages' factory and
 actual service/publication workflows in the [gate](#phase-919-rviz-gate) before
 closing this correction. Both panel gates now pass. Older Qt/colcon builds are not qualified by that gate.
+
+<a id="phase-919-marker-duration"></a>
+
+## 2026-11-30 — Phase 9.19: Feature-marker update durations (complete)
+
+Purpose: adapt the actual feature-cloud display caller to the selected RViz API.
+Both its source and moc translation units reject float arguments to
+MarkerCommon::update, whose current arguments are std::chrono::nanoseconds.
+Reuse the capability-based pattern already exercised by the planning/perception
+displays: a templated invocability check retains the older float call when
+accepted; otherwise convert float seconds with duration_cast<nanoseconds>.
+Include chrono/type_traits directly, retaining marker geometry and lifetime.
+
+Current upstream main still forwards floats; scoped MarkerCommon and
+package/chrono PR searches on 2026-11-30 find no matching patch. Complete the
+factory and actual feature-cloud rendering/color-mode companion in the
+[grouped gate](#phase-919-rviz-gate). No original assertions are changed and no
+older SDK/colcon build is claimed. The factory and all three rendered color modes pass.

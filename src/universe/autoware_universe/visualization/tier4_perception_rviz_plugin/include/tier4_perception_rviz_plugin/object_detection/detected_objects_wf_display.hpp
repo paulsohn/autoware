@@ -35,8 +35,10 @@
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
 
+#include <chrono>
 #include <memory>
 #include <string>
+#include <type_traits>
 namespace autoware
 {
 namespace rviz_plugins
@@ -73,7 +75,10 @@ protected:
     m_marker_common.load(config);
   }
   void onPropertyChanged(const rviz_common::properties::Property * property);
-  void update(float wall_dt, float ros_dt) override { m_marker_common.update(wall_dt, ros_dt); }
+  void update(float wall_dt, float ros_dt) override
+  {
+    updateMarkerCommon(m_marker_common, wall_dt, ros_dt);
+  }
   double get_point_size() { return m_point_size_property.getFloat(); }
   QColor get_point_color() { return m_point_color_property.getColor(); }
   // Member variable to store the colorbar image
@@ -85,6 +90,18 @@ protected:
   void updateColormapPropertiesVisibility();
 
 private:
+  template <class Common>
+  static void updateMarkerCommon(Common & common, float wall_dt, float ros_dt)
+  {
+    if constexpr (std::is_invocable_v<decltype(&Common::update), Common &, float, float>) {
+      common.update(wall_dt, ros_dt);
+    } else {
+      common.update(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<float>(wall_dt)),
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<float>(ros_dt)));
+    }
+  }
+
   // All rviz plugins should have this. Should be initialized with pointer to this class
   MarkerCommon m_marker_common;
   // Property to set point size of cluster point cloud
