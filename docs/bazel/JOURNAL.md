@@ -33687,3 +33687,60 @@ heap hook. No failure, disabled case or dependency skip is hidden in wrapper
 XML/inner logs. The real learned-shape cold/warm command and CPU live-command
 gates also pass after the correction. This is a focused lifecycle/module gate;
 Fast DDS, full simulator/export and CMake builds are not selected.
+
+<a id="phase-9202-shape-native-commands"></a>
+
+## 2026-12-01 — Phase 9.20.2: Shape-estimation CPU and learned commands
+
+Purpose: qualify the indexed shape_estimation_node in both compiled capability
+profiles. The complete original/geometry/learned fixtures pass, but their
+in-process learned test supplies an SDK launcher. A new ordinary indexed
+invocation reproduces SIGSEGV at cold TensorRT construction for both existing
+batch-one and batch-two protocol models. Keep that public-command gate outside
+test-only preloads; a successful SDK-wrapped component test is insufficient.
+
+The package-owned binary_rule adapter now selects a plain cc_binary for CPU
+and the existing tensorrt_cc_binary for GPU. Preserve the public target alias,
+installed basename, core-generated main, plugin records and source parameters.
+An incompatible GPU-source alias prunes native/GPU helper targets in the CPU
+selection. Declare the existing platforms provider for those constraints;
+root SDK/toolchain/version choices remain unchanged. Component metadata owns
+the CUDA capability; concrete model, precision and preparation policy stay in
+the root fixtures. No source algorithm or generic SDK API is changed.
+
+Once SDK startup succeeds, build-only construction completes its engine but
+exposes the shared main's invalid-context executor creation. Correct that
+separately in [autoware_agnocast_wrapper](#phase-9202-constructor-shutdown),
+retaining the original shape implementation. Do not accept the engine file
+alone when the process still aborts afterward.
+
+The new root GPU command fixture selects the original YAML with
+model_params.use_ml_shape_estimator=true, FP32, batch_size one/two and
+model_params.build_only=true. Copy each existing numeric-protocol ONNX into a
+private writable directory because this original API caches adjacent to the
+model. For each profile require successful cold preparation, a nonempty engine,
+zero exit, unchanged warm cache identity and unchanged source fixture. The CPU
+companion starts the indexed command with the original geometric parameters,
+checks its real GetParameters replies (true/true/false for corrector/filter/
+reference-yaw) and requires clean SIGINT shutdown. This exercises a running main
+as well as one-shot preparation, without changing source defaults.
+
+With runtime/no-agnocast/Cyclone, the complete default-GPU selection passes four
+runners: all 37 original cases, geometry, actual learned numeric/batch/node
+behavior and the new cold/warm command. The CPU selection passes three runners:
+all 37 originals, geometry and the new live command. The two existing geometric
+transport gates separately pass with ENABLE_AGNOCAST=1, actual device/module
+2.4.1, the declared heap hook and AGNOCAST_BRIDGE_MODE=off. No required original
+or dependency group is skipped. New targets are
+//bazel/tests:shape_estimation_gpu_command_test and
+:shape_estimation_cpu_command_test, selected with enable_cuda=true/false.
+
+Inspect the configured dependency closure of the CPU public executable and
+ament_index with enable_cuda=false. It contains no CUDA/TensorRT implementation,
+SDK archive, library or runtime target. The two rules_cuda enable/is_enabled
+build-setting labels remain metadata; module declarations also remain visible.
+This is not a claim that all SDK repositories or unused GPU leaves vanish from
+Bzlmod. Learned preparation/numeric qualification here uses the RCLCPP backend;
+enabled transport evidence is geometric. Neither the synthetic protocol models
+nor these software gates qualify trained-model accuracy, real-time behavior,
+other platforms, a full simulator or deployment export. No Fast DDS is selected.

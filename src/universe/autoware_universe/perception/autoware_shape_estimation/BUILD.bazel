@@ -4,6 +4,7 @@ load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 load("@tensorrt//:defs.bzl", "TENSORRT_VERSION_MAJOR")
+load(":defs.bzl", "shape_estimation_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -140,6 +141,7 @@ cc_shared_library(
 
 autoware_agnocast_node(
     name = "shape_estimation_node",
+    binary_rule = shape_estimation_cc_binary,
     component = ":autoware_shape_estimation",
     package_name = "autoware_shape_estimation",
     plugin = "autoware::shape_estimation::ShapeEstimationNode",

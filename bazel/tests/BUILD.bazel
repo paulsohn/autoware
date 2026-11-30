@@ -3164,3 +3164,32 @@ py_test(
         ("yolox_single_image_gui_test", "gui"),
     ]
 ]
+
+[
+    py_test(
+        name = "shape_estimation_" + mode + "_command_test",
+        timeout = "long",
+        srcs = ["autoware_shape_estimation/test_command.py"],
+        args = [mode] + ([
+            "$(rootpath autoware_shape_estimation/shape_batch1.onnx)",
+            "$(rootpath autoware_shape_estimation/shape_batch2.onnx)",
+        ] if mode == "gpu" else []),
+        data = ["@autoware_shape_estimation//:ament_index"] + ([
+            "autoware_shape_estimation/shape_batch1.onnx",
+            "autoware_shape_estimation/shape_batch2.onnx",
+        ] if mode == "gpu" else []),
+        env = {
+            "LD_LIBRARY_PATH": "lib",
+            "ROS_DOMAIN_ID": "93",
+        },
+        main = "autoware_shape_estimation/test_command.py",
+        precompile = "disabled",
+        tags = ["no-remote", "no-sandbox"] + (["requires-gpu"] if mode == "gpu" else []),
+        target_compatible_with = select({
+            "@autoware_shape_estimation//:cuda_enabled": [] if mode == "gpu" else ["@platforms//:incompatible"],
+            "//conditions:default": [] if mode == "cpu" else ["@platforms//:incompatible"],
+        }),
+        deps = ["@ament_index_python"] + (["@rclpy", "@rcl_interfaces//:py"] if mode == "cpu" else []),
+    )
+    for mode in ["gpu", "cpu"]
+]

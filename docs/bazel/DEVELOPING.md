@@ -2079,9 +2079,21 @@ For shape geometry consumers, depend on
 `@autoware_shape_estimation//:shape_estimator_library` and link
 `:shape_estimator_runtime_dynamic_deps`. This provider excludes the TensorRT
 implementation and node. The node's `--@autoware_shape_estimation//:enable_cuda=false`
-flag selects its CPU-only capability; explicitly published TensorRT targets
-remain available, so a recursive module build still includes them. Model paths,
-precision and batch selection remain caller/product parameters.
+flag selects its CPU-only capability and plain native command. The default GPU
+command uses the declared SDK launcher through the package's binary factory;
+the public target and indexed basename stay the same. Explicitly published
+TensorRT targets remain available, so a recursive module build still includes
+those separate leaves. Model paths, precision and batch selection remain
+caller/product parameters.
+
+Include //bazel/tests:shape_estimation_gpu_command_test with the GPU module's
+complete original/geometry/learned gate. For CPU, select its index, command,
+original runner, geometry peer and :shape_estimation_cpu_command_test explicitly
+with enable_cuda=false. Learned one-shot preparation uses
+model_params.use_ml_shape_estimator=true and model_params.build_only=true;
+keep its adjacent engine in a private writable model copy. The command tests
+qualify cold/warm preparation and live CPU startup/shutdown. Numeric fixture
+models establish protocol behavior, not trained-model accuracy.
 
 SIMPL also exposes --@autoware_simpl_prediction//:enable_cuda=false. This selects
 its CMake-compatible helper-only library and complete original suite; it does
