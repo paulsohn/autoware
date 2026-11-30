@@ -27,8 +27,8 @@ namespace autoware::localization_diagnostics
 {
 LocalizationEvaluatorNode::LocalizationEvaluatorNode(const rclcpp::NodeOptions & node_options)
 : Node("localization_evaluator", node_options),
-  odom_sub_(this, "~/input/localization", rclcpp::QoS{1}.get_rmw_qos_profile()),
-  pose_gt_sub_(this, "~/input/localization/ref", rclcpp::QoS{1}.get_rmw_qos_profile()),
+  odom_sub_(this, "~/input/localization", rclcpp::QoS{1}),
+  pose_gt_sub_(this, "~/input/localization/ref", rclcpp::QoS{1}),
   sync_(SyncPolicy(100), odom_sub_, pose_gt_sub_)
 {
   tf_buffer_ptr_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());

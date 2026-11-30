@@ -31412,3 +31412,46 @@ namespace aliases, the umbrella facade and source includes. Both provider suites
 and actual evaluator/infrastructure consumers are in the
 [grouped gate](#phase-918-ros-adapter-gate). All forty math and ten RCLCPP
 original cases pass, along with the actual evaluator/infrastructure consumers.
+
+<a id="phase-918-localization-headers"></a>
+
+## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)
+
+Purpose: unblock compilation of the localization evaluator and its original
+suite against selected message_filters 7.4.2-1.rcr.0. The reported original-test
+compile fails at message_filters/subscriber.h. Inspect the selected provider's
+include directory and BUILD exports: subscriber, sync_policies/approximate_time
+and synchronizer exist only as .hpp headers. The package already declares the
+correct message_filters library; another dependency edge cannot supply removed
+source filenames.
+
+Change those three includes in localization_evaluator_node.hpp to .hpp. The next
+compile also rejects both Subscriber constructor arguments: message_filters 7.4.2
+accepts rclcpp::QoS, not rmw_qos_profile_t. Pass the existing rclcpp::QoS{1}
+objects directly instead of calling get_rmw_qos_profile(). Preserve queue depth,
+reliability/durability defaults, synchronization and original tests. These source
+compatibility corrections are delivered separately from Bazel definitions.
+AWF's earlier PR #10586 contains the same three filename changes in this header, but was closed
+without merging. Current upstream main retains the .h includes when inspected on
+2026-11-30. See the [upstream association](UPSTREAM_AWF.md#localization-message-filters-headers).
+
+All three replacement files exist and are explicitly exported by the selected
+provider. Changed-include-block formatting and git diff --check pass. The corrected
+node translation unit, component, command and original driver build. Both
+original cases pass with Cyclone DDS. Reproduce the module gate with the following
+targeted commands or run the unchanged [grouped gate](#phase-918-ros-adapter-gate):
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel build \
+  --config=runtime --config=no-agnocast \
+  @autoware_localization_evaluator//... \
+  //bazel/tests/autoware_localization_evaluator:original_test
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
+  --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors //bazel/tests/autoware_localization_evaluator:original_test
+```
+
+The full grouped build and two original cases pass. Older-distribution and
+colcon compatibility have not been run; the matching upstream header PR is
+association evidence, not local test evidence.

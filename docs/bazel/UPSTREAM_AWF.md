@@ -3702,3 +3702,33 @@ The complete [visualizer gate](JOURNAL.md#phase-917-adapi-visualizers) passes th
 real ROS marker/entrypoint cases plus the original PEP257 test; preserve the
 original explicit copyright skip. The transformation provider's two numerical
 cases also pass. No RViz interaction or older-message compatibility is claimed.
+
+
+<a id="localization-message-filters-headers"></a>
+
+## Localization evaluator: current message_filters headers and QoS
+
+- [x] Associate the three include replacements with
+  [Universe PR #10586](https://github.com/autowarefoundation/autoware_universe/pull/10586).
+  Its actual diff changes the same evaluator header to subscriber.hpp,
+  sync_policies/approximate_time.hpp and synchronizer.hpp. The PR was closed
+  without merging on 2025-10-14. Current main still contains the old includes
+  when inspected on 2026-11-30.
+- [x] Complete local compilation and both original cases with the selected
+  GNU/Cyclone profile. No upstream submission is recorded.
+
+The Phase 9.18 localization test compilation fails with subscriber.h not found.
+The selected message_filters 7.4.2-1.rcr.0 source and Bazel exports contain only
+.hpp versions of all three included message_filters headers. Its Subscriber
+constructors also require rclcpp::QoS, while this evaluator passes the underlying
+rmw_qos_profile_t. Replace the filenames and pass the existing QoS{1} objects
+directly, preserving policy, synchronization, dependencies and tests. PR #10586
+matches the header changes only; a scoped message_filters/QoS PR search on
+2026-11-30 finds no matching constructor correction for this evaluator. This is a
+current ROS API compatibility issue rather than a missing Bazel dependency.
+Both [autoware#7404](https://github.com/autowarefoundation/autoware/issues/7404)
+and [Universe#13620](https://github.com/autowarefoundation/autoware_universe/issues/13620)
+are related Lyrical trackers; the older PR supplies the matching patch scope.
+See the [reproducer and qualification](JOURNAL.md#phase-918-localization-headers).
+The full component/command/index build and both original cases pass in the
+111-target/sixteen-runner group. No older ROS or colcon result is claimed.
