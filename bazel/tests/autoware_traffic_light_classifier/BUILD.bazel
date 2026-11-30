@@ -6,35 +6,64 @@ py_binary(
     name = "with_models",
     testonly = True,
     srcs = ["with_models.py"],
+    data = [
+        "@autoware_traffic_light_classifier//:test_resources",
+        "@autoware_traffic_light_classifier_models//:ament_index",
+    ],
     main = "with_models.py",
-    deps = ["@ament_index_python"],
-    data = ["@autoware_traffic_light_classifier//:test_resources", "@autoware_traffic_light_classifier_models//:ament_index"],
     precompile = "disabled",
+    deps = ["@ament_index_python"],
 )
 
 [
     tensorrt_cc_test(
         name = "test_" + suite,
-        srcs = ["@autoware_traffic_light_classifier//:test/test_" + suite + ".cpp"],
-        deps = ["@autoware_traffic_light_classifier//:classifier_library", "@ament_index_cpp//:ament_index_cpp_library", "@googletest//:gtest"],
-        dynamic_deps = ["@autoware_traffic_light_classifier", "@autoware_traffic_light_classifier//:sdk_dynamic_deps"],
-        data = ["@autoware_traffic_light_classifier//:test_resources"],
-        run_under = ":with_models",
         timeout = "long",
+        srcs = ["@autoware_traffic_light_classifier//:test/test_" + suite + ".cpp"],
+        data = ["@autoware_traffic_light_classifier//:test_resources"],
+        dynamic_deps = [
+            "@autoware_traffic_light_classifier",
+            "@autoware_traffic_light_classifier//:sdk_dynamic_deps",
+        ],
+        run_under = ":with_models",
+        deps = [
+            "@ament_index_cpp//:ament_index_cpp_library",
+            "@autoware_traffic_light_classifier//:gpu_classifier_library",
+            "@googletest//:gtest",
+        ],
     )
-    for suite in ["cnn_classifier", "cnn_lamp_recognizer"]
+    for suite in [
+        "cnn_classifier",
+        "cnn_lamp_recognizer",
+    ]
 ]
 
 py_test(
     name = "runtime_test",
-    srcs = ["test_runtime.py"],
-    main = "test_runtime.py",
-    deps = ["@ament_index_python", "@rclpy", "@sensor_msgs//:py", "@tier4_perception_msgs//:py"],
-    data = ["@autoware_traffic_light_classifier//:ament_index"],
-    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "90"},
-    precompile = "disabled",
-    tags = ["no-sandbox", "no-remote", "requires-gpu"],
     timeout = "long",
+    srcs = ["test_runtime.py"],
+    data = ["@autoware_traffic_light_classifier//:ament_index"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "90",
+    },
+    main = "test_runtime.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-gpu",
+    ],
+    target_compatible_with = select({
+        "@autoware_traffic_light_classifier//:cuda_enabled": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [
+        "@ament_index_python",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tier4_perception_msgs//:py",
+    ],
 )
 
 launch_ros_binary(
@@ -47,13 +76,59 @@ launch_ros_binary(
 
 py_test(
     name = "launch_test",
-    srcs = ["test_launch.py"],
-    main = "test_launch.py",
-    args = ["$(rootpath :launch_probe)"],
-    deps = ["@ament_index_python", "@rclpy", "@sensor_msgs//:py", "@tier4_perception_msgs//:py"],
-    data = [":launch_probe", "@autoware_traffic_light_classifier//:ament_index"],
-    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "91"},
-    precompile = "disabled",
-    tags = ["no-sandbox", "no-remote"],
     timeout = "long",
+    srcs = ["test_launch.py"],
+    args = ["$(rootpath :launch_probe)"],
+    data = [
+        ":launch_probe",
+        "@autoware_traffic_light_classifier//:ament_index",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "91",
+    },
+    main = "test_launch.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tier4_perception_msgs//:py",
+    ],
+)
+
+py_test(
+    name = "debug_gui_test",
+    timeout = "moderate",
+    srcs = ["test_debug_gui.py"],
+    args = ["$(rootpath @qtbase//:x11_shared)"],
+    data = [
+        "@autoware_traffic_light_classifier//:ament_index",
+        "@qtbase//:x11_shared",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "92",
+    },
+    env_inherit = [
+        "DISPLAY",
+        "XAUTHORITY",
+        "XDG_RUNTIME_DIR",
+    ],
+    main = "test_debug_gui.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-display",
+    ],
+    target_compatible_with = select({
+        "@autoware_traffic_light_classifier//:debug_gui_enabled": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = ["@ament_index_python"],
 )

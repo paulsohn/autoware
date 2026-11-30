@@ -1,4 +1,7 @@
-module(name = "autoware_traffic_light_classifier", version = "0.0.0")
+module(
+    name = "autoware_traffic_light_classifier",
+    version = "0.0.0",
+)
 
 bazel_dep(name = "ament_index_cpp", version = "0.0.0")
 bazel_dep(name = "autoware_cuda_utils", version = "0.0.0")
@@ -7,10 +10,14 @@ bazel_dep(name = "autoware_tensorrt_common", version = "0.0.0")
 bazel_dep(name = "autoware_traffic_light_classifier_models", version = "0.0.0")
 bazel_dep(name = "autoware_traffic_light_utils", version = "0.0.0")
 bazel_dep(name = "autoware_utils", version = "0.0.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "cv_bridge", version = "0.0.0")
 bazel_dep(name = "diagnostic_msgs", version = "0.0.0")
 bazel_dep(name = "image_transport", version = "0.0.0")
 bazel_dep(name = "message_filters", version = "0.0.0")
+bazel_dep(name = "opencv", version = "4.13.0.bcr.6.rcr.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "qtbase", version = "6.10.2.rcr.0")
 bazel_dep(name = "rclcpp", version = "0.0.0")
 bazel_dep(name = "rclcpp_components", version = "0.0.0")
 bazel_dep(name = "rosdistro", version = "0.0.0")

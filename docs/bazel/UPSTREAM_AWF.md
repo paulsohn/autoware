@@ -3916,7 +3916,7 @@ Older SDK/CMake builds were not run; no cross-version test result is implied.
 
 ## Traffic-light HSV backend interprets RGB input as BGR
 
-Local source correction: ColorClassifier::filter_hsv and its existing RGB fixtures. Validation date:
+Local source correction: cfba0ffa2, ColorClassifier::filter_hsv and its existing RGB fixtures. Validation date:
 2026-12-01. This is a color interpretation defect independent of ROS distribution.
 
 - [ ] Associate with a matching AWF PR. Checked 2026-12-01: upstream main
@@ -3941,6 +3941,5 @@ color then share the correct RGB contract.
 
 The actual indexed debug gate now classifies a real red ROI and exits cleanly
 with q; the full GUI-profile consumer gate preserves all 60 original cases and
-existing GPU/HSV/pipeline behavior. Record final post-RGB CPU/headless evidence
-with the [source journal](JOURNAL.md#phase-9202-classifier-rgb); the subsequent
-build-profile entry records the complete module gate when it completes. No model, precision or morphology change is required.
+existing GPU/HSV/pipeline behavior. The final headless and CPU profiles also pass; see the
+[complete module evidence](JOURNAL.md#phase-9202-classifier-profiles). No model, precision or morphology change is required.

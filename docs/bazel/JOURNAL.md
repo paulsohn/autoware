@@ -33217,8 +33217,8 @@ The corrected GUI-profile gate passes all 60 original classifier cases, four liv
 GPU backend/type profiles, both original HSV XML launch profiles, both existing
 pipeline cases and the actual debug ROI/q interaction: ten runners, no failures or
 dependency skips. Reuse unchanged matching results; the final GUI runner executes.
-The ordinary headless and CPU configurations remain the separate required final
-module-profile gate. [Upstream association](UPSTREAM_AWF.md#traffic-light-hsv-rgb-order)
+The ordinary headless and CPU configurations also pass the complete
+[module-profile gate](#phase-9202-classifier-profiles). [Upstream association](UPSTREAM_AWF.md#traffic-light-hsv-rgb-order)
 records that current AWF main retains the bug; this is independent of Lyrical.
 
 <a id="phase-9202-onnxruntime-sdk"></a>
@@ -33353,3 +33353,47 @@ the SDK-attribute default/select-None issue; removing the default makes the
 generated launcher contain no core or SDK runtime inputs. The separate SDK
 provider suite passes again after the fix. No active test group is skipped. No new
 Fast DDS, full simulator or deployment-export run is needed for this module.
+
+<a id="phase-9202-classifier-profiles"></a>
+
+## 2026-12-01 — Phase 9.20.2: Classifier CPU and graphical profiles
+
+Purpose: represent the existing CMake color-only branch and qualify the debug
+entrypoint without making ordinary inference depend on a GUI backend. Inspect
+both CMake source lists, six original runners, public command/component indexes
+and OpenCV highgui's selected backend. Add module-owned enable_cuda, default true;
+select CNN sources/headers, ENABLE_GPU and SDK shared dependencies together.
+The false profile retains the classifier library, ROS component and original
+command with HSV behavior, while omitting CNN tests and the debug command just
+as CMake does. Keep model metadata indexed because the original launch files
+still resolve their label/parameter resources on the HSV path.
+
+Select a plain native CPU command or the existing GPU SDK launcher through one
+public alias, preserving its installed basename. GPU-only aliases propagate
+incompatibility through generated registration/main and test helpers; do not
+add a generic helper parameter or build a partial CNN runner. Configured deps
+of the public CPU command, component, index and all applicable original tests
+contain no selected CUDA/TensorRT implementation or runtime target. This does
+not mean those SDK modules disappear from Bzlmod metadata.
+
+The debug command requires both CUDA capability and OpenCV's declared Qt backend.
+The opt-in opencv-gui profile selects it. Link the static xcb QPA registration
+and its existing Qt/X11 shared owners into the debug library; otherwise the real
+window aborts because no usable Qt platform plugin is registered. The root X11
+fixture resolves the indexed command, creates a red PPM, drags an ROI, checks
+positive RED confidence and presses q, requiring a clean exit. It uses the
+declared X11 provider, not host automation tools. The separate
+[RGB correction](#phase-9202-classifier-rgb) fixes the color bug this exposes.
+
+The complete graphical gate passes all ten runners: 60 original cases, four
+actual GPU modes, both HSV XML profiles, pipeline behavior and the debug
+interaction. No lifecycle source change is needed. The post-RGB CPU gate passes
+all five runners: 38 applicable originals (utility 13, core 14, HSV 9, ROS 2)
+and both color-checking XML launchers, building the public index/command.
+The default headless gate also passes its nine classifier/pipeline runners
+in the shared 14-runner batch with Diffusion. No active original or required
+dependency group is skipped. GUI-only incompatibility in the headless profile
+is an explicit capability selection, not a passing GUI result. The X11 gate
+qualifies image cropping, color output and clean exit on this selected desktop,
+not recognition accuracy, rendered-pixel identity or other display platforms.
+No Fast DDS, full simulator or deployment export is selected.

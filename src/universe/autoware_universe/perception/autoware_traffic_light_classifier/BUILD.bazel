@@ -1,65 +1,190 @@
+load("@bazel_skylib//lib:selects.bzl", "selects")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
 load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
 
+bool_flag(
+    name = "enable_cuda",
+    build_setting_default = True,
+)
+
+config_setting(
+    name = "cuda_enabled",
+    flag_values = {":enable_cuda": "true"},
+)
+
+selects.config_setting_group(
+    name = "debug_gui_enabled",
+    match_all = [
+        ":cuda_enabled",
+        "@opencv//:have_qt",
+    ],
+)
+
+_GPU_ONLY = select({
+    ":cuda_enabled": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
 cc_library(
     name = "classifier_library",
-    srcs = ["src/classifier/color_classifier.cpp", "src/classifier/cnn_classifier.cpp", "src/classifier/cnn_lamp_recognizer.cpp", "src/traffic_light_classifier.cpp", "src/traffic_light_classifier_process.cpp"],
-    hdrs = glob(["include/**/*.hpp", "src/classifier/*.hpp"]) + ["src/traffic_light_classifier_process.hpp"],
-    includes = ["include", "src"],
-    defines = ["ENABLE_GPU"],
-    deps = ["@autoware_tensorrt_classifier//:autoware_tensorrt_classifier_library", "@autoware_traffic_light_utils", "@autoware_utils//:math_constants", "@cv_bridge//:cv_bridge_library", "@rclcpp//:rclcpp_library", "@rosdistro//cc:boost.algorithm", "@rosdistro//cc:opencv_library", "@tier4_perception_msgs//:cc"],
+    srcs = [
+        "src/classifier/color_classifier.cpp",
+        "src/traffic_light_classifier.cpp",
+        "src/traffic_light_classifier_process.cpp",
+    ] + select({
+        ":cuda_enabled": [
+            "src/classifier/cnn_classifier.cpp",
+            "src/classifier/cnn_lamp_recognizer.cpp",
+        ],
+        "//conditions:default": [],
+    }),
+    hdrs = glob(
+        [
+            "include/**/*.hpp",
+            "src/classifier/*.hpp",
+        ],
+        exclude = [
+            "include/autoware/traffic_light_classifier/classifier/cnn_classifier.hpp",
+            "src/classifier/cnn_lamp_recognizer.hpp",
+        ],
+    ) + ["src/traffic_light_classifier_process.hpp"] + select({
+        ":cuda_enabled": [
+            "include/autoware/traffic_light_classifier/classifier/cnn_classifier.hpp",
+            "src/classifier/cnn_lamp_recognizer.hpp",
+        ],
+        "//conditions:default": [],
+    }),
+    defines = select({
+        ":cuda_enabled": ["ENABLE_GPU=1"],
+        "//conditions:default": ["ENABLE_GPU=0"],
+    }),
+    includes = [
+        "include",
+        "src",
+    ],
+    deps = [
+        "@autoware_traffic_light_utils",
+        "@autoware_utils//:math_constants",
+        "@cv_bridge//:cv_bridge_library",
+        "@rclcpp//:rclcpp_library",
+        "@rosdistro//cc:boost.algorithm",
+        "@rosdistro//cc:opencv_library",
+        "@tier4_perception_msgs//:cc",
+    ] + select({
+        ":cuda_enabled": ["@autoware_tensorrt_classifier//:autoware_tensorrt_classifier_library"],
+        "//conditions:default": [],
+    }),
+)
+
+# Native CNN runners must not become partially compiled tests in the CPU profile.
+alias(
+    name = "gpu_classifier_library",
+    actual = ":classifier_library",
+    target_compatible_with = _GPU_ONLY,
 )
 
 collect_transitive_dynamic_deps(
     name = "sdk_dynamic_deps",
-    dynamic_deps = ["@ament_index_cpp//:ament_index_cpp", "@autoware_tensorrt_classifier", "@autoware_tensorrt_classifier//:gpu_preprocess", "@autoware_tensorrt_common", "@autoware_traffic_light_utils//:runtime_dynamic_deps", "@autoware_traffic_light_utils//:shared", "@autoware_utils//:runtime_dynamic_deps", "@cv_bridge//:cv_bridge", "@diagnostic_msgs//:cc_shared", "@image_transport//:image_transport", "@message_filters//:message_filters", "@rclcpp_components//:rclcpp_components", "@rosdistro//cc:opencv", "@sensor_msgs//:cc_shared", "@tier4_perception_msgs//:cc_shared"],
+    dynamic_deps = [
+        "@ament_index_cpp//:ament_index_cpp",
+        "@autoware_traffic_light_utils//:runtime_dynamic_deps",
+        "@autoware_traffic_light_utils//:shared",
+        "@autoware_utils//:runtime_dynamic_deps",
+        "@cv_bridge//:cv_bridge",
+        "@diagnostic_msgs//:cc_shared",
+        "@image_transport//:image_transport",
+        "@message_filters//:message_filters",
+        "@rclcpp_components//:rclcpp_components",
+        "@rosdistro//cc:opencv",
+        "@sensor_msgs//:cc_shared",
+        "@tier4_perception_msgs//:cc_shared",
+    ] + select({
+        ":cuda_enabled": [
+            "@autoware_tensorrt_classifier",
+            "@autoware_tensorrt_classifier//:gpu_preprocess",
+            "@autoware_tensorrt_common",
+        ],
+        "//conditions:default": [],
+    }),
 )
 
 cc_shared_library(
     name = "autoware_traffic_light_classifier",
+    dynamic_deps = [":sdk_dynamic_deps"],
     shared_lib_name = "libautoware_traffic_light_classifier.so",
     deps = [":classifier_library"],
-    dynamic_deps = [":sdk_dynamic_deps"],
 )
 
 cc_library(
     name = "node_library",
-    srcs = ["src/classifier_params.cpp", "src/traffic_light_classifier_node.cpp"],
-    hdrs = ["src/classifier_params.hpp", "src/traffic_light_classifier_node.hpp"],
+    srcs = [
+        "src/classifier_params.cpp",
+        "src/traffic_light_classifier_node.cpp",
+    ],
+    hdrs = [
+        "src/classifier_params.hpp",
+        "src/traffic_light_classifier_node.hpp",
+    ],
     includes = ["src"],
-    deps = [":classifier_library", "@autoware_utils", "@diagnostic_msgs//:cc", "@image_transport//:image_transport_library", "@message_filters//:message_filters_library", "@rclcpp_components//:rclcpp_components_library"],
+    deps = [
+        ":classifier_library",
+        "@autoware_utils",
+        "@diagnostic_msgs//:cc",
+        "@image_transport//:image_transport_library",
+        "@message_filters//:message_filters_library",
+        "@rclcpp_components//:rclcpp_components_library",
+    ],
 )
 
 cc_shared_library(
     name = "autoware_traffic_light_classifier_node",
+    dynamic_deps = [
+        ":autoware_traffic_light_classifier",
+        ":sdk_dynamic_deps",
+    ],
     shared_lib_name = "libautoware_traffic_light_classifier_node.so",
     deps = [":node_library"],
-    dynamic_deps = [":autoware_traffic_light_classifier", ":sdk_dynamic_deps"],
 )
 
 cc_library(
     name = "debug_node_library",
     srcs = ["src/single_image_debug_inference_node.cpp"],
-    deps = [":node_library"],
+    target_compatible_with = select({
+        ":debug_gui_enabled": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [
+        ":node_library",
+        "@qtbase//:xcb",
+    ],
 )
 
 cc_shared_library(
     name = "single_image_debug_inference_node",
+    dynamic_deps = [
+        ":autoware_traffic_light_classifier_node",
+        ":autoware_traffic_light_classifier",
+        ":sdk_dynamic_deps",
+        "@qtbase//:dbus_shared",
+        "@qtbase//:opengl_shared",
+        "@qtbase//:x11_shared",
+        "@qtbase//:xcb_qpa_shared",
+    ],
     shared_lib_name = "libsingle_image_debug_inference_node.so",
     deps = [":debug_node_library"],
-    dynamic_deps = [":autoware_traffic_light_classifier_node", ":autoware_traffic_light_classifier", ":sdk_dynamic_deps"],
 )
 
 [
     rclcpp_components_register_node(
         name = name + "_native",
-        node_name = name,
         component = component,
+        node_name = name,
         plugin = plugin,
     )
     for name, component, plugin in [
@@ -68,22 +193,63 @@ cc_shared_library(
     ]
 ]
 
-[
-    tensorrt_cc_binary(
-        name = name,
-        srcs = [":" + name + "_native_main.cpp"],
-        deps = ["@rclcpp_components//:rclcpp_components_library"],
-        dynamic_deps = [component, ":autoware_traffic_light_classifier", ":sdk_dynamic_deps"],
-    )
-    for name, component in [
-        ("traffic_light_classifier_node", ":autoware_traffic_light_classifier_node"),
-        ("single_image_debug_inference", ":single_image_debug_inference_node"),
-    ]
-]
+alias(
+    name = "gpu_node_main",
+    actual = ":traffic_light_classifier_node_native_main.cpp",
+    target_compatible_with = _GPU_ONLY,
+)
+
+tensorrt_cc_binary(
+    name = "gpu/traffic_light_classifier_node",
+    srcs = [":gpu_node_main"],
+    dynamic_deps = [
+        ":autoware_traffic_light_classifier_node",
+        ":autoware_traffic_light_classifier",
+        ":sdk_dynamic_deps",
+    ],
+    deps = ["@rclcpp_components//:rclcpp_components_library"],
+)
+
+cc_binary(
+    name = "cpu/traffic_light_classifier_node",
+    srcs = [":traffic_light_classifier_node_native_main.cpp"],
+    dynamic_deps = [
+        ":autoware_traffic_light_classifier_node",
+        ":autoware_traffic_light_classifier",
+        ":sdk_dynamic_deps",
+    ],
+    target_compatible_with = select({
+        ":cuda_enabled": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = ["@rclcpp_components//:rclcpp_components_library"],
+)
+
+alias(
+    name = "traffic_light_classifier_node",
+    actual = select({
+        ":cuda_enabled": ":gpu/traffic_light_classifier_node",
+        "//conditions:default": ":cpu/traffic_light_classifier_node",
+    }),
+)
+
+tensorrt_cc_binary(
+    name = "single_image_debug_inference",
+    srcs = [":single_image_debug_inference_native_main.cpp"],
+    dynamic_deps = [
+        ":single_image_debug_inference_node",
+        ":autoware_traffic_light_classifier",
+        ":sdk_dynamic_deps",
+    ],
+    deps = ["@rclcpp_components//:rclcpp_components_library"],
+)
 
 register_ament_files(
     name = "executables",
-    files = [":traffic_light_classifier_node", ":single_image_debug_inference"],
+    files = [":traffic_light_classifier_node"] + select({
+        ":debug_gui_enabled": [":single_image_debug_inference"],
+        "//conditions:default": [],
+    }),
     prefix = "lib/autoware_traffic_light_classifier",
     strip_prefix = "*",
 )
@@ -97,29 +263,69 @@ register_ament_files(
 
 ament_index(
     name = "test_resources",
+    data = [
+        ":test_images",
+        "@image_transport//:ament_index_plugin",
+    ],
     package_xml = "package.xml",
-    data = [":test_images", "@image_transport//:ament_index_plugin"],
 )
 
 ament_index(
+    components = [":traffic_light_classifier_node_native_record"] + select({
+        ":debug_gui_enabled": [":single_image_debug_inference_native_record"],
+        "//conditions:default": [],
+    }),
+    data = glob([
+        "launch/**",
+        "config/**",
+    ]) + [
+        ":executables",
+        ":test_images",
+        "@image_transport//:ament_index_plugin",
+    ],
+    libraries = [
+        ":autoware_traffic_light_classifier",
+        ":autoware_traffic_light_classifier_node",
+    ] + select({
+        ":debug_gui_enabled": [":single_image_debug_inference_node"],
+        "//conditions:default": [],
+    }),
     package_xml = "package.xml",
-    libraries = [":autoware_traffic_light_classifier", ":autoware_traffic_light_classifier_node", ":single_image_debug_inference_node"],
-    components = [":traffic_light_classifier_node_native_record", ":single_image_debug_inference_native_record"],
-    data = glob(["launch/**", "config/**"]) + [":executables", ":test_images", "@image_transport//:ament_index_plugin"],
     deps = ["@autoware_traffic_light_classifier_models//:ament_index"],
 )
 
 [
     cc_test(
         name = "test_" + suite,
-        srcs = ["test/test_" + suite + ".cpp"],
-        deps = [":node_library", "@ament_index_cpp//:ament_index_cpp_library", "@googletest//:gtest"],
-        dynamic_deps = [":autoware_traffic_light_classifier_node", ":autoware_traffic_light_classifier", ":sdk_dynamic_deps"],
-        data = [":ament_index"],
-        tags = ["no-sandbox", "no-remote"],
         timeout = "long",
+        srcs = ["test/test_" + suite + ".cpp"],
+        data = [":ament_index"],
+        dynamic_deps = [
+            ":autoware_traffic_light_classifier_node",
+            ":autoware_traffic_light_classifier",
+            ":sdk_dynamic_deps",
+        ],
+        tags = [
+            "no-remote",
+            "no-sandbox",
+        ],
+        deps = [
+            ":node_library",
+            "@ament_index_cpp//:ament_index_cpp_library",
+            "@googletest//:gtest",
+        ],
     )
-    for suite in ["utils", "traffic_light_classifier", "color_classifier", "traffic_light_classifier_integration"]
+    for suite in [
+        "utils",
+        "traffic_light_classifier",
+        "color_classifier",
+        "traffic_light_classifier_integration",
+    ]
 ]
 
-exports_files(["test/test_cnn_classifier.cpp", "test/test_cnn_lamp_recognizer.cpp", "launch/car_traffic_light_classifier.launch.xml", "launch/pedestrian_traffic_light_classifier.launch.xml"])
+exports_files([
+    "test/test_cnn_classifier.cpp",
+    "test/test_cnn_lamp_recognizer.cpp",
+    "launch/car_traffic_light_classifier.launch.xml",
+    "launch/pedestrian_traffic_light_classifier.launch.xml",
+])

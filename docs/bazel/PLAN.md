@@ -125,7 +125,8 @@ only when your current target demonstrates the need.
 - [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
   components together; verify enabled and default profiles. See the
   [backend convention](DEVELOPING.md#diffusion-optional-onnx-runtime-backends) and
-  [provider/index evidence](JOURNAL.md#phase-9202-onnxruntime-sdk).
+  [provider/index evidence](JOURNAL.md#phase-9202-onnxruntime-sdk);
+  [CPU/window profiles](DEVELOPING.md#classifier-cpu-and-window-tool-profiles).
 - [ ] Inventory required tests excluded by wildcard selection and pass their
   labels explicitly. See [required test selection](DEVELOPING.md#required-test-selection)
   and [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge).
@@ -3146,6 +3147,9 @@ upgrade is required. Actual provider execution, all model stages, planner behavi
 and installed external-container loading are qualified separately from accuracy.
 See [SDK rationale](JOURNAL.md#phase-9202-onnxruntime-sdk) and
 [backend evidence](JOURNAL.md#phase-9202-diffusion-ort).
+The classifier now qualifies CPU HSV, default headless GPU and opt-in Qt/X11
+window profiles, including the independently corrected RGB contract. See
+[profile evidence](JOURNAL.md#phase-9202-classifier-profiles).
 The full contract/evidence audit remains open.
 
 ### Per-group adoption and acceptance

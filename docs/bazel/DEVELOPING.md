@@ -2698,8 +2698,43 @@ recognizer parameters. Run //bazel/tests:traffic_classifier_model_resources_test
 and :traffic_classifier_launch_paths_test after changing their resources or
 launcher defaults. The shared path helper also serves :yolox_launch_paths_test;
 run it when changing that helper or shared launch files. Colcon users build and
-source the augmented model package with --symlink-install. Interactive debug
-windows and field recognition accuracy require separate qualification.
+source the augmented model package with --symlink-install. The opt-in window-tool gate below qualifies the indexed debug command;
+field recognition accuracy requires separate qualification.
+
+### Classifier CPU and window-tool profiles
+
+Traffic-light classification defaults to the GPU-capable, headless profile.
+Select the existing color-only implementation with
+`--@autoware_traffic_light_classifier//:enable_cuda=false`; both original HSV XML
+launchers and the public node remain available. Its applicable original suite
+is test_utils, test_traffic_light_classifier, test_color_classifier and
+test_traffic_light_classifier_integration, together with the root launch_test.
+Do not select the two CNN runners as CPU acceptance or substitute HSV execution
+inside a GPU binary for a no-SDK configured dependency check.
+
+OpenCV window tools are opt-in through `--config=opencv-gui`. That profile enables
+the declared Qt backend and makes the GPU-capable classifier's debug executable
+available. Run its actual graphical companion with an authenticated X11 DISPLAY
+and XAUTHORITY; avoid another open window named inference image:
+
+```bash
+bazel test --config=runtime --config=no-agnocast --config=opencv-gui \
+  //bazel/tests/autoware_traffic_light_classifier:debug_gui_test
+```
+
+Keep routine inference headless. Run graphical checks when the window command,
+GUI backend or its interaction changes; reuse unchanged matching results for
+other work. A target omitted as incompatible under the default headless profile
+has not passed its required graphical gate. `debug_gui_test` qualifies HSV image
+cropping, color output and clean exit, while the existing model companions own
+CNN/lamp GPU qualification. This profile does not enable full simulator or
+OCI/OSTree/export checks.
+
+When testing color-sensitive code, use asymmetric RGB channels and assert the
+observed color. Neutral gray can validate transport and identity but cannot catch
+RGB/BGR swaps. ClassifierInterface accepts RGB ROI images; normalize at image I/O
+boundaries and preserve that convention across backend implementations and debug
+rendering.
 
 ## Traffic-light fine detection
 
