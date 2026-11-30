@@ -31007,6 +31007,24 @@ pass in the shared gate. This qualifies the selected monitor profile, not unused
 WebSockets, every TLS policy, all SDK unit tests or other operating systems.
 
 
+<a id="phase-917-diagnostic-merger"></a>
+
+## 2026-11-30 — Phase 9.17.6: Diagnostic graph merger
+
+Purpose: combine two graph/status inputs in an indexed wrapper component and
+command. Inspect merge.cpp/merge.hpp, parameters, launch and CMake; there is no
+original functional driver. Compile the unchanged source against local system
+interfaces, the wrapper and components. Index original resources and the
+multi-threaded/isolated command; components depend only on logical providers.
+
+The root transport case checks silence until both graphs exist, concatenation,
+shifted leaf/link node indices, status ordering, ID mismatch suppression, source
+restart/recovery and retained topology for a late subscriber. Link-status is an
+empty placeholder in the current schema; do not invent payload semantics.
+Full build and the case pass with Cyclone/RCLCPP and enabled Agnocast with the
+heap hook/device, using the shared commands. No source change is required.
+
+
 <a id="phase-917-stop-watch-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: Header-only stop-watch provider

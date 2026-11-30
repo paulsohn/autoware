@@ -2631,6 +2631,12 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_generic_service_divider",
 )
 
+bazel_dep(name = "autoware_diagnostic_graph_merger")
+local_path_override(
+    module_name = "autoware_diagnostic_graph_merger",
+    path = "src/universe/autoware_universe/system/autoware_diagnostic_graph_merger",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
