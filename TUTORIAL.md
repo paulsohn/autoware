@@ -239,6 +239,12 @@ Use the same `rmw_agnocast_gateway` executable for Cyclone DDS (`rmw_cyclonedds_
 | A cluster subscription reports “unsupported Buffer wire type” | The older standalone library rejected enclosing types such as DetectedObjectsWithFeature when creating the endpoint. Check the sourced middleware prefix in both processes. Use the revision with generated CDR support for enclosing Buffer fields. |
 | Two local nodes start but no samples arrive | Check the resolved topic, compatible QoS, domain, effective user, IPC namespace and shared /dev/shm. Verify both can access the device and resolve the same middleware overlay and hook. Start the worked String pair to isolate application-specific problems. |
 
+### API and QoS limits when migrating from Cyclone DDS
+
+For ordinary topic publishers and subscriptions, use `KEEP_LAST` with the depth your application needs. A `KEEP_ALL` subscription retains up to 256 unread samples across its native routes. Once full, it reports `MESSAGE_LOST` for additional samples until the reader frees space. Publishers requesting `KEEP_ALL` are unsupported. Ordinary topic endpoints support automatic liveliness with a default or infinite lease. For a persistent recording, use the local rosbag2 recorder in step 6. Its subscription must keep up with the stream.
+
+Five low-level calls return `RMW_RET_UNSUPPORTED` in both this middleware and the Lyrical Cyclone DDS build used for the rehearsal. They are the DynamicData calls `rmw_take_dynamic_message`, `rmw_take_dynamic_message_with_info` and `rmw_serialization_support_init`, and the publisher preallocation calls `rmw_init_publisher_allocation` and `rmw_fini_publisher_allocation`. Ordinary typed subscriptions, serialized rosbag2 recording, and gateway discovery using installed message types work independently of these calls.
+
 ## 9. Check your migration and roll back
 
 To return the example to Cyclone, stop the native processes and any manually started gateway. Open fresh shells, source the same Lyrical, middleware and application overlays, and run the same executables.

@@ -5,6 +5,7 @@
 using Cloud = sensor_msgs::msg::PointCloud2;
 struct HostCloud
 {
+  /// Copy cloud metadata and payload into the host transport representation.
   explicit HostCloud(const Cloud & msg)
   : header(msg.header),
     height(msg.height),
@@ -17,6 +18,7 @@ struct HostCloud
     dense(msg.is_dense)
   {
   }
+  /// Move the CPU byte vector into the transport object.
   explicit HostCloud(Cloud && msg)
   : header(msg.header),
     height(msg.height),
@@ -29,6 +31,7 @@ struct HostCloud
     dense(msg.is_dense)
   {
   }
+  /// Copy cloud layout and header fields into the destination; the caller supplies the payload.
   void restore_metadata(Cloud & msg) const
   {
     msg.header = header;

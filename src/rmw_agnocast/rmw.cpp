@@ -13,6 +13,7 @@ using namespace standalone;
 using namespace standalone::endpoints;
 using namespace rosidl_typesupport_introspection_cpp;
 
+/// Copy a ROS C++ message field by field using its introspection metadata.
 void copy_message(const MessageMembers & members, const void * from, void * to)
 {
   for (size_t i = 0; i < members.member_count_; ++i) {
@@ -83,6 +84,7 @@ struct CopyPlan
     size_t offset, bytes;
   };
   std::vector<Span> spans;
+  /// Extend the copy plan with the fixed-size fields at the supplied base offset.
   bool append(const MessageMembers & members, size_t base)
   {
     for (size_t i = 0; i < members.member_count_; ++i) {
@@ -132,6 +134,7 @@ struct CopyPlan
     }
     return true;
   }
+  /// Apply the prepared byte ranges to an initialized destination message.
   void copy(const void * source, void * dest) const
   {
     for (auto span : spans)
@@ -142,6 +145,7 @@ struct CopyPlan
 };
 }  // namespace
 
+/// Create a publisher and return a handle to that publisher.
 rmw_publisher_t * rmw_create_publisher(
   const rmw_node_t * n, const rosidl_message_type_support_t * t, const char * name,
   const rmw_qos_profile_t * q, const rmw_publisher_options_t * o)
@@ -163,6 +167,7 @@ rmw_publisher_t * rmw_create_publisher(
     return nullptr;
   }
 }
+/// Create a subscription and return a handle to that subscription.
 rmw_subscription_t * rmw_create_subscription(
   const rmw_node_t * n, const rosidl_message_type_support_t * t, const char * name,
   const rmw_qos_profile_t * q, const rmw_subscription_options_t * o)
@@ -186,6 +191,7 @@ rmw_subscription_t * rmw_create_subscription(
 }
 namespace
 {
+/// Validate endpoint ownership before releasing the reader or writer.
 template <class Native, class Handle>
 rmw_ret_t destroy_endpoint(rmw_node_t * node, Handle * handle)
 {
@@ -209,15 +215,18 @@ rmw_ret_t destroy_endpoint(rmw_node_t * node, Handle * handle)
 }
 }  // namespace
 
+/// Release the publisher after checking that the supplied node owns it.
 rmw_ret_t rmw_destroy_publisher(rmw_node_t * node, rmw_publisher_t * publisher)
 {
   return destroy_endpoint<Writer>(node, publisher);
 }
 
+/// Release the subscription after checking that the supplied node owns it.
 rmw_ret_t rmw_destroy_subscription(rmw_node_t * node, rmw_subscription_t * subscription)
 {
   return destroy_endpoint<Reader>(node, subscription);
 }
+/// Publish an application message using the endpoint’s native wire representation.
 rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher_allocation_t *)
 {
   if (auto ret = check_initialized_handle(p); ret != RMW_RET_OK) return ret;
@@ -271,7 +280,8 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
     return RMW_RET_ERROR;
   }
 }
-// The caller holds the context mutex for the entire take (including a batch).
+/// The caller holds the context mutex for the entire take (including a batch).
+/// Caller holds the context mutex across selecting the sample and transferring its ownership.
 static rmw_ret_t take_locked(
   Reader & r, void * msg, void ** loan, bool * taken, rmw_message_info_t * info,
   const rmw_subscription_allocation_t * allocation = nullptr)
@@ -304,6 +314,7 @@ static rmw_ret_t take_locked(
       if (r.host_view) {
         auto owner =
           std::make_shared<Reader::ViewOwner>(Reader::ViewOwner{r.node, r.routes, sample});
+        // The Buffer exposes just the bytes. Its owner keeps the loan and its native routes alive.
         std::shared_ptr<const std::vector<uint8_t>> bytes(owner, &wire.bytes);
         cloud.data =
           rosidl::Buffer<uint8_t>(std::make_unique<rmw_agnocast::HostCloudView>(std::move(bytes)));
@@ -345,6 +356,7 @@ static rmw_ret_t take_locked(
   *taken = true;
   return RMW_RET_OK;
 }
+/// Validate the take request and acquire the context lock before accessing the reader queue.
 static rmw_ret_t take(
   const rmw_subscription_t * sub, void * msg, void ** loan, bool * taken, rmw_message_info_t * info,
   rmw_subscription_allocation_t * allocation = nullptr)
@@ -357,6 +369,7 @@ static rmw_ret_t take(
   std::lock_guard lock(r.context->mutex);
   return take_locked(r, msg, loan, taken, info, allocation);
 }
+/// Prepare a reusable copy plan for a fixed-size C++ message.
 rmw_ret_t rmw_init_subscription_allocation(
   const rosidl_message_type_support_t * ts, const rosidl_runtime_c__Sequence__bound *,
   rmw_subscription_allocation_t * allocation)
@@ -381,6 +394,7 @@ rmw_ret_t rmw_init_subscription_allocation(
     return RMW_RET_BAD_ALLOC;
   }
 }
+/// Release the copy plan created for subscription takes.
 rmw_ret_t rmw_fini_subscription_allocation(rmw_subscription_allocation_t * a)
 {
   if (!a || !a->data) return RMW_RET_INVALID_ARGUMENT;
@@ -389,6 +403,7 @@ rmw_ret_t rmw_fini_subscription_allocation(rmw_subscription_allocation_t * a)
   *a = {};
   return RMW_RET_OK;
 }
+/// Take multiple incoming ROS messages with their metadata.
 rmw_ret_t rmw_take_sequence(
   const rmw_subscription_t * sub, size_t count, rmw_message_sequence_t * messages,
   rmw_message_info_sequence_t * infos, size_t * taken, rmw_subscription_allocation_t * allocation)
@@ -424,6 +439,7 @@ rmw_ret_t rmw_take_sequence(
   }
   return RMW_RET_OK;
 }
+/// Take an incoming ROS message with its metadata.
 rmw_ret_t rmw_take_with_info(
   const rmw_subscription_t * s, void * m, bool * t, rmw_message_info_t * i,
   rmw_subscription_allocation_t * allocation)
@@ -431,6 +447,7 @@ rmw_ret_t rmw_take_with_info(
   if (!i) return RMW_RET_INVALID_ARGUMENT;
   return take(s, m, nullptr, t, i, allocation);
 }
+/// Take a native loan and return its publication and reception metadata.
 rmw_ret_t rmw_take_loaned_message_with_info(
   const rmw_subscription_t * s, void ** m, bool * t, rmw_message_info_t * i,
   rmw_subscription_allocation_t *)
@@ -438,11 +455,13 @@ rmw_ret_t rmw_take_loaned_message_with_info(
   if (!i) return RMW_RET_INVALID_ARGUMENT;
   return take(s, nullptr, m, t, i);
 }
+/// Take an incoming ROS message, loaned by the middleware.
 rmw_ret_t rmw_take_loaned_message(
   const rmw_subscription_t * s, void ** m, bool * t, rmw_subscription_allocation_t *)
 {
   return take(s, nullptr, m, t, nullptr);
 }
+/// Return a loaned ROS message previously taken from a subscription.
 rmw_ret_t rmw_return_loaned_message_from_subscription(const rmw_subscription_t * s, void * msg)
 {
   if (auto ret = check_initialized_handle(s); ret != RMW_RET_OK) return ret;
@@ -452,6 +471,7 @@ rmw_ret_t rmw_return_loaned_message_from_subscription(const rmw_subscription_t *
   std::lock_guard lock(r.context->mutex);
   return r.held.erase(msg) ? RMW_RET_OK : RMW_RET_INVALID_ARGUMENT;
 }
+/// Borrow a loaned ROS message.
 rmw_ret_t rmw_borrow_loaned_message(
   const rmw_publisher_t * p, const rosidl_message_type_support_t * ts, void ** msg)
 {
@@ -476,6 +496,7 @@ rmw_ret_t rmw_borrow_loaned_message(
     return RMW_RET_ERROR;
   }
 }
+/// Consume an outstanding writer loan by publishing or cancelling it.
 static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish)
 {
   if (auto ret = check_initialized_handle(p); ret != RMW_RET_OK) return ret;
@@ -491,6 +512,7 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
       if (cloud->data.get_backend_type() != "cpu")
         throw std::runtime_error("publisher loan requires CPU cloud");
       const bool shared = w.owns_payload(cloud->data, msg);
+      // A vector backed by private memory must be copied before another process can read it.
       HostCloud wire = shared ? HostCloud(std::move(*cloud)) : HostCloud(*cloud);
       static_assert(std::is_nothrow_move_constructible_v<HostCloud>);
       std::destroy_at(cloud);
@@ -509,20 +531,24 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
   w.borrowed.erase(it);
   return RMW_RET_OK;
 }
+/// Publish a loaned ROS message.
 rmw_ret_t rmw_publish_loaned_message(
   const rmw_publisher_t * p, void * msg, rmw_publisher_allocation_t *)
 {
   return finish_loan(p, msg, true);
 }
+/// Return a loaned message previously borrowed from a publisher.
 rmw_ret_t rmw_return_loaned_message_from_publisher(const rmw_publisher_t * p, void * msg)
 {
   return finish_loan(p, msg, false);
 }
+/// Copy the next available sample into the caller’s initialized message.
 rmw_ret_t rmw_take(
   const rmw_subscription_t * s, void * m, bool * t, rmw_subscription_allocation_t * a)
 {
   return take(s, m, nullptr, t, nullptr, a);
 }
+/// Get the globally unique identifier (GID) of a publisher.
 rmw_ret_t rmw_get_gid_for_publisher(const rmw_publisher_t * p, rmw_gid_t * gid)
 {
   if (auto ret = check_initialized_handle(p); ret != RMW_RET_OK) return ret;
@@ -530,6 +556,7 @@ rmw_ret_t rmw_get_gid_for_publisher(const rmw_publisher_t * p, rmw_gid_t * gid)
   *gid = static_cast<Writer *>(p->data)->gid;
   return RMW_RET_OK;
 }
+/// Check if two globally unique identifiers (GIDs) are equal.
 rmw_ret_t rmw_compare_gids_equal(const rmw_gid_t * a, const rmw_gid_t * b, bool * equal)
 {
   if (!equal) return RMW_RET_INVALID_ARGUMENT;
@@ -538,6 +565,7 @@ rmw_ret_t rmw_compare_gids_equal(const rmw_gid_t * a, const rmw_gid_t * b, bool 
   *equal = std::memcmp(a->data, b->data, sizeof(a->data)) == 0;
   return RMW_RET_OK;
 }
+/// Retrieve the actual qos settings of the publisher.
 rmw_ret_t rmw_publisher_get_actual_qos(const rmw_publisher_t * p, rmw_qos_profile_t * q)
 {
   if (auto ret = check_initialized_handle(p); ret != RMW_RET_OK) return ret;
@@ -545,6 +573,7 @@ rmw_ret_t rmw_publisher_get_actual_qos(const rmw_publisher_t * p, rmw_qos_profil
   *q = static_cast<Writer *>(p->data)->qos;
   return RMW_RET_OK;
 }
+/// Retrieve the actual qos settings of the subscription.
 rmw_ret_t rmw_subscription_get_actual_qos(const rmw_subscription_t * s, rmw_qos_profile_t * q)
 {
   if (auto ret = check_initialized_handle(s); ret != RMW_RET_OK) return ret;
@@ -552,6 +581,7 @@ rmw_ret_t rmw_subscription_get_actual_qos(const rmw_subscription_t * s, rmw_qos_
   *q = static_cast<Reader *>(s->data)->qos;
   return RMW_RET_OK;
 }
+/// Retrieve the number of matched subscriptions to a publisher.
 rmw_ret_t rmw_publisher_count_matched_subscriptions(const rmw_publisher_t * p, size_t * count)
 {
   if (auto ret = check_initialized_handle(p); ret != RMW_RET_OK) return ret;
@@ -561,6 +591,7 @@ rmw_ret_t rmw_publisher_count_matched_subscriptions(const rmw_publisher_t * p, s
   *count = w.native.get_subscription_count();
   return RMW_RET_OK;
 }
+/// Retrieve the number of matched publishers to a subscription.
 rmw_ret_t rmw_subscription_count_matched_publishers(const rmw_subscription_t * s, size_t * count)
 {
   if (auto ret = check_initialized_handle(s); ret != RMW_RET_OK) return ret;
@@ -572,6 +603,7 @@ rmw_ret_t rmw_subscription_count_matched_publishers(const rmw_subscription_t * s
   return RMW_RET_OK;
 }
 
+/// Compare the offered and requested QoS and explain any policy mismatch.
 rmw_ret_t rmw_qos_profile_check_compatible(
   rmw_qos_profile_t publisher, rmw_qos_profile_t subscription,
   rmw_qos_compatibility_type_t * compatibility, char * reason, size_t reason_size)
@@ -629,6 +661,7 @@ rmw_ret_t rmw_qos_profile_check_compatible(
   return RMW_RET_OK;
 }
 
+/// Publish a ROS message as a byte stream.
 rmw_ret_t rmw_publish_serialized_message(
   const rmw_publisher_t * pub, const rmw_serialized_message_t * msg, rmw_publisher_allocation_t *)
 {
@@ -663,6 +696,7 @@ rmw_ret_t rmw_publish_serialized_message(
     return RMW_RET_ERROR;
   }
 }
+/// Take an incoming ROS message as a byte stream with its metadata.
 rmw_ret_t rmw_take_serialized_message_with_info(
   const rmw_subscription_t * sub, rmw_serialized_message_t * msg, bool * taken,
   rmw_message_info_t * info, rmw_subscription_allocation_t *)
@@ -704,6 +738,7 @@ rmw_ret_t rmw_take_serialized_message_with_info(
   *taken = true;
   return RMW_RET_OK;
 }
+/// Take an incoming ROS message as a byte stream.
 rmw_ret_t rmw_take_serialized_message(
   const rmw_subscription_t * sub, rmw_serialized_message_t * msg, bool * taken,
   rmw_subscription_allocation_t * allocation)
@@ -729,6 +764,7 @@ rmw_subscription_t * standalone::rpc_reader(
             ->handle;
 }
 
+/// Set the on new message callback function for the subscription.
 rmw_ret_t rmw_subscription_set_on_new_message_callback(
   rmw_subscription_t * sub, rmw_event_callback_t callback, const void * data)
 {
@@ -748,6 +784,7 @@ rmw_ret_t rmw_subscription_set_on_new_message_callback(
   return RMW_RET_OK;
 }
 
+/// Set the content filter options for the subscription.
 rmw_ret_t rmw_subscription_set_content_filter(
   rmw_subscription_t * sub, const rmw_subscription_content_filter_options_t * options)
 {
@@ -768,6 +805,7 @@ rmw_ret_t rmw_subscription_set_content_filter(
     return RMW_RET_INVALID_ARGUMENT;
   }
 }
+/// Retrieve the content filter options of the subscription.
 rmw_ret_t rmw_subscription_get_content_filter(
   const rmw_subscription_t * sub, rcutils_allocator_t * a,
   rmw_subscription_content_filter_options_t * options)
@@ -789,6 +827,7 @@ rmw_ret_t rmw_subscription_get_content_filter(
 
 namespace
 {
+/// Bind an RMW event handle to the endpoint's status for the requested event.
 rmw_ret_t init_event(rmw_event_t * handle, Endpoint & ep, bool publisher, rmw_event_type_t kind)
 {
   if (!rmw_event_type_is_supported(kind) || publisher != (kind >= RMW_EVENT_LIVELINESS_LOST))
@@ -811,11 +850,13 @@ rmw_ret_t init_event(rmw_event_t * handle, Endpoint & ep, bool publisher, rmw_ev
   }
 }
 }  // namespace
+/// Initialize a rmw publisher event.
 rmw_ret_t rmw_publisher_event_init(rmw_event_t * h, const rmw_publisher_t * p, rmw_event_type_t e)
 {
   if (!h || !p || p->implementation_identifier != standalone::id) return RMW_RET_INVALID_ARGUMENT;
   return init_event(h, *static_cast<Writer *>(p->data), true, e);
 }
+/// Initialize a rmw subscription event.
 rmw_ret_t rmw_subscription_event_init(
   rmw_event_t * h, const rmw_subscription_t * s, rmw_event_type_t e)
 {
@@ -823,6 +864,7 @@ rmw_ret_t rmw_subscription_event_init(
   return init_event(h, *static_cast<Reader *>(s->data), false, e);
 }
 
+/// Validate the handle for a publisher using native automatic liveliness.
 rmw_ret_t rmw_publisher_assert_liveliness(const rmw_publisher_t * p)
 {
   if (!p) return RMW_RET_INVALID_ARGUMENT;
@@ -830,6 +872,7 @@ rmw_ret_t rmw_publisher_assert_liveliness(const rmw_publisher_t * p)
   // Accepted native publishers use automatic liveliness with no finite lease.
   return RMW_RET_OK;
 }
+/// Complete immediately for best effort; reliable native publication has no per-reader acknowledgement.
 rmw_ret_t rmw_publisher_wait_for_all_acked(const rmw_publisher_t * p, rmw_time_t)
 {
   if (!p) return RMW_RET_INVALID_ARGUMENT;
@@ -840,12 +883,14 @@ rmw_ret_t rmw_publisher_wait_for_all_acked(const rmw_publisher_t * p, rmw_time_t
   return RMW_RET_UNSUPPORTED;
 }
 
+/// Report support for publication and reception sequence numbers.
 bool rmw_feature_supported(rmw_feature_t feature)
 {
   return feature == RMW_FEATURE_MESSAGE_INFO_PUBLICATION_SEQUENCE_NUMBER ||
          feature == RMW_FEATURE_MESSAGE_INFO_RECEPTION_SEQUENCE_NUMBER;
 }
 
+/// Return an empty network flow array for a shared-memory publisher.
 rmw_ret_t rmw_publisher_get_network_flow_endpoints(
   const rmw_publisher_t * publisher, rcutils_allocator_t * allocator,
   rmw_network_flow_endpoint_array_t * network_flow_endpoint_array)
@@ -860,6 +905,7 @@ rmw_ret_t rmw_publisher_get_network_flow_endpoints(
            : ret;
 }
 
+/// Return an empty network flow array for a shared-memory subscription.
 rmw_ret_t rmw_subscription_get_network_flow_endpoints(
   const rmw_subscription_t * subscription, rcutils_allocator_t * allocator,
   rmw_network_flow_endpoint_array_t * network_flow_endpoint_array)

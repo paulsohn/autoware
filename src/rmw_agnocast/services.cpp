@@ -18,6 +18,7 @@
 namespace
 {
 using namespace standalone;
+/// Encode identifier bytes as hexadecimal text for use in a route name.
 std::string hex(const uint8_t * bytes, size_t size)
 {
   constexpr char digits[] = "0123456789abcdef";
@@ -28,8 +29,8 @@ std::string hex(const uint8_t * bytes, size_t size)
   }
   return str;
 }
-// A finite automatic service lease advances even while the application executor is idle.
-// Store a monotonic timestamp on the existing process-owned graph record.
+/// A finite automatic service lease advances even while the application executor is idle.
+/// Store a monotonic timestamp on the existing process-owned graph record.
 bool renew_service_lease(int fd)
 {
   timespec times[2]{{0, UTIME_OMIT}, {}};
@@ -42,6 +43,7 @@ struct ServiceHeartbeat
   std::condition_variable_any wake;
   std::jthread worker;
 
+  /// Periodically refresh the service lease for the configured liveliness interval.
   ServiceHeartbeat(int fd, std::chrono::nanoseconds duration)
   {
     if (!renew_service_lease(fd)) throw std::runtime_error("cannot initialize service liveliness");
@@ -68,6 +70,7 @@ struct Rpc
   std::atomic<int64_t> next{1};
   std::mutex mutex;
   std::map<std::string, rmw_publisher_t *> replies;
+  /// Set up native request and response routing for a client or service.
   Rpc(
     const rmw_node_t * n, const char * service, const rosidl_service_type_support_t * support,
     const rmw_qos_profile_t & q)
@@ -98,6 +101,7 @@ struct Rpc
               std::to_string(qos.durability);
     }
   }
+  /// Release the internal endpoints owned by this RPC handle.
   ~Rpc()
   {
     heartbeat.reset();
@@ -107,6 +111,7 @@ struct Rpc
     for (auto & reply : replies) (void)rmw_destroy_publisher(n, reply.second);
   }
 };
+/// Create an RPC endpoint pair and its public client or service handle.
 template <class Handle>
 Handle * create(
   const rmw_node_t * n, const rosidl_service_type_support_t * ts, const char * name,
@@ -152,6 +157,7 @@ Handle * create(
     return nullptr;
   }
 }
+/// Validate ownership and release the service or client handle.
 template <class H>
 rmw_ret_t destroy(rmw_node_t * n, H * h)
 {
@@ -172,6 +178,7 @@ rmw_ret_t destroy(rmw_node_t * n, H * h)
   delete h;
   return RMW_RET_OK;
 }
+/// Read the wall clock in nanoseconds for RPC timestamps.
 int64_t wall_ns()
 {
   return std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -183,6 +190,7 @@ struct Header
   rmw_request_id_t request;
   int64_t stamp;
 };
+/// Serialize the RPC payload and send it with its request identity.
 rmw_ret_t send(
   rmw_publisher_t * pub, const rosidl_message_type_support_t * ts, const rmw_request_id_t & id,
   const void * msg)
@@ -202,6 +210,7 @@ rmw_ret_t send(
     return RMW_RET_ERROR;
   }
 }
+/// Take a native RPC envelope and deserialize its payload for the caller.
 rmw_ret_t receive(
   Rpc * ep, const rosidl_message_type_support_t * ts, rmw_service_info_t * info, void * msg,
   bool * taken)
@@ -234,26 +243,31 @@ bool standalone::rpc_ready(void * ep)
 {
   return ready(static_cast<Rpc *>(ep)->reader->data);
 }
+/// Create a service server that can receive requests from and send replies to a service client.
 rmw_service_t * rmw_create_service(
   const rmw_node_t * n, const rosidl_service_type_support_t * t, const char * s,
   const rmw_qos_profile_t * q)
 {
   return create<rmw_service_t>(n, t, s, q);
 }
+/// Create a service client that can send requests to and receive replies from a service server.
 rmw_client_t * rmw_create_client(
   const rmw_node_t * n, const rosidl_service_type_support_t * t, const char * s,
   const rmw_qos_profile_t * q)
 {
   return create<rmw_client_t>(n, t, s, q);
 }
+/// Destroy and unregister a service server from its node.
 rmw_ret_t rmw_destroy_service(rmw_node_t * n, rmw_service_t * h)
 {
   return destroy(n, h);
 }
+/// Destroy and unregister a service client from its node.
 rmw_ret_t rmw_destroy_client(rmw_node_t * n, rmw_client_t * h)
 {
   return destroy(n, h);
 }
+/// Take an incoming ROS service request.
 rmw_ret_t rmw_take_request(
   const rmw_service_t * h, rmw_service_info_t * info, void * msg, bool * taken)
 {
@@ -261,6 +275,7 @@ rmw_ret_t rmw_take_request(
   auto ep = static_cast<Rpc *>(h->data);
   return ep ? receive(ep, ep->ts->request_typesupport, info, msg, taken) : RMW_RET_INVALID_ARGUMENT;
 }
+/// Take an incoming ROS service response.
 rmw_ret_t rmw_take_response(
   const rmw_client_t * h, rmw_service_info_t * info, void * msg, bool * taken)
 {
@@ -269,6 +284,7 @@ rmw_ret_t rmw_take_response(
   return ep ? receive(ep, ep->ts->response_typesupport, info, msg, taken)
             : RMW_RET_INVALID_ARGUMENT;
 }
+/// Send a ROS service request.
 rmw_ret_t rmw_send_request(const rmw_client_t * h, const void * msg, int64_t * seq)
 {
   if (auto ret = check_initialized_handle(h); ret != RMW_RET_OK) return ret;
@@ -281,6 +297,7 @@ rmw_ret_t rmw_send_request(const rmw_client_t * h, const void * msg, int64_t * s
   if (ret == RMW_RET_OK) *seq = id.sequence_number;
   return ret;
 }
+/// Send a ROS service response.
 rmw_ret_t rmw_send_response(const rmw_service_t * h, rmw_request_id_t * id, void * msg)
 {
   if (auto ret = check_initialized_handle(h); ret != RMW_RET_OK) return ret;
@@ -315,6 +332,7 @@ rmw_ret_t rmw_send_response(const rmw_service_t * h, rmw_request_id_t * id, void
     return RMW_RET_ERROR;
   }
 }
+/// Check if a service server is available for the given service client.
 rmw_ret_t rmw_service_server_is_available(
   const rmw_node_t * n, const rmw_client_t * h, bool * available)
 {
@@ -330,6 +348,7 @@ rmw_ret_t rmw_service_server_is_available(
     return live_service_lease(n, ep->name, ep->ts->get_type_hash_func(ep->ts), ep->qos, available);
   return RMW_RET_OK;
 }
+/// Get the globally unique identifier (GID) of a service client.
 rmw_ret_t rmw_get_gid_for_client(const rmw_client_t * h, rmw_gid_t * gid)
 {
   if (auto ret = check_initialized_handle(h); ret != RMW_RET_OK) return ret;
@@ -338,12 +357,14 @@ rmw_ret_t rmw_get_gid_for_client(const rmw_client_t * h, rmw_gid_t * gid)
   *gid = ep->gid;
   return RMW_RET_OK;
 }
+/// Retrieve the actual qos settings of the client's request publisher.
 rmw_ret_t rmw_client_request_publisher_get_actual_qos(const rmw_client_t * h, rmw_qos_profile_t * q)
 {
   if (auto ret = check_initialized_handle(h); ret != RMW_RET_OK) return ret;
   auto ep = static_cast<Rpc *>(h->data);
   return ep ? rmw_publisher_get_actual_qos(ep->writer, q) : RMW_RET_INVALID_ARGUMENT;
 }
+/// Retrieve the actual qos settings of the client's response subscription.
 rmw_ret_t rmw_client_response_subscription_get_actual_qos(
   const rmw_client_t * h, rmw_qos_profile_t * q)
 {
@@ -351,6 +372,7 @@ rmw_ret_t rmw_client_response_subscription_get_actual_qos(
   auto ep = static_cast<Rpc *>(h->data);
   return ep ? rmw_subscription_get_actual_qos(ep->reader, q) : RMW_RET_INVALID_ARGUMENT;
 }
+/// Retrieve the actual qos settings of the service's request subscription.
 rmw_ret_t rmw_service_request_subscription_get_actual_qos(
   const rmw_service_t * h, rmw_qos_profile_t * q)
 {
@@ -358,6 +380,7 @@ rmw_ret_t rmw_service_request_subscription_get_actual_qos(
   auto ep = static_cast<Rpc *>(h->data);
   return ep ? rmw_subscription_get_actual_qos(ep->reader, q) : RMW_RET_INVALID_ARGUMENT;
 }
+/// Retrieve the actual qos settings of the service's response publisher.
 rmw_ret_t rmw_service_response_publisher_get_actual_qos(
   const rmw_service_t * h, rmw_qos_profile_t * q)
 {
@@ -367,6 +390,7 @@ rmw_ret_t rmw_service_response_publisher_get_actual_qos(
   *q = ep->qos;
   return RMW_RET_OK;
 }
+/// Set the on new response callback function for the client.
 rmw_ret_t rmw_client_set_on_new_response_callback(
   rmw_client_t * h, rmw_event_callback_t callback, const void * data)
 {
@@ -375,6 +399,7 @@ rmw_ret_t rmw_client_set_on_new_response_callback(
   return ep ? rmw_subscription_set_on_new_message_callback(ep->reader, callback, data)
             : RMW_RET_INVALID_ARGUMENT;
 }
+/// Set the on new request callback function for the service.
 rmw_ret_t rmw_service_set_on_new_request_callback(
   rmw_service_t * h, rmw_event_callback_t callback, const void * data)
 {

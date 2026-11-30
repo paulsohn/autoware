@@ -25,6 +25,8 @@ struct GatewayCommand
   std::vector<std::string> environment;
 };
 
+/// Return the context's lease socket once the gateway acknowledges it is ready. The socket
+/// stays open after the join helper exits so the gateway can track this context's lifetime.
 int acquire(const GatewayCommand & cmd, bool & automatic)
 {
   std::vector<char *> env;
@@ -62,6 +64,7 @@ int acquire(const GatewayCommand & cmd, bool & automatic)
   return -1;
 }
 
+/// Poll the descriptors, retrying interrupted system calls.
 int wait_descriptors(pollfd * fds, nfds_t n, int timeout)
 {
   int rc;
@@ -69,9 +72,11 @@ int wait_descriptors(pollfd * fds, nfds_t n, int timeout)
   return rc;
 }
 
+/// Rejoin a lost automatic gateway while the context is live and has recovery attempts left.
 void monitor(standalone::Context & ctx, GatewayCommand cmd)
 {
   pollfd stop{ctx.gateway_stop, POLLIN, 0};
+  // Recovery attempts are counted over the context lifetime, including successful rejoins.
   unsigned attempts = 0;
   while (true) {
     pollfd fds[] = {stop, {ctx.gateway_lease, POLLIN, 0}};

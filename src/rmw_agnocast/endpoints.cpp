@@ -18,6 +18,7 @@ namespace
 {
 using namespace rosidl_typesupport_introspection_cpp;
 
+/// Inspect message fields recursively for a ROS buffer.
 bool has_buffer(const MessageMembers & m)
 {
   for (size_t i = 0; i < m.member_count_; ++i) {
@@ -33,12 +34,14 @@ bool has_buffer(const MessageMembers & m)
 // Per subscription, across all reliability/durability routes. Keep the oldest unread loans.
 constexpr size_t keep_all_sample_limit = 256;
 
+/// Read the monotonic clock in nanoseconds for local expiry checks.
 int64_t monotonic_ns()
 {
   return std::chrono::duration_cast<std::chrono::nanoseconds>(
            std::chrono::steady_clock::now().time_since_epoch())
     .count();
 }
+/// Read the system clock in nanoseconds for ROS message timestamps.
 int64_t system_ns()
 {
   return std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -60,6 +63,7 @@ void resolve_defaults(rmw_qos_profile_t & qos)
   if (qos.liveliness == RMW_QOS_POLICY_LIVELINESS_SYSTEM_DEFAULT)
     qos.liveliness = RMW_QOS_POLICY_LIVELINESS_AUTOMATIC;
 }
+/// Reject QoS policies the native endpoint cannot honor.
 static const char * validate_endpoint_qos(const rmw_qos_profile_t & qos, bool rpc)
 {
   if (
