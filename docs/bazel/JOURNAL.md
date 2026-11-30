@@ -30904,3 +30904,45 @@ replace this implementation or adopt extra lifecycle patches preemptively.
 
 Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
+
+
+<a id="phase-917-linux-tools"></a>
+
+## 2026-11-30 — Phase 9.17.6: Declared Linux utility provider
+
+Purpose: satisfy monitor subprocess dependencies without unmanaged apt-installed
+commands. Inspect actual implementation and fixture calls, rather than importing
+every manifest metapackage. CPU/process usage already read /proc and need no
+sysstat shim. Other paths invoke free, chronyc, edac-util, sensors and nethogs;
+fixtures also need coreutils and tar/bzip2.
+
+Create third_party/linux_tools as a standalone module. archives.json records 56
+Debian 11 amd64 payloads with package/version, pool path and SHA256. Derive the
+C-library closure from Depends/Pre-Depends; exclude libc6, libc-bin, libgcc and
+libstdc++ to preserve the selected platform/C++ runtime. The repository rule
+verifies each archive, extracts only its data archive, and checks declared tool
+paths. It never runs apt, maintainer scripts or services. mount is a separate
+Debian package; util-linux alone does not provide it. Immutable hashes define
+acquisition, with a snapshot mirror fallback for retired pool files.
+
+Expose the runtime tree, a free probe and generic with_linux_tools wrapper.
+Resolve declared runfiles or caller-supplied indexed install paths; supply the
+private CLI library directories, PATH and C locale. The component owns its
+installed resource path; the SDK contains no Autoware labels. The selected
+payloads execute against the Linux x86_64/glibc-floor/GNU profile. Kernel access,
+clock configuration, driver services and administrative permissions remain
+runtime prerequisites. A chronyc client does not provision chronyd.
+
+The generic @linux_tools//:tools_test passes startup probes for all eighteen
+commands, real free/df output checks and a tar/bzip2 round-trip. Use edac-util
+--help: this pinned client has no --version option. A direct invocation can
+isolate acquisition from consumer compilation:
+
+```sh
+# SDK is the extracted linux_tools_runtime repository root selected by Bazel.
+TEST_TMPDIR="$(mktemp -d)" bash third_party/linux_tools/tools_test.sh "$SDK/bin/free"
+```
+
+Both direct and Bazel probes pass. The complete monitor gate also passes actual
+subprocess use, indexed staging and private-mount execution. Never probe
+administrative commands against host devices merely to check availability.

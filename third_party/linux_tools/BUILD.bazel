@@ -1,0 +1,31 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "archives.json",
+    "repositories.bzl",
+    "defs.bzl",
+])
+
+alias(
+    name = "runtime",
+    actual = "@linux_tools_runtime//:runtime",
+)
+
+exports_files(["README.md"])
+
+alias(
+    name = "free",
+    actual = "@linux_tools_runtime//:bin/free",
+)
+
+sh_test(
+    name = "tools_test",
+    srcs = ["tools_test.sh"],
+    args = ["$(rootpath :free)"],
+    data = [
+        ":free",
+        ":runtime",
+    ],
+)

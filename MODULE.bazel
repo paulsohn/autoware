@@ -255,6 +255,12 @@ local_path_override(
     path = "third_party/imageio",
 )
 
+bazel_dep(name = "linux_tools")
+local_path_override(
+    module_name = "linux_tools",
+    path = "third_party/linux_tools",
+)
+
 # Asset, model and sensor resource providers.
 bazel_dep(name = "velodyne_description")
 local_path_override(

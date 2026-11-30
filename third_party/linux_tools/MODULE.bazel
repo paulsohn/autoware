@@ -1,0 +1,10 @@
+module(
+    name = "linux_tools",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "rules_shell", version = "0.6.1")
+
+linux_tools = use_repo_rule("//:repositories.bzl", "linux_tools")
+
+linux_tools(name = "linux_tools_runtime")
