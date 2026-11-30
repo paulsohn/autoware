@@ -25,3 +25,9 @@ cc_test(
         "@googletest//:gtest",
     ],
 )
+
+cc_library(
+    name = "stop_watch",
+    hdrs = ["include/autoware_utils_system/stop_watch.hpp"],
+    strip_include_prefix = "include",
+)

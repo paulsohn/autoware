@@ -31007,6 +31007,18 @@ pass in the shared gate. This qualifies the selected monitor profile, not unused
 WebSockets, every TLS policy, all SDK unit tests or other operating systems.
 
 
+<a id="phase-917-stop-watch-provider"></a>
+
+## 2026-11-30 — Phase 9.17.6 prerequisite: Header-only stop-watch provider
+
+Purpose: let stop-watch consumers avoid the compiled backtrace implementation.
+Inspect autoware_utils_system/stop_watch.hpp: it uses only standard headers.
+Expose that header as :stop_watch with the existing include prefix. Preserve the
+original umbrella target and source. The [grouped gate](#phase-917-monitoring-gate)
+passes all seventeen original utils_system cases and the actual NTP/process
+consumers. This is a build-definition boundary; no implementation is changed.
+
+
 <a id="phase-917-transforms3d-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: transforms3d source module
