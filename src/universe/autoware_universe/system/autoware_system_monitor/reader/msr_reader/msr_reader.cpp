@@ -22,6 +22,7 @@
 #include <boost/archive/text_oarchive.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/lexical_cast.hpp>
+#include <boost/range/iterator_range.hpp>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -267,10 +268,10 @@ int main(int argc, char ** argv)
       }
 
       std::cmatch match;
-      const char * msr = path.generic_string().c_str();
+      const std::string msr = path.generic_string();
 
       // /dev/cpu/[0-9]/msr ?
-      if (!std::regex_match(msr, match, std::regex(".*msr"))) {
+      if (!std::regex_match(msr.c_str(), match, std::regex(".*msr"))) {
         continue;
       }
 

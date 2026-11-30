@@ -84,10 +84,10 @@ public:
       }
 
       std::cmatch match;
-      const char * directory = path.generic_string().c_str();
+      const std::string directory = path.generic_string();
 
       // not thermal_zone[0-9]
-      if (!std::regex_match(directory, match, std::regex(".*/thermal_zone(\\d+)"))) {
+      if (!std::regex_match(directory.c_str(), match, std::regex(".*/thermal_zone(\\d+)"))) {
         continue;
       }
 

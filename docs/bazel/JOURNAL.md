@@ -31081,3 +31081,18 @@ language/index generation list. Do not alter schemas or duplicate the product's
 interface inventory. Both existing external-API wire runners pass, including
 43 generated type round-trips; typed monitor publication also passes in the
 [grouped gate](#phase-917-monitoring-gate).
+
+
+<a id="phase-917-monitor-source-fixes"></a>
+
+## 2026-11-30 — Phase 9.17.6: Monitor source compatibility and path correctness
+
+Purpose: fix compiler/original-test failures independently of build definitions.
+The [module experiment](#phase-917-system-monitor) records the source patterns,
+prerequisites and exact complete gate. Align the Boost adaptation with PR #13591;
+fix direct Range inclusion, current fmt calls and three temporary-path lifetimes.
+The original mount suite additionally exposes equivalent-path matching and
+stacked-mapper resolution bugs. Preserve its assertions and fix the implementation.
+All 49 original cases, three runtime cases and reader help paths pass with the
+package integration delivered separately. [Upstream findings](UPSTREAM_AWF.md#system-monitor-current-toolchain)
+distinguish matching Boost work from independent correctness/formatting fixes.

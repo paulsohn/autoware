@@ -3602,3 +3602,81 @@ All seven original cases and both added factory/component cases pass under the
 selected GNU/Cyclone profile. No older-distribution compatibility result is
 claimed. AWF's [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
 and linked Universe tracker were inspected independently of this validation.
+
+<a id="system-monitor-current-toolchain"></a>
+
+### System monitor: current Boost/fmt compatibility
+
+- [x] Associate Process/Asio adaptation with merged
+  [universe#13591](https://github.com/autowarefoundation/autoware_universe/pull/13591)
+  (merged 2026-11-10, reviewed 2026-11-30). Match its cross-version Process v1
+  header, io_context and run()/system_error handling. Omit its independent
+  process-stat exception-mask changes.
+- [ ] Associate the direct Range include and fmt corrections with a matching
+  upstream fix. Scoped monitor/fmt PR review and current memory-monitor source
+  inspection on 2026-11-30 find no matching association; the Lyrical tracker
+  [autoware#7404](https://github.com/autowarefoundation/autoware/issues/7404)
+  is related transition work, not the fix.
+
+Input: Universe snapshot 62a5739d4d5a34f27f6aa15702c8ff59fa4d862c,
+package version 0.53.0, Linux x86_64/Lyrical, Clang 21.1.8/libstdc++ 13.3.0,
+Boost 1.90 and fmt 12.2.0.bcr.1.rcr.0. The MSR reader lacks the direct header
+for make_iterator_range. Memory/NVML format strings selected at runtime fail
+fmt's consteval check; the voltage monitor's regex error enum has no formatter.
+Include the used Range API, wrap the two selected strings with fmt::runtime,
+and format the error code as an integer. Preserve format text and thresholds.
+
+Reproduce/qualify through the full
+[monitor gate](JOURNAL.md#phase-917-system-monitor): all component/reader targets
+build; all 49 active original cases, three actual-runtime cases and three reader
+help paths pass. Existing original drivers also require direct declared Boost
+header inputs in Bazel; that declaration is separate from the source fix.
+Current upstream memory source still has fmt::format(format, ...) when reviewed.
+No colcon, older-Boost, ARM or upstream CI result is claimed.
+
+<a id="system-monitor-path-lifetimes"></a>
+
+### System monitor: dangling filesystem path strings
+
+- [ ] Associate the lifetime correction with a matching upstream issue or PR.
+  Current upstream MSR-reader inspection on 2026-11-30 still assigns a pointer
+  from path.generic_string().c_str(); no matching association is identified.
+
+The same selected source/toolchain diagnoses dangling pointers at the x86
+thermal-directory, CPU-frequency-directory and MSR-device regex sites. The
+returned temporary string dies at the declaration's semicolon, before regex
+matching and match-result use. Keep a named std::string alive for that scope and
+pass its c_str() to the existing cmatch API. This changes ownership, not path
+patterns or device policy. The complete monitor gate above passes, including
+fourteen CPU cases, actual status publication and the MSR help entrypoint.
+Privileged MSR reads and the unselected ARM implementations are not qualified.
+
+<a id="system-monitor-mount-resolution"></a>
+
+### System monitor: equivalent mount paths and stacked device mappings
+
+- [ ] Associate these corrections with matching upstream fixes. Reviewed current
+  main and scoped HDD PRs on 2026-11-30; both limitations remain. Related
+  [universe#13329](https://github.com/autowarefoundation/autoware_universe/pull/13329)
+  introduces encrypted-storage handling but does not normalize these path
+  spellings or descend stacked mapper devices.
+
+The unchanged eight-case mount characterization runs against real read-only
+mounts in a private namespace/chroot. Before the source correction, trailing
+slashes, duplicate slashes and a symlink to the same mounted directory report
+"not connected"; exact string matching against the kernel table loses their
+filesystem identity. Canonicalize the configured path before matching. Keep a
+real non-mount directory rejected rather than accepting any ancestor filesystem.
+
+The mapper case reports /dev/dm-0 for an actual dm-1 -> dm-0 -> NVMe-partition
+chain. A single sysfs slaves lookup stops at another virtual device, which cannot
+supply the intended physical-device SMART/sysfs statistics. Follow the existing
+first-slave policy through stacked mappings until a non-mapper is reached; guard
+cycles and preserve error-code fallback on disappearing/unreadable sysfs entries.
+Do not claim complete multi-device RAID/multipath selection.
+
+Four original cases fail before the fix; all eight pass afterward without skips.
+The complete 49-case original monitor suite and three runtime cases also pass.
+See the [reproducible fixture and commands](JOURNAL.md#phase-917-system-monitor).
+No host mount or original assertion is changed, and no physical SMART operation
+or colcon test result is claimed.

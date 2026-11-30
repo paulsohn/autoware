@@ -574,10 +574,10 @@ void CPUMonitorBase::getFrequencyFileNames()
     }
 
     std::cmatch match;
-    const char * cpu_dir = path.generic_string().c_str();
+    const std::string cpu_dir = path.generic_string();
 
     // /sys/devices/system/cpu[0-9] ?
-    if (!std::regex_match(cpu_dir, match, std::regex(".*cpu(\\d+)"))) {
+    if (!std::regex_match(cpu_dir.c_str(), match, std::regex(".*cpu(\\d+)"))) {
       continue;
     }
 

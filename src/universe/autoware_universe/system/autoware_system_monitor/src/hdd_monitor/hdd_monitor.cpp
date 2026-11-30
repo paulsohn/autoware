@@ -19,13 +19,13 @@
 
 #include "system_monitor/hdd_monitor/hdd_monitor.hpp"
 
+#include "system_monitor/boost_process.hpp"
 #include "system_monitor/hdd_reader/hdd_reader.hpp"
 #include "system_monitor/system_monitor_utility.hpp"
 
 #include <boost/algorithm/string.hpp>
 #include <boost/archive/text_iarchive.hpp>
 #include <boost/archive/text_oarchive.hpp>
-#include <boost/process.hpp>
 #include <boost/serialization/vector.hpp>
 
 #include <fmt/format.h>
@@ -39,6 +39,7 @@
 #include <fstream>
 #include <map>
 #include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -240,8 +241,9 @@ bool is_non_scsi_device(const std::string & device_name)
  * @param [in] device device path taken from the mount point, e.g. "/dev/mapper/crypt-root"
  * @return path of the underlying block device, e.g. "/dev/nvme0n1p3"
  * @note Symbolic links are resolved first. When the result is a device mapper device,
- * e.g. a LUKS encrypted volume, the first entry of its "slaves" directory in sysfs
- * gives the block device the mapping is built on.
+ * e.g. a LUKS encrypted volume, follow the first "slaves" entry in sysfs through
+ * stacked mappings until a non-mapper device is reached. Multiple backing-device
+ * selection retains the existing first-entry policy.
  */
 // cspell:enable
 // clang-format on
@@ -257,29 +259,22 @@ std::string resolve_block_device_path(const std::string & device)
     return device;
   }
 
-  const auto resolved = canonical.string();
-  if (resolved.rfind("/dev/dm-", 0) != 0) {
-    return resolved;
-  }
-
-  const auto block_name = std::filesystem::path(resolved).filename().string();
-  const auto slaves_dir = std::filesystem::path("/sys/class/block") / block_name / "slaves";
-  std::error_code slaves_ec;
-  if (
-    !std::filesystem::exists(slaves_dir, slaves_ec) ||
-    !std::filesystem::is_directory(slaves_dir, slaves_ec)) {
-    return resolved;
-  }
-
-  for (const auto & entry : std::filesystem::directory_iterator(slaves_dir, slaves_ec)) {
-    if (slaves_ec) {
+  auto resolved = canonical.string();
+  std::set<std::string> visited;
+  while (resolved.rfind("/dev/dm-", 0) == 0 && visited.insert(resolved).second) {
+    const auto block_name = std::filesystem::path(resolved).filename().string();
+    const auto slaves_dir = std::filesystem::path("/sys/class/block") / block_name / "slaves";
+    std::error_code slaves_ec;
+    const std::filesystem::directory_iterator slaves(slaves_dir, slaves_ec);
+    if (slaves_ec || slaves == std::filesystem::directory_iterator()) {
       break;
     }
 
-    const auto name = entry.path().filename().string();
-    if (!name.empty()) {
-      return "/dev/" + name;
+    const auto name = slaves->path().filename().string();
+    if (name.empty()) {
+      break;
     }
+    resolved = "/dev/" + name;
   }
 
   return resolved;
@@ -356,10 +351,15 @@ std::string find_device_from_mounts_file(
 
 std::string find_device_from_mount_points(const std::string & mount_point)
 {
+  std::error_code ec;
+  const auto normalized = std::filesystem::canonical(mount_point, ec);
+  if (ec) {
+    return {};
+  }
   const std::array<std::string, 2> mounts_files = {"/proc/self/mounts", "/proc/mounts"};
 
   for (const auto & mounts_file : mounts_files) {
-    const auto device = find_device_from_mounts_file(mounts_file, mount_point);
+    const auto device = find_device_from_mounts_file(mounts_file, normalized.string());
     if (!device.empty()) {
       return device;
     }
