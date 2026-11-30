@@ -1,5 +1,6 @@
-load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
 load("@rules_python//python:defs.bzl", "py_test")
+load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
+load(":descriptor_test.bzl", "descriptor_test")
 load(":interfaces.bzl", "ros_interface_package", "ros_interface_set")
 
 package(default_visibility = ["//visibility:public"])
@@ -43,8 +44,8 @@ ros_interface_set(
         ros_interface_package(
             "@grid_map//:grid_map_msgs_cc",
             "@grid_map//:grid_map_msgs_cc_shared",
-            python = "@grid_map//:grid_map_msgs_py",
             index = "@grid_map//:grid_map_msgs_ament_index",
+            python = "@grid_map//:grid_map_msgs_py",
         ),
         ros_interface_package("@nav_msgs//:cc", "@nav_msgs//:cc_shared"),
         ros_interface_package("@rcl_interfaces//:cc", "@rcl_interfaces//:cc_shared"),
@@ -84,28 +85,57 @@ ros_interface_set(
     ],
 )
 
-py_test(
+descriptor_test(
     name = "descriptor_test",
-    srcs = ["descriptor_test.py"],
-    args = ["$(rootpath :all_interfaces)"],
-    data = [":all_interfaces"],
+    target_under_test = ":all_interfaces",
 )
 
-interface_serialization_test(package = "autoware_adapi_v1_msgs", name = "adapi_v1_serialization_test")
+interface_serialization_test(
+    name = "adapi_v1_serialization_test",
+    package = "autoware_adapi_v1_msgs",
+)
+
 py_test(
     name = "python_interfaces_test",
     srcs = ["python_interfaces_test.py"],
-    env = {"AMENT_PREFIX_PATH": ".", "LD_LIBRARY_PATH": "lib"},
-    deps = [":all_interfaces_python", "@ament_index_python", "@rosidl_runtime_py", "@rosidl_generator_py"],
+    env = {
+        "AMENT_PREFIX_PATH": ".",
+        "LD_LIBRARY_PATH": "lib",
+    },
+    deps = [
+        ":all_interfaces_python",
+        "@ament_index_python",
+        "@rosidl_generator_py",
+        "@rosidl_runtime_py",
+    ],
 )
 
-interface_serialization_test(package = "autoware_adapi_version_msgs", name = "adapi_version_serialization_test")
-interface_serialization_test(package = "sensor_msgs", name = "sensor_serialization_test")
+interface_serialization_test(
+    name = "adapi_version_serialization_test",
+    package = "autoware_adapi_version_msgs",
+)
 
-interface_serialization_test(package = "yabloc_particle_filter", name = "yabloc_particle_serialization_test")
+interface_serialization_test(
+    name = "sensor_serialization_test",
+    package = "sensor_msgs",
+)
 
-interface_serialization_test(package = "tier4_system_msgs", name = "tier4_system_serialization_test")
+interface_serialization_test(
+    name = "yabloc_particle_serialization_test",
+    package = "yabloc_particle_filter",
+)
 
-interface_serialization_test(package = "autoware_trajectory_validator", name = "trajectory_validator_serialization_test")
+interface_serialization_test(
+    name = "tier4_system_serialization_test",
+    package = "tier4_system_msgs",
+)
 
-interface_serialization_test(package = "autoware_control_performance_analysis", name = "control_performance_serialization_test")
+interface_serialization_test(
+    name = "trajectory_validator_serialization_test",
+    package = "autoware_trajectory_validator",
+)
+
+interface_serialization_test(
+    name = "control_performance_serialization_test",
+    package = "autoware_control_performance_analysis",
+)

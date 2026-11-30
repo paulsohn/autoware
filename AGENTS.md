@@ -129,6 +129,9 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
 - Introduce only what the current experiment requires. Investigate a dependency
   or patch when a current target exposes the need; do not pre-apply anticipated
   fixes.
+- Keep build metadata and action declarations in Starlark; use declared tools
+  for content processing and runtime behavior. Follow the
+  [build-support language convention](docs/bazel/DEVELOPING.md#build-support-languages).
 - Define integration tasks at module/package scope and identify the complete
   existing test suite and required behavior checks before implementation.
   Declare a module task successful only after that whole suite passes in the

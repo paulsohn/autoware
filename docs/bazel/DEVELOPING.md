@@ -222,6 +222,35 @@ run `//bazel/agnocast:ros2` for the product's CLI/runtime closure; package-level
 `@ros2agnocast//:ros2` supplies the extensions without the product resource
 assembly.
 
+## Build-support languages
+
+Use Starlark for providers, dependency traversal, configuration, and action
+declarations. Generate metadata already known during analysis with
+`ctx.actions.write`. Use `ctx.actions.expand_template` for substitutions and
+`ctx.actions.symlink` for declared file links. Prefer established packaging rules
+over custom assembly scripts.
+
+Check provider metadata with a Starlark analysis test. Keep executable tests for
+generated-file contents, imports, serialization, resource lookup, and runtime
+behavior. For example, `//bazel/interfaces:descriptor_test` checks declared
+package/type identities through `RosInterfaceSetInfo`. It does not inventory
+unregistered source files or replace the interface consumer tests.
+
+Use declared execution tools for file parsing, hashing, archive transformations,
+SDK APIs, and code generation that runs a compiler or library. Select build tools
+with `cfg = "exec"` where a rule declares an executable attribute. Ordinary rule
+analysis cannot read file contents or execute programs. Moving Python into a
+Starlark string or replacing it with shell does not remove an execution tool.
+
+Repository rules can use Bazel's native download and extraction APIs for pinned
+external inputs. Preserve the distinction between fetching inputs and building
+target outputs. Verify that extraction preserves the file and archive metadata
+needed by consumers.
+
+The interface collector, Agnocast factory expansion, runtime Python manifest,
+and launcher template expansion already use these native Starlark actions.
+Their runtime consumers remain executable programs.
+
 ## Source and package layout
 
 Source snapshots under `src/` are ordinary tracked files imported as squashed

@@ -119,6 +119,9 @@ only when your current target demonstrates the need.
 
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
+- [ ] Separate build metadata/action declarations from executable processing.
+  See [build-support languages](DEVELOPING.md#build-support-languages) and the
+  [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
 - [ ] Inventory required tests excluded by wildcard selection and pass their
   labels explicitly. See [required test selection](DEVELOPING.md#required-test-selection)
   and [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge).
@@ -3077,6 +3080,18 @@ camera scheduler's override signature. No full simulator/OCI rerun is required.
 Universe coverage advances to 243/244; the deferred BEVFormer model input remains
 unresolved. Phase 9.20's full contract/evidence audit is next.
 See the [complete gate and per-package adoption patterns](JOURNAL.md#phase-919-rviz-gate).
+
+### Phase 9.20: Existing declarations and full package-contract audit (in progress)
+
+Before the package-contract inventory, consolidate build-support conventions.
+The interface descriptor regression now checks provider metadata during analysis;
+the complete interface consumer suite remains required. Interface manifests,
+Agnocast factories, runtime Python manifests, and launcher templates already use
+native Starlark actions and need no generator rewrite. Keep content processing
+and runtime behavior in declared tools under the
+[language convention](DEVELOPING.md#build-support-languages).
+See the [analysis-test evidence](JOURNAL.md#phase-920-interface-analysis).
+The full package-contract inventory and reconciliation remain pending.
 
 ### Per-group adoption and acceptance
 

@@ -32290,3 +32290,50 @@ frame through the actual initialized window. Complete both runners in the
 
 All four exported factories and the complete camera/tool workflow pass with the
 selected GNU/Cyclone profile; no required case is skipped.
+
+<a id="phase-920-interface-analysis"></a>
+
+## 2026-11-30 — Phase 9.20: Interface provider analysis test (complete)
+
+Purpose: check declared interface identities at the stage where Bazel knows
+them, without starting Python to read a generated metadata file. Inspect
+`RosInterfaceSetInfo` in `bazel/interfaces/interfaces.bzl`, the descriptor test,
+and the complete `//bazel/interfaces/...` test selection before changing it.
+The existing checks cover nested source directories, mixed message/node
+packages, and the independently named grid_map_msgs package within grid_map.
+They check selected declarations, not source-directory completeness.
+
+Replace descriptor_test.py with a package-local Starlark analysis test using the
+existing bazel_skylib dependency. Obtain the target under test through
+`analysistest.target_under_test(env)`, read its `RosInterfaceSetInfo.descriptors`
+depset, retain all 41 membership/nonmembership assertions, and return
+`analysistest.end(env)`. In BUILD, retain the `descriptor_test` label and set
+`target_under_test = ":all_interfaces"`. The provider, interface selection, and
+generated manifest remain unchanged. Keep executable Python import/schema and
+C++ serialization tests because those checks require generated artifacts.
+
+Verify the full module and the existing bridge-template naming checks:
+
+```bash
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors //bazel/interfaces/... //bazel/agnocast:template_tests
+```
+
+All nine interface runners and the bridge-template runner pass with GNU/Cyclone.
+As a negative control, temporarily change the required
+`tier4_perception_msgs/msg/DetectedObjectWithFeature` membership expression to
+`tier4_perception_msgs/incorrect/DetectedObjectWithFeature`. The same command
+restricted to `//bazel/interfaces:descriptor_test` fails with exit 3 and the
+assertion diagnostic. Restore the expression and run the complete command again.
+The descriptor and template runners execute successfully; the eight unchanged
+consumer runners reuse their passing results from this task.
+
+Inspect related generation before proposing more rewrites. The interface
+collector already uses `ctx.actions.write`; Agnocast uses
+`ctx.actions.expand_template` and `ctx.actions.symlink`; the runtime Python
+collector writes its manifest from providers; runtime launchers expand templates.
+Leave these implementations intact. Content processing and runtime programs
+remain executable tools under the
+[build-support language convention](DEVELOPING.md#build-support-languages).
+This completes the interface-test task, not the full Universe contract audit.
