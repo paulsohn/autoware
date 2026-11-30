@@ -1,5 +1,6 @@
 load("@launch_testing//:defs.bzl", "launch_test")
 load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_cc//cc:defs.bzl", "cc_test")
 
 launch_test(
     name = "launch_test",
@@ -7,9 +8,16 @@ launch_test(
     data = [
         "@autoware_probabilistic_occupancy_grid_map//:ament_index",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "ROS_DOMAIN_ID": "100", "LD_LIBRARY_PATH": "lib"},
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "ROS_DOMAIN_ID": "100",
+        "LD_LIBRARY_PATH": "lib",
+    },
     precompile = "disabled",
-    tags = ["no-remote", "no-sandbox"],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
     deps = [
         "@ament_index_python",
         "@geometry_msgs//:py",
@@ -22,5 +30,111 @@ launch_test(
         "@tf2_msgs//:py",
         requirement("pytest"),
         requirement("pyyaml"),
+    ],
+)
+
+launch_test(
+    name = "original_pointcloud_test",
+    src = "@autoware_probabilistic_occupancy_grid_map//:test/test_pointcloud_based_method.py",
+    data = ["@autoware_probabilistic_occupancy_grid_map//:ament_index"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "ROS_DOMAIN_ID": "101",
+        "LD_LIBRARY_PATH": "lib",
+    },
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-gpu",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@geometry_msgs//:py",
+        "@launch",
+        "@launch_ros",
+        "@launch_testing",
+        "@nav_msgs//:py",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tf2_ros_py",
+        requirement("pytest"),
+        requirement("numpy"),
+        requirement("pyyaml"),
+    ],
+)
+
+launch_test(
+    name = "original_fusion_test",
+    src = "@autoware_probabilistic_occupancy_grid_map//:test/test_synchronized_grid_map_fusion_node.py",
+    data = ["@autoware_probabilistic_occupancy_grid_map//:ament_index"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "ROS_DOMAIN_ID": "102",
+        "LD_LIBRARY_PATH": "lib",
+    },
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@geometry_msgs//:py",
+        "@launch",
+        "@launch_ros",
+        "@launch_testing",
+        "@launch_xml",
+        "@nav_msgs//:py",
+        "@rclpy",
+        "@tf2_ros_py",
+        requirement("pytest"),
+        requirement("numpy"),
+    ],
+)
+
+cc_test(
+    name = "gpu_test",
+    srcs = ["test_gpu.cpp"],
+    dynamic_deps = [
+        "@autoware_probabilistic_occupancy_grid_map//:common",
+        "@autoware_probabilistic_occupancy_grid_map//:runtime_dynamic_deps",
+    ],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-gpu",
+    ],
+    deps = [
+        "@autoware_probabilistic_occupancy_grid_map//:common_library",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "transport_test",
+    srcs = ["test_transport.cpp"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_probabilistic_occupancy_grid_map//:ament_index",
+    ],
+    dynamic_deps = [
+        "@autoware_probabilistic_occupancy_grid_map//:pointcloud_component",
+        "@autoware_probabilistic_occupancy_grid_map//:common",
+        "@autoware_probabilistic_occupancy_grid_map//:runtime_dynamic_deps",
+    ],
+    env = {
+        "ROS_DOMAIN_ID": "104",
+        "AGNOCAST_BRIDGE_MODE": "off",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-gpu",
+    ],
+    deps = [
+        "@ament_index_cpp//:ament_index_cpp_library",
+        "@autoware_probabilistic_occupancy_grid_map//:pointcloud_library",
+        "@googletest//:gtest",
     ],
 )

@@ -1,31 +1,63 @@
+load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
-load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+load("@rules_cuda//cuda:defs.bzl", "cuda_library")
 
 package(default_visibility = ["//visibility:public"])
 
-# CPU laserscan surface, matching the original CUDA_FOUND=false implementation.
+# One CUDA-enabled class layout is shared by all three component libraries.
+cuda_library(
+    name = "kernels",
+    srcs = [
+        "lib/costmap_2d/occupancy_grid_map_fixed_kernel.cu",
+        "lib/costmap_2d/occupancy_grid_map_projective_kernel.cu",
+        "lib/updater/binary_bayes_filter_updater_kernel.cu",
+        "lib/updater/log_odds_bayes_filter_updater_kernel.cu",
+        "lib/utils/utils_kernel.cu",
+    ],
+    hdrs = glob(["include/**/*_kernel.hpp"]),
+    copts = [
+        "-std=c++17",
+        "--expt-relaxed-constexpr",
+        "-diag-suppress=20012",
+    ],
+    includes = ["include"],
+    # raytrace is a device function shared between CUDA translation units.
+    rdc = True,
+    deps = [
+        "@cuda//:cuda_runtime",
+        "@rosdistro//cc:eigen",
+    ],
+)
+
 cc_library(
-    name = "autoware_probabilistic_occupancy_grid_map",
+    name = "common_library",
     srcs = [
         "lib/costmap_2d/occupancy_grid_map_base.cpp",
-        "lib/costmap_2d/occupancy_grid_map.cpp",
+        "lib/costmap_2d/occupancy_grid_map_fixed.cpp",
+        "lib/costmap_2d/occupancy_grid_map_projective.cpp",
+        "lib/fusion_policy/fusion_policy.cpp",
         "lib/updater/binary_bayes_filter_updater.cpp",
+        "lib/updater/log_odds_bayes_filter_updater.cpp",
         "lib/utils/utils.cpp",
-        "src/laserscan_based_occupancy_grid_map/laserscan_based_occupancy_grid_map_node.cpp",
     ],
-    hdrs = glob(["include/**/*.hpp", "src/laserscan_based_occupancy_grid_map/*.hpp"]),
-    includes = ["include", "src/laserscan_based_occupancy_grid_map"],
+    hdrs = glob(["include/**/*.hpp"]),
+    defines = ["USE_CUDA"],
+    includes = ["include"],
     deps = [
-        "@autoware_utils",
+        ":kernels",
+        "@autoware_cuda_utils",
         "@autoware_internal_debug_msgs//:cc",
+        "@autoware_utils",
         "@grid_map//:grid_map_costmap_2d",
+        "@grid_map//:grid_map_ros",
         "@laser_geometry//:laser_geometry_library",
         "@message_filters//:message_filters_library",
         "@nav2_costmap_2d//:nav2_costmap_2d_core_library",
-        "@nav_msgs//:cc",
         "@nav2_util//:nav2_util_core_library",
+        "@nav_msgs//:cc",
         "@pcl_conversions//:pcl_conversions_library",
         "@pcl_ros//:pcl_ros_tf_library",
         "@rclcpp//:rclcpp_library",
@@ -41,6 +73,9 @@ cc_library(
 collect_transitive_dynamic_deps(
     name = "runtime_dynamic_deps",
     dynamic_deps = [
+        "@autoware_agnocast_wrapper",
+        "@autoware_utils//:runtime_dynamic_deps",
+        "@grid_map//:grid_map_ros_runtime_dynamic_deps",
         "@autoware_internal_debug_msgs//:cc_shared",
         "@grid_map//:grid_map_costmap_2d_runtime_dynamic_deps",
         "@laser_geometry//:laser_geometry",
@@ -59,33 +94,172 @@ collect_transitive_dynamic_deps(
 )
 
 cc_shared_library(
-    name = "autoware_probabilistic_occupancy_grid_map_component",
+    name = "common",
     dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libautoware_probabilistic_occupancy_grid_map_common.so",
+    deps = [
+        ":common_library",
+        "@autoware_utils_debug",
+    ],
+)
+
+cc_library(
+    name = "autoware_probabilistic_occupancy_grid_map",
+    srcs = [
+        "lib/costmap_2d/occupancy_grid_map.cpp",
+        "src/laserscan_based_occupancy_grid_map/laserscan_based_occupancy_grid_map_node.cpp",
+    ],
+    hdrs = glob(["src/laserscan_based_occupancy_grid_map/*.hpp"]),
+    deps = [":common_library"],
+)
+
+cc_shared_library(
+    name = "autoware_probabilistic_occupancy_grid_map_component",
+    dynamic_deps = [
+        ":common",
+        ":runtime_dynamic_deps",
+    ],
     deps = [":autoware_probabilistic_occupancy_grid_map"],
+)
+
+cc_library(
+    name = "pointcloud_library",
+    srcs = ["src/pointcloud_based_occupancy_grid_map/pointcloud_based_occupancy_grid_map_node.cpp"],
+    hdrs = glob(["src/pointcloud_based_occupancy_grid_map/*.hpp"]),
+    includes = ["src/pointcloud_based_occupancy_grid_map"],
+    deps = [
+        ":common_library",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
+    ],
+)
+
+cc_shared_library(
+    name = "pointcloud_component",
+    dynamic_deps = [
+        ":common",
+        ":runtime_dynamic_deps",
+    ],
+    shared_lib_name = "libpointcloud_based_occupancy_grid_map.so",
+    deps = [":pointcloud_library"],
+)
+
+autoware_agnocast_node(
+    name = "pointcloud_based_occupancy_grid_map_node",
+    package_name = "autoware_probabilistic_occupancy_grid_map",
+    component = ":pointcloud_component",
+    plugin = "autoware::occupancy_grid_map::PointcloudBasedOccupancyGridMapNode",
+)
+
+cc_library(
+    name = "fusion_library",
+    srcs = ["src/fusion/synchronized_grid_map_fusion_node.cpp"],
+    hdrs = ["src/fusion/synchronized_grid_map_fusion_node.hpp"],
+    deps = [":common_library"],
+)
+
+cc_shared_library(
+    name = "fusion_component",
+    dynamic_deps = [
+        ":common",
+        ":runtime_dynamic_deps",
+    ],
+    shared_lib_name = "libsynchronized_grid_map_fusion.so",
+    deps = [":fusion_library"],
+)
+
+rclcpp_components_register_node(
+    name = "synchronized_grid_map_fusion_node",
+    component = ":fusion_component",
+    node_name = "synchronized_grid_map_fusion_node",
+    plugin = "autoware::occupancy_grid_map::GridMapFusionNode",
 )
 
 rclcpp_components_register_node(
     name = "laserscan_based_occupancy_grid_map_node",
-    node_name = "laserscan_based_occupancy_grid_map_node",
     component = ":autoware_probabilistic_occupancy_grid_map_component",
+    node_name = "laserscan_based_occupancy_grid_map_node",
     plugin = "autoware::occupancy_grid_map::LaserscanBasedOccupancyGridMapNode",
 )
 
 register_ament_files(
     name = "node_executables",
-    files = [":laserscan_based_occupancy_grid_map_node"],
+    files = [
+        ":laserscan_based_occupancy_grid_map_node",
+        ":pointcloud_based_occupancy_grid_map_node",
+        ":synchronized_grid_map_fusion_node",
+    ],
     prefix = "lib/autoware_probabilistic_occupancy_grid_map",
     strip_prefix = "*",
 )
 
 ament_index(
-    package_xml = "package.xml",
-    data = glob(["config/**", "launch/**"]) + [
-        ":node_executables",
+    components = [
+        ":laserscan_based_occupancy_grid_map_node_record",
+        ":pointcloud_based_occupancy_grid_map_node_components",
+        ":synchronized_grid_map_fusion_node_record",
     ],
+    data = glob([
+        "config/**",
+        "launch/**",
+    ]) + [
+        ":node_executables",
+        ":pointcloud_based_occupancy_grid_map_node_plugin",
+    ],
+    libraries = [
+        ":common",
+        ":pointcloud_component",
+        ":fusion_component",
+    ],
+    package_xml = "package.xml",
     deps = [
+        "@autoware_agnocast_wrapper//:ament_package",
+        "@autoware_pointcloud_preprocessor//:ament_index",
         "@pointcloud_to_laserscan//:ament_index",
         "@rclcpp_components//:ament_package",
     ],
-    components = [":laserscan_based_occupancy_grid_map_node_record"],
 )
+
+# The upstream CMake registrations are disabled; retain the original test bodies.
+cc_test(
+    name = "test_utils",
+    srcs = ["test/test_utils.cpp"],
+    dynamic_deps = [
+        ":common",
+        ":runtime_dynamic_deps",
+    ],
+    deps = [
+        ":common_library",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "costmap_unit_tests",
+    srcs = ["test/cost_value_test.cpp"],
+    dynamic_deps = [
+        ":common",
+        ":runtime_dynamic_deps",
+    ],
+    deps = [
+        ":common_library",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "fusion_policy_unit_tests",
+    srcs = ["test/fusion_policy_test.cpp"],
+    dynamic_deps = [
+        ":common",
+        ":runtime_dynamic_deps",
+    ],
+    deps = [
+        ":common_library",
+        "@googletest//:gtest_main",
+    ],
+)
+
+exports_files([
+    "test/test_pointcloud_based_method.py",
+    "test/test_synchronized_grid_map_fusion_node.py",
+])

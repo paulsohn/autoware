@@ -3129,6 +3129,9 @@ tests before identifying review candidates. Prioritize the remaining CUDA
 occupancy-grid/fusion surface, then optional examples and backend profiles.
 Keep comment-disabled tests distinct from active-suite gaps. See the
 [inventory findings and open scopes](UNIVERSE_COVERAGE.md#phase-9202-inventory).
+The [CUDA occupancy-grid module task](JOURNAL.md#phase-9202-occupancy-cuda)
+passes its complete original/added CPU and GPU suites, including Agnocast
+transport and CPU launch checks with CUDA devices hidden.
 The full contract/evidence audit remains open.
 
 ### Per-group adoption and acceptance

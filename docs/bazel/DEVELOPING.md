@@ -1059,12 +1059,19 @@ native consumers of inline/plugin APIs; a raw shared-library target alone need
 not link their direct references to its dependencies. See the
 [grid-map provider conventions](../../third_party/grid_map/README.md).
 
-The CPU laserscan occupancy target is
-@autoware_probabilistic_occupancy_grid_map//:laserscan_based_occupancy_grid_map_node.
-Its resource index declares the original launcher and static converter/container
-providers. Run //bazel/tests/occupancy_grid:launch_test for original-launch
-conversion/grid/shutdown checks. GPU pointcloud/fusion targets are not declared
-by this CPU surface.
+The occupancy-grid module exposes laserscan_based_occupancy_grid_map_node,
+pointcloud_based_occupancy_grid_map_node and synchronized_grid_map_fusion_node
+under @autoware_probabilistic_occupancy_grid_map. Its resource index includes
+their original launchers and converter/container providers. All three components
+use the same USE_CUDA-enabled common class layout. Laser-scan computation and
+synchronized fusion operate on CPU maps; the point-cloud mapper requires CUDA.
+Keep USE_CUDA consistent when consuming the public costmap headers.
+
+Build the module index, run its package-local C++ tests and the companions under
+//bazel/tests/occupancy_grid/... with --config=runtime --config=no-agnocast.
+GPU checks require the NVIDIA runtime. Run transport_test again with Agnocast
+enabled, its kernel device available and libagnocast_heaphook.so preloaded.
+Keep the existing launch_test as the CPU converter/laser-scan regression gate.
 
 
 For the motion planner, the configured fully-qualified class name is also its

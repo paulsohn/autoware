@@ -32606,6 +32606,7 @@ result is developer-reported; the earlier interrupted log is not its evidence.
 Full simulator/OCI export and the separate LLVM toolchain migration are outside
 this task.
 
+
 <a id="phase-9202-fusion-headers"></a>
 
 ## 2026-12-01 — Phase 9.20.2: Fusion message-filter header compatibility
@@ -32632,3 +32633,94 @@ case passes with the kernel device and heaphook prepared. CPU laser-scan and
 fusion launch suites pass with CUDA_VISIBLE_DEVICES empty. The separate Bazel
 integration entry records the target composition and exact procedures. Older
 ROS distributions were not tested.
+
+<a id="phase-9202-occupancy-cuda"></a>
+
+## 2026-12-01 — Phase 9.20.2: CUDA occupancy-grid mapping and fusion (complete)
+
+Purpose: complete the point-cloud mapping and synchronized-fusion surface of
+autoware_probabilistic_occupancy_grid_map, beyond the CPU laser-scan path
+qualified in Phase 7.3.2. Inspect its CMake CUDA_FOUND branches, five CUDA
+translation units, three node registrations, launch/configuration files and five
+original test files. Upstream CMake comments out the test registrations under
+issue #7724. Expose their original bodies explicitly instead of treating that
+disabled registration as behavioral evidence.
+
+Use the root-selected rules_cuda toolkit extension and autoware_cuda_utils
+provider directly. The dependency-meta package contributes compiler setup, not
+an implementation library. Root retains architecture/version selection. Compile
+the five kernel files with the package's relaxed-constexpr and diagnostic
+settings. Enable relocatable device code with cuda_library(rdc = True), matching
+CMake's CUDA_SEPARABLE_COMPILATION. Without it ptxas reports an unresolved
+device-side utils::raytrace when assembling the fixed-map kernel: that function
+is defined in utils_kernel.cu, so the CUDA objects require a device-link step.
+The initial Bazel declaration omitted this setting. All five kernel objects and
+their device-link step now build successfully with the corrected declaration. This change reuses the
+existing CUDA 13.2.2 toolkit and rules_cuda 0.4.0 pins.
+Build one shared common provider for costmaps, both Bayes updaters,
+fusion policies and utilities. Propagate USE_CUDA to its consumers: the public
+costmap class changes layout with that definition, so independently compiled
+CPU-only and CUDA copies must not coexist in the component process. The
+laser-scan implementation still selects CPU operations at runtime.
+
+Keep the existing laser-scan target names. Register the point-cloud node through
+autoware_agnocast_node with its Agnocast-only executor and ROS fallback. Fusion
+remains an ordinary rclcpp component. Index all three executables/components and
+their required launch providers, including the wrapper environment and
+point-cloud preprocessing. Add package-local rules for the three original C++
+tests and expose the original Python launch tests. New GPU and transport peers
+live under bazel/tests/occupancy_grid.
+
+Acceptance requires the original C++ and launch suites, the existing CPU
+converter/laser-scan check, actual fixed/projective GPU maps, GPU binary/log-odds
+updates compared with CPU results across origin shifts, and point-cloud/map
+exchange with both ROS and Agnocast. GPU tests require a working NVIDIA device;
+Agnocast additionally requires its matching kernel device and preloaded
+heaphook. Host probes identify the RTX 5070 Laptop GPU with driver 595.99.02 and
+the Agnocast character device. The complete module gate passes as recorded
+below; no original runner or dependency group is skipped.
+
+The fusion translation unit initially fails on message_filters/pass_through.h.
+The separate [source compatibility fix](#phase-9202-fusion-headers) replaces four
+removed headers without changing the fusion algorithm. The final executable
+link then reports missing ScopedTimeTrack/TimeKeeper symbols: autoware_utils
+provides their headers transitively, but the shared common target does not export
+the out-of-line implementation. Add autoware_utils_debug as an explicit common
+shared-library root so its implementation has one exported owner. Merely adding
+more include dependencies or permitting undefined symbols would not fix the
+runtime closure.
+
+The added direct-node fixture must supply updater_type=binary_bayes_filter,
+which the original launcher normally injects alongside the two YAML files.
+Without it construction throws "expected [string] got [not set]". Fix the
+fixture's NodeOptions rather than changing the upstream parameter contract.
+
+Run these gates from the clean caller environment in DEVELOPING.md, with local
+GPU/device access and sequential tests:
+
+```bash
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 --test_output=errors \
+  @autoware_probabilistic_occupancy_grid_map//... //bazel/tests/occupancy_grid/...
+bazel test --config=runtime --local_test_jobs=1 --test_output=errors \
+  --test_env=LD_PRELOAD=../agnocast_heaphook+/libagnocast_heaphook.so \
+  //bazel/tests/occupancy_grid:transport_test
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 --test_output=errors \
+  --test_env=CUDA_VISIBLE_DEVICES= //bazel/tests/occupancy_grid:launch_test \
+  //bazel/tests/occupancy_grid:original_fusion_test
+```
+
+The preload path resolves the declared heaphook within the test runfiles tree;
+resolve the selected artifact with `bazel cquery --config=runtime @agnocast_heaphook --output=files`
+if the canonical repository name changes. Never preload an unrelated installed
+copy. The primary gate passes eight runners with 17 cases: original C++ tests
+5, original point-cloud launch 4, original fusion launch 3, existing CPU launch
+2, GPU maps/updaters 2 and selected-backend transport 1. The transport case also
+passes with Agnocast enabled and heaphook preloaded. Five CPU launch cases pass
+again with CUDA devices hidden. All XML results have zero failures and zero
+skips. Unchanged primary results are reused for the fixture-only rerun.
+
+This qualifies the package's selected Linux x86-64 CUDA/Cyclone implementation
+and its wrapper transport modes. CUDA remains a build dependency for the common
+class layout; CPU checks demonstrate operation with no visible CUDA devices,
+not removal of the toolkit from the build graph. Full simulator/OCI, alternate
+hardware, performance and physical perception accuracy are separate gates.

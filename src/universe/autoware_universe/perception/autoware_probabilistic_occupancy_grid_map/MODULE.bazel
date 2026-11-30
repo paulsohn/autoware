@@ -1,7 +1,11 @@
-module(name = "autoware_probabilistic_occupancy_grid_map", version = "0.0.0")
+module(
+    name = "autoware_probabilistic_occupancy_grid_map",
+    version = "0.0.0",
+)
 
 bazel_dep(name = "autoware_internal_debug_msgs", version = "0.0.0")
 bazel_dep(name = "autoware_utils", version = "0.0.0")
+bazel_dep(name = "autoware_utils_debug", version = "0.0.0")
 bazel_dep(name = "grid_map", version = "0.0.0")
 bazel_dep(name = "laser_geometry", version = "0.0.0")
 bazel_dep(name = "message_filters", version = "0.0.0")
@@ -17,6 +21,13 @@ bazel_dep(name = "sensor_msgs", version = "0.0.0")
 bazel_dep(name = "tf2_eigen", version = "0.0.0")
 bazel_dep(name = "tf2_ros", version = "0.0.0")
 bazel_dep(name = "tf2_sensor_msgs", version = "0.0.0")
-
 bazel_dep(name = "nav2_util", version = "0.0.0")
 bazel_dep(name = "pointcloud_to_laserscan", version = "0.0.0")
+bazel_dep(name = "autoware_agnocast_wrapper", version = "0.0.0")
+bazel_dep(name = "autoware_cuda_utils", version = "0.0.0")
+bazel_dep(name = "autoware_pointcloud_preprocessor", version = "0.0.0")
+bazel_dep(name = "rules_cuda", version = "0.4.0")
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
+
+cuda = use_extension("@rules_cuda//cuda:extensions.bzl", "toolchain")
+use_repo(cuda, "cuda")

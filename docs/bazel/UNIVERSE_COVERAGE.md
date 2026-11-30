@@ -83,7 +83,7 @@ branch or missing test group as full package acceptance.
 | [autoware_map_tf_generator](../../src/universe/autoware_universe/map/autoware_map_tf_generator/package.xml) | map | Existing declarations; map prior evidence in 9.20 |
 | [autoware_map_based_prediction](../../src/universe/autoware_universe/perception/autoware_map_based_prediction/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_multi_object_tracker](../../src/universe/autoware_universe/perception/autoware_multi_object_tracker/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
-| [autoware_probabilistic_occupancy_grid_map](../../src/universe/autoware_universe/perception/autoware_probabilistic_occupancy_grid_map/package.xml) | perception | CPU laser-scan path qualified; CUDA point-cloud and synchronized-fusion profiles remain open in 9.20 |
+| [autoware_probabilistic_occupancy_grid_map](../../src/universe/autoware_universe/perception/autoware_probabilistic_occupancy_grid_map/package.xml) | perception | CPU laser-scan, CUDA fixed/projective maps, both Bayes updaters and synchronized fusion qualified; wrapper transport passes both modes |
 | [autoware_tensorrt_classifier](../../src/universe/autoware_universe/perception/autoware_tensorrt_classifier/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_tensorrt_plugins](../../src/universe/autoware_universe/perception/autoware_tensorrt_plugins/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_tensorrt_yolox](../../src/universe/autoware_universe/perception/autoware_tensorrt_yolox/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
@@ -457,7 +457,7 @@ Initial manual reconciliation establishes these scopes:
 
 | Area | Inspected contract and next action |
 | --- | --- |
-| Occupancy-grid mapping | Phase 7.3.2 qualified the CPU laser-scan path. CMake's CUDA branch also builds fixed/projective point-cloud maps, CUDA updaters and synchronized fusion. Open a module task for those paths and real GPU/fusion checks before closing 9.20. The original five test files have comment-disabled CMake registrations. |
+| Occupancy-grid mapping | Complete: all five original test files plus added GPU/transport checks pass. All three nodes are indexed, the five kernels use device linking and the common class layout is consistent. CPU launch suites also pass with devices hidden. See [module evidence](JOURNAL.md#phase-9202-occupancy-cuda). |
 | Universe utilities and goal-planner examples | BUILD_EXAMPLES defaults to OFF. The five example executables across these packages are not Bazel-declared. Inventory their dependencies and qualify the example surface separately from the passing default suites. |
 | Diffusion-planner backend | TensorRT is qualified. The optional ONNX Runtime implementation is explicitly excluded from current declarations. Reconcile that profile and its required provider/evidence before claiming the complete optional surface. |
 | CenterPoint, TransFusion and blind-spot tests | The inspected omitted tests are comment-disabled in upstream CMake. Preserve that distinction from active tests and reuse the recorded module gates. |
