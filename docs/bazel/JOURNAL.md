@@ -31715,6 +31715,61 @@ colcon compatibility have not been run; the matching upstream header PR is
 association evidence, not local test evidence.
 
 
+<a id="phase-9182-carla-gate"></a>
+
+## 2026-11-30 — Phase 9.18.2: CARLA client and adapter gate (complete)
+
+Purpose: make the existing CARLA adapter buildable and exercise its complete
+original functional suite without dependency-related skips. Inspect its CMake,
+package manifest, three Python scripts, two C++ nodes, four Python test files,
+launch parameters, calibration installation paths and sensor mappings. Its
+README selects CARLA 0.9.15. Use the selected CPython 3.14.4, NumPy 2.4.6,
+Clang 21.1.8/libstdc++ 13.3 and Lyrical/Cyclone providers. No original live-server
+test exists in this snapshot. The real native client is required even for the
+server-free original suite; a stub import would conceal missing SDK support.
+
+The prerequisite closure needs a Python-3.14 CARLA client, compiled registry
+Lanelet2 bindings, the locally available Autoware Lanelet2 Python extensions,
+and indexed CARLA sensor-kit resources. Their module entries below give the
+minimum rules and diagnoses. Root owns SDK versions and adjacent overrides;
+source packages use logical module labels. Keep original tests in their owners
+and compose added peers under bazel/tests/. No permanent aggregate target is
+needed for this batch.
+
+Reproduce acceptance after adding these providers and the adapter declarations:
+
+```sh
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
+  --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors \
+  @carla//:client_test @lanelet2_python//... \
+  @autoware_lanelet2_extension_python//... \
+  @carla_sensor_kit_description//... @autoware_carla_interface//... \
+  //bazel/tests/autoware_lanelet2_extension_python/... \
+  //bazel/tests/autoware_carla_interface/... \
+  //bazel/tests/carla_sensor_kit_description/... \
+  @cv_bridge//test:cv_bridge-utest @cv_bridge//test:conversions \
+  @cv_bridge//test:enumerants @cv_bridge//test:python_bindings
+```
+
+Result: all 53 non-test targets and sixteen test runners build; all runners pass
+with 81 behavioral cases and no required skips. Counts come from actual driver
+logs/XML, because generic Python wrappers sometimes report one XML case for an
+entire unittest suite. The breakdown is CARLA client 3, Lanelet2 bindings 19,
+local extension bindings 6, sensor resources 2, cv_bridge 17, adapter originals
+27, adapter runtime 4 and native-node launch checks 3. Reuse unchanged passing
+results. The complete final selection also passes after runtime staging and
+entrypoint checks are finalized.
+
+These adapter nodes use ordinary rclcpp/rclpy rather than the Agnocast wrapper;
+this change does not alter transport selection. No Fast DDS, full simulator,
+OCI export or GUI gate is required for these module changes. CARLA server/world,
+vehicle/sensor timing, actual map alignment and full-stack closed-loop behavior
+remain Phase 9.21. A bounded RPC failure is client acceptance, not server
+compatibility evidence. Universe declaration coverage advances to 236/244;
+Phase 9.19 covers the remaining graphical tools before the 9.20 contract audit.
+
 <a id="phase-9182-boost-python"></a>
 
 ## 2026-11-30 — Phase 9.18.2: Boost.Python interpreter selection (complete)
@@ -31892,3 +31947,47 @@ runtime cases and three native-node launch checks pass in the
 [grouped gate](#phase-9182-carla-gate). Current upstream main still uses warn;
 a scoped matching-PR search on 2026-11-30 returns no association. See
 [AWF feedback](UPSTREAM_AWF.md#carla-camera-logger).
+
+<a id="phase-9182-carla-adapter"></a>
+
+## 2026-11-30 — Phase 9.18.2: CARLA adapter package (complete)
+
+Purpose: expose both existing C++ nodes and all three Python commands with their
+real dependencies and package resources. Follow CMake's CarlaStatePublisher and
+CarlaOperationModePublisher classes, component library names and registered
+commands. Use canonical shared message/rclcpp/tf2 owners. For Python, expose the
+original src tree with native CARLA, cv_bridge, local Lanelet2 extensions,
+transforms3d, generated ROS interfaces and pinned NumPy/OpenCV/YAML/six providers.
+The shipped default mapping requires carla_sensor_kit_description; add its index
+as data through the logical module label, without a workspace/host-path fallback.
+
+The original scripts have no .py suffix. Copy their unchanged contents to
+.py-named genrule outputs for rules_python mains; preserve public command names
+and disabled precompilation. Register all five commands under lib/<package>,
+both component records and config/launch/resource data. CMake installs calibration
+CSV files directly in the share root; register calibration_maps with that prefix
+and strip_prefix="calibration_maps" so launcher lookup remains unchanged.
+
+The root original_test passes all four existing files to pytest and requires the
+real native client before original importorskip guards. All 27 cases run and pass:
+no_rendering 5, sensor_interface 4, sensor_registry 4 and traffic_light_matcher 14.
+Keep their algorithms and assertions unchanged.
+
+Four runtime cases cover full/light indexed sensor mappings and flat calibration
+CSV paths, real native coordinates, six compressed ROS camera streams with
+readiness and pixel order, the camera executable's clean startup/SIGINT shutdown,
+and the bridge executable's one-second closed-server failure/cleanup. Entrypoint
+paths are declared data/args, not shell workspace paths. Supply the bridge's
+required launch parameters and indexed light sensor mapping; reserve a loopback
+port without listening. Check a positive error exit, RPC timeout and Cleanup
+complete rather than treating that deliberate server absence as a skip.
+These rclpy commands do not support --ros-args --help; use their real startup
+paths instead. spectator_follow's own --help exits zero through bazel run.
+
+The native launch companion covers pose-only readiness, timestamp mismatch
+rejection, paired recovery, covariance/TF output, all four operation modes and
+invalid-mode fallback, availability flags, latched QoS and process shutdown.
+All three checks pass. The complete package's 34 cases, all commands, components
+and resource index pass in the [grouped gate](#phase-9182-carla-gate). The original
+full product launcher additionally composes control/image-transport nodes; its
+CARLA-server/full-stack qualification remains Phase 9.21, not this package gate.

@@ -1,0 +1,32 @@
+module(
+    name = "autoware_carla_interface",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "ament_index_python", version = "0.0.0")
+bazel_dep(name = "autoware_adapi_v1_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_lanelet2_extension_python", version = "0.0.0")
+bazel_dep(name = "autoware_perception_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_vehicle_msgs", version = "0.0.0")
+bazel_dep(name = "builtin_interfaces", version = "0.0.0")
+bazel_dep(name = "carla_sensor_kit_description", version = "0.0.0")
+bazel_dep(name = "carla", version = "0.0.0")
+bazel_dep(name = "cv_bridge", version = "0.0.0")
+bazel_dep(name = "geometry_msgs", version = "0.0.0")
+bazel_dep(name = "nav_msgs", version = "0.0.0")
+bazel_dep(name = "rclcpp", version = "0.0.0")
+bazel_dep(name = "rclcpp_components", version = "0.0.0")
+bazel_dep(name = "rclpy", version = "0.0.0")
+bazel_dep(name = "rosgraph_msgs", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+bazel_dep(name = "sensor_msgs", version = "0.0.0")
+bazel_dep(name = "std_msgs", version = "0.0.0")
+bazel_dep(name = "tf2_msgs", version = "0.0.0")
+bazel_dep(name = "tf2_ros", version = "0.0.0")
+bazel_dep(name = "tier4_vehicle_msgs", version = "0.0.0")
+bazel_dep(name = "transforms3d", version = "0.0.0")
+
+pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+use_repo(pip_ros, "pip_ros")

@@ -2758,6 +2758,12 @@ local_path_override(
     path = "src/launcher/autoware_launch/sensor_kit/carla_sensor_kit_launch/carla_sensor_kit_description",
 )
 
+bazel_dep(name = "autoware_carla_interface")
+local_path_override(
+    module_name = "autoware_carla_interface",
+    path = "src/universe/autoware_universe/simulator/autoware_carla_interface",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

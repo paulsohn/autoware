@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **235/244** packages have both definitions
-and root local overrides; **9** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **236/244** packages have both definitions
+and root local overrides; **8** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -415,7 +415,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 
 Prepare the seven ROS evaluator/infrastructure packages together in 9.18.1, then handle the existing CARLA client and adapter closure in 9.18.2. Declare bags, scenarios and pinned services where the actual consumer or original test requires them. The current scenario-simulator adapter needs ROS interfaces only. Check metrics, protocols, infrastructure, failure/recovery and shutdown. A peer does not replace an original real-service test. Other simulator repositories remain a separate scope. See the [subphase gates](PLAN.md#phase-918-evaluation-and-simulator-adapters-in-progress).
 
-- [ ] [autoware_carla_interface](../../src/universe/autoware_universe/simulator/autoware_carla_interface/package.xml)
+- [x] [autoware_carla_interface](../../src/universe/autoware_universe/simulator/autoware_carla_interface/package.xml) — All 27 original cases, four runtime/command cases and three native launch checks pass with the real client; prerequisite suites pass separately. Full CARLA-server qualification remains 9.21.
 - [x] [autoware_dummy_infrastructure](../../src/universe/autoware_universe/simulator/autoware_dummy_infrastructure/package.xml) — Both readiness/selection/approval-transition cases and complete component/command/index build pass.
 - [x] [autoware_evaluation_adapter](../../src/universe/autoware_universe/evaluator/autoware_evaluation_adapter/package.xml) — Two service/publication cases pass in primary and enabled profiles; both commands and indexed resources build.
 - [x] [autoware_fault_injection](../../src/universe/autoware_universe/simulator/autoware_fault_injection/package.xml) — Both original storage cases, all three original launch checks and complete component/command/index build pass.

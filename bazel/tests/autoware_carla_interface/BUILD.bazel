@@ -1,0 +1,77 @@
+load("@launch_testing//:defs.bzl", "launch_test")
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+
+_TESTS = [
+    "test_no_rendering_mode",
+    "test_sensor_interface",
+    "test_sensor_registry",
+    "test_traffic_light_matcher",
+]
+
+py_test(
+    name = "original_test",
+    srcs = ["original_tests.py"],
+    args = ["$(rootpath @autoware_carla_interface//:test/" + n + ".py)" for n in _TESTS],
+    data = ["@autoware_carla_interface//:test/" + n + ".py" for n in _TESTS],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    main = "original_tests.py",
+    precompile = "disabled",
+    deps = [
+        "@autoware_carla_interface//:py",
+        requirement("pytest"),
+    ],
+)
+
+py_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.py"],
+    args = ["$(rootpath @autoware_carla_interface//:" + name + ")" for name in [
+        "autoware_carla_interface",
+        "multi_camera_combiner",
+    ]],
+    data = [
+        "@autoware_carla_interface",
+        "@autoware_carla_interface//:ament_index",
+        "@autoware_carla_interface//:multi_camera_combiner",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "147",
+    },
+    main = "test_runtime.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = ["@autoware_carla_interface//:py"],
+)
+
+launch_test(
+    name = "native_nodes_test",
+    src = "test_nodes.launch.py",
+    data = ["@autoware_carla_interface//:ament_index"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "148",
+    },
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@autoware_adapi_v1_msgs//:py",
+        "@geometry_msgs//:py",
+        "@launch",
+        "@launch_ros",
+        "@launch_testing",
+        "@nav_msgs//:py",
+        "@rclpy",
+        "@tf2_msgs//:py",
+        requirement("pytest"),
+    ],
+)
