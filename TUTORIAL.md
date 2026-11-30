@@ -202,15 +202,16 @@ For manual startup, use the gateway terminal.
 ros2 run rmw_agnocast_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONFIG"
 ```
 
-For automatic startup, set both variables in the native application's terminal before launching the node. Use the same configuration path for applications sharing the gateway.
+For automatic startup, set the configuration path in the native application's terminal before launching the node. Use the same configuration path for applications sharing the gateway.
 
 ```bash
 export RMW_AGNOCAST_GATEWAY_CONFIG="$(realpath gateway.json)"
-export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix rmw_agnocast_gateway)/lib/rmw_agnocast_gateway/topic_gateway"
 ros2 run examples_rclcpp_minimal_publisher publisher_member_function
 ```
 
 The installed `zenoh.json` selects a Zenoh worker. Start your Zenoh router before launching that gateway. [Cyclone configuration](src/rmw_agnocast_gateway/config/cyclonedds.json) · [Zenoh configuration](src/rmw_agnocast_gateway/config/zenoh.json)
+
+Automatic startup locates the installed gateway through the sourced ROS package index. With a gateway configuration selected, a missing gateway package or executable causes ROS context initialization to fail.
 
 ### Gateway Q&A
 

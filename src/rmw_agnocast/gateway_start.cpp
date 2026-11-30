@@ -1,5 +1,7 @@
 #include "standalone.hpp"
 
+#include <ament_index_cpp/get_package_prefix.hpp>
+
 #include <poll.h>
 #include <spawn.h>
 #include <sys/socket.h>
@@ -9,6 +11,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -110,13 +113,15 @@ bool standalone::join_gateway(Context & context, size_t domain)
 {
   const char * config = std::getenv("RMW_AGNOCAST_GATEWAY_CONFIG");
   if (!config || !*config) return true;
-  const char * program = std::getenv("AGNOCAST_GATEWAY_EXECUTABLE");
-  if (!program || program[0] != '/') {
-    RMW_SET_ERROR_MSG("AGNOCAST_GATEWAY_EXECUTABLE must be the absolute installed topic_gateway path");
-    return false;
-  }
   try {
-    GatewayCommand cmd{program, config, std::to_string(domain), {}};
+    std::filesystem::path prefix;
+    ament_index_cpp::get_package_prefix("rmw_agnocast_gateway", prefix);
+    const auto program = prefix / "lib/rmw_agnocast_gateway/topic_gateway";
+    if (!std::filesystem::is_regular_file(program) || access(program.c_str(), X_OK) != 0) {
+      RMW_SET_ERROR_MSG_WITH_FORMAT_STRING("Cannot execute %s. Check the gateway installation.", program.c_str());
+      return false;
+    }
+    GatewayCommand cmd{program.string(), config, std::to_string(domain), {}};
     for (auto p = environ; *p; ++p)
       if (std::string_view(*p).find("LD_PRELOAD=") != 0 &&
           std::string_view(*p).find("AGNOCAST_GATEWAY_RECOVERY_LEASE=") != 0)
@@ -136,6 +141,9 @@ bool standalone::join_gateway(Context & context, size_t domain)
       context.gateway_monitor = std::thread(monitor, std::ref(context), std::move(cmd));
     }
     return true;
+  } catch (const ament_index_cpp::PackageNotFoundError &) {
+    RMW_SET_ERROR_MSG("Install rmw_agnocast_gateway and source its overlay for configured gateway startup.");
+    return false;
   } catch (const std::exception & error) {
     RMW_SET_ERROR_MSG(error.what());
     return false;
