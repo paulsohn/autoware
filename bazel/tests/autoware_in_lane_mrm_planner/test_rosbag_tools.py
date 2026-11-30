@@ -40,6 +40,7 @@ class RosbagTools(unittest.TestCase):
                 env = os.environ.copy()
                 env['PATH'] = str(Path(ROS2).parent) + os.pathsep + env.get('PATH', '/usr/bin:/bin')
                 env['MPLCONFIGDIR'] = str(work / 'matplotlib')
+                env['PYTHONFAULTHANDLER'] = '1'
                 env['LD_LIBRARY_PATH'] = os.pathsep.join(str(Path(p).resolve()) for p in env['LD_LIBRARY_PATH'].split(os.pathsep) if p)
                 for command in [RECORD, ANALYZE]:
                     help_result = subprocess.run([command, '--help'], env=env, text=True, capture_output=True, timeout=30)

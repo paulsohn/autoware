@@ -33476,3 +33476,37 @@ Use writable scratch CSV/cache/ROS-log paths and preserve indexed original maps.
 For interrupted programs accept their original bounded 0/130/SIGINT lifecycle;
 no source shutdown patch or weaker behavior assertion is needed. This is a
 software integration gate, not physical calibration, RViz or GUI qualification.
+
+<a id="phase-9202-inlane-gnu-analyzer"></a>
+
+## 2026-12-01 — Phase 9.20.2: In-lane MRM bag-analysis command on GNU
+
+Purpose: preserve the complete in-lane MRM planner gate on the selected GNU
+runtime, including its installed recording and analysis programs. Inspect the
+package's CMake installation, Python imports, existing root rosbag fixture and
+native transport peer. The fixture records real Cyclone trajectory/odometry
+samples, checks both indexed command help paths and analyzes the resulting bag
+into timeline.csv and an analysis PNG, using fresh writable output and font caches.
+
+Recording succeeds, but the analyzer segfaults when creating its first Agg figure.
+Repeat the existing rosbag_tools_test with PYTHONFAULTHANDLER=1: native unwinding
+crosses GNU libgcc_s._Unwind_SetGR/__gxx_personality_v0, LLVM
+libunwind._Unwind_Resume, rclpy and Matplotlib's native backend. Importing pyplot
+first is insufficient because its rendering backend can load lazily. This is
+the same declared scientific-wheel/native-ROS runtime boundary as the
+[GNU command bootstrap](#phase-9202-gnu-python-commands).
+
+Use @python_ml's existing gnu_py_binary for exactly the installed analyzer,
+declaring the logical dependency in its own MODULE.bazel. Preserve its source,
+public basename, index, arguments and resources. The recorder does not mix
+Matplotlib with ROS and remains an ordinary Python binary. Retain faulthandler
+in the root fixture so a native child failure supplies an actionable stack.
+Do not wrap only the test process or rely on a warmed host font cache.
+
+The complete @autoware_in_lane_mrm_planner//... plus its two root companions
+passes with runtime/no-agnocast/Cyclone: all 71 original cases, the native
+stopping/latch/auxiliary-command peer and actual bag-to-CSV/PNG analysis. The
+native transport peer also passes with ENABLE_AGNOCAST=1, the declared heap
+hook and actual device/module 2.4.1. The shared 45-runner planning group passes
+as a whole; no original, dependency or behavior group is skipped. This gate does
+not qualify full vehicle stopping dynamics or interactive plot behavior.

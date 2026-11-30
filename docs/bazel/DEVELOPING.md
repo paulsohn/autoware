@@ -1412,6 +1412,9 @@ executables and retain the reusable rosbag_common Python provider. The gate
 ros2cli/ros2bag entrypoint, records actual DDS samples and checks generated CSV/PNG
 reports. Use that behavior check after changes to the command line, dependencies
 or plotting startup. --help or imports alone do not qualify recording/analysis.
+The analyzer uses the [scientific-Python GNU bootstrap](#scientific-python-and-gnu-unwinding)
+through gnu_py_binary; keep its original source and indexed command identity.
+The recorder does not import Matplotlib and remains an ordinary Python binary.
 
 The pinned RCR also provides ament_package and ament_underlay from
 `@rosdistro//ament:defs.bzl`. They describe conventional installed package trees
