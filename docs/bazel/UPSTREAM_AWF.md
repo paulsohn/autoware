@@ -66,6 +66,28 @@ describes that review, not proof that no other upstream work exists.
 
 ## Findings
 
+### Goal-planner plotting examples use obsolete local APIs
+
+- [ ] Associate with a matching upstream fix. Reviewed 2026-12-01: current
+  [case 1](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/behavior_path_planner/autoware_behavior_path_goal_planner_module/examples/plot_map_case1.cpp)
+  and [case 2](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/behavior_path_planner/autoware_behavior_path_goal_planner_module/examples/plot_map_case2.cpp)
+  retain the stale calls. Scoped plot_map_case and GoalSearcher/examples PR
+  searches find no matching correction.
+
+With BUILD_EXAMPLES enabled, the current sources fail on transformVector,
+case 1's undefined vehicle_info, the old GoalSearcher constructor/search call
+and the obsolete BezierPullOver boundary-checker argument. Use the current
+transform_vector helper and public searcher factory, initialize vehicle info,
+preserve the configured bus-stop search flag and let BezierPullOver own its
+checker. This is local API drift hidden by the default-disabled example option.
+
+Both actual native examples build and render their indexed maps and candidate
+paths with the selected Python/Matplotlib providers. All three package runners
+pass, including the 15 active original cases and existing plugin lifecycle check;
+two pre-existing source-disabled cases remain unchanged. Both saved figures
+were inspected. Colcon and older source revisions were not executed.
+See the [source diagnosis and verification](JOURNAL.md#phase-9202-goal-example-source).
+
 ### Smart MPC legacy whole-model checkpoints with current PyTorch
 
 - [ ] Associate an upstream issue or PR; a repository-scoped smart_mpc/weights_only

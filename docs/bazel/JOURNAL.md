@@ -32785,3 +32785,35 @@ renders a nonuniform PNG larger than 100 pixels on each axis. No host pip or
 apt dependency is used. This verifies the SDK/runtime boundary; goal-planner
 algorithm/resource compatibility and its two actual plots remain a separate
 package gate.
+
+<a id="phase-9202-goal-example-source"></a>
+
+## 2026-12-01 — Phase 9.20.2: Goal-planner example API compatibility
+
+Purpose: compile the two existing BUILD_EXAMPLES plotting programs against the
+current goal-planner implementation. The first build fails on transformVector,
+a missing vehicle_info in case 1, an obsolete GoalSearcher constructor/search
+call and the old BezierPullOver boundary-checker argument. Use the current
+transform_vector helper, initialize case 1's VehicleInfoUtils value, create the
+searcher through GoalSearcher::create with the original planner data, pass the
+configured bus-stop flag to search, and use BezierPullOver's two-argument
+constructor. Its implementation already creates its own boundary checker, so
+remove the unused external checker construction. Keep candidate-selection,
+trajectory algorithms, sample data and each example's bus-stop policy intact.
+
+Reviewed 2026-12-01: upstream main retains the stale example calls. PR searches
+for plot_map_case and GoalSearcher/examples find no matching fix. This is
+intra-package API drift in optional examples, not evidence of a Lyrical-specific
+algorithm defect. The default BUILD_EXAMPLES=OFF hides the affected mains.
+
+Build both plot_map_case targets with the declared plotting provider, then run
+the original package test plus existing manager-plugin check and the root
+indexed-example companion. All three runners pass: 15 active original cases,
+the existing plugin lifecycle behavior, and both native rendering executions.
+The original two DISABLED_TestUtilWithMap cases remain source-disabled and are
+not dependency skips. Case 1 produces 1350 filtered candidates and case 2
+produces 569; both render map/candidate/selected-path/goal plots and exit zero.
+Inspect the saved PNG and console artifacts under the example runner's
+undeclared outputs. No performance, older-source or colcon-build claim follows
+from this Bazel validation. The separate package entry records exact targets
+and runtime fixtures.
