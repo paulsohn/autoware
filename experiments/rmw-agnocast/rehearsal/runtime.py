@@ -18,6 +18,9 @@ evidence.mkdir(parents=True, exist_ok=False)
 prefix = "/ws/" + str(workspace.relative_to(Path.cwd()))
 hook = str(Path(os.environ["REHEARSAL_HOOK"]).resolve())
 ros = Path(os.environ["LYRICAL_ROOT"]) / "opt/ros/lyrical"
+zenoh_only = sys.argv[3:] == ["--zenoh-only"]
+if zenoh_only:
+    ros = Path("build/standalone/distro").resolve()
 image = os.environ.get("REHEARSAL_IMAGE","local/autoware-migration:awf-buffer-lyrical-zenoh")
 native, cyclone, zenoh = "rmw_agnocast", "rmw_cyclonedds_cpp", "rmw_zenoh_cpp"
 topic = "/rehearsal/sequence"
@@ -84,11 +87,23 @@ with ExitStack() as cleanup:
                 "-e","CYCLONEDDS_URI="+xml,"-e",f'ZENOH_CONFIG_OVERRIDE=connect/endpoints=["tcp/{ips[1]}:7447"];listen/endpoints=["tcp/0.0.0.0:0"]',
                 *extra,c,"bash","-ec",setup+'exec "$@"',"bash",rmw,*args]
 
-    peer_packages = sp.check_output(command(peer, cyclone, ["ros2", "pkg", "list"]), text=True)
-    assert "rmw_cyclonedds_cpp" in peer_packages.splitlines()
+    peer_packages = sp.check_output(command(peer, zenoh if zenoh_only else cyclone, ["ros2", "pkg", "list"]), text=True)
+    assert (cyclone in peer_packages.splitlines()) == (not zenoh_only)
     assert "rmw_zenoh_cpp" in peer_packages.splitlines()
     assert "rmw_agnocast" not in peer_packages.splitlines()
     assert "rmw_agnocast_gateway" not in peer_packages.splitlines()
+
+    def gateway_pids():
+        return docker("exec", app, "python3", "-c", """
+from pathlib import Path
+for path in Path('/proc').glob('[0-9]*/cmdline'):
+    try:
+        args = path.read_bytes().split(bytes([0]))
+    except FileNotFoundError:
+        continue
+    if any(arg.endswith(b'/topic_gateway') for arg in args):
+        print(path.parent.name)
+""").splitlines()
 
     def run_case(name, transport, network=None, automatic=False):
         path=evidence/name
@@ -218,7 +233,12 @@ print(pid)"""
             stop("remote")
             if not automatic:
                 stop("replacement")
+        if zenoh_only:
+            assert gateway_pids(), "expected live automatic gateway"
         stop("pub")
+        if zenoh_only:
+            until(lambda: not gateway_pids(), "gateway exit after last context")
+
         if "router" in procs:
             stop("router")
         delivered=sequences()
@@ -235,7 +255,22 @@ print(pid)"""
         print(name,"passed",len(delivered),"listener samples,",len(remote),"remote bag samples",flush=True)
         results.append(result)
 
-    for args in [("baseline",cyclone),("local",native),("manual-cyclone",native,cyclone),
-                 ("manual-zenoh",native,zenoh),("automatic-cyclone",native,cyclone,True),("rollback",cyclone)]:
-        run_case(*args)
+    if zenoh_only:
+        for container in containers:
+            for lib in ("librmw_cyclonedds_cpp.so", "libddsc.so"):
+                docker("exec", container, "test", "!", "-e", "/opt/ros/lyrical/lib/" + lib)
+        run_case("automatic-zenoh", native, zenoh, True)
+        config = json.loads(docker("exec", app, "cat", "/tmp/migration.json"))
+        config["network_rmw"] = cyclone
+        docker("exec", app, "sh", "-ec", 'echo "$1" >/tmp/migration.json', "sh", json.dumps(config))
+        trial = sp.run(command(app, native, ["env", "LD_PRELOAD=/runtime/libagnocast_heaphook.so",
+            "RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/migration.json", "python3", "-c", "import rclpy; rclpy.init()"]),
+            capture_output=True, text=True, timeout=40)
+        (evidence/"unavailable.log").write_text(trial.stdout + trial.stderr)
+        assert trial.returncode and cyclone in trial.stderr and "could not join a ready gateway" in trial.stderr, trial.stderr
+        until(lambda: not gateway_pids(), "failed startup cleanup")
+    else:
+        for args in [("baseline",cyclone),("local",native),("manual-cyclone",native,cyclone),
+                     ("manual-zenoh",native,zenoh),("automatic-cyclone",native,cyclone,True),("rollback",cyclone)]:
+            run_case(*args)
 (evidence/"results.json").write_text(json.dumps(results,indent=2))

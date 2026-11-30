@@ -4874,6 +4874,33 @@ Ran one additional default standalone double-rate graph with the same driver, di
 
 With the packaged driver restored (loaded and packaged srcversion 34573590EB9B33A337CB03B), ran the four standalone saturation rounds and two standalone regions rounds without strace. Used the same diagnostic userspace subject as the traced batch. The saved selected.sh in build/standalone/pool-identity-n30/untraced-2uhmux filters the original bench-pressure.sh loop to the standalone arm. Both stages exited zero. Pressure verified 32 cloud/metadata pairs per round and regions verified 24 per round, 176 pairs total. No shm_open failure appeared. Minimum host headroom was 6851 MiB. This closes the delivery follow-up; the historical ENOENT remains unresolved. The pressure/regions comparison changed both tracing and the loaded module relative to the earlier batch, so it does not isolate the effect of tracing alone.
 
+## Lyrical package resolution for the native discovery agent
+
+Checked the standalone checkout at f2860f8 for Ubuntu Resolute amd64 using the default upstream rosdep sources and the official ROS apt repository. Run these from the standalone checkout with no project overlay sourced after refreshing the rosdep cache:
+
+```bash
+rosdep resolve --rosdistro lyrical --os=ubuntu:resolute rclcpp
+rosdep resolve --rosdistro lyrical --os=ubuntu:resolute ros2agnocast_discovery_agent
+rosdep install --simulate --ignore-src --rosdistro lyrical --os=ubuntu:resolute -t exec --from-paths src examples
+rosdep install --simulate --ignore-src --rosdistro lyrical --os=ubuntu:resolute -t build -t buildtool -t build_export -t buildtool_export --from-paths src examples
+```
+
+The positive control mapped to ros-lyrical-rclcpp. The agent had no rule; the workspace exec simulation identified the agent dependency in agnocastlib as the unresolved key. The tutorial's build-only simulation completed. An independently fetched signed packages.ros.org Resolute index with an empty dpkg status database offered ros-lyrical-rclcpp, while apt-get -s install ros-lyrical-ros2agnocast-discovery-agent returned 100, unable to locate package. There is no installable agent closure to measure from that repository. From the upstream source manifest, the agent directly requires rclpy, python3-yaml, ros2agnocast_discovery_msgs and agnocast_ioctl_wrapper. The latter two also lacked Lyrical rosdep rules. This tests public dependency resolution, not third-party feeds or runtime performance. No package was installed and no manifest was changed.
+
+## Remove native discovery-agent integration from the standalone distribution
+
+Standalone source based on f2860f8 drops the agent exec dependency, package lookup/claim/exec, opt-out, type-file writer, its two call sites and the two dedicated tests. The experiment's native Agnocast source remains the reference. The standalone distribution keeps the packaged driver ioctl layout, shared-memory unlink daemon, native bridge code, RMW graph registry and gateway discovery protocol. The tutorial includes exec dependencies in its rosdep command.
+
+From the standalone checkout, rosdep install --rosdistro lyrical --os=ubuntu:resolute --simulate --ignore-src -t exec --from-paths src examples passed with no application or middleware overlay sourced. The same simulation including build/buildtool/build_export/buildtool_export dependencies also passed. Staged the changed sources and examples with the schema catalog under build/standalone/agent-free-cM0yfi. Ran experiments/rmw-agnocast/rehearsal/build.sh against that workspace with the Docker Lyrical launcher. All nine Release packages built in 6 min 19 s with a single colcon worker.
+
+The evidence directory holds subject.diff, run-checks.sh, the narrowed local and dynamic-route fixtures and per-case logs. From the experiment checkout, bash build/standalone/agent-free-cM0yfi/run-checks.sh ran once with fresh output directories. The standard talker/listener and local default MCAP recorder each delivered the same ordered 0–7 sequence. Both native tooling packages were absent from the indexed environment. The observer process and its type directory were absent during delivery, and native pools drained after shutdown. In the Cyclone-free prefix, the rclpy stock check verified graph discovery, a parameter service, 12 decoded SQLite bag samples, and endpoint removal after abrupt writer exit. The Cyclone gateway dynamically discovered one Int32 route between private Docker islands, delivered 20/20, retired the route, then rediscovered it and delivered 20/20 after endpoint rejoin. Both islands also checked for absence of both native tooling packages. These are same-host functional checks, with no latency qualification.
+
+Renamed the standalone gateway package to rmw_agnocast_gateway. Built that package into a fresh Lyrical overlay over the agent-free middleware and verified the ament prefix, ros2 pkg executables, ros2 run rmw_agnocast_gateway topic_gateway --help, and both installed config files. In build/standalone/gateway-name-OVcuxM, check.py selects the renamed installed executable for both islands. With ISLAND_DISCOVERY=1, the Cyclone and Zenoh trials each delivered 20/20 ordered samples, retired the route, then delivered 20/20 after endpoint rejoin. The existing experiment fixtures retain their historical package name.
+
+## Synchronize the agent-free source and replay all four stacks
+
+Experiment b81e80356 and standalone 03baee9 have identical Git trees for all seven shared packages. The experiment adopts the agent-free library, renamed gateway and updated gateway callers. From the experiment checkout, the full replay command, per-workload measurements and provenance are in the [four-stack replay record](../rmw-agnocast/standalone/workload-results/replay-03baee9/README.md). All 276 timed launches, six churn launches and the functional stages passed. Small Path and straight 10 Hz crop still exceeded the 1.2× latency milestone. All eight sustained runs verified 600/600 bag samples.
+
 ## Standalone tutorial clean-checkout rehearsal at 03baee9
 
 Cloned standalone commit 03baee9 locally into build/tutorial-clean-03baee9 in the colcon experiment at 44a1196d7. Used a fresh install directory and the provisioned Ubuntu 26.04 Lyrical userspace with only /opt/ros/lyrical sourced. The documented rosdep install and check satisfied the declared build and runtime dependencies. Clang 21.1.8 was already available from the exported toolchain. This checks an existing ROS developer environment. Fresh OS provisioning was outside this run. Downloaded both REP schemas. The initial catalog also mapped the common schema explicitly, then used the tutorial catalog. The format 3 schema includes its common sibling by relative path.
@@ -4892,3 +4919,27 @@ experiments/buffer/run-limited.sh python3 experiments/rmw-agnocast/rehearsal/run
 ```
 
 The baseline, local migration, two manual gateways, automatic Cyclone gateway and Cyclone rollback all passed. Each run checked the hashes of the running talker and listener. Native-only local delivery and the decoded default MCAP bag both contained seven consecutive messages. During manual gateway replacement the native bags retained every sequence, including all five marked outage messages in each trial. The matching remote bags excluded those five and resumed recording after rearming. Decoded remote counts were 13 for Cyclone, 15 for Zenoh and nine for automatic Cyclone. The separate positional CLI check delivered a distinct String in each of four cases, importing and exporting with both backends. The gateway parent had RMW_IMPLEMENTATION and LD_PRELOAD unset. Cyclone used the positional default and Zenoh selected --network-rmw rmw_zenoh_cpp. Logs, decoded sequences and the positional driver are in build/tutorial-clean-03baee9. The lowest headroom reported by the guarded build and runtime commands was 17,424 MiB. Two physical hosts remain unverified.
+
+## Configured gateway lookup in the ament index
+
+Rebuilt the Release rmw_agnocast package over the clean standalone tutorial install in build/gateway-index-lookup. The gateway package stays optional. Setting RMW_AGNOCAST_GATEWAY_CONFIG enables package-prefix lookup and executable validation before joining or starting the gateway. Tested with the experiment checkout's guarded Lyrical launcher and packaged hook. In the sourced overlay, run python3 check.py with local, missing-package and missing-executable as separate arguments in separate processes from the evidence directory. Each case removes the gateway prefix from AMENT_PREFIX_PATH. The last case adds a temporary index marker with no executable. Local initialization succeeded, the missing package error named the overlay prerequisite, and the missing executable error named its resolved path. The final.log rehearsal passed Cyclone baseline, native local, manual Cyclone and Zenoh with replacement, config-only automatic Cyclone, and rollback. The negative.log file contains the rclpy.init diagnostics.
+
+## Explicit network middleware for configured gateways
+
+Removed the Cyclone runtime package dependency and both implicit Cyclone selections. Positional routes require --network-rmw, and deployment JSON requires network_rmw for fixed routes and dynamic discovery. The configured gateway selects its worker RMW independently of the application shell. Rebuilt the gateway over build/gateway-index-lookup/install and replayed rehearsal/runtime.py using fresh output build/gateway-index-lookup/explicit-network. Manual Cyclone and Zenoh, automatic Cyclone, baseline, native local recording and rollback passed. Ten installed-command checks rejected omitted and unknown networks with exit status 2 across positional routes, --config and --join, covering fixed and discovery-only JSON. The normal policy test also rejects missing networks.
+
+## Automatic Zenoh gateway with Cyclone absent
+
+At experiment 114209fa6 and standalone 473ddd6, replayed the config-only launcher against a stock Zenoh peer. Both containers used the provisioned stripped Lyrical prefix and private IPC on the same laptop. Both lacked librmw_cyclonedds_cpp.so and libddsc.so in the ROS lib directory. Only the application container had the device and overlay. Used the tutorial 03baee9 fixture binaries with the subsequent rebuilt RMW and gateway from the gateway-index-lookup workspace. The fixture.json middleware_revision identifies the original tutorial build.
+
+From the experiment worktree with that overlay and a fresh evidence directory:
+
+```bash
+export LYRICAL_ROOT="$(cat build/agnocast-lyrical/universe-root)"
+export BUFFER_RUNTIME_ONLY=1
+export REHEARSAL_HOOK=/opt/ros/jazzy/lib/libagnocast_heaphook.so
+p=build/gateway-index-lookup
+experiments/buffer/run-limited.sh python3 experiments/rmw-agnocast/rehearsal/runtime.py "$p" "$p/zenoh-only-repeat" --zenoh-only
+```
+
+The local listener and native MCAP bag held sequences 0–6. The stock Zenoh MCAP bag held 0–7. Both contained the entire common observation window of 2–6. Gateway processes were present until the final opted-in context closed and then exited before container teardown. With the same route selecting the absent Cyclone backend, worker stderr identified the missing librmw_cyclonedds_cpp.so, rclpy.init raised a gateway-join error, and no gateway process survived. Minimum host headroom was 16,462 MiB. Raw output is under build/gateway-index-lookup/zenoh-only-final.
