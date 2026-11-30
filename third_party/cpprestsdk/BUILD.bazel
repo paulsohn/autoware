@@ -1,0 +1,34 @@
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "source.BUILD.bazel",
+    "complete_json_value.patch",
+    "boost_asio.patch",
+])
+
+alias(
+    name = "cpprestsdk",
+    actual = "@cpprestsdk_source//:cpprestsdk",
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@rosdistro//cc:openssl",
+        "@rosdistro//cc:boost.asio_shared",
+        "@rosdistro//cc:boost.asio_ssl_shared",
+        "@rosdistro//cc:boost.filesystem_shared",
+        "@rosdistro//cc:boost.thread_shared",
+        "@rosdistro//cc:boost.random_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "cpprest",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libcpprest.so",
+    deps = [":cpprestsdk"],
+)

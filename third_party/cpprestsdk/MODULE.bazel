@@ -1,0 +1,23 @@
+module(
+    name = "cpprestsdk",
+    version = "2.10.19",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "cpprestsdk_source",
+    build_file = "//:source.BUILD.bazel",
+    patch_args = ["-p1"],
+    patches = [
+        "//:complete_json_value.patch",
+        "//:boost_asio.patch",
+    ],
+    sha256 = "4b0d14e5bfe77ce419affd253366e861968ae6ef2c35ae293727c1415bd145c8",
+    strip_prefix = "cpprestsdk-2.10.19",
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/microsoft/cpprestsdk/tar.gz/refs/tags/v2.10.19"],
+)

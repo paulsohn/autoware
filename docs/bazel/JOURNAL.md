@@ -30970,6 +30970,43 @@ marker/entrypoint cases pass against the same provider in the shared gate.
 No numerical implementation change or upstream submission is claimed.
 
 
+<a id="phase-917-cpprestsdk"></a>
+
+## 2026-11-30 — Phase 9.17.6: HTTP/JSON SDK provider
+
+Purpose: satisfy the Velodyne monitor's C++ REST API without a host SDK install.
+BCR/RCR metadata contains no cpprestsdk module. Pin Microsoft's v2.10.19 archive
+and SHA under third_party/cpprestsdk; inspect Release/src/CMakeLists.txt for its
+Linux/POSIX source selection. Expose a cc_library and one libcpprest.so owner,
+using canonical RCR Boost/OpenSSL owners. Select HTTP client/listener, JSON, URI,
+OAuth, scheduling and streams; omit unused WebSocket/compression profiles.
+CMake's crypto is OpenSSL crypto, not a reason to add a Crypto++ shim.
+
+The configured build establishes these requirements:
+
+- Set archive type explicitly: the codeload tag URL has no archive suffix.
+- Declare included .hpp and .dat files as well as .h files. Missing SafeInt3.hpp
+  and http_constants.dat initially fail many translation units for one cause.
+- Use Linux _NO_ASYNCRTIMP/_NO_PPLXIMP definitions rather than Windows exports.
+- Define JSON value's owning constructors/destructor after _Value is complete;
+  the original ordering instantiates libstdc++ default_delete too early.
+- Adapt removed Asio APIs with the maintained Debian/Arch Boost 1.88 patch,
+  retaining only compiled HTTP/scheduler hunks. The selected standalone Asio
+  profile also requires a steady 30-second connection-pool timer instead of
+  its unavailable Boost.DateTime deadline_timer.
+- Declare RCR's separate boost.asio_ssl_library/shared implementation. Linking
+  only plain Asio/OpenSSL leaves SSL engine and verification symbols undefined.
+- For the GoogleTest consumer only, disable the SDK's U(...) macro with
+  _TURN_OFF_PLATFORM_STRING; it otherwise expands GoogleTest template parameters.
+
+Each dependency patch has its affected version, failure, scope, verification
+and provenance before the diff. Preserve default Boost versions and canonical
+shared owners rather than hiding link errors or changing the C++ runtime.
+The complete SDK/component/command build and both real loopback HTTP/JSON cases
+pass in the shared gate. This qualifies the selected monitor profile, not unused
+WebSockets, every TLS policy, all SDK unit tests or other operating systems.
+
+
 <a id="phase-917-transforms3d-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: transforms3d source module

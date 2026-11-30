@@ -275,6 +275,12 @@ local_path_override(
     path = "third_party/transforms3d",
 )
 
+bazel_dep(name = "cpprestsdk")
+local_path_override(
+    module_name = "cpprestsdk",
+    path = "third_party/cpprestsdk",
+)
+
 # Asset, model and sensor resource providers.
 bazel_dep(name = "velodyne_description")
 local_path_override(

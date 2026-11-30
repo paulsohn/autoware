@@ -1,0 +1,57 @@
+Affected module: cpprestsdk 2.10.19, Clang 21.1.8 with libstdc++ 13.3.0.
+Observed failure: json::value's owning constructors and implicit destructor instantiate destruction
+of unique_ptr<_Value> while _Value is incomplete, failing default_delete's sizeof
+check in an ordinary HTTP-client compilation.
+Rationale/scope: keep the constructors/destructor inline but define their bodies
+after the existing complete _Value definition. Preserve both visualizer profiles,
+class layout, signatures and numerical/serialization behavior.
+Verification: the complete SDK/component/command build and both loopback
+HTTP/JSON monitor cases pass on 2026-11-30.
+Upstream: no submission/matching-fix claim; this pinned source predates the toolchain.
+
+diff --git a/Release/include/cpprest/json.h b/Release/include/cpprest/json.h
+--- a/Release/include/cpprest/json.h
++++ b/Release/include/cpprest/json.h
+@@ -197,6 +197,8 @@
+     /// </summary>
+     _ASYNCRTIMP value(const value&);
+ 
++    ~value() noexcept;
++
+     /// <summary>
+     /// Move constructor
+     /// </summary>
+@@ -737,12 +739,10 @@
+     _ASYNCRTIMP void format(std::basic_string<char>& string) const;
+ 
+ #ifdef ENABLE_JSON_VALUE_VISUALIZER
+-    explicit value(std::unique_ptr<details::_Value> v, value_type kind) : m_value(std::move(v)), m_kind(kind)
++    explicit value(std::unique_ptr<details::_Value> v, value_type kind);
+ #else
+-    explicit value(std::unique_ptr<details::_Value> v) : m_value(std::move(v))
+-#endif
+-    {
+-    }
++    explicit value(std::unique_ptr<details::_Value> v);
++#endif
+ 
+     std::unique_ptr<details::_Value> m_value;
+ #ifdef ENABLE_JSON_VALUE_VISUALIZER
+@@ -1788,6 +1788,17 @@
+ };
+ } // namespace details
+ 
++inline value::~value() noexcept = default;
++
++#ifdef ENABLE_JSON_VALUE_VISUALIZER
++inline value::value(std::unique_ptr<details::_Value> v, value_type kind) : m_value(std::move(v)), m_kind(kind)
++#else
++inline value::value(std::unique_ptr<details::_Value> v) : m_value(std::move(v))
++#endif
++{
++}
++
++
+ /// <summary>
+ /// Gets the number of children of the value.
+ /// </summary>
