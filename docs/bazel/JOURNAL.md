@@ -32146,3 +32146,24 @@ must set X/Y, invoke update through ViewController and observe camera-parent
 position (7,3,500) plus orthographic projection. Complete it and all four factories
 in the [gate](#phase-919-rviz-gate); older SDK execution remains unqualified.
 Both controller/tool workflows and all four factories pass.
+
+<a id="phase-919-bag-panel"></a>
+
+## 2026-11-30 — Phase 9.19: Bag-time manager panel (complete)
+
+Purpose: expose the original panel and rosbag2 service client contracts. Declare
+rclcpp, rosbag2_interfaces, pluginlib, Qt Widgets and RViz providers. Moc the
+original src header, retain the XML's fully qualified class name and install
+icons/plugins resources. The original package has no functional tests.
+
+The root companion loads the real exported panel and initializes it with an
+actual RViz node/context. Render its widgets, click pause then resume, select
+2.0 in the rate combo and click ApplyRate. Real ROS service peers must receive
+one pause, one resume and a SetRate request containing 2.0. This checks the
+client's button/slot wiring and requests, not the separately owned rosbag player.
+Complete both factory and interaction runners in the [gate](#phase-919-rviz-gate).
+Keep the demonstrated [Qt include correction](#phase-919-qt-includes) separate
+from Bazel declarations.
+
+Both package runners pass with the selected GNU/Cyclone profile; the original
+functional-suite inventory is empty and no required case is skipped.
