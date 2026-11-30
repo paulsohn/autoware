@@ -33781,3 +33781,161 @@ clean-exit checks. The shared system-node fixture's other branches remain
 unchanged and pass together. This qualifies normal shutdown after a complete
 publication cycle, not cancellation at every intermediate initialization point
 or physical pipeline timing. No simulator, export or Fast DDS check is needed.
+
+<a id="phase-9202-gnu-module-refresh"></a>
+
+## 2026-12-01 — Phase 9.20.2: Universe package contracts and runtime evidence
+
+Purpose: distinguish public declaration coverage from complete module acceptance
+on the selected GNU profile. Reconcile all 244 source packages against CMake,
+package-local Bazel rules, existing root companions and their accepted journal
+entries. The [contract matrix](UNIVERSE_AUDIT.md) records every package's public
+role, linked acceptance procedure, selected profile and remaining limitations.
+It is an inspection record, not a source-registration completeness validator.
+
+Determine historical runtime from the acceptance commit and its actual root
+configuration. GNU selection ed9b4d071 and ABI export correction 50e87d887 precede
+all 26 already-qualified Phase 9.17/9.18 packages. Literal GNU wording in a
+journal is unnecessary when the actual accepted configuration establishes it.
+Conversely, all 173 historical acceptance entries predate that selection and
+have no later complete GNU update. A small shared dependency gate does not
+qualify whole controller/localization suites. Reuse actual matching evidence,
+not an assumption that an SDK build or a new source definition qualifies users.
+
+Prepare complete module patterns and the existing companions from each linked
+acceptance entry. The 133-module non-perception selection retains 133 public
+@module//... patterns and 164 root companions. The forty other boundaries retain
+thirty ordinary perception modules, nine sensing modules and shape's separate
+CPU/default-GPU gates. Sharding preserves those unions without new aggregate
+targets. Original Python launch drivers, root-composed originals and actual
+helper/header consumer suites remain selected. The matrix names each refresh
+group; combine its module patterns with the original/behavior targets in the
+linked per-module entry to repeat the gate in another adoption. Routine command
+and middleware setup belongs in DEVELOPING.md, not in a second command catalog.
+
+Use Linux x86_64/Lyrical, the root Clang/libstdc++ provider, runtime/no-agnocast
+and Cyclone DDS with serialized local tests. Retain per-profile test summaries
+and XML before changing flags; read inner Python/native logs where the outer
+XML is only a wrapper. Cached results are reused only for unchanged matching
+inputs/configurations. No final test summary reports failure or flaky success.
+The complete primary selections pass as follows; runner counts are selections,
+not unique functional-case counts, and shared consumers can occur in more than
+one group.
+
+| Refresh group | Module boundaries | Passing runners | Original inactive cases retained |
+| --- | ---: | ---: | --- |
+| common-1 | 14 | 14/14 | None |
+| control-1 | 20 | 32/32 | Two source-disabled |
+| evaluator-1 | 3 | 9/9 | None |
+| localization-1 | 14 | 23/23 | None |
+| map-1 | 1 | 3/3 | None |
+| planning-1 | 22 | 63/63 | Five source-disabled |
+| planning-2 | 22 | 45/45 | Two source-disabled |
+| planning-3 | 17 | 40/40 | Two explicit original skips |
+| simulator-1 | 3 | 5/5 | None |
+| system-1 | 13 | 22/22 | None |
+| vehicle-1 | 4 | 8/8 | None |
+| perception-cloud | 10 | 28/28 | None |
+| perception-tracking | 12 | 20/20 | Four source-disabled |
+| perception-traffic | 8 | 28/28 | None |
+| sensing | 9 | 35/35 | None |
+| shape default GPU | 1 | 3/3 | None |
+| shape CPU | Same module | 2/2 | None |
+| Additional dependency modules | 3 outside the census | 5/5 | None |
+
+The dependency group preserves muSSP's tracker consumers, the original
+pointcloud_to_laserscan commands and managed_transform_buffer's complete
+original/API checks. Traffic additionally retains both original native
+image_geometry suites. Shape's CPU gate selects its index, command, complete
+37-case originals and geometric peer; a broad module wildcard would also select
+unrelated GPU leaves. The default GPU gate retains the originals, geometric peer
+and learned protocol with actual device execution. This qualifies the selected
+numeric/batch/node protocol, not a trained model's real-world shape accuracy.
+
+The explicit sampler_common skips are original edge-case and benchmark
+exclusions ("Skipping edge cases" and "Skipping benchmark test"). Preserve
+those and original DISABLED declarations separately from unavailable dependencies
+or omitted active suites. No dependency, model, device or active required group
+is skipped to close these module gates. Benchmark timing and unselected debug,
+training, hardware and platform variants retain their matrix limitations.
+
+Preserve the previously required enabled peers separately. Probe read/write
+access to /dev/agnocast and module version from the same local test execution
+environment, use the declared built heap hook and ENABLE_AGNOCAST=1, and retain
+Cyclone DDS. All twelve baseline native peers, seventeen perception/sensing
+peers, the CPU-selected shape peer and both managed-TF original/API runners
+pass. Perception/shape retain AGNOCAST_BRIDGE_MODE=off and their existing mixed
+ROS/wrapper executor contracts. The command-gate child profile also passes;
+its Python driver stays unpreloaded and its own fixture prepares the native
+child. Device/module 2.4.1 is actually available, not inferred from installation.
+These are existing package transport gates, not a full communication matrix.
+
+The refresh and shared-main follow-up expose five concrete issues fixed and
+accepted in their own boundaries: [concurrent command-gate log capture](#phase-9202-command-gate-log),
+[installed calibration command mains](#phase-9202-calibrator-commands),
+[in-lane analyzer GNU unwinding](#phase-9202-inlane-gnu-analyzer),
+[minimum-rule production test-helper ownership](#phase-9202-minrule-gtest-ownership),
+and [latency-monitor complete-cycle readiness](#phase-9202-latency-cycle).
+A passing assertion followed by process failure is not success; diagnose the
+owning launcher or dependency rather than suppressing lifecycle checks.
+
+The public-window inspection additionally identifies YOLOX's installed
+single-image command: save_image=true is its headless mode, while the default
+opens imshow/waitKey. Existing detector/preparation checks do not qualify that
+command. Its installed node cold/warm, explicit saving and default-window gates
+now pass; see the [complete YOLOX command evidence](#phase-9202-yolox-commands).
+The [shape command task](#phase-9202-shape-native-commands) also passes both
+compiled profiles. The separately recorded
+[BEVFormer prerequisite](#phase-9202-bevformer-prerequisite) remains incomplete.
+The available historical gates are complete, but Phase 9.20 remains open until
+all required package prerequisites are resolved. No Fast DDS, full simulator,
+OCI/OSTree export, ARM/JetPack, physical-vehicle accuracy or real-time acceptance
+is inferred from these selected module results.
+
+The [constructor-shutdown correction](#phase-9202-constructor-shutdown) changes
+shared generated mains, so refresh their actual consumers after it. Inspect
+package BUILD files for autoware_agnocast_node: 75 Universe modules use that
+template. Shape's complete CPU/GPU/command/transport gates already pass with the
+correction. Repeat the other 74 complete module patterns and their original
+root companions, preserving both optional Diffusion backend profiles. Reuse
+cached results only where their inputs/configurations match. The query-derived
+companion selection follows root-owned helper dependencies and supplements new
+per-package fixture directories. No required manual test is found in this
+follow-up; YOLOX's explicit manual compiler gate is recorded separately. This
+adds no workspace aggregate rules or costly product/deployment targets.
+
+| Post-template consumer group | Module boundaries | Passing runners |
+| --- | ---: | ---: |
+| common-1 | 1 | 1/1 |
+| control-1 | 9 | 18/18 |
+| current-evaluator | 1 | 1/1 |
+| current-perception | 2 | 16/16 |
+| current-sensing | 1 | 4/4 |
+| current-simulator | 1 | 1/1 |
+| current-system | 11 | 23/23 |
+| evaluator-1 | 3 | 9/9 |
+| localization-1 | 2 | 4/4 |
+| map-1 | 1 | 3/3 |
+| perception-cloud | 6 | 19/19 |
+| perception-tracking | 6 | 11/11 |
+| perception-traffic | 4 | 16/16 |
+| planning-2 | 4 | 11/11 |
+| planning-3 | 5 | 19/19 |
+| sensing | 3 | 26/26 |
+| system-1 | 11 | 20/20 |
+| vehicle-1 | 2 | 4/4 |
+| diffusion-default | 1 | 5/5 |
+| diffusion-ort | Same module | 15/15 |
+
+All selected consumer summaries pass, including their original and required
+behavior groups; original source-disabled/explicit-skip distinctions remain as
+above. Together with the prior unchanged matching GNU acceptance and each newly
+closed task, the matrix records 243 qualified selected-profile package gates
+and one blocked BEVFormer row. Static reconciliation checks all 244 unique
+census names and journal links, correcting nine old mis-slugged planning/upstream
+journal references. The latency fixture retains both numeric outputs and zero
+exit, passing all fifteen shared-fixture runners and twenty repeated lifecycle
+checks after waiting for complete publication. Documentation-only edits reuse
+this runtime evidence. Phase 9.20 remains open for the documented external model/export
+prerequisite; Phase 9.21's modular product, accuracy/load and deployment
+acceptance are separate work.

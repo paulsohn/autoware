@@ -2844,7 +2844,7 @@ checks cover a nonzero-origin spline's derivatives and straight/curved origin
 heading/curvature. Keep the original provider suite and existing sampling
 consumers in the gate, including their explicit upstream benchmark/unsupported
 projection skips. See the
-[spline-boundary journal](JOURNAL.md#2026-11-27-phase-911--sampler-spline-derivatives-at-the-first-knot)
+[spline-boundary journal](JOURNAL.md#2026-11-27--phase-911-sampler-spline-derivatives-at-the-first-knot)
 for commands and results. This is a source correctness issue; no upstream
 submission or colcon validation is claimed.
 
@@ -2872,7 +2872,7 @@ point, and handle singleton references. Preserve the existing conservative
 zero-speed segment policy. External regression cases cover two-point and
 nonuniform references, interior final outputs, empty/singleton inputs and stops;
 the Cyclone DDS gate also checks actual sampler output and fallback. See the
-[path-sampler journal](JOURNAL.md#2026-11-27-phase-911--path-sampler-provider-and-node)
+[path-sampler journal](JOURNAL.md#2026-11-27--phase-911-path-sampler-provider-and-node)
 for the complete command and results. This is an implementation correctness fix;
 no upstream submission or colcon validation is claimed.
 
@@ -2897,7 +2897,7 @@ boost::hash<boost::uuids::uuid> in persistent-object/point maps under
 Lyrical, Boost 1.90 and LLVM/libc++ 21.1.8. Use tf2/utils.hpp and explicitly
 include boost/functional/hash.hpp. Keep algorithms, map identity and original
 assertions unchanged; commit the source correction separately from Bazel rules.
-The [MRM journal](JOURNAL.md#2026-11-27-phase-911--in-lane-mrm-planner) records
+The [MRM journal](JOURNAL.md#2026-11-27--phase-911-in-lane-mrm-planner) records
 whole-suite and transport verification: all 71 original cases and both selected
 transport profiles pass. The recorder also needs --topics with the selected
 Lyrical ros2bag parser; the actual recording/analyzer gate passes after that
@@ -2928,7 +2928,7 @@ optimizer publisher map, so publish there and preserve the trajectory header.
 The original 17 path/velocity cases do not execute this node pipeline. The
 external regression requires real optimizer-topic output, candidate identity,
 obstacle stopping and recovery with default debugging enabled. See the
-[minimum-rule journal](JOURNAL.md#2026-11-27-phase-911--minimum-rule-based-planner)
+[minimum-rule journal](JOURNAL.md#2026-11-27--phase-911-minimum-rule-based-planner)
 for full-suite and transport results: all 17 original cases and the same
 candidate/debug/stop/recovery scenario pass on RCLCPP and native Agnocast.
 No upstream submission or older ROS/colcon result is claimed.
@@ -2945,7 +2945,7 @@ The selected SDK rejects the removed .h forwarder. Use tf2/utils.hpp with no
 algorithm changes. The complete package builds after the correction, its original
 runner contains zero cases, and the root live-node gate independently proves
 clear/collision, height separation and recovery using Cyclone DDS. See the
-[spheric journal](JOURNAL.md#2026-11-27-phase-912--spheric-collision-detector)
+[spheric journal](JOURNAL.md#2026-11-27--phase-912-spheric-collision-detector)
 for the reproducible command. Source compatibility correction is committed
 separately from build rules; no upstream submission or older ROS/colcon result
 is claimed.
@@ -2962,7 +2962,7 @@ The pinned LLVM/libc++ build rejects both M_PI_2f expressions. Cast the supporte
 M_PI_2 constant to float, preserving the original bound and precision. The
 external filter case verifies positive and negative limits above pi/2 against
 acos(0.0F), and the full module build plus ROS command behavior pass. See the
-[command-gate journal](JOURNAL.md#2026-11-27-phase-912--control-command-gate)
+[command-gate journal](JOURNAL.md#2026-11-27--phase-912-control-command-gate)
 for exact commands and executor results. Source correction is separate from
 Bazel declarations; no upstream submission or older ROS/colcon result is claimed.
 
@@ -2979,7 +2979,7 @@ These changes match that PR's steering-package scope, including its rclcpp path
 corrections. Preserve the estimator and all original assertions. Bazel supplies
 the native expected headers from its pinned SDK. All 14 original tests, the
 complete module build and off/manual/auto live persistence checks pass locally;
-see the [steering journal](JOURNAL.md#2026-11-27-phase-912--steering-offset-estimator).
+see the [steering journal](JOURNAL.md#2026-11-27--phase-912-steering-offset-estimator).
 Source compatibility is committed separately from the build definitions.
 No local colcon or physical-vehicle validation is claimed.
 
@@ -3943,3 +3943,45 @@ The actual indexed debug gate now classifies a real red ROI and exits cleanly
 with q; the full GUI-profile consumer gate preserves all 60 original cases and
 existing GPU/HSV/pipeline behavior. The final headless and CPU profiles also pass; see the
 [complete module evidence](JOURNAL.md#phase-9202-classifier-profiles). No model, precision or morphology change is required.
+
+<a id="switchable-main-constructor-shutdown"></a>
+
+## Switchable main creates an executor after constructor shutdown
+
+Local correction: 9d7da4bc1, autoware_agnocast_wrapper's original standalone-main
+template. Verified 2026-12-01. This is a lifecycle defect independent of ROS
+distribution, exposed by learned-shape build_only preparation.
+
+- [ ] Associate a matching AWF PR. Current
+  [autoware_core main](https://github.com/autowarefoundation/autoware_core/blob/29db97df8f1be510bc25b9752bba37b75edbd596/common/autoware_agnocast_wrapper/templates/node_main_switchable.cpp.in)
+  still constructs an executor unconditionally after the component constructor.
+  Bounded agnocast/shutdown and node_main_switchable/build_only PR searches find
+  no matching correction on 2026-12-01; no submission is recorded.
+- Related only: [core#1415](https://github.com/autowarefoundation/autoware_core/pull/1415)
+  adds mode-agnostic init/shutdown and moves runtime ownership out of inline
+  headers. Its API supports this fix but does not handle constructor completion.
+  The [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+  is transition context, not a matching lifecycle fix.
+
+Reproduce with a component whose constructor finishes one-shot work and calls
+shutdown. The factory succeeds, but a subsequent RCLCPP executor constructor
+throws RCLError because it creates a guard condition in the stopped context.
+An AgnocastOnly executor instead attempts to register after its signal handler
+has stopped. A completed engine file does not establish successful process exit.
+
+After factory validation, check autoware::agnocast_wrapper::ok() before creating
+an executor. Return zero when the constructor already stopped the runtime;
+ordinary destruction retains the node before its ClassLoader. Keep factory
+lookup and construction exceptions on their nonzero paths. Do not restart the
+context or patch individual model nodes to avoid their intended build-only exit.
+
+The root regression reproduces the defect before the fix in wrapper/plain-ROS
+constructor variants across both runtime modes. Afterward, all eight child
+profiles pass, including actual timer execution for a normal live context and
+nonzero constructor errors. The complete wrapper gate also passes all 37 C++
+cases in each backend and all 66 Python launch cases. Enabled tests use actual
+device/module 2.4.1 and the declared native-only heap hook. The real learned-shape
+cold/warm command passes as well. See the
+[reproducer and full module evidence](JOURNAL.md#phase-9202-constructor-shutdown).
+The template is shared with CMake's switchable-main path; CMake builds are not
+part of this local verification.

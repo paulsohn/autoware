@@ -438,7 +438,7 @@ Reuse the qualified Qt/RViz/native-runtime providers. Validate factories, plugin
 
 <a id="phase-9202-inventory"></a>
 
-## Phase 9.20.2: Contract inventory (in progress)
+## Phase 9.20.2: Contract inventory (BEVFormer blocked)
 
 The 2026-11-30 source report contains 244 packages and 1,840 C++/CUDA/Python
 source and test files. All 243 declared modules load in an unconfigured Bazel
@@ -466,15 +466,19 @@ Initial manual reconciliation establishes these scopes:
 | SIMPL CPU helpers | Complete: explicit no-SDK helper/index profile and all 49 originals pass; the default actual-GPU runtime and model/launch gates also pass. CPU has no prediction node, matching CMake. See [evidence](JOURNAL.md#phase-9202-simpl-cpu). |
 | Traffic-light classifier profiles | Complete: CPU HSV and headless GPU original/model/launcher gates pass. The opt-in Qt/X11 debug command classifies a real red ROI and exits with q. See [profile evidence](JOURNAL.md#phase-9202-classifier-profiles). |
 | Diffusion-planner backend | Complete: native TensorRT plus optional ORT CPU/CUDA/TensorRT profiles pass the original suite, actual-model planner/stage checks and indexed command/external-container loading. The default-off regression also passes. See [module evidence](JOURNAL.md#phase-9202-diffusion-ort). |
+| Installed native commands | Complete: both YOLOX public commands own SDK startup; node cold/warm, explicit image saving and the default window pass. Shape's plain CPU and SDK-aware learned command profiles also pass. See [YOLOX](JOURNAL.md#phase-9202-yolox-commands) and [shape](JOURNAL.md#phase-9202-shape-native-commands). |
+| Matching GNU runtime evidence | Complete for available packages: refresh all 173 historical module gates and required enabled peers, preserving complete originals and inactive-source distinctions. After the shared constructor-shutdown fix, all 75 affected switchable-main consumers also pass. See the [244-row contract matrix](UNIVERSE_AUDIT.md) and [verification record](JOURNAL.md#phase-9202-gnu-module-refresh). |
 | CenterPoint, TransFusion and blind-spot tests | The inspected omitted tests are comment-disabled in upstream CMake. Preserve that distinction from active tests and reuse the recorded module gates. |
 | System-monitor variants and old drivers | The current gate qualifies x86/NVML paths. Other CPU/GPU platform variants and comment-disabled HDD/network/NTP drivers do not establish a missing active x86 suite. Retain the platform/operation limits from its journal. |
 | Remaining loose tools and alternative sources | Check CMake install/build declarations, imports and prior decisions before adding targets. A source file's presence alone does not require a Bazel target. |
 | BEVFormer | Incomplete: the official link still returns HTML. The checkpoint/export configuration is plausible, but no actual compatible ONNX or qualified export environment is available. See [pinned prerequisite evidence](JOURNAL.md#phase-9202-bevformer-prerequisite). |
 
 See the [reproducible inspection procedure](JOURNAL.md#phase-9202-inventory).
-This is the initial source/declaration comparison. Public plugin/entrypoint,
-resource, supported-configuration and behavioral-evidence reconciliation remains
-open for the full ledger; no package gate is closed by this query.
+The source/declaration query is an inspection input, not acceptance evidence.
+The [full contract matrix](UNIVERSE_AUDIT.md) now reconciles every package:
+243 available-package gates pass for their documented profiles, with BEVFormer
+blocked by its model/export prerequisite. Keep the phase open for that gate;
+product/runtime-load and deployment acceptance remain separate.
 
 ## Closure work after package adoption
 
@@ -484,6 +488,8 @@ open for the full ledger; no package gate is closed by this query.
   branches and required backend/platform/model profiles. Reuse unchanged passing
   evidence; open concrete package tasks for gaps and run affected gates. The
   107 baseline declarations do not exempt their remaining contracts from this audit.
+  Current result: [243 qualified selected-profile gates and one blocked row](UNIVERSE_AUDIT.md).
+  BEVFormer's missing compatible model/export environment keeps this item open.
 - [ ] **9.21 — Product and distribution acceptance.** Follow the
   [full modular runtime steps](PLAN.md#phase-921-full-modular-runtime-acceptance-planned). Compose affected sensing,
   localization, perception, planning/control and system/diagnostic products under

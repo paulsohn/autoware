@@ -208,7 +208,7 @@ only when your current target demonstrates the need.
   [evidence: stop-line plugin](JOURNAL.md#2026-11-17-phase-525--stop-line-plugin).
 - [ ] Preserve executable contracts and unique library identities in composed indexes.
   [Subprocess CLI closure](DEVELOPING.md#sourceable-native-debugging-environment);
-  [record/analyze behavior evidence](JOURNAL.md#2026-11-27-phase-911--in-lane-mrm-planner).
+  [record/analyze behavior evidence](JOURNAL.md#2026-11-27--phase-911-in-lane-mrm-planner).
   [Plugin discovery and manifest-backed index views](DEVELOPING.md#native-plugin-libraries);
   [selector test-index evidence](JOURNAL.md#2026-11-26-phase-910--trajectory-selector-and-complete-selection-pipeline).
   [Runtime resource convention](DEVELOPING.md#launch-resource-composition);
@@ -263,7 +263,7 @@ only when your current target demonstrates the need.
   middleware configurations before implementing each task.
   [Placeholder-suite behavior checks](DEVELOPING.md#validation-and-commits);
   [direction-change evidence](JOURNAL.md#2026-11-26-phase-911--direction-change-scene-plugin);
-  [default live-node pipeline evidence](JOURNAL.md#2026-11-27-phase-911--minimum-rule-based-planner).
+  [default live-node pipeline evidence](JOURNAL.md#2026-11-27--phase-911-minimum-rule-based-planner).
   [Steady-state expensive-target policy](DEVELOPING.md#expensive-targets);
   [evidence: opt-in selection](JOURNAL.md#2026-11-23-phase-75--opt-in-expensive-system-and-deployment-targets);
   [runtime prerequisite execution-context evidence](JOURNAL.md#2026-11-26-phase-910--planned-route-remaining-distance);
@@ -3128,7 +3128,7 @@ The complete 19-runner consumer gate passes locally, reported 2026-12-01.
 LLVM qualification remains separate from this upgrade.
 See the [upstream release experiment](JOURNAL.md#rules-python-251).
 
-#### Phase 9.20.2: Package-contract inventory and evidence reconciliation (in progress)
+#### Phase 9.20.2: Package-contract inventory and evidence reconciliation (BEVFormer blocked)
 
 Review the full 244-package inventory against declarations, public build/runtime
 roles, original tests, resources, supported configurations, and journal evidence.
@@ -3155,7 +3155,22 @@ See [SDK rationale](JOURNAL.md#phase-9202-onnxruntime-sdk) and
 The classifier now qualifies CPU HSV, default headless GPU and opt-in Qt/X11
 window profiles, including the independently corrected RGB contract. See
 [profile evidence](JOURNAL.md#phase-9202-classifier-profiles).
-The full contract/evidence audit remains open.
+The [244-row contract matrix](UNIVERSE_AUDIT.md) now records 243 accepted
+selected-profile module gates and the blocked BEVFormer prerequisite. All 173
+historical module gates have matching GNU evidence with their required enabled
+peers. The installed YOLOX command/window and both shape command profiles also
+pass; see [command evidence](JOURNAL.md#phase-9202-yolox-commands) and
+[shape profiles](JOURNAL.md#phase-9202-shape-native-commands).
+The shared main now respects constructor-triggered shutdown. Its complete
+wrapper and lifecycle gates pass, followed by all 75 affected Universe consumer
+gates; see [source correction](JOURNAL.md#phase-9202-constructor-shutdown) and
+[evidence reconciliation](JOURNAL.md#phase-9202-gnu-module-refresh).
+
+Phase 9.15 and Phase 9.20 remain open for BEVFormer's compatible ONNX/export
+prerequisite. Do not substitute synthetic model execution or declaration
+presence for that gate. Accuracy, other platforms and unselected debug/training
+profiles retain the matrix limitations. Full modular product/release acceptance
+remains Phase 9.21; module results do not imply that product gate has passed.
 
 ### Per-group adoption and acceptance
 
