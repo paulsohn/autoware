@@ -31545,6 +31545,27 @@ The [grouped gate](#phase-918-ros-adapter-gate) passes the three original
 evaluator/converter runners and both added ordinary-node behavior runners that
 consume this support. No application target depends on these root-only helpers.
 
+<a id="phase-918-evaluation-adapter"></a>
+
+## 2026-11-30 — Phase 9.18.1: Evaluation adapter (complete)
+
+Purpose: expose the engage and velocity-limit adapter without an implicit ROS
+environment. Inspect both source/header pairs, utility service helpers, CMake
+executor choices and namespace launcher. Put both implementations in one library
+and component, then register autoware_engage_node with MultiThreadedExecutor and
+velocity_limit_node with SingleThreadedExecutor. Both use the original
+AgnocastOnlyCallbackIsolatedExecutor alternative. Index the commands, plugin
+records and launcher; declare local ADAPI/planning/external-API and QoS providers.
+
+No original functional tests exist. The added runtime_test exercises a missing
+operation-mode service, server rejection, success, already-autonomous IGNORED,
+stop and subsequent recovery. Its velocity case checks ERROR before readiness,
+publication after current-limit input, timestamp and late-subscriber retention.
+Use independent node/service peers and executor callbacks so synchronous calls
+can complete. Both RCLCPP and enabled Agnocast are required in the
+[grouped gate](#phase-918-ros-adapter-gate). Both cases pass in both profiles;
+the component, two commands and indexed resources build successfully.
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)

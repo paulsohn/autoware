@@ -1,0 +1,33 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.cpp"],
+    data = [
+        "@agnocast_heaphook",
+        "@autoware_evaluation_adapter//:ament_index",
+    ],
+    dynamic_deps = [
+        "@autoware_evaluation_adapter//:component",
+        "@autoware_evaluation_adapter//:runtime_dynamic_deps",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "143",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/system_safety/runtime",
+        "//bazel/tests/system_safety/runtime:test_main",
+        "@autoware_adapi_v1_msgs//:cc",
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
+        "@autoware_evaluation_adapter//:node_library",
+        "@autoware_internal_planning_msgs//:cc",
+        "@autoware_qos_utils",
+        "@googletest//:gtest",
+        "@tier4_external_api_msgs//:cc",
+    ],
+)

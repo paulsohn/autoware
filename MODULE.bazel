@@ -2669,6 +2669,13 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_system_monitor",
 )
 
+# Phase 9.18 evaluation and ROS simulation adapters.
+bazel_dep(name = "autoware_evaluation_adapter")
+local_path_override(
+    module_name = "autoware_evaluation_adapter",
+    path = "src/universe/autoware_universe/evaluator/autoware_evaluation_adapter",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
