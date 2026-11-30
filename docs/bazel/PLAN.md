@@ -122,6 +122,10 @@ only when your current target demonstrates the need.
 - [ ] Separate build metadata/action declarations from executable processing.
   See [build-support languages](DEVELOPING.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
+- [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
+  components together; verify enabled and default profiles. See the
+  [backend convention](DEVELOPING.md#diffusion-optional-onnx-runtime-backends) and
+  [provider/index evidence](JOURNAL.md#phase-9202-onnxruntime-sdk).
 - [ ] Inventory required tests excluded by wildcard selection and pass their
   labels explicitly. See [required test selection](DEVELOPING.md#required-test-selection)
   and [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge).
@@ -3135,6 +3139,13 @@ Keep comment-disabled tests distinct from active-suite gaps. See the
 The [CUDA occupancy-grid module task](JOURNAL.md#phase-9202-occupancy-cuda)
 passes its complete original/added CPU and GPU suites, including Agnocast
 transport and CPU launch checks with CUDA devices hidden.
+The optional Diffusion backend task also passes enabled and default-off gates.
+Select same-release ONNX Runtime 1.32.0 headers/providers with cuDNN 9.21.0.82
+to match the existing CUDA 13.2.2/TensorRT 10.16.1.11/GNU profile; no toolkit
+upgrade is required. Actual provider execution, all model stages, planner behavior
+and installed external-container loading are qualified separately from accuracy.
+See [SDK rationale](JOURNAL.md#phase-9202-onnxruntime-sdk) and
+[backend evidence](JOURNAL.md#phase-9202-diffusion-ort).
 The full contract/evidence audit remains open.
 
 ### Per-group adoption and acceptance

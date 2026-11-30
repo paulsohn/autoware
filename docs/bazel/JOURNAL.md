@@ -33275,3 +33275,81 @@ checks that cuDNN resolves the declared zlib library. Reproduce the fixture with
 3be9674c6167c2f785b8abbabe2ce48b04d3f7b26d4b873ae7f73f22ce036569.
 These are provider execution/ABI gates, not actual-model or accuracy evidence.
 See the [SDK consumer contract](../../third_party/onnxruntime/README.md).
+
+<a id="phase-9202-diffusion-ort"></a>
+
+## 2026-12-01 — Phase 9.20.2: Explicit Diffusion Planner backend capability
+
+Purpose: represent the optional ORT branch already present in this module's
+CMake/source contract. Declare enable_onnxruntime, default false, selecting the
+existing ORT source/header, AUTOWARE_DIFFUSION_PLANNER_USE_ONNXRUNTIME definition,
+SDK dependency, native runtime files and installed index closure together. Keep
+backend/model/precision policy outside this parameterized component: its runtime
+default remains native tensorrt, while products can select ort_cpu, ort_cuda or
+ort_tensorrt after enabling the compiled capability. Reuse the independently
+indexed, flat model repository and writable caller-owned cache convention.
+
+The newly selected source exposes the [local constructor mismatch](#phase-9202-diffusion-ort-call);
+fix that separately. Reuse the [controlled SDK](#phase-9202-onnxruntime-sdk)
+without host SDK probing or older registry-source substitution. Share the root
+Scene/Weights/parameter fixture between the existing behavior suite and a narrow
+profiling companion. Its direct ORTadapter queries actual model metadata for
+shapes/types and binds symbolic axes to the public dimensions.hpp schema because OrtModel's Session/SessionOptions are private; it does not
+copy the DPM solver or modify production source to expose private sessions.
+
+With public core preprocessing, obtain the representative lanelet scene tensors
+and positive-speed BOOL masks. Run the actual single-step graph and the encoder,
+decoder and indicator stages sequentially. CPU reference encoder/decoder outputs
+seed identical downstream input tensors for every provider; decoder diffusion
+time 0.5 probes that stage, while full solver/history behavior remains in the
+planner suite. Check established output shapes/finiteness and require selected
+provider compute events in each real graph. Record CPU/CUDA/TensorRT assignment
+counts instead of mistaking available-provider names or fallback for execution.
+
+Observed compute-event counts for single/encoder/decoder/indicator are
+CPU 4802/1296/323/6 and CUDA 3938/1154/256/6; CUDA also retains CPU assignments
+864/142/67/0. TensorRT emits one fused provider event per stage in this scene.
+These are optimized profile events, not comparable graph-node totals or a
+performance benchmark. On identical stage inputs CPU repeat output differences
+are zero. Maximum absolute differences against CPU reference reach 3.05176e-05
+for CUDA and 0.0244217 for TensorRT; maximum scaled errors are 5.90508e-06 and
+0.00325299 respectively. CUDA diagnostic sessions disable TF32 and TensorRT diagnostics disable FP16,
+while retaining TensorRT's default TF32 policy. The production planner gate
+retains its original provider defaults. Tensor channels mix positions and
+orientations, so these absolute differences are not distances.
+These are diagnostics with no asserted accuracy,
+trajectory-equivalence or upstream numerical tolerance. Model-quality and
+representative driving-scenario validation remain outside this integration gate.
+
+Exercise the installed execution contracts separately. The entrypoint companion
+runs the indexed public node directly, forwarding normal ROS arguments and
+loading immutable actual weights for all four selected backends. The composition
+companion starts the real indexed rclcpp component_container from a temporary
+working directory, removes LD_PRELOAD, sets only the installed component lib/
+loader path, checks installed SDK/cuDNN/zlib families and loads each ORT backend
+through LoadNode. Successful build_only exits inside the node constructor before
+an RPC response; assert its zero exit and loading message rather than waiting for
+a response that will never arrive. This proves public/indexed/external-container
+loading, not synthetic library-only construction.
+
+Do not interpret build_only as a uniform serialized-engine preparation gate.
+Native TensorRT setup and ORT session/provider initialization have different
+lifecycles, and an ORT provider can defer engine work until execution. build_only
+loading evidence therefore complements, rather than replaces, actual staged
+inference and full planner/ROS behavior. ORT profiles do not create the native
+engine-cache files, so retain engine-count assertions for the native TensorRT
+profile and keep all shared output/history/read-only-resource checks for every
+backend. No centralized engine artifact or preparation-policy change is introduced.
+
+The enabled configuration passes 15/15 runners under
+runtime/no-agnocast/Cyclone: SDK 3, original Diffusion suite: 122 cases, four full
+backend runtime companions, three real-stage companions, direct entrypoint,
+external container and both indexed launch/model-resource checks. Unchanged
+passing results are reused for their unchanged configurations. No dependency
+skip is counted as acceptance. The required default-off regression also passes: the original 122 cases,
+native TensorRT behavior, indexed build_only and both resource checks pass in
+the shared 14-runner classifier/pipeline/diffusion batch. That profile exposed
+the SDK-attribute default/select-None issue; removing the default makes the
+generated launcher contain no core or SDK runtime inputs. The separate SDK
+provider suite passes again after the fix. No active test group is skipped. No new
+Fast DDS, full simulator or deployment-export run is needed for this module.

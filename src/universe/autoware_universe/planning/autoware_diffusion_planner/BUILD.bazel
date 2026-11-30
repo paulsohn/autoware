@@ -1,12 +1,23 @@
 load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
-load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
+load(":defs.bzl", "diffusion_planner_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
 
-# The declared profile uses TensorRT. Optional ONNX Runtime is not auto-detected.
+# This enables library capability; product runtime parameters still select the backend.
+bool_flag(
+    name = "enable_onnxruntime",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "onnxruntime_enabled",
+    flag_values = {":enable_onnxruntime": "true"},
+)
+
 cc_library(
     name = "library",
     srcs = glob(
@@ -15,17 +26,30 @@ cc_library(
             "src/**/*.hpp",
         ],
         exclude = ["src/inference/onnxruntime_inference.cpp"],
-    ),
+    ) + select({
+        ":onnxruntime_enabled": ["src/inference/onnxruntime_inference.cpp"],
+        "//conditions:default": [],
+    }),
     hdrs = glob(
         ["include/**/*.hpp"],
         exclude = ["include/**/onnxruntime_inference.hpp"],
-    ),
+    ) + select({
+        ":onnxruntime_enabled": ["include/autoware/diffusion_planner/inference/onnxruntime_inference.hpp"],
+        "//conditions:default": [],
+    }),
     copts = [
         "-Wno-deprecated-declarations",
         "-Wno-narrowing",
     ],
     includes = ["include"],
-    deps = [
+    local_defines = select({
+        ":onnxruntime_enabled": ["AUTOWARE_DIFFUSION_PLANNER_USE_ONNXRUNTIME"],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        ":onnxruntime_enabled": ["@onnxruntime"],
+        "//conditions:default": [],
+    }) + [
         "@autoware_cuda_utils",
         "@autoware_internal_debug_msgs//:cc",
         "@autoware_internal_planning_msgs//:cc",
@@ -109,7 +133,7 @@ autoware_agnocast_node(
     name = "autoware_diffusion_planner_node",
     package_name = "autoware_diffusion_planner",
     agnocast_only = False,
-    binary_rule = tensorrt_cc_binary,
+    binary_rule = diffusion_planner_cc_binary,
     component = ":autoware_diffusion_planner_component",
     plugin = "autoware::diffusion_planner::DiffusionPlanner",
 )
@@ -131,6 +155,10 @@ ament_index(
         ":autoware_diffusion_planner_node_plugin",
         ":executables",
     ],
+    lib_data = select({
+        ":onnxruntime_enabled": ["@onnxruntime//:runtime_files"],
+        "//conditions:default": [],
+    }),
     libraries = [":autoware_diffusion_planner_component"],
     package_xml = "package.xml",
     deps = [

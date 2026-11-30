@@ -2116,6 +2116,47 @@ outputs. The indexed standalone launch supplies a development cache argument;
 product profiles must choose the model/GPU/SDK/profile-specific cache identity
 and must not infer compatibility from a matching filename alone.
 
+### Diffusion optional ONNX Runtime backends
+
+Build the optional library capability explicitly with
+--@autoware_diffusion_planner//:enable_onnxruntime=true; select ort_cpu, ort_cuda or
+ort_tensorrt through model.backend in product configuration. The default compiled
+capability is false and the runtime backend default remains native tensorrt.
+ort_cpu selects an execution provider within the controlled SDK; it is not a
+CUDA/TensorRT-free build of this component. Precision/model/cache policy remains
+product-owned. See the [SDK consumer contract](../../third_party/onnxruntime/README.md).
+
+Changes to this capability must cover selected implementation, definition,
+SDK/runtime inputs, public executable and installed component index together.
+Use onnxruntime_cc_binary for the public command, native_runner for native test
+companions, and runtime_files in ament_index.lib_data for external component
+loading. Do not rely on py_binary.args or the standalone executable's preload to
+prepare another process. Keep CUDA stub paths out of runtime loader directories.
+
+Run the complete enabled consumer gate sequentially; routine resource limits
+remain in user.bazelrc:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --@autoware_diffusion_planner//:enable_onnxruntime=true --test_output=errors \
+  @onnxruntime//... @autoware_diffusion_planner//... \
+  //bazel/tests/autoware_diffusion_planner/... \
+  //bazel/tests:diffusion_planner_launch_paths_test \
+  //bazel/tests:diffusion_planner_model_resources_test
+```
+
+Also run the required default-false original/runtime/entrypoint/resource gate
+when changing feature selection or launchers. Intentionally incompatible optional
+companions do not replace their separately required enabled-profile acceptance.
+A module declaration in Bzlmod alone does not mean its SDK implementation is
+selected by a target; inspect configured inputs when claiming it is absent.
+
+build_only verifies loading/initialization for the chosen backend, whose engine
+work may be lazy. Require real-model stage profiling plus the full planner
+behavior suite to qualify inference. Keep numerical profile diagnostics distinct
+from accuracy claims, and retain native-engine-count checks only where that
+backend promises those files. See [experiment evidence](JOURNAL.md#phase-9202-diffusion-ort).
+
 ### Engine compilation policy
 
 Keep Universe components parameterized: they own preparation/inference APIs,

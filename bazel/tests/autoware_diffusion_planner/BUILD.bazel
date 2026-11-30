@@ -1,25 +1,159 @@
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
 load("@tensorrt//:defs.bzl", "tensorrt_cc_test")
 
-tensorrt_cc_test(
-    name = "runtime_test",
+# Optional-backend gates require the same compiled capability as their consumers.
+alias(
+    name = "ort_library",
+    testonly = True,
+    actual = "@autoware_diffusion_planner//:library",
+    target_compatible_with = select({
+        "@autoware_diffusion_planner//:onnxruntime_enabled": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+py_test(
+    name = "entrypoint_test",
     timeout = "long",
-    srcs = ["test_runtime.cpp"],
+    srcs = ["test_entrypoint.py"],
+    args = select({
+        "@autoware_diffusion_planner//:onnxruntime_enabled": [
+            "tensorrt",
+            "ort_cpu",
+            "ort_cuda",
+            "ort_tensorrt",
+        ],
+        "//conditions:default": ["tensorrt"],
+    }),
     data = ["@autoware_diffusion_planner//:ament_index"],
-    dynamic_deps = [
-        "@autoware_diffusion_planner//:autoware_diffusion_planner_component",
-        "@autoware_diffusion_planner//:runtime_dynamic_deps",
-        "@autoware_test_utils//:runtime_dynamic_deps",
-    ],
-    env = {"LD_LIBRARY_PATH": "lib"},
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ENABLE_AGNOCAST": "0",
+    },
+    main = "test_entrypoint.py",
+    precompile = "disabled",
     tags = [
         "no-remote",
         "no-sandbox",
         "requires-gpu",
     ],
     deps = [
-        "@ament_index_cpp//:ament_index_cpp_library",
-        "@autoware_diffusion_planner//:library",
-        "@autoware_test_utils",
-        "@googletest//:gtest",
+        ":entrypoint_fixture",
+        "@ament_index_python",
+    ],
+)
+
+[
+    tensorrt_cc_test(
+        name = "runtime_test" if backend == "tensorrt" else backend + "_runtime_test",
+        timeout = "long",
+        srcs = [
+            "runtime_fixture.hpp",
+            "test_runtime.cpp",
+        ],
+        data = ["@autoware_diffusion_planner//:ament_index"],
+        dynamic_deps = [
+            "@autoware_diffusion_planner//:autoware_diffusion_planner_component",
+            "@autoware_diffusion_planner//:runtime_dynamic_deps",
+            "@autoware_test_utils//:runtime_dynamic_deps",
+        ],
+        env = {
+            "LD_LIBRARY_PATH": "lib",
+            "DIFFUSION_TEST_BACKEND": backend,
+        },
+        run_under = "@onnxruntime//:native_runner" if backend != "tensorrt" else None,
+        tags = [
+            "no-remote",
+            "no-sandbox",
+            "requires-gpu",
+        ],
+        deps = [
+            "@ament_index_cpp//:ament_index_cpp_library",
+            ":ort_library" if backend != "tensorrt" else "@autoware_diffusion_planner//:library",
+            "@autoware_test_utils",
+            "@googletest//:gtest",
+        ],
+    )
+    for backend in [
+        "tensorrt",
+        "ort_cpu",
+        "ort_cuda",
+        "ort_tensorrt",
+    ]
+]
+
+[
+    tensorrt_cc_test(
+        name = "ort_" + provider + "_stages_test",
+        timeout = "long",
+        srcs = [
+            "runtime_fixture.hpp",
+            "test_ort_stages.cpp",
+        ],
+        data = ["@autoware_diffusion_planner//:ament_index"],
+        dynamic_deps = [
+            "@autoware_diffusion_planner//:autoware_diffusion_planner_component",
+            "@autoware_diffusion_planner//:runtime_dynamic_deps",
+            "@autoware_test_utils//:runtime_dynamic_deps",
+        ],
+        env = {
+            "ORT_TEST_PROVIDER": provider,
+            "LD_LIBRARY_PATH": "lib",
+        },
+        run_under = "@onnxruntime//:native_runner",
+        deps = [
+            ":ort_library",
+            "@ament_index_cpp//:ament_index_cpp_library",
+            "@autoware_test_utils",
+            "@googletest//:gtest",
+            "@onnxruntime",
+            "@rosdistro//cc:nlohmann_json",
+        ],
+    )
+    for provider in [
+        "cpu",
+        "cuda",
+        "tensorrt",
+    ]
+]
+
+py_library(
+    name = "entrypoint_fixture",
+    testonly = True,
+    srcs = ["entrypoint_fixture.py"],
+    imports = ["."],
+    deps = ["@ament_index_python"],
+)
+
+py_test(
+    name = "composition_test",
+    timeout = "long",
+    srcs = ["test_composition.py"],
+    data = [
+        "@autoware_diffusion_planner//:ament_index",
+        "@rclcpp_components//:ament_package",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "118",
+    },
+    main = "test_composition.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-gpu",
+    ],
+    target_compatible_with = select({
+        "@autoware_diffusion_planner//:onnxruntime_enabled": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    deps = [
+        ":entrypoint_fixture",
+        "@ament_index_python",
+        "@composition_interfaces//:py",
+        "@rcl_interfaces//:py",
+        "@rclpy",
     ],
 )
