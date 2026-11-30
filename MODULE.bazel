@@ -93,6 +93,7 @@ single_version_override(
     version = "10.0.11-1.rcr.0",
 )
 
+bazel_dep(name = "diagnostic_aggregator", version = "4.4.7-1.rcr.2")
 bazel_dep(name = "diagnostic_updater", version = "4.4.7-1.rcr.2")
 bazel_dep(name = "geographic_msgs", version = "1.0.6-3.rcr.2")
 bazel_dep(name = "launch_ros", version = "0.0.0")
@@ -2698,6 +2699,12 @@ bazel_dep(name = "autoware_dummy_infrastructure")
 local_path_override(
     module_name = "autoware_dummy_infrastructure",
     path = "src/universe/autoware_universe/simulator/autoware_dummy_infrastructure",
+)
+
+bazel_dep(name = "autoware_fault_injection")
+local_path_override(
+    module_name = "autoware_fault_injection",
+    path = "src/universe/autoware_universe/simulator/autoware_fault_injection",
 )
 
 # Launcher source modules.

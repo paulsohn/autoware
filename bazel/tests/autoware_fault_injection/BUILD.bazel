@@ -1,0 +1,52 @@
+load("@launch_testing//:defs.bzl", "launch_test")
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "original_test",
+    data = ["@autoware_fault_injection//:ament_index"],
+    dynamic_deps = [
+        "@autoware_fault_injection//:component",
+        "@autoware_fault_injection//:runtime_dynamic_deps",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "140",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = ["@autoware_fault_injection//:original_tests"],
+)
+
+launch_test(
+    name = "original_launch_test",
+    src = "@autoware_fault_injection//:test/test_fault_injection_node.test.py",
+    data = [
+        "@autoware_fault_injection//:test_ament_index",
+        "@rclcpp_components//:ament_package",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "142",
+    },
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@diagnostic_msgs//:py",
+        "@launch",
+        "@launch_ros",
+        "@launch_testing",
+        "@launch_xml",
+        "@rclpy",
+        "@tier4_simulation_msgs//:py",
+        requirement("pytest"),
+    ],
+)

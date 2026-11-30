@@ -31638,6 +31638,26 @@ transition. Both cases and the complete command/component/index build pass in
 the [grouped gate](#phase-918-ros-adapter-gate). No claim is made for live timer-rate
 updates or physical infrastructure.
 
+<a id="phase-918-fault-injection"></a>
+
+## 2026-11-30 — Phase 9.18.1: Fault injection (complete)
+
+Purpose: integrate stored diagnostic overrides and the actual launched fault
+node. Inspect storage/node headers, CMake, original native main and storage tests,
+production launcher, test launcher/config and original launch driver. Declare
+RCR diagnostic_aggregator/status_item plus diagnostic messages/updater and local
+simulation events. Preserve all implementations and original assertions.
+
+Expose two storage cases with their own original main. The unchanged launch
+suite resolves test_fault_injection.launch.xml through the package index, includes
+the production command and sends real diagnostics/events. Register test/launch
+and test/config with strip_prefix="test" under share/<package>, matching CMake's
+test installation. Merge them with the production index only in :test_ament_index.
+Root original_launch_test declares its Python ROS/launch/pytest providers and
+that test index. Preserve both live event/diagnostic cases and the post-shutdown
+exit check. Both original native cases, all three launch checks and the complete
+component/command/index build pass in the [grouped gate](#phase-918-ros-adapter-gate).
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)
