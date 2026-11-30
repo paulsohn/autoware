@@ -31096,3 +31096,16 @@ stacked-mapper resolution bugs. Preserve its assertions and fix the implementati
 All 49 original cases, three runtime cases and reader help paths pass with the
 package integration delivered separately. [Upstream findings](UPSTREAM_AWF.md#system-monitor-current-toolchain)
 distinguish matching Boost work from independent correctness/formatting fixes.
+
+
+<a id="phase-917-visualizer-source-fix"></a>
+
+## 2026-11-30 — Phase 9.17.6: Visualizer message-API compatibility
+
+Purpose: fix stale message constants/fields before adding the package build.
+Compare the selected local ADAPI schemas with planning_factors.py: string
+behavior replaces the removed integer type API. Use current constants and
+preserve colors, geometry and custom behavior text. Three real marker/entrypoint
+cases and the original PEP257 test pass with the separately delivered package
+integration; retain the original copyright skip. See the
+[module gate](#phase-917-adapi-visualizers) and [upstream review](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).

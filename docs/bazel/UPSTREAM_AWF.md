@@ -3680,3 +3680,25 @@ The complete 49-case original monitor suite and three runtime cases also pass.
 See the [reproducible fixture and commands](JOURNAL.md#phase-917-system-monitor).
 No host mount or original assertion is changed, and no physical SMART operation
 or colcon test result is claimed.
+
+<a id="adapi-visualizer-behavior-api"></a>
+
+### ADAPI visualizer: current string behavior interface
+
+- [ ] Associate this correction with a matching upstream issue or PR. Scoped
+  visualizer searches and current
+  [upstream source](https://github.com/autowarefoundation/autoware_universe/blob/main/visualization/autoware_adapi_visualizers/autoware_adapi_visualizers/planning_factors.py)
+  inspection on 2026-11-30 find no matching association; that file still uses
+  obsolete integer constants, factor.type and SteeringFactor.TRYING.
+
+The selected local ADAPI messages expose PlanningBehavior/string behavior and
+three steering status constants. The visualizer references 26 absent enum names
+and a removed type field, preventing import or callbacks with those messages.
+Use current behavior strings, retain the original colors/offset geometry and
+show user-defined behavior strings verbatim. This is a message-API compatibility
+issue, not a demonstrated Lyrical-specific regression.
+
+The complete [visualizer gate](JOURNAL.md#phase-917-adapi-visualizers) passes three
+real ROS marker/entrypoint cases plus the original PEP257 test; preserve the
+original explicit copyright skip. The transformation provider's two numerical
+cases also pass. No RViz interaction or older-message compatibility is claimed.

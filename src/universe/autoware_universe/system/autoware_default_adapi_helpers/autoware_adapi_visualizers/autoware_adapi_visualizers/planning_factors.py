@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from autoware_adapi_v1_msgs.msg import PlanningBehavior
 from autoware_adapi_v1_msgs.msg import SteeringFactor
 from autoware_adapi_v1_msgs.msg import SteeringFactorArray
 from autoware_adapi_v1_msgs.msg import VelocityFactor
@@ -13,36 +14,28 @@ import tf_transformations
 from visualization_msgs.msg import Marker
 from visualization_msgs.msg import MarkerArray
 
-velocity_type_text = {
-    VelocityFactor.UNKNOWN: "unknown",
-    VelocityFactor.SURROUNDING_OBSTACLE: "surrounding obstacle",
-    VelocityFactor.ROUTE_OBSTACLE: "route obstacle",
-    VelocityFactor.INTERSECTION: "intersection",
-    VelocityFactor.CROSSWALK: "crosswalk",
-    VelocityFactor.REAR_CHECK: "rear check",
-    VelocityFactor.USER_DEFINED_DETECTION_AREA: "detection area",
-    VelocityFactor.NO_STOPPING_AREA: "no stopping area",
-    VelocityFactor.STOP_SIGN: "stop sign",
-    VelocityFactor.TRAFFIC_SIGNAL: "traffic signal",
-    VelocityFactor.V2I_GATE_CONTROL_ENTER: "v2i enter",
-    VelocityFactor.V2I_GATE_CONTROL_LEAVE: "v2i leave",
-    VelocityFactor.MERGE: "merge",
-    VelocityFactor.SIDEWALK: "sidewalk",
-    VelocityFactor.LANE_CHANGE: "lane change",
-    VelocityFactor.AVOIDANCE: "avoidance",
-    VelocityFactor.EMERGENCY_STOP_OPERATION: "emergency stop operation",
-    VelocityFactor.ROUNDABOUT: "roundabout",
-}
-
-steering_type_text = {
-    SteeringFactor.INTERSECTION: "intersection",
-    SteeringFactor.LANE_CHANGE: "lane change",
-    SteeringFactor.AVOIDANCE_PATH_CHANGE: "avoidance change",
-    SteeringFactor.AVOIDANCE_PATH_RETURN: "avoidance return",
-    SteeringFactor.STATION: "station",
-    SteeringFactor.START_PLANNER: "start planner",
-    SteeringFactor.GOAL_PLANNER: "goal planner",
-    SteeringFactor.EMERGENCY_OPERATION: "emergency operation",
+behavior_text = {
+    PlanningBehavior.UNKNOWN: "unknown",
+    PlanningBehavior.AVOIDANCE: "avoidance",
+    PlanningBehavior.CROSSWALK: "crosswalk",
+    PlanningBehavior.GOAL_PLANNER: "goal planner",
+    PlanningBehavior.INTERSECTION: "intersection",
+    PlanningBehavior.LANE_CHANGE: "lane change",
+    PlanningBehavior.MERGE: "merge",
+    PlanningBehavior.NO_DRIVABLE_LANE: "no drivable lane",
+    PlanningBehavior.NO_STOPPING_AREA: "no stopping area",
+    PlanningBehavior.REAR_CHECK: "rear check",
+    PlanningBehavior.ROUTE_OBSTACLE: "route obstacle",
+    PlanningBehavior.SIDEWALK: "sidewalk",
+    PlanningBehavior.START_PLANNER: "start planner",
+    PlanningBehavior.STOP_SIGN: "stop sign",
+    PlanningBehavior.SURROUNDING_OBSTACLE: "surrounding obstacle",
+    PlanningBehavior.TRAFFIC_SIGNAL: "traffic signal",
+    PlanningBehavior.USER_DEFINED_DETECTION_AREA: "detection area",
+    PlanningBehavior.VIRTUAL_TRAFFIC_LIGHT: "virtual traffic light",
+    PlanningBehavior.RUN_OUT: "run out",
+    PlanningBehavior.ADAPTIVE_CRUISE: "adaptive cruise",
+    PlanningBehavior.ROUNDABOUT: "roundabout",
 }
 
 velocity_status_color = {
@@ -54,7 +47,6 @@ velocity_status_color = {
 steering_status_color = {
     SteeringFactor.UNKNOWN: (1.0, 1.0, 1.0),
     SteeringFactor.APPROACHING: (1.0, 0.0, 0.0),
-    SteeringFactor.TRYING: (1.0, 1.0, 0.0),
     SteeringFactor.TURNING: (1.0, 1.0, 1.0),
 }
 
@@ -72,7 +64,7 @@ class PlanningFactorVisualizer(rclpy.node.Node):
         markers = MarkerArray()
         for index, factor in enumerate(msg.factors):
             color = velocity_status_color[factor.status]
-            text = velocity_type_text[factor.type]
+            text = behavior_text.get(factor.behavior, factor.behavior)
             markers.markers.append(self.create_wall(index, msg.header, factor.pose, color))
             markers.markers.append(self.create_text(index, msg.header, factor.pose, text))
         self.pub_velocity.publish(markers)
@@ -83,7 +75,7 @@ class PlanningFactorVisualizer(rclpy.node.Node):
             index1 = index * 2 + 0
             index2 = index * 2 + 1
             color = steering_status_color[factor.status]
-            text = steering_type_text[factor.type]
+            text = behavior_text.get(factor.behavior, factor.behavior)
             markers.markers.append(self.create_wall(index1, msg.header, factor.pose[0], color))
             markers.markers.append(self.create_wall(index2, msg.header, factor.pose[1], color))
             markers.markers.append(self.create_text(index1, msg.header, factor.pose[0], text))
