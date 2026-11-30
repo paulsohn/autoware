@@ -15,3 +15,13 @@ A ROS 2 Lyrical middleware for same-host communication using Agnocast shared mem
 | `examples/` | Member-function talker and listener from [ros2/examples](https://github.com/ros2/examples/tree/cc721964a79192e46db0111c0ba9f6a831fc9395/rclcpp/topics). Each example builds one executable. |
 
 The Git history was extracted with `git filter-repo` from [the tested colcon revision](https://github.com/paulsohn/autoware/commit/1592a744da2d46b06ea10fa0a8b9646f4c9bf64b). History follows the selected packages and migration guide, with package directories moved to their current paths. Original commit IDs changed during filtering. The source experiment retains the benchmark fixtures and journal.
+
+## Performance regression benchmark
+
+The Autoware colcon experiment hosts the native Agnocast, standalone RMW, Cyclone DDS and Zenoh workload suite. From the provisioned experiment checkout, run the following command with the path to this repository. Each run builds a pinned commit and writes a new results directory.
+
+```bash
+bash experiments/rmw-agnocast/standalone/benchmark.sh full build/replay-main ../rmw_agnocast
+```
+
+Use `smoke` in place of `full` for the four-stack Path check. The optional fourth argument selects a Git revision. The historical comprehensive benchmark is tagged `benchmark/four-stack-colcon-524ad8a37`. See the [benchmark guide](https://github.com/paulsohn/autoware/blob/b8fd77b8c70f06d1be972b1322ae77dc68959840/experiments/rmw-agnocast/standalone/BENCHMARK.md).
