@@ -31598,6 +31598,25 @@ The original suite checks lateral and absolute error means through real ROS
 publication. Both original cases and the complete component/command/resource
 build pass in the [grouped gate](#phase-918-ros-adapter-gate).
 
+<a id="phase-918-scenario-adapter"></a>
+
+## 2026-11-30 — Phase 9.18.1: Scenario metric and diagnostic adapter (complete)
+
+Purpose: make the current metric/diagnostic-to-UserDefinedValue bridge available
+as a component and command. Inspect converter_node.cpp/.hpp, group configuration
+and the original one-case/two-input-topic test. Its actual contract uses ROS
+interfaces only, so an external scenario-simulator service is not a prerequisite.
+Declare local metric/simulation and registry diagnostic/rcl_interfaces providers.
+Preserve the original source and expose its test-only library and root runner.
+
+The original test checks dynamically named metric outputs. The added runtime_test
+checks sanitized diagnostic names, nested groups, ERROR-to-OK recovery, unsigned
+severity versus double metric typing, and omission of an incomplete group. Pump
+actual ROS subscriptions and repeat inputs until lazily created publishers match.
+Both runners pass their two total cases and all command/index/library targets
+build in the [grouped gate](#phase-918-ros-adapter-gate). This does not qualify a
+complete scenario-simulator installation.
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)

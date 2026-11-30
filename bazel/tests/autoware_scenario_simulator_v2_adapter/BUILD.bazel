@@ -1,0 +1,46 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "original_test",
+    data = ["@autoware_scenario_simulator_v2_adapter//:ament_index"],
+    dynamic_deps = [
+        "@autoware_scenario_simulator_v2_adapter//:component",
+        "@autoware_scenario_simulator_v2_adapter//:runtime_dynamic_deps",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "138",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/evaluator_runtime:test_main",
+        "@autoware_scenario_simulator_v2_adapter//:original_tests",
+    ],
+)
+
+cc_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.cpp"],
+    dynamic_deps = [
+        "@autoware_scenario_simulator_v2_adapter//:component",
+        "@autoware_scenario_simulator_v2_adapter//:runtime_dynamic_deps",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "146",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/evaluator_runtime:runtime",
+        "//bazel/tests/evaluator_runtime:test_main",
+        "@autoware_scenario_simulator_v2_adapter//:node_library",
+    ],
+)
