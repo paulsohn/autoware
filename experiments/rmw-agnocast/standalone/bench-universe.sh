@@ -97,11 +97,12 @@ for round in "${rounds[@]}"; do
       export SYNC_STANDALONE_OWNERSHIP=$mode
       export SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
     fi
+    isolate=()
     if [[ $mode == crop-* || $mode == standalone || $mode == poll || $mode == view || $mode == loan ]]; then
       if [[ $mode == view || $mode == loan ]]; then export SYNC_STANDALONE_OWNERSHIP=$mode; fi
       if [[ $mode == poll ]]; then export AGNOCAST_RMW_POLL_TOPIC=/output; fi
-      command=(bwrap --ro-bind / / --dev-bind /dev /dev --bind /ws /ws --bind /tmp /tmp
-        --ro-bind /ws/build/standalone/distro /opt/ros/lyrical --chdir /ws timeout -k 8 65
+      isolate=(--stripped)
+      command=(timeout -k 8 65
         bash experiments/rmw-agnocast/standalone/run-universe.sh)
     else
       command=(env UNIVERSE_RELEASE_CONTROLS=1 timeout -k 8 65 bash experiments/rmw-agnocast/run-pipeline.sh "$mode")
@@ -109,7 +110,12 @@ for round in "${rounds[@]}"; do
     if [[ ${2:-} == --cie-regression ]]; then
       command=(bash -c 'TIMEFORMAT="graph_cpu %U %S"; time "$@"' bash "${command[@]}")
     fi
-    if ! experiments/buffer/run-lyrical.sh "${command[@]}" >"$log" 2>&1; then tail -30 "$log"; exit 1; fi
+    if ! experiments/buffer/run-lyrical.sh "${isolate[@]}" "${command[@]}" >"$log" 2>&1; then
+      tail -10 "$log"
+      echo "Failed Universe launch: $log"
+      grep -m 1 -E '\[(ERROR|FATAL)\]|what\(\):' "$log" || true
+      exit 1
+    fi
     if [[ -n ${SYNC_CIE_EXECUTABLE:-} ]]; then grep -q 'CIE benchmark announcement KeepLast(16)' "$log"; fi
     if [[ $mode == view || $mode == loan ]]; then grep -q 'sync_input views=60 copies=0' "$log"; fi
     if [[ $mode == crop-* ]]; then

@@ -6,6 +6,7 @@ import resource
 import subprocess
 import sys
 import tempfile
+import time
 
 probe, hook, mode, prefix = sys.argv[1:]
 env = dict(os.environ, LD_PRELOAD=hook)
@@ -58,6 +59,29 @@ with tempfile.TemporaryDirectory() as directory:
         mode = "rmw"
     reader = subprocess.Popen([probe, mode, "reader"], cwd=directory, env=reader_env)
     try:
+        if mode == "standalone-cie" and (subject := env.get("BUFFER_BENCHMARK_SUBJECT")):
+            libs = ["rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so",
+                    "rclcpp/lib/librclcpp.so"]
+            expected = {}
+            for lib in libs:
+                st = (Path("/ws") / subject / lib).stat()
+                expected[Path(lib).name] = (os.major(st.st_dev), os.minor(st.st_dev), st.st_ino)
+            for _ in range(200):
+                mapped = {}
+                for line in Path(f"/proc/{reader.pid}/maps").read_text().splitlines():
+                    fields = line.split(maxsplit=5)
+                    if len(fields) == 6 and (name := Path(fields[5]).name) in expected:
+                        major, minor = fields[3].split(":")
+                        identity = (int(major, 16), int(minor, 16), int(fields[4]))
+                        if identity != expected[name]:
+                            raise RuntimeError(f"Unexpected benchmark library: {line}")
+                        mapped[name] = identity
+                if mapped == expected:
+                    print("Verified benchmark libraries:", ", ".join(sorted(mapped)), flush=True)
+                    break
+                time.sleep(.01)
+            else:
+                raise RuntimeError(f"Incomplete benchmark library mappings: {mapped}")
         subprocess.run([probe, writer_mode, "writer"], cwd=directory, env=env, check=True, timeout=30)
         if reader.wait(timeout=5):
             raise RuntimeError("reader failed")

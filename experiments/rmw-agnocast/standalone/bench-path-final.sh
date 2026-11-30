@@ -18,11 +18,15 @@ for round in 1 2 3 4; do
   fi
   rates=(10 50)
   if ((round % 2 == 0)); then rates=(50 10); fi
+  if [[ ${2:-} == --smoke ]]; then
+    modes=(native-cie standalone-cie cyclone zenoh)
+    rates=(10)
+  fi
   for hz in "${rates[@]}"; do
     for mode in "${modes[@]}"; do
       isolate=()
       if [[ $mode == standalone-cie || $mode == default-cie ]]; then
-        isolate=(bwrap --ro-bind / / --dev-bind /dev /dev --bind /ws /ws --bind /tmp /tmp --ro-bind /ws/build/standalone/distro /opt/ros/lyrical --chdir /ws)
+        isolate=(--stripped)
       fi
       prefix="$out/$mode-${hz}hz-$round"
       experiments/buffer/run-lyrical.sh "${isolate[@]}" timeout -k 4 40 bash -ec '
@@ -62,4 +66,5 @@ for round in 1 2 3 4; do
       ' bash "$mode" "$hz" "$prefix" >"$prefix.log" 2>&1 || { tail -20 "$prefix.log"; exit 1; }
     done
   done
+  if [[ ${2:-} == --smoke ]]; then break; fi
 done

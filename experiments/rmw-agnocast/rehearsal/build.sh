@@ -9,6 +9,9 @@ cd "$out"
 pkgs=(rclcpp agnocast_cie_config_msgs agnocast_cie_thread_configurator agnocastlib rmw_agnocast
       rmw_agnocast_discovery_msgs agnocast_cyclone_gateway
       examples_rclcpp_minimal_publisher examples_rclcpp_minimal_subscriber)
+if [[ ${2:-} == --middleware-only ]]; then
+  pkgs=(rclcpp agnocast_cie_config_msgs agnocast_cie_thread_configurator agnocastlib rmw_agnocast)
+fi
 colcon build --base-paths src --packages-select "${pkgs[@]}" --executor sequential \
     --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15

@@ -41,14 +41,16 @@ for round in "${rounds[@]}"; do
     if [[ $mode != native ]]; then
       export SYNC_TYPED_CROP_CONTROL=1 SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
     fi
+    isolate=()
     command=(env UNIVERSE_RELEASE_CONTROLS=1 bash experiments/rmw-agnocast/run-pipeline.sh "$mode")
     if [[ $mode == standalone ]]; then
       export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
       export SYNC_STANDALONE_OWNERSHIP=crop-view
-      command=(bwrap --ro-bind / / --dev-bind /dev /dev --bind /ws /ws --bind /tmp /tmp --ro-bind /ws/build/standalone/distro /opt/ros/lyrical --chdir /ws bash experiments/rmw-agnocast/standalone/run-universe.sh)
+      isolate=(--stripped)
+      command=(bash experiments/rmw-agnocast/standalone/run-universe.sh)
     fi
     log="$out/$mode-$round.log"
-    experiments/buffer/run-lyrical.sh bash -c 'TIMEFORMAT="graph_cpu %U %S"; time timeout -k 8 65 "$@"' bash "${command[@]}" >"$log" 2>&1 || { tail -25 "$log"; failed=1; continue; }
+    experiments/buffer/run-lyrical.sh "${isolate[@]}" bash -c 'TIMEFORMAT="graph_cpu %U %S"; time timeout -k 8 65 "$@"' bash "${command[@]}" >"$log" 2>&1 || { tail -25 "$log"; failed=1; continue; }
     if [[ $condition == overflow || $condition == extended ]]; then
       grep -q 'extended expected=' "$log" || failed=1
     else

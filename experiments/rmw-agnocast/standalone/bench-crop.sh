@@ -81,8 +81,7 @@ for round in "${rounds[@]}"; do
     transport=$mode
     if [[ $mode != agnocast && $mode != cyclone && $mode != zenoh ]]; then
       transport=standalone
-      isolate=(bwrap --ro-bind / / --dev-bind /dev /dev --bind /ws /ws --bind /tmp /tmp
-        --ro-bind /ws/build/standalone/distro /opt/ros/lyrical --chdir /ws)
+      isolate=(--stripped)
     fi
     experiments/buffer/run-lyrical.sh "${isolate[@]}" timeout -k 5 40 bash -ec '
       source build/agnocast-lyrical/install/local_setup.bash
@@ -113,7 +112,13 @@ for round in "${rounds[@]}"; do
         test "$(ros2 pkg prefix rmw_agnocast)" = /ws/build/standalone/poll-install/rmw_agnocast
       fi
       python3 src/universe_crop_benchmark/run_case.py "$arm" "$2.csv" "${opts[@]}" --resources "$2-resources.csv"
-    ' bash "$mode" "$out/$mode-$round" "$batch" "$transport" "$cie" >"$out/$mode-$round.log" 2>&1 || { tail -25 "$out/$mode-$round.log"; exit 1; }
+    ' bash "$mode" "$out/$mode-$round" "$batch" "$transport" "$cie" >"$out/$mode-$round.log" 2>&1 || {
+      log="$out/$mode-$round.log"
+      tail -10 "$log"
+      echo "Failed crop launch: $log"
+      grep -m 1 -E '\[(ERROR|FATAL)\]|what\(\):' "$log" || true
+      exit 1
+    }
     if [[ $cie == 1 && $transport == standalone ]]; then
       grep -q 'CIE benchmark announcement KeepLast(16)' "$out/$mode-$round.log"
     fi

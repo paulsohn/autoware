@@ -10,7 +10,7 @@ for round in 1 2; do
   for mode in "${modes[@]}"; do
     isolate=()
     if [[ $mode == standalone ]]; then
-      isolate=(bwrap --ro-bind / / --dev-bind /dev /dev --bind /ws /ws --bind /tmp /tmp --ro-bind /ws/build/standalone/distro /opt/ros/lyrical --chdir /ws)
+      isolate=(--stripped)
     fi
     experiments/buffer/run-lyrical.sh "${isolate[@]}" timeout -k 8 65 bash -ec '
       source build/agnocast-lyrical/install/local_setup.bash
