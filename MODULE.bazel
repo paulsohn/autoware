@@ -2694,6 +2694,12 @@ local_path_override(
     path = "src/universe/autoware_universe/evaluator/autoware_scenario_simulator_v2_adapter",
 )
 
+bazel_dep(name = "autoware_dummy_infrastructure")
+local_path_override(
+    module_name = "autoware_dummy_infrastructure",
+    path = "src/universe/autoware_universe/simulator/autoware_dummy_infrastructure",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

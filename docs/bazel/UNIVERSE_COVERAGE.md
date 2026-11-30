@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **232/244** packages have both definitions
-and root local overrides; **12** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **233/244** packages have both definitions
+and root local overrides; **11** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -416,7 +416,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 Bring the required local scenario-simulator/CARLA client and interface closure into Bazel transitively. Declare bags/scenarios and pinned external-service inputs where original tests require them. Check metrics, adapter protocols, simulated infrastructure, failure/recovery and clean shutdown; a mock does not satisfy an original test that requires a real service. Full adoption of other simulator repositories is a separate scope beyond this required closure.
 
 - [ ] [autoware_carla_interface](../../src/universe/autoware_universe/simulator/autoware_carla_interface/package.xml)
-- [ ] [autoware_dummy_infrastructure](../../src/universe/autoware_universe/simulator/autoware_dummy_infrastructure/package.xml)
+- [x] [autoware_dummy_infrastructure](../../src/universe/autoware_universe/simulator/autoware_dummy_infrastructure/package.xml) — Both readiness/selection/approval-transition cases and complete component/command/index build pass.
 - [x] [autoware_evaluation_adapter](../../src/universe/autoware_universe/evaluator/autoware_evaluation_adapter/package.xml) — Two service/publication cases pass in primary and enabled profiles; both commands and indexed resources build.
 - [ ] [autoware_fault_injection](../../src/universe/autoware_universe/simulator/autoware_fault_injection/package.xml)
 - [x] [autoware_kinematic_evaluator](../../src/universe/autoware_universe/evaluator/autoware_kinematic_evaluator/package.xml) — Original velocity-statistics case and complete component/command/index build pass.

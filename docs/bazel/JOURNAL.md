@@ -31617,6 +31617,27 @@ Both runners pass their two total cases and all command/index/library targets
 build in the [grouped gate](#phase-918-ros-adapter-gate). This does not qualify a
 complete scenario-simulator installation.
 
+<a id="phase-918-dummy-infrastructure"></a>
+
+## 2026-11-30 — Phase 9.18.1: Dummy infrastructure (complete)
+
+Purpose: expose the simulated infrastructure component with its real polling
+inputs and approval policy. Inspect constructor parameters, command selection,
+planning-factor stop-line calculation, timer and approval-ID retention. Use the
+narrow polling-subscriber facade plus local planning/V2X and registry nav_msgs.
+Register the original component class/command and config/launch/schema index.
+No original functional suite exists.
+
+The two added runtime cases first require all three inputs before output, then
+check default fallback, instrument matching, first-command/state selection and
+atomic manual-policy changes. Automatic approval requires both low velocity and
+nearby virtual-traffic-light control points. Check moving/far-stop refusal,
+approval retention for an accepted ID, and refusal for a new ID without those
+conditions. Use a single-threaded executor and several timer cycles per input
+transition. Both cases and the complete command/component/index build pass in
+the [grouped gate](#phase-918-ros-adapter-gate). No claim is made for live timer-rate
+updates or physical infrastructure.
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)

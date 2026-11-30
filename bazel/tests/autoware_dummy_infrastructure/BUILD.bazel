@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.cpp"],
+    dynamic_deps = [
+        "@autoware_dummy_infrastructure//:component",
+        "@autoware_dummy_infrastructure//:runtime_dynamic_deps",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "145",
+    },
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "//bazel/tests/evaluator_runtime:runtime",
+        "//bazel/tests/evaluator_runtime:test_main",
+        "@autoware_dummy_infrastructure//:node_library",
+    ],
+)
