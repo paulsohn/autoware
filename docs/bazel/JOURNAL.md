@@ -31068,3 +31068,16 @@ lock records the NVML 13.2.86 archive hash. Runtime still requires the NVIDIA
 user-space driver/kernel stack. The full build and the real NVML/GPU status
 case in [runtime_test](#phase-917-system-monitor) pass; unchanged CUDA/TensorRT
 qualification remains reusable. No driver or operating-system setup is installed.
+
+
+<a id="phase-917-monitor-interfaces"></a>
+
+## 2026-11-30 — Phase 9.17.6 prerequisite: Local monitor interfaces
+
+Purpose: declare the existing CPU, GPU, memory, network and disk message types
+needed by system monitoring. Add eleven ros_message targets with explicit nested
+and builtin Time dependencies, then include them in the package's existing
+language/index generation list. Do not alter schemas or duplicate the product's
+interface inventory. Both existing external-API wire runners pass, including
+43 generated type round-trips; typed monitor publication also passes in the
+[grouped gate](#phase-917-monitoring-gate).

@@ -83,3 +83,25 @@ ros_message(
     src = "CalibrationStatusArray.msg",
     deps = ["@builtin_interfaces//msg:Time", "//msg:CalibrationStatus"],
 )
+
+ros_message(name = "CpuStatus", src = "CpuStatus.msg", deps = [])
+
+ros_message(name = "CpuTemperature", src = "CpuTemperature.msg", deps = ["@builtin_interfaces//msg:Time"])
+
+ros_message(name = "CpuUsage", src = "CpuUsage.msg", deps = [":CpuStatus", "@builtin_interfaces//msg:Time"])
+
+ros_message(name = "GpuStatus", src = "GpuStatus.msg", deps = [":GpuUnitStatus", "@builtin_interfaces//msg:Time"])
+
+ros_message(name = "GpuUnitStatus", src = "GpuUnitStatus.msg", deps = [])
+
+ros_message(name = "MemoryStatus", src = "MemoryStatus.msg", deps = ["@builtin_interfaces//msg:Time"])
+
+ros_message(name = "NetworkStatus", src = "NetworkStatus.msg", deps = [":NetworkInterfaceStatus", "@builtin_interfaces//msg:Time"])
+
+ros_message(name = "NetworkInterfaceStatus", src = "NetworkInterfaceStatus.msg", deps = [])
+
+ros_message(name = "HddDeviceStatus", src = "HddDeviceStatus.msg", deps = [])
+
+ros_message(name = "HddPartitionStatus", src = "HddPartitionStatus.msg", deps = [])
+
+ros_message(name = "HddStatus", src = "HddStatus.msg", deps = [":HddDeviceStatus", ":HddPartitionStatus", "@builtin_interfaces//msg:Time"])

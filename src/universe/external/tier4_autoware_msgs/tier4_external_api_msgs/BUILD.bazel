@@ -10,6 +10,18 @@ default_generators(
     ],
     package_xml = "package.xml",
     deps = [
+        "//msg:CpuStatus",
+        "//msg:CpuTemperature",
+        "//msg:CpuUsage",
+        "//msg:GpuStatus",
+        "//msg:GpuUnitStatus",
+        "//msg:MemoryStatus",
+        "//msg:NetworkStatus",
+        "//msg:NetworkInterfaceStatus",
+        "//msg:HddDeviceStatus",
+        "//msg:HddPartitionStatus",
+        "//msg:HddStatus",
+
         "//srv:ResetMrm",
         "//msg:CalibrationStatus",
         "//msg:CalibrationStatusArray",
