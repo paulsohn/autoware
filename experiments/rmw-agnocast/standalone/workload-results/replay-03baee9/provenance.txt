@@ -1,0 +1,9 @@
+standalone=03baee963f86c81b089fec227b3b53258cb4e9a3
+experiment=b81e803560082199ed2b87d6f97ad7625508fdc6
+mode=full
+engine=docker
+baseline=524ad8a375937f919066c66d890c12c34930eaee
+Linux paulsohn-tuf 7.0.0-44-generic #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+ 15:39:24 up 17:12,  1 user,  load average: 1.37, 1.22, 1.56
+2.4.1
+ M experiments/buffer/JOURNAL.md
