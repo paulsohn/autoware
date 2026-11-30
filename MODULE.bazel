@@ -2751,6 +2751,13 @@ local_path_override(
     path = "src/universe/autoware_universe/simulator/autoware_redundancy_command_selector",
 )
 
+# CARLA sensor provider precedes its simulator consumer.
+bazel_dep(name = "carla_sensor_kit_description")
+local_path_override(
+    module_name = "carla_sensor_kit_description",
+    path = "src/launcher/autoware_launch/sensor_kit/carla_sensor_kit_launch/carla_sensor_kit_description",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

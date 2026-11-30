@@ -31856,3 +31856,21 @@ utility and regulatory_elements each pass one case; original projection passes
 three, including indexed-map/MGRS behavior. All six pass in the
 [grouped gate](#phase-9182-carla-gate). This covers all original functional tests;
 colcon and other Python interpreters have not been rerun.
+
+<a id="phase-9182-carla-sensors"></a>
+
+## 2026-11-30 — Phase 9.18.2: CARLA sensor-kit resources (complete)
+
+Purpose: provide the adapter's actual default sensor calibration from the local
+launcher snapshot. Inspect package.xml, config YAML, URDF/xacro includes and
+CMake's share installation. Add a local module/ament index with config/** and
+urdf/**. Declare sample sensor-kit, velodyne description and xacro providers;
+place the root override before its adapter consumer despite its launcher path.
+No implementation change or facade module is needed.
+
+There is no original functional suite. Add two root resource cases: locate the
+indexed YAML and require CAM_FRONT plus velodyne calibration keys; expand the
+actual sensors.xacro through declared providers and check the resulting sensor
+links. Both pass in the [grouped gate](#phase-9182-carla-gate). The adapter's
+full/light sensor-map loading also succeeds using that logical package index.
+This qualifies resource lookup/expansion, not physical calibration accuracy.

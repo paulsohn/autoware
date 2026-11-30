@@ -1,0 +1,16 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "resource_test",
+    srcs = ["test_resources.py"],
+    data = ["@carla_sensor_kit_description//:ament_index"],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    main = "test_resources.py",
+    precompile = "disabled",
+    deps = [
+        "@ament_index_python",
+        "@xacro//:xacro_lib",
+        requirement("pyyaml"),
+    ],
+)
