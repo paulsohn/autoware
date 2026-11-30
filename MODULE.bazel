@@ -2786,6 +2786,12 @@ local_path_override(
     path = "src/universe/autoware_universe/visualization/tier4_active_generator_rviz_plugin",
 )
 
+bazel_dep(name = "tier4_camera_view_rviz_plugin")
+local_path_override(
+    module_name = "tier4_camera_view_rviz_plugin",
+    path = "src/universe/autoware_universe/visualization/tier4_camera_view_rviz_plugin",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

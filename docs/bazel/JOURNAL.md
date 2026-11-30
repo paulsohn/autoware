@@ -32206,3 +32206,25 @@ removal/recovery. Complete factory and interaction runners in the
 
 Both package runners pass with the selected GNU/Cyclone profile; the original
 functional-suite inventory is empty and no required case is skipped.
+
+<a id="phase-919-camera-tools"></a>
+
+## 2026-11-30 — Phase 9.19: Bird-eye and third-person camera tools (complete)
+
+Purpose: expose all four original controller/tool exports with their SDK view
+providers. Moc all four Q_OBJECT headers and declare RViz common/default/rendering,
+Qt and OGRE owners; install the original plugin XML and icons. The actual source
+uses none of the manifest's ADAPI/component-interface APIs, so no extra facade
+or unused source dependency is introduced. No original functional suite exists.
+
+The factory runner must construct/destroy/unload both ViewControllers and both
+Tools. The interaction runner selects each controller through the actual view
+manager, exercises lookAt/reset/update and its associated tool activation, and
+checks the selected controller/camera. For bird-eye, additionally require the
+custom update to move the camera and select orthographic projection. Render a
+frame through the actual initialized window. Complete both runners in the
+[grouped gate](#phase-919-rviz-gate), keeping the diagnosed
+[duration/dispatch fix](#phase-919-camera-duration) separate from declarations.
+
+All four exported factories and the complete camera/tool workflow pass with the
+selected GNU/Cyclone profile; no required case is skipped.
