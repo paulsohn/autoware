@@ -1927,6 +1927,10 @@ extensions must select GNU unwinding before any native imports. Depend on
 `@python_ml//:runtime`, call preload_gnu_unwinder and retain its returned handle
 in a Bazel-owned bootstrap before importing the original entrypoint. Preserve the
 component's original program and use its public input/history initialization API.
+For a script with its own main block, use @python_ml//:defs.bzl gnu_py_binary;
+it generates this bootstrap and preserves direct/indexed execution, arguments,
+source identity and script-directory imports. Test fixtures importing original
+modules must initialize the same runtime before native imports.
 [Provider usage](../../third_party/python_ml/README.md).
 
 A lib/ data dependency or one shared libstdc++ does not determine which unwinder

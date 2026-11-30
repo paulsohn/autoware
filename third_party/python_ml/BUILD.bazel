@@ -1,5 +1,6 @@
 load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_library", "py_test")
+load(":defs.bzl", "gnu_py_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -91,5 +92,39 @@ py_test(
         requirement("numpy"),
         "@rules_python//python/runfiles",
         "@scipy",
+    ],
+)
+
+exports_files([
+    "defs.bzl",
+    "gnu_main.py.in",
+])
+
+gnu_py_binary(
+    name = "gnu_import_probe",
+    testonly = True,
+    main = "gnu_import_probe.py",
+    precompile = "disabled",
+    deps = [
+        "@rclpy",
+        requirement("matplotlib"),
+    ],
+)
+
+py_test(
+    name = "gnu_py_binary_test",
+    srcs = ["test_gnu_py_binary.py"],
+    args = ["$(rootpath :gnu_import_probe)"],
+    data = [":gnu_import_probe"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+    },
+    main = "test_gnu_py_binary.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
     ],
 )

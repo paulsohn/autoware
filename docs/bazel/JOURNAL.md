@@ -32920,3 +32920,36 @@ plugin, cold/warm inference, temporal/reset and calibrated six-camera ROS gates.
 Tiny or differently bound ONNX alternatives are not interchangeable small-model
 inputs. No source/module/model import or runtime acceptance is claimed here;
 BEVFormer remains incomplete while unaffected packages continue.
+
+<a id="phase-9202-gnu-python-commands"></a>
+
+## 2026-12-01 — Phase 9.20.2: GNU scientific-Python command bootstrap
+
+Purpose: apply the existing GNU-unwinder contract to original source scripts
+without changing their native-import order or ROS/plotting behavior. Exposing
+the intersection TTC command and rendering the crosswalk fixture reproduces a
+fresh-cache native crash: LLVM libunwind resumes an rclpy exception through the
+GNU personality/_Unwind_SetGR path while Matplotlib ft2font loads. Merely
+publishing libstdc++ under lib/ does not choose the first unwinder. Reuse the
+already qualified python_ml_runtime.preload_gnu_unwinder before native imports;
+keep that dependency/runtime initialization in Bazel-owned support.
+
+Add @python_ml//:defs.bzl gnu_py_binary. A Starlark template action records the
+original source's canonical runfiles identity. The generated Python main retains
+the GNU loader handle and uses runpy to execute the source as __main__, with its
+script directory on the import path. A generated .py output label satisfies
+rules_python's explicit-main contract. No executable identity is carried only
+in py_binary.args: direct subprocess and indexed execution must work too. Added
+root fixtures importing original modules initialize the same helper first.
+Original scripts, CLI policy and imports remain intact.
+
+Run the provider's complete two-runner suite with runtime/no-agnocast. Both pass:
+the unchanged four-case scientific runtime suite and three public-bootstrap
+cases. The latter imports actual rclpy before Matplotlib with a new font cache,
+catches a deliberate native FT2Font error and renders PNG output. It exercises
+a direct subprocess, a two-hop command symlink under a path containing spaces,
+and original source identity/help/argument forwarding. The selected GNU runtime
+is declared rather than supplied by host Python. The existing generic runtime
+companions are also selected in the sequential consumer gate; unchanged matching
+passing results remain reusable. Each plotting module still needs its complete
+original and actual command/plugin suite before its own acceptance is closed.

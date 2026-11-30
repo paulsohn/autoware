@@ -54,3 +54,31 @@ output. Smart MPC's extension, controller and ROS behavior remain a separate
 consumer gate. Offline Gaussian-process training through GPy is not supplied by
 this provider; it is not an unconditional controller dependency. A later training
 target must qualify its own GPy dependency rather than importing a host install.
+
+For a source file that has its own main block, use the provider-owned bootstrap:
+
+```starlark
+load("@python_ml//:defs.bzl", "gnu_py_binary")
+
+gnu_py_binary(
+    name = "plotter",
+    main = "scripts/plotter.py",
+    deps = ["@rclpy", requirement("matplotlib")],
+)
+```
+
+`gnu_py_binary` accepts the other `py_binary` attributes. It generates a main
+that loads the declared GNU unwinder, resolves the original source through
+runfiles, and executes it as `__main__`. Keep source behavior and import order
+unchanged. Source-directory imports, `__file__`, and CLI arguments retain their
+ordinary script semantics. Register the binary through the existing ament
+executable registration rule; do not register the generated main source.
+The public launcher works when started directly or through a registered command
+or subprocess. A child that bypasses the launcher and invokes a raw Python source
+file must arrange its own native-runtime initialization.
+
+The `gnu_py_binary_test` gate runs an actual ROS-first Matplotlib import,
+rendering and native font exception with a new cache in every child process.
+It also checks a two-hop command symlink under a path with spaces and original
+main identity in help output. The existing scientific-wheel suite remains
+required; this targeted probe does not replace it.

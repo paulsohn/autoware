@@ -1,0 +1,16 @@
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+"""Select native unwinding before executing the original Python entrypoint."""
+import runpy
+from pathlib import Path
+import sys
+
+from python.runfiles import runfiles
+from python_ml_runtime import preload_gnu_unwinder
+
+_unwinder = preload_gnu_unwinder()
+_main = runfiles.CreateOrRaise().Rlocation(@MAIN_RUNFILES_PATH@)
+if _main is None:
+    raise FileNotFoundError('The declared Python main is missing from runfiles')
+sys.path.insert(0, str(Path(_main).parent))
+runpy.run_path(_main, run_name='__main__')
