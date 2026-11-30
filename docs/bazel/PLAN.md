@@ -137,6 +137,10 @@ only when your current target demonstrates the need.
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);
   [evidence: calibration tools](JOURNAL.md#phase-912-calibrator).
+- [ ] Declare subprocess tool dependencies and isolate host-dependent test inputs.
+  [Native subprocess utilities](DEVELOPING.md#native-subprocess-utilities);
+  [pinned tools and actual-runtime evidence](JOURNAL.md#phase-917-linux-tools);
+  [original-suite fixture isolation](JOURNAL.md#phase-917-system-monitor).
 - [ ] Establish source-preservation and added-test locations.
   [Evidence: tests outside component packages](JOURNAL.md#2026-11-17-keep-added-integration-tests-outside-component-packages).
 - [ ] Separate component ownership from product-level composition.
@@ -2921,7 +2925,7 @@ and actual ROS publication. CMake declares no original functional suite.
 Synthetic fixtures qualify execution, not driving accuracy or full CARLA
 integration. Phase 9.17 is next; keep the existing SDK/compiler/SM pins.
 
-### Phase 9.17: System command modes, MRM, diagnostics and monitoring (in progress)
+### Phase 9.17: System command modes, MRM, diagnostics and monitoring (complete)
 
 9.17.1 qualifies the command-mode decider framework and default policy plugin
 at separate commit boundaries. All four framework and four policy cases pass,
@@ -2944,7 +2948,8 @@ including enabled Agnocast. The concrete provider package now passes all fifty
 original cases, its three-class factory check and real CBOR/Unix-datagram protocol
 check; the enabled original profile and wrapper protocol also pass. ADAPI
 forwarding now passes both ECU-role cases on RCLCPP and enabled Agnocast.
-The related MRM/service integrations are complete; diagnostics and monitoring follow.
+The related MRM/service integrations and the final diagnostics/monitoring group
+are complete. Phase 9.18 is next.
 Keep required local dependencies in the graph,
 inventory complete original suites and external prerequisites per module, and
 validate transitions, timeout/recovery and plugin/resource discovery. The
@@ -2972,6 +2977,22 @@ keep acceptance and commits per package. Select the primary RCLCPP profile and
 required enabled companions explicitly, following the original CMake backend
 conditions. The [shared runtime support](JOURNAL.md#phase-917-system-test-runtime)
 records grouped commands without introducing aggregate targets.
+
+#### Phase 9.17.6: Diagnostics and monitoring (complete)
+
+Graph merging/examples, ADAPI visualization, system monitoring and Velodyne
+monitoring pass their complete selected x86 gates. All 119 selected targets
+build; all sixteen primary runners pass, including the 49 original monitor
+cases without skips, two graph examples, seventeen utility cases, real
+NVML/CPU/memory/network behavior, marker/entrypoint and HTTP diagnostics checks.
+The merger also passes with enabled Agnocast and the heap hook. Preserve the
+original disabled copyright check; no dependency-related skip closes a module.
+All three reader help paths execute successfully without privileged operations.
+Pinned transformation/HTTP/Linux-tool providers and narrow stop-watch headers
+replace implicit environment/umbrella dependencies. Keep demonstrated source
+compatibility and mount-resolution fixes separate from build definitions.
+The [journal](JOURNAL.md#phase-917-monitoring-gate) records commands, diagnosed
+failures and limitations. Universe coverage is 228/244; Phase 9.17 is closed.
 
 ### Per-group adoption and acceptance
 

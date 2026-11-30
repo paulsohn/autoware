@@ -30906,6 +30906,87 @@ Verification uses the exact sequential package commands above. Buildifier,
 clang-format, XML parsing and whitespace checks pass for this module.
 
 
+<a id="phase-917-monitoring-gate"></a>
+
+## 2026-11-30 — Phase 9.17.6: Diagnostics and monitoring gate
+
+Purpose: integrate the five remaining diagnostic/monitoring packages together,
+while preserving per-package acceptance and commits. Inspect manifests,
+CMake/setup entrypoints, sources, original tests and indexed resources first.
+This group introduces no aggregate build or test target. The completed scope
+advances Universe coverage from 223/244 to 228/244 and closes Phase 9.17.
+
+Use the existing root-selected Lyrical, Clang 21.1.8, libstdc++ 13.3.0 and
+Cyclone DDS. System-monitor acceptance needs Linux x86_64, an NVIDIA/NVML driver
+visible to the tests, user/mount namespaces, a real ATA/NVMe/eMMC partition and
+a device-mapper-backed filesystem with visible /sys backing devices. The private
+mount fixture clones real mounts read-only; it does not change host mounts or
+provision disks. Its original eight cases must run without skips. The CPU driver
+needs exclusive /tmp/msr_reader.sock; refuse an existing reader's socket rather
+than unlinking it. No privileged reader daemon, chronyd configuration or network
+capture permissions are provisioned by these build rules.
+
+Run these commands sequentially from the repository root. Ignored user.bazelrc
+supplies local resource settings. Use existing module/test labels for grouped
+work, then keep delivery per package. Only the wrapper-based merger needs the
+additional enabled transport gate. No simulator, OCI export or Fast DDS gate is
+selected for these package boundaries.
+
+```sh
+packages=(
+  @autoware_diagnostic_graph_merger//...
+  @autoware_diagnostic_graph_test_examples//...
+  @autoware_adapi_visualizers//...
+  @autoware_system_monitor//...
+  @autoware_velodyne_monitor//...
+)
+companions=(
+  //bazel/tests/autoware_diagnostic_graph_merger/...
+  //bazel/tests/autoware_adapi_visualizers/...
+  //bazel/tests/autoware_system_monitor/...
+  //bazel/tests/autoware_velodyne_monitor/...
+  //bazel/tests/tier4_external_api_msgs/...
+  //third_party/tf_transformations:math_test
+  @linux_tools//:tools_test
+  @autoware_utils_system//:test_autoware_utils_system
+)
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel build \
+  --config=runtime --config=no-agnocast "${packages[@]}" "${companions[@]}"
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
+  --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  --test_output=errors "${packages[@]}" "${companions[@]}"
+# Require /dev/agnocast and the declared heap hook in this execution environment.
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
+  --config=runtime --local_test_jobs=1 --strategy=TestRunner=local \
+  --run_under=//bazel/agnocast:with_heaphook --test_env=ENABLE_AGNOCAST=1 \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
+  //bazel/tests/autoware_diagnostic_graph_merger:transport_test
+for reader in msr_reader hdd_reader traffic_reader; do
+  env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel run \
+    --config=runtime --config=no-agnocast "@autoware_system_monitor//:$reader" -- --help
+done
+```
+
+The grouped build passes, and the final test invocation builds all 119 selected
+targets and passes all sixteen primary runners, reusing unchanged passing results.
+Native XML records 74 cases, including all 49 original monitor cases, two
+original graph examples, seventeen original utils_system cases and the native
+companions. Python checks pass three marker/entrypoint cases, two transformation
+cases, the original PEP257 test and both external-API wire runners; the generated
+runner covers 43 declared wire types. Preserve the original explicitly disabled
+copyright test (one pytest skip); there are no dependency-related or native-test
+skips. The enabled merger passes its case with the heap hook. All three reader
+help paths return success without starting privileged services. Targeted
+Buildifier/clang-format, Python syntax/flake8, XML/archive-manifest and whitespace
+checks pass. Module details below consolidate diagnosed failures and final fixes.
+
+Package-pattern queries help find labels, but are not configured acceptance.
+A complete unconfigured deps query traverses pre-existing optional registry
+branches such as OSQP CUDA/benchmark inputs; use the configured commands above
+to qualify the selected consumer closure rather than patching unused branches.
+
+
 <a id="phase-917-linux-tools"></a>
 
 ## 2026-11-30 — Phase 9.17.6: Declared Linux utility provider

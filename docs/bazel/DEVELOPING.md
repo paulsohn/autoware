@@ -1041,6 +1041,24 @@ another plugin's layout. Validate selected factories together as well as alone.
 For subprocess log capture, read a shared regular-file descriptor with os.pread;
 seeking it also changes the child's write offset and can corrupt captured output.
 
+## Native subprocess utilities
+
+Declare external commands as runtime inputs, not assumptions about apt packages
+or the caller's PATH. Reusable tool acquisition/helpers belong in third_party/;
+the consuming package indexes its required tree and keeps the original command
+names. The Linux x86_64 linux_tools provider supplies pinned CLI payloads and
+with_linux_tools for declared runfiles or indexed execution. Extend its manifest
+and tools_test together when adding commands; retain canonical platform/C++
+libraries rather than introducing another libc/libstdc++ from binary packages.
+
+Keep native tool runtime prerequisites explicit: a chronyc executable does not
+configure chronyd, and reader binaries do not grant kernel/device permissions.
+For host-dependent original suites, stage writable fixtures under TEST_TMPDIR
+and control threshold-test inputs in bazel/tests/. Preserve original assertions
+and pair controlled inputs with an actual-runtime companion. Full mount suites
+must obtain real required mounts in an isolated namespace and report missing
+prerequisites as failures. See the [monitor gate](JOURNAL.md#phase-917-system-monitor).
+
 ## Launch resource composition
 
 For file-only inspection, export the required XML/configuration files and
