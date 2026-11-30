@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(agnocast_cyclone_gateway)
+project(rmw_agnocast_gateway)
 find_package(ament_cmake REQUIRED)
 install(PROGRAMS gateway.py DESTINATION lib/${PROJECT_NAME} RENAME topic_gateway)
 install(FILES gateway_config.py gateway_discovery.py DESTINATION lib/${PROJECT_NAME})

@@ -18,7 +18,7 @@ Save the commit ID alongside your project's dependencies. The kernel module vers
 ```bash
 sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-zenoh-cpp ros-lyrical-rosbag2-storage-default-plugins
 rosdep update
-rosdep install --rosdistro lyrical --ignore-src -t build -t buildtool -t build_export -t buildtool_export --from-paths src examples
+rosdep install --rosdistro lyrical --ignore-src -t build -t buildtool -t build_export -t buildtool_export -t exec --from-paths src examples
 ```
 
 Stage the two ROS package schemas locally so message generation can resolve them during the build. The catalog maps the schema URI used in package.xml to these files.
@@ -157,7 +157,7 @@ cd "$HOME/rmw_agnocast"
 unset LD_PRELOAD
 AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnocast_heaphook[.]so$')"
 test -f "$AGNOCAST_HOOK"
-ros2 run agnocast_cyclone_gateway topic_gateway export std_msgs/msg/String /topic /from_robot/topic --heaphook "$AGNOCAST_HOOK"
+ros2 run rmw_agnocast_gateway topic_gateway export std_msgs/msg/String /topic /from_robot/topic --heaphook "$AGNOCAST_HOOK"
 ```
 
 Use the absolute hook path from step 3. The command starts a native reader and a Cyclone writer in separate processes. The gateway advertises the DDS topic immediately. Watch for both endpoint readiness lines. The native subscription arms when a compatible DDS reader appears.
@@ -182,7 +182,7 @@ Expect a positive count on /from_robot/topic. The gateway releases its native su
 For the reverse direction, set `AGNOCAST_HOOK` as above in another gateway terminal with the project overlay sourced. This example imports a distinct peer topic into the local graph.
 
 ```bash
-ros2 run agnocast_cyclone_gateway topic_gateway import std_msgs/msg/String /from_peer/topic /local/peer_topic --heaphook "$AGNOCAST_HOOK"
+ros2 run rmw_agnocast_gateway topic_gateway import std_msgs/msg/String /from_peer/topic /local/peer_topic --heaphook "$AGNOCAST_HOOK"
 ```
 
 Run a listener on /local/peer_topic with the native setup from step 5. Publish on /from_peer/topic from the Cyclone peer. An import subscribes immediately. Each positional command above owns one route until Ctrl+C. Both routes use volatile history, depth 10, best-effort input and reliable output. Use `--input-reliability reliable` for a reliable source when the bridge must request retransmission, or set `--output-reliability best_effort` for compatible readers. Use `--depth` for queue depth. Each serialized sample must fit within 64 MiB. When the Cyclone writer stalls, an export keeps the sample being sent plus the newest waiting sample. New arrivals replace older waiting samples. On shutdown, the native worker reports the number replaced as `export overwritten`. A reliable DDS output covers samples the gateway publishes. For a complete archive through a peer outage, record on the native host as well. This release has laptop-to-isolated-container evidence in both directions. Two physical hosts still need qualification.
@@ -190,7 +190,7 @@ Run a listener on /local/peer_topic with the native setup from step 5. Publish o
 For several topics, put the native-to-network topic names under `exports` and the network-to-native names under `imports` in one JSON file. Start with the installed example and edit the heap hook path for your host. Keep its required `"dynamic_discovery": false` for configured routes only. Set it to `true` on both native islands for additional matching topics. An ordinary network subscriber can trigger a route without installing Agnocast. Keep a configured export for topics a remote stock recorder should discover, including with `ros2 bag record -a`. An optional `discovery_namespace` limits the discovery scope. Use matching discovery namespaces on the participating gateways.
 
 ```bash
-cp "$(ros2 pkg prefix --share agnocast_cyclone_gateway)/config/cyclonedds.json" ./gateway.json
+cp "$(ros2 pkg prefix --share rmw_agnocast_gateway)/config/cyclonedds.json" ./gateway.json
 export RMW_AGNOCAST_GATEWAY_CONFIG="$PWD/gateway.json"
 ```
 
@@ -199,18 +199,34 @@ The `topic` field always names the local Agnocast topic. An entry such as `{"top
 For manual startup, use the gateway terminal.
 
 ```bash
-ros2 run agnocast_cyclone_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONFIG"
+ros2 run rmw_agnocast_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONFIG"
 ```
 
 For automatic startup, set both variables in the native application's terminal before launching the node. Use the same configuration path for applications sharing the gateway.
 
 ```bash
 export RMW_AGNOCAST_GATEWAY_CONFIG="$(realpath gateway.json)"
-export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix agnocast_cyclone_gateway)/lib/agnocast_cyclone_gateway/topic_gateway"
+export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix rmw_agnocast_gateway)/lib/rmw_agnocast_gateway/topic_gateway"
 ros2 run examples_rclcpp_minimal_publisher publisher_member_function
 ```
 
-The installed `zenoh.json` selects a Zenoh worker. Start your Zenoh router before launching that gateway. [Cyclone configuration](src/agnocast_cyclone_gateway/config/cyclonedds.json) · [Zenoh configuration](src/agnocast_cyclone_gateway/config/zenoh.json)
+The installed `zenoh.json` selects a Zenoh worker. Start your Zenoh router before launching that gateway. [Cyclone configuration](src/rmw_agnocast_gateway/config/cyclonedds.json) · [Zenoh configuration](src/rmw_agnocast_gateway/config/zenoh.json)
+
+### Gateway Q&A
+
+**Which RMW should I select in each terminal?**
+
+| Terminal | What to set |
+|---|---|
+| Local Agnocast application or local recorder | Set `RMW_IMPLEMENTATION=rmw_agnocast` and preload the heap hook as in step 5. Keep these settings when the application starts the gateway automatically. |
+| Manually launched gateway | Source the overlay and unset `LD_PRELOAD`. You can leave `RMW_IMPLEMENTATION` unset. Select the network transport with `network_rmw` in the JSON, or with `--network-rmw` on a positional export or import command. Omitting the network setting selects Cyclone DDS. |
+| Network peer or network-side recorder | Select the configured network RMW in this terminal, for example `RMW_IMPLEMENTATION=rmw_zenoh_cpp` for the Zenoh example. Use the usual peer or router configuration for that middleware. |
+
+The gateway launches a separate ROS process for each side of a route and sets each worker’s RMW explicitly. For an export, the Agnocast worker subscribes locally and the network worker publishes. An import reverses those roles. The gateway supplies the configured heap hook to the Agnocast worker only. Setting `RMW_IMPLEMENTATION` in the gateway terminal does not override `network_rmw`.
+
+**Do I need a different gateway for each network RMW?**
+
+Use the same `rmw_agnocast_gateway` executable for Cyclone DDS (`rmw_cyclonedds_cpp`) and Zenoh (`rmw_zenoh_cpp`). Install the selected network RMW where its worker runs. These are the two supported network choices in this revision. An additional RMW needs explicit support and validation of discovery, QoS matching and message delivery.
 
 ## 8. Decide which processes to migrate together
 
