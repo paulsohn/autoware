@@ -3810,3 +3810,27 @@ pass, including Intensity/Cluster/Flat rendering under the selected GNU/Qt6
 profile. The complete shared RViz suite also passes all 28 runners.
 [Exact source diagnosis and acceptance](JOURNAL.md#phase-919-marker-duration).
 Older SDK/colcon execution is not claimed.
+
+<a id="camera-view-update-duration"></a>
+
+## Bird-eye controller: match the scheduler's update signature
+
+- [ ] Associate a matching upstream PR. A scoped camera/update PR search finds
+  no match on 2026-11-30; no submission is recorded.
+
+Current [upstream bird-eye controller](https://github.com/autowarefoundation/autoware_universe/blob/main/visualization/tier4_camera_view_rviz_plugin/src/bird_eye_view_controller.cpp)
+still overrides float update and forwards floats to its base. RViz 15.2.6's
+FramePositionTrackingViewController overrides the nanosecond API, so compilation
+rejects that call. A conversion only at the base call would still let the new
+scheduler bypass the derived float override and its custom camera update.
+
+Deduce the SDK base member's common argument type and use it in the override's
+declaration/definition. Forward the exact SDK durations and retain updateCamera;
+no ROS-release cutoff or camera geometry change is required. The
+[Lyrical tracker](https://github.com/autowarefoundation/autoware_universe/issues/13620)
+is related context only. All four controller/tool factories initialize and
+unload, and the real view-manager workflow passes both tool activations. A
+ViewController-pointer update must move the bird-eye camera to (7,3,500) after
+X/Y changes and preserve orthographic projection, exercising actual dispatch.
+[Reproducer and current GNU/Qt6 gate](JOURNAL.md#phase-919-camera-duration).
+Older SDK/CMake builds were not run; no cross-version test result is implied.

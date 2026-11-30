@@ -32030,3 +32030,24 @@ package/chrono PR searches on 2026-11-30 find no matching patch. Complete the
 factory and actual feature-cloud rendering/color-mode companion in the
 [grouped gate](#phase-919-rviz-gate). No original assertions are changed and no
 older SDK/colcon build is claimed. The factory and all three rendered color modes pass.
+
+<a id="phase-919-camera-duration"></a>
+
+## 2026-11-30 — Phase 9.19: Camera update override signature (complete)
+
+Purpose: preserve bird-eye camera updates under the selected RViz scheduler.
+Compilation rejects forwarding floats to FramePositionTrackingViewController's
+nanosecond update. Merely converting the base call would leave the derived
+float override hiding the modern override, allowing scheduled camera updates
+to bypass the custom updateCamera method.
+
+Deduce the common argument type from the base update member-function pointer
+and use that alias in the declaration/definition. Forward the exact SDK argument
+type and retain updateCamera. This selects float seconds for an older matching
+base signature and chrono for the current one without a guessed release cutoff.
+Current upstream main still uses the float signature; scoped camera/update PR
+searches on 2026-11-30 find no match. The actual initialized-controller companion
+must set X/Y, invoke update through ViewController and observe camera-parent
+position (7,3,500) plus orthographic projection. Complete it and all four factories
+in the [gate](#phase-919-rviz-gate); older SDK execution remains unqualified.
+Both controller/tool workflows and all four factories pass.

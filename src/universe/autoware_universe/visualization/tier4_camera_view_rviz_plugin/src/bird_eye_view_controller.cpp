@@ -170,7 +170,7 @@ void BirdEyeViewController::mimic(rviz_common::ViewController * source_view)
     setPosition(source_camera_parent->getPosition());
   }
 }
-void BirdEyeViewController::update(float dt, float ros_dt)
+void BirdEyeViewController::update(detail::UpdateDuration dt, detail::UpdateDuration ros_dt)
 {
   FramePositionTrackingViewController::update(dt, ros_dt);
   updateCamera();

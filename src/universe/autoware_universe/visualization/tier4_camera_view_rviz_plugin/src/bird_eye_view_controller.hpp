@@ -60,6 +60,15 @@ class VectorProperty;
 
 namespace tier4_camera_view_rviz_plugin
 {
+namespace detail
+{
+// Match the SDK override signature: float seconds on older RViz, chrono on current RViz.
+template <class Owner, class Duration>
+Duration updateDuration(void (Owner::*)(Duration, Duration));
+using UpdateDuration =
+  decltype(updateDuration(&rviz_common::FramePositionTrackingViewController::update));
+}  // namespace detail
+
 /** @brief A first-person camera, controlled by yaw, pitch, and position. */
 class BirdEyeViewController : public rviz_common::FramePositionTrackingViewController
 {
@@ -85,7 +94,7 @@ public:
    * @param source_view must return a valid @c Ogre::Camera* from getCamera(). */
   void mimic(rviz_common::ViewController * source_view) override;
 
-  void update(float dt, float ros_dt) override;
+  void update(detail::UpdateDuration dt, detail::UpdateDuration ros_dt) override;
 
 protected:
   void onTargetFrameChanged(
