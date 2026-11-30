@@ -32168,6 +32168,25 @@ from Bazel declarations.
 Both package runners pass with the selected GNU/Cyclone profile; the original
 functional-suite inventory is empty and no required case is skipped.
 
+<a id="phase-919-active-panel"></a>
+
+## 2026-11-30 — Phase 9.19: Active trajectory-generator panel (complete)
+
+Purpose: expose the original scored-trajectory selector label. Declare the local
+internal-planning messages, shared ROS/RViz owners and explicit Q_OBJECT header;
+register the original ActiveGeneratorPanel export and plugins resource index.
+No original functional suite exists and no implementation change is required.
+
+Initialize the factory-created widget in a real RViz context. Publish two scored
+candidates with distinct UUIDs and matching generator metadata. Observe No data,
+then the higher-scored learned generator, then the rule generator after a score
+change, then No data on an empty message. Exercise the actual ROS subscription,
+label/style update and widget paint. Complete both runners in the
+[grouped gate](#phase-919-rviz-gate).
+
+Both package runners pass with the selected GNU/Cyclone profile; the original
+functional-suite inventory is empty and no required case is skipped.
+
 <a id="phase-919-traffic-display"></a>
 
 ## 2026-11-30 — Phase 9.19: Map-backed traffic-light display (complete)
