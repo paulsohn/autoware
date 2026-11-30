@@ -105,7 +105,7 @@ class MultiCameraCombiner(Node):
                 missing = [name for name, img in self.images.items() if img is None]
                 if not self._logged_missing:
                     self._logged_missing = True
-                    self.get_logger().warn(f"Waiting for images from: {missing}")
+                    self.get_logger().warning(f"Waiting for images from: {missing}")
                 return
 
             # Log first time we publish

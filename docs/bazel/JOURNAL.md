@@ -31874,3 +31874,21 @@ actual sensors.xacro through declared providers and check the resulting sensor
 links. Both pass in the [grouped gate](#phase-9182-carla-gate). The adapter's
 full/light sensor-map loading also succeeds using that logical package index.
 This qualifies resource lookup/expansion, not physical calibration accuracy.
+
+<a id="phase-9182-camera-logger"></a>
+
+## 2026-11-30 — Phase 9.18.2: Camera readiness logging API (complete)
+
+Purpose: fix a demonstrated original-source compatibility blocker separately
+from build definitions. With only five of six camera inputs, the actual combiner
+timer calls RcutilsLogger.warn and raises AttributeError under selected Lyrical
+rclpy. Replace that single call with warning, preserving text, throttling and
+readiness behavior. No algorithm or original assertion changes are needed.
+
+The root camera peer now verifies no output before the sixth input and the
+correct two-row image afterward. The actual camera executable reaches its
+waiting state and exits cleanly on SIGINT. All 27 original adapter cases, four
+runtime cases and three native-node launch checks pass in the
+[grouped gate](#phase-9182-carla-gate). Current upstream main still uses warn;
+a scoped matching-PR search on 2026-11-30 returns no association. See
+[AWF feedback](UPSTREAM_AWF.md#carla-camera-logger).

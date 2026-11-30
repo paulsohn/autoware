@@ -3734,3 +3734,28 @@ are related Lyrical trackers; the older PR supplies the matching patch scope.
 See the [reproducer and qualification](JOURNAL.md#phase-918-localization-headers).
 The full component/command/index build and both original cases pass in the
 111-target/sixteen-runner group. No older ROS or colcon result is claimed.
+
+
+<a id="carla-camera-logger"></a>
+
+## CARLA camera combiner: current rclpy logger method
+
+- [ ] Associate the single-call correction with a matching upstream issue/PR.
+  Current [upstream source](https://github.com/autowarefoundation/autoware_universe/blob/main/simulator/autoware_carla_interface/src/autoware_carla_interface/multi_camera_combiner_node.py)
+  still uses warn; a scoped matching-PR search returns no result on 2026-11-30.
+- [x] Verify the actual waiting-for-input and six-camera output paths with
+  selected Lyrical rclpy/Cyclone DDS. No upstream submission is recorded.
+
+With five of six camera streams available, the timer invokes
+RcutilsLogger.warn, which does not exist in the selected rclpy. It raises
+AttributeError before normal readiness handling completes. Replace that one
+call with warning, preserving log text, throttling and behavior. The related
+[Autoware Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+and [Universe tracker](https://github.com/autowarefoundation/autoware_universe/issues/13620)
+provide migration context; neither is a matching patch association.
+
+The [package gate](JOURNAL.md#phase-9182-camera-logger) passes all 27 unchanged
+original cases, four added runtime/entrypoint cases and three native launch
+checks. It exercises the formerly failing readiness branch, verifies pixel
+ordering after the sixth camera and starts/stops the actual camera executable.
+Older ROS distributions, colcon and a live CARLA server are not qualified here.
