@@ -2065,6 +2065,16 @@ flag selects its CPU-only capability; explicitly published TensorRT targets
 remain available, so a recursive module build still includes them. Model paths,
 precision and batch selection remain caller/product parameters.
 
+SIMPL also exposes --@autoware_simpl_prediction//:enable_cuda=false. This selects
+its CMake-compatible helper-only library and complete original suite; it does
+not provide a CPU prediction node. GPU sources/headers, SDK implementations,
+node records/executables and model resources are absent from that configured
+public closure. The default true profile retains the actual TensorRT node and
+its indexed model provider. Select capabilities explicitly rather than probing
+host SDK installation; inspect the public library/index/test closure when
+asserting a no-SDK profile. A Bzlmod declaration is not itself a linked runtime
+implementation. [Acceptance evidence](JOURNAL.md#phase-9202-simpl-cpu).
+
 ### Common-library engine cache
 
 Pass an explicit engine_path to TrtCommonConfig when ONNX resources are indexed

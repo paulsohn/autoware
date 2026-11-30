@@ -33137,3 +33137,39 @@ cases, standard/experimental manager-plugin behavior and three plotting cases.
 All active originals are retained and no dependency-related skips occur. Agg
 renders this standalone plot without an interactive window; the OpenCV backend
 belongs to the separately tested classifier debug tool, not this command.
+
+<a id="phase-9202-simpl-cpu"></a>
+
+## 2026-12-01 — Phase 9.20.2: SIMPL explicit CPU helper profile
+
+Purpose: represent the no-CUDA/TensorRT branch already present in the module's
+CMake contract. Inspect its filtered source list and all 11 original test files:
+without the SDK it omits trt_simpl.cpp and simpl_node.cpp and registers no node,
+while keeping the archetype/conversion/pre/postprocessing helper library and
+complete original suite. Add enable_cuda, default true, selecting the matching
+source/header lists and SDK/static/shared dependencies together. Do not invent
+a CPU inference substitute or auto-detect host CUDA.
+
+An explicitly incompatible gpu_component alias propagates through generated
+node/main and SDK launcher targets in the CPU profile. Its ament index keeps the
+helper library/configuration but omits GPU component records, executable and
+model-provider runtime data. The existing root learned-runtime companion uses
+that same GPU capability boundary. Preserve every original assertion and source
+file; no implementation correction is needed.
+
+Build all module targets and run the original suite with enable_cuda=false,
+runtime/no-agnocast and Cyclone. All 49 original cases pass with no skipped or
+disabled cases. Inspect configured deps of the public library, shared library,
+index and original test, together with the CPU classifier closure: no selected
+CUDA, TensorRT, autoware_cuda_utils, tensorrt_common or learned-classifier
+implementation/runtime target appears. The CPU index has no prediction node.
+This is a selected-target/action claim, not absence of SDK module metadata from
+the root dependency graph.
+
+Restore the default true configuration and run the full module plus its existing
+runtime, simpl_launch_paths_test and simpl_model_resources_test companions. All
+four runners pass: the same 49 originals, two native FP32 behavior cases and
+both indexed resource/launch checks. Actual inference handles history, read-only
+models, cache reload and node prediction/missing-agent removal. CPU helpers do
+not qualify model inference; the separately passed GPU profile does. No new
+Fast DDS, full simulator or deployment-export gate is required.

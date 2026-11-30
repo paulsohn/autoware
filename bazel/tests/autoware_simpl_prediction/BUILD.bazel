@@ -7,7 +7,7 @@ tensorrt_cc_test(
     data = ["@autoware_simpl_prediction//:ament_index"],
     dynamic_deps = [
         "@ament_index_cpp//:ament_index_cpp",
-        "@autoware_simpl_prediction",
+        "@autoware_simpl_prediction//:gpu_component",
         "@autoware_simpl_prediction//:runtime_dynamic_deps",
     ],
     env = {

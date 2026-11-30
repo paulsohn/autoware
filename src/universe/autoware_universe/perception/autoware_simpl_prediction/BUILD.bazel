@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
@@ -6,10 +7,44 @@ load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
 
+bool_flag(
+    name = "enable_cuda",
+    build_setting_default = True,
+)
+
+config_setting(
+    name = "cuda_enabled",
+    flag_values = {":enable_cuda": "true"},
+)
+
 cc_library(
     name = "library",
-    srcs = glob(["src/**/*.cpp"]),
-    hdrs = glob(["include/**/*.hpp"]),
+    srcs = glob(
+        ["src/**/*.cpp"],
+        exclude = [
+            "src/trt_simpl.cpp",
+            "src/simpl_node.cpp",
+        ],
+    ) + select({
+        ":cuda_enabled": [
+            "src/simpl_node.cpp",
+            "src/trt_simpl.cpp",
+        ],
+        "//conditions:default": [],
+    }),
+    hdrs = glob(
+        ["include/**/*.hpp"],
+        exclude = [
+            "include/autoware/simpl_prediction/trt_simpl.hpp",
+            "include/autoware/simpl_prediction/simpl_node.hpp",
+        ],
+    ) + select({
+        ":cuda_enabled": [
+            "include/autoware/simpl_prediction/simpl_node.hpp",
+            "include/autoware/simpl_prediction/trt_simpl.hpp",
+        ],
+        "//conditions:default": [],
+    }),
     copts = [
         "-Wall",
         "-Wextra",
@@ -17,13 +52,11 @@ cc_library(
     ],
     strip_include_prefix = "include",
     deps = [
-        "@autoware_cuda_utils",
         "@autoware_internal_debug_msgs//:cc",
         "@autoware_lanelet2_utils",
         "@autoware_map_msgs//:cc",
         "@autoware_object_recognition_utils",
         "@autoware_perception_msgs//:cc",
-        "@autoware_tensorrt_common//:autoware_tensorrt_common_library",
         "@autoware_utils",
         "@autoware_utils_debug",
         "@autoware_utils_geometry",
@@ -35,7 +68,13 @@ cc_library(
         "@rclcpp_components//:rclcpp_components_library",
         "@std_msgs//:cc",
         "@visualization_msgs//:cc",
-    ],
+    ] + select({
+        ":cuda_enabled": [
+            "@autoware_cuda_utils",
+            "@autoware_tensorrt_common//:autoware_tensorrt_common_library",
+        ],
+        "//conditions:default": [],
+    }),
 )
 
 collect_transitive_dynamic_deps(
@@ -46,7 +85,6 @@ collect_transitive_dynamic_deps(
         "@autoware_map_msgs//:cc_shared",
         "@autoware_object_recognition_utils//:runtime_dynamic_deps",
         "@autoware_perception_msgs//:cc_shared",
-        "@autoware_tensorrt_common",
         "@autoware_utils//:runtime_dynamic_deps",
         "@autoware_utils_debug//:runtime_dynamic_deps",
         "@geometry_msgs//:cc_shared",
@@ -56,7 +94,10 @@ collect_transitive_dynamic_deps(
         "@rclcpp_components//:rclcpp_components",
         "@std_msgs//:cc_shared",
         "@visualization_msgs//:cc_shared",
-    ],
+    ] + select({
+        ":cuda_enabled": ["@autoware_tensorrt_common"],
+        "//conditions:default": [],
+    }),
 )
 
 cc_shared_library(
@@ -71,9 +112,19 @@ cc_shared_library(
     ],
 )
 
+# Incompatibility propagates through registration/main generation and SDK launchers.
+alias(
+    name = "gpu_component",
+    actual = ":autoware_simpl_prediction",
+    target_compatible_with = select({
+        ":cuda_enabled": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
 rclcpp_components_register_node(
     name = "simpl_native",
-    component = ":autoware_simpl_prediction",
+    component = ":gpu_component",
     node_name = "autoware_simpl_prediction_exe",
     plugin = "autoware::simpl_prediction::SimplNode",
 )
@@ -96,14 +147,23 @@ register_ament_files(
 )
 
 ament_index(
-    components = [":simpl_native_record"],
+    components = select({
+        ":cuda_enabled": [":simpl_native_record"],
+        "//conditions:default": [],
+    }),
     data = glob([
         "config/**",
         "launch/**",
-    ]) + [":executables"],
+    ]) + select({
+        ":cuda_enabled": [":executables"],
+        "//conditions:default": [],
+    }),
     libraries = [":autoware_simpl_prediction"],
     package_xml = "package.xml",
-    deps = ["@autoware_simpl_prediction_models//:ament_index"],
+    deps = select({
+        ":cuda_enabled": ["@autoware_simpl_prediction_models//:ament_index"],
+        "//conditions:default": [],
+    }),
 )
 
 cc_test(
