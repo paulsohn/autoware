@@ -894,6 +894,14 @@ or explicitly scoped milestones, and run Fast DDS only with approval. Reuse
 passing results when code and configuration are unchanged. Document the actual
 scope; an interrupted sweep is not a passing sweep.
 
+<a id="required-test-selection"></a>
+
+Check required test labels before relying on a wildcard package pattern. Bazel
+excludes `manual` targets from wildcard selection. Pass those labels explicitly
+when they belong to the module's acceptance suite. A plain `xfail` target tag
+does not supply passing evidence or excuse a required failure. Inspect test
+logs and XML for the actual cases, failures and skips.
+
 For feature-gated native dependency tests, preserve the original driver as well
 as its executable. Check that required backends actually ran: an exit-zero
 "unsupported" path does not satisfy the gate. Preserve driver contracts such as

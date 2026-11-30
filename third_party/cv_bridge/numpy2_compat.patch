@@ -1,0 +1,42 @@
+# Module/version: cv_bridge 4.1.0-3.rcr.2 with NumPy 2.4.6.
+# Failure: the full conversion suite calls removed ndarray.tostring(), while
+# production byte-order conversion calls removed ndarray.newbyteorder().
+# Scope: use tobytes() in unchanged byte-length assertions and a dtype view
+# after byteswap in production, preserving conversion values and test expectations.
+# Verification: all 17 original C++/Python cases and actual camera decode pass.
+# Upstream: matches ros-perception/vision_opencv PR #573 (open, checked
+# 2026-11-30): https://github.com/ros-perception/vision_opencv/pull/573
+
+diff --git a/python/cv_bridge/core.py b/python/cv_bridge/core.py
+--- a/python/cv_bridge/core.py
++++ b/python/cv_bridge/core.py
+@@ -183,7 +183,7 @@
+ 
+         # If the byte order is different between the message and the system.
+         if img_msg.is_bigendian == (sys.byteorder == 'little'):
+-            im = im.byteswap().newbyteorder()
++            im = im.byteswap().view(im.dtype.newbyteorder())
+ 
+         if desired_encoding == 'passthrough':
+             return im
+diff --git a/test/conversions.py b/test/conversions.py
+--- a/test/conversions.py
++++ b/test/conversions.py
+@@ -34,7 +34,7 @@
+                             self.assertTrue(original.shape[:2] == newimg.shape[:2])
+                         else:
+                             self.assertTrue(original.shape == newimg.shape)
+-                        self.assertTrue(len(original.tostring()) == len(newimg.tostring()))
++                        self.assertTrue(len(original.tobytes()) == len(newimg.tobytes()))
+ 
+     # From:
+     # http://docs.opencv.org/2.4/modules/highgui/doc/reading_and_writing_images_and_video.html#Mat
+@@ -65,7 +65,7 @@
+                             self.assertTrue(original.shape[:2] == newimg.shape[:2])
+                         else:
+                             self.assertTrue(original.shape == newimg.shape)
+-                        self.assertTrue(len(original.tostring()) == len(newimg.tostring()))
++                        self.assertTrue(len(original.tobytes()) == len(newimg.tobytes()))
+ 
+     def test_endianness(self):
+         br = CvBridge()

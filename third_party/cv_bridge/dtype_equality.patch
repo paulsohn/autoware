@@ -1,0 +1,34 @@
+# Module/version: cv_bridge 4.1.0-3.rcr.2.
+# Failure: decoding a valid camera Image aborts with Unsupported numpy array
+# dtype; the generated NumPy adapter compares dtype object identity.
+# Scope: compare dtype value equality, including native-byteorder descriptors
+# created by the original Python Image decoder.
+# Verification: all 17 original C++/Python cases and actual camera decode pass.
+# Upstream: selected RCR overlay inspected 2026-11-30; the generated adapter
+# belongs to the registry overlay, not the upstream ROS Python implementation.
+
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -114,14 +114,14 @@
+         "  }",
+         "  py::buffer_info buf = arr.request();",
+         "  int depth = -1;",
+-        "  if (arr.dtype().is(py::dtype::of<uint8_t>())) depth = CV_8U;",
+-        "  else if (arr.dtype().is(py::dtype::of<int8_t>())) depth = CV_8S;",
+-        "  else if (arr.dtype().is(py::dtype::of<uint16_t>())) depth = CV_16U;",
+-        "  else if (arr.dtype().is(py::dtype::of<int16_t>())) depth = CV_16S;",
+-        "  else if (arr.dtype().is(py::dtype::of<int32_t>())) depth = CV_32S;",
+-        "  else if (arr.dtype().is(py::dtype::of<float>())) depth = CV_32F;",
+-        "  else if (arr.dtype().is(py::dtype::of<double>())) depth = CV_64F;",
+-        "  else if (arr.dtype().is(py::dtype::of<int64_t>()) || arr.dtype().is(py::dtype::of<uint64_t>())) {",
++        "  if (arr.dtype().equal(py::dtype::of<uint8_t>())) depth = CV_8U;",
++        "  else if (arr.dtype().equal(py::dtype::of<int8_t>())) depth = CV_8S;",
++        "  else if (arr.dtype().equal(py::dtype::of<uint16_t>())) depth = CV_16U;",
++        "  else if (arr.dtype().equal(py::dtype::of<int16_t>())) depth = CV_16S;",
++        "  else if (arr.dtype().equal(py::dtype::of<int32_t>())) depth = CV_32S;",
++        "  else if (arr.dtype().equal(py::dtype::of<float>())) depth = CV_32F;",
++        "  else if (arr.dtype().equal(py::dtype::of<double>())) depth = CV_64F;",
++        "  else if (arr.dtype().equal(py::dtype::of<int64_t>()) || arr.dtype().equal(py::dtype::of<uint64_t>())) {",
+         '    arr = arr.attr("astype")("int32");',
+         "    buf = arr.request();",
+         "    depth = CV_32S;",

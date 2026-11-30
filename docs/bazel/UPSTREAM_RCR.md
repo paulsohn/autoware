@@ -493,3 +493,31 @@ Bazel 9.3.2 and Linux x86_64. The [journal](JOURNAL.md#phase-9182-lanelet-python
 records the rule pattern, failed import diagnosis and complete gate. The
 published overlay was inspected on 2026-11-30; no current-main fix or upstream
 submission is asserted.
+
+<a id="cv-bridge-dtype-value"></a>
+
+## 2026-11-30: cv_bridge generated adapter compares dtype identity
+
+- [ ] Associate the registry-generated dtype dispatch correction with an RCR change.
+- [x] Associate the separate NumPy-2 API correction with
+  [vision_opencv PR #573](https://github.com/ros-perception/vision_opencv/pull/573)
+  (open; actual diff checked 2026-11-30).
+
+With cv_bridge 4.1.0-3.rcr.2 and NumPy 2.4.6, decoding a valid camera ROS Image
+aborts with Unsupported numpy array dtype. The RCR-generated pybind11 adapter
+uses dtype.is(), comparing object identity; the original Python decoder can
+create an equivalent native-byteorder dtype object. Use dtype.equal() in the
+existing scalar dispatch. The [overlay patch](../../third_party/cv_bridge/dtype_equality.patch)
+addresses the actual shared SDK boundary rather than special-casing a consumer.
+
+Explicitly select all four existing SDK runners: its three Python labels carry
+manual tags, so a wildcard gate misses them. Their full execution also exposes
+removed ndarray.newbyteorder/tostring APIs. The
+[NumPy compatibility patch](../../third_party/cv_bridge/numpy2_compat.patch)
+matches PR #573's production dtype-view conversion and unchanged byte-length
+assertions using tobytes(). That upstream PR does not own the registry-generated
+pybind11 adapter. All ten original C++ and seven original Python cases pass,
+alongside real six-camera JPEG/ROS-Image decoding. No required case is skipped
+or rewritten. See the [exact selection and diagnosis](JOURNAL.md#phase-9182-cv-bridge).
+Qualification uses Bazel 9.3.2, Clang 21.1.8/libstdc++, Python 3.14.4 and Linux
+x86_64; no broader middleware or GPU claim is made. No RCR submission is recorded.

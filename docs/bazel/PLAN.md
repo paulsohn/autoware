@@ -119,6 +119,9 @@ only when your current target demonstrates the need.
 
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
+- [ ] Inventory required tests excluded by wildcard selection and pass their
+  labels explicitly. See [required test selection](DEVELOPING.md#required-test-selection)
+  and [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge).
 - [ ] Select local dependency snapshots and inventory missing Bazel support.
   [Root dependency groups and adjacent overrides](DEVELOPING.md#dependency-declarations);
   [evidence: declaration ownership groups](JOURNAL.md#2026-11-26-root-dependency-groups-and-deployment-fragment);

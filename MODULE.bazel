@@ -136,6 +136,15 @@ bazel_dep(name = "sensor_msgs_py", version = "5.9.3-1.rcr.0")
 bazel_dep(name = "radar_msgs", version = "0.2.2-5.rcr.2")
 bazel_dep(name = "sophus", version = "1.22.9102-4.rcr.2")
 bazel_dep(name = "cv_bridge", version = "4.1.0-3.rcr.2")
+single_version_override(
+    module_name = "cv_bridge",
+    patch_strip = 1,
+    patches = [
+        "//third_party/cv_bridge:dtype_equality.patch",
+        "//third_party/cv_bridge:numpy2_compat.patch",
+    ],
+    version = "4.1.0-3.rcr.2",
+)
 bazel_dep(name = "aruco", version = "5.0.5-3.rcr.2")
 bazel_dep(name = "image_geometry", version = "4.1.0-3.rcr.2")
 bazel_dep(name = "image_transport", version = "6.4.10-1.rcr.0")

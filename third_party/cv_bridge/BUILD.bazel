@@ -1,0 +1,4 @@
+exports_files([
+    "dtype_equality.patch",
+    "numpy2_compat.patch",
+])

@@ -31800,3 +31800,33 @@ that private pinned zlib/libstdc++ are loaded, and a bounded RPC RuntimeError
 against a reserved non-listening loopback endpoint. The adapter's original and
 runtime suites also pass with this native client. No CARLA server binary is
 introduced; server compatibility remains an explicit later gate.
+
+<a id="phase-9182-cv-bridge"></a>
+
+## 2026-11-30 — Phase 9.18.2: cv_bridge dtype and NumPy compatibility (complete)
+
+Purpose: decode the camera combiner's actual published ROS Image, not just test
+that the Python bridge imports. The selected cv_bridge 4.1.0-3.rcr.2 RCR-generated
+pybind11 adapter aborts with Unsupported numpy array dtype. Its scalar dispatch
+compares dtype object identity with .is(). The original decoder creates a valid
+native-byteorder descriptor equal in value but not necessarily the same object.
+Change only generated dispatch to .equal() for all existing scalar branches.
+
+Inventory the SDK's own test/BUILD.bazel before declaring acceptance. Its C++
+runner contains ten original cases. Three original Python runners are tagged
+manual/xfail and therefore disappear from wildcard selection. Pass their labels
+explicitly; the plain xfail tag does not waive their failures. Full selection
+exposes NumPy-2 removals: production ndarray.newbyteorder and two test tostring
+calls. Match [vision_opencv PR #573](https://github.com/ros-perception/vision_opencv/pull/573)
+(open when checked 2026-11-30): byteswap().view(im.dtype.newbyteorder()) in production,
+tobytes() in the unchanged byte-length assertions. Keep expectations intact.
+The registry-only generated dtype adapter and upstream NumPy API correction
+have different owners; do not attribute both to that PR.
+
+Root selects both narrowly scoped patches adjacent to its existing cv_bridge
+dependency. All ten C++ and seven Python original cases pass, followed by real
+six-camera JPEG input, ROS Image output and pixel-grid decoding in the adapter
+runtime companion. Reproduce with the four explicit SDK test labels and adapter
+runtime_test in the [grouped gate](#phase-9182-carla-gate). No duplicate SDK runner
+or replacement assertions are needed. The adoption checklist now links the
+steady-state convention for explicit required-test selection.
