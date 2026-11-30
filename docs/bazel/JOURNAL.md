@@ -31566,6 +31566,22 @@ can complete. Both RCLCPP and enabled Agnocast are required in the
 [grouped gate](#phase-918-ros-adapter-gate). Both cases pass in both profiles;
 the component, two commands and indexed resources build successfully.
 
+<a id="phase-918-kinematic-evaluator"></a>
+
+## 2026-11-30 — Phase 9.18.1: Kinematic evaluator (complete)
+
+Purpose: integrate the original velocity-statistics component and its complete
+one-case ROS suite. Inspect three implementation sources, public headers,
+param/kinematic_evaluator.defaults.yaml, launcher and original driver. Declare
+the narrow accumulator facade, Boost lexical_cast, nav/geometry/diagnostic and
+TF2 providers. Index param as well as launch/schema resources; do not assume all
+parameter files live under config. Expose the unchanged driver as :original_tests
+and compose //bazel/tests/autoware_kinematic_evaluator:original_test at the root.
+Its driver loads indexed YAML and checks means 0, 0.5 and 1 after three velocity
+samples. The runner uses TEST_TMPDIR for relative output files. The original
+case and complete component/command/resource build pass in the
+[grouped gate](#phase-918-ros-adapter-gate). No source change is needed.
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)

@@ -2676,6 +2676,12 @@ local_path_override(
     path = "src/universe/autoware_universe/evaluator/autoware_evaluation_adapter",
 )
 
+bazel_dep(name = "autoware_kinematic_evaluator")
+local_path_override(
+    module_name = "autoware_kinematic_evaluator",
+    path = "src/universe/autoware_universe/evaluator/autoware_kinematic_evaluator",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
