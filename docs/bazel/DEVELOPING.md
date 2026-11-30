@@ -1054,6 +1054,9 @@ of filter components and their compiled geometry/math libraries.
 
 Keep existing test helper sources in testonly libraries rather than linking
 planning test managers into production components.
+Unused test-helper dependencies can embed separate GoogleTest globals in
+production DSOs and cause exit-time double frees. Check the actual shared owners
+and clean process exit when diagnosing this failure.
 
 For dependency repositories containing several ROS packages, give each ament
 index and interface declaration an explicit ROS package identity (`export_name`

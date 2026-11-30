@@ -33510,3 +33510,41 @@ native transport peer also passes with ENABLE_AGNOCAST=1, the declared heap
 hook and actual device/module 2.4.1. The shared 45-runner planning group passes
 as a whole; no original, dependency or behavior group is skipped. This gate does
 not qualify full vehicle stopping dynamics or interactive plot behavior.
+
+<a id="phase-9202-minrule-gtest-ownership"></a>
+
+## 2026-12-01 — Phase 9.20.2: Minimum-rule planner production-library ownership
+
+Purpose: qualify the minimum-rule planner's complete original suite and existing
+plugin/transport peer on GNU, including clean process exit. The real
+CandidateIdentityStopAndRecovery case loads the planner and both modifier
+plugins, observes collision/stop/recovery behavior and passes its assertion,
+then aborts with double free or corruption during global teardown. A successful
+assertion followed by a failing destructor does not satisfy module acceptance.
+
+Inspect source usage, Bazel dependencies and the generated ELF files. An unused
+@autoware_planning_test_manager edge in the broad production dependency list
+pulls static GoogleTest into both production DSOs. Each DSO defines the same
+70 strong GoogleTest B/D globals and gtest.cc/death-test initializers; the test
+executable has another copy. No planner implementation, plugin, public header or
+original test uses that manager. GDB reproduces the exit-time heap failure with
+the ordinary long GTEST_OUTPUT=xml path; omitting that environment can hide it.
+Inspect built owners with nm -DC --defined-only and compare strong testing::
+data, rather than treating weak C++ templates as duplicated mutable state.
+
+Remove only that unused dependency from the package BUILD and MODULE files.
+Preserve the legitimate test executable's GoogleTest dependency, production
+sources, original assertions and plugin loading/unloading. After rebuilding,
+both production DSOs have zero GoogleTest state exports. Do not mask the error
+with deep binding, skipped teardown, leaked loaders or test-only SDK preloads.
+Keep test helpers out of production dependency lists; this reinforces the
+existing developer convention rather than requiring a new dependency framework.
+
+The complete @autoware_minimum_rule_based_planner//... and its existing root
+transport companion pass with runtime/no-agnocast/Cyclone: all 17 original
+cases and the real candidate/plugin/recovery peer, including zero exit status.
+That same peer also passes with ENABLE_AGNOCAST=1, actual device/module 2.4.1
+and the built declared heap hook. The shared 45-runner planning group passes
+as a whole. No suite, dependency or teardown is skipped, and no production
+C++ change or new test framework is required. Vehicle performance and full
+system composition remain separate gates.
