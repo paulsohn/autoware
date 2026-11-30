@@ -32953,3 +32953,28 @@ is declared rather than supplied by host Python. The existing generic runtime
 companions are also selected in the sequential consumer gate; unchanged matching
 passing results remain reusable. Each plotting module still needs its complete
 original and actual command/plugin suite before its own acceptance is closed.
+
+<a id="phase-9202-crosswalk-plotter-source"></a>
+
+## 2026-12-01 — Phase 9.20.2: Crosswalk plotter configuration and shutdown
+
+Purpose: run the original installed TTC/TTV tool against the current source
+snapshot. The first indexed execution fails with PackageNotFoundError for
+`autoware_launch`: its old config/planning path no longer owns the crosswalk
+YAML. Inspect the actual resource package and resolve
+`autoware_planning_config/config/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/crosswalk.param.yaml`.
+Add its explicit package.xml exec_depend. This also avoids coupling the component
+to the aggregate launcher. Preserve plot formulas, collision messages and policy.
+
+Normal SIGINT also needs the established rclpy lifecycle handling: catch
+KeyboardInterrupt/ExternalShutdownException, destroy the node, close figures
+and shut down a still-live context. Keep these source corrections separate
+from Bazel metadata. Upstream main retains the stale path and lifecycle on
+2026-12-01; scoped time_to_collision_plotter PR search finds no matching fix.
+
+The full module gate passes with runtime/no-agnocast and Cyclone DDS: five
+original cases, standard/experimental plugin lifecycle checks and three plotting
+behaviors. The latter uses real StringStamped messages, checks TTC/TTV history
+trimming/rendering/clear, and starts/interupts the actual indexed command cleanly.
+The [build entry](#phase-9202-crosswalk-plotter) describes its GNU runtime and
+resource composition. No colcon or vehicle-decision accuracy result is claimed.

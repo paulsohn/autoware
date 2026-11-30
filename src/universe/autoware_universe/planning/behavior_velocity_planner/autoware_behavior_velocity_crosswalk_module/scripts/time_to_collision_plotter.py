@@ -23,6 +23,7 @@ from autoware_internal_debug_msgs.msg import StringStamped
 import matplotlib.pyplot as plt
 import rclpy
 from rclpy.node import Node
+from rclpy.executors import ExternalShutdownException
 import yaml
 
 
@@ -69,8 +70,8 @@ class TimeToCollisionPlotter(Node):
         self.max_hist_size = args.depth
 
         crosswalk_config = (
-            get_package_share_directory("autoware_launch")
-            + "/config/planning/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/crosswalk.param.yaml"
+            get_package_share_directory("autoware_planning_config")
+            + "/config/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/crosswalk.param.yaml"
         )
         with open(crosswalk_config) as f:
             crosswalk_config_obj = yaml.safe_load(f)["/**"]["ros__parameters"]
@@ -211,4 +212,12 @@ if __name__ == "__main__":
 
     rclpy.init()
     node = TimeToCollisionPlotter(args)
-    rclpy.spin(node)
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        plt.close("all")
+        if rclpy.ok():
+            rclpy.shutdown()

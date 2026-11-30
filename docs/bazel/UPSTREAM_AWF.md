@@ -66,6 +66,22 @@ describes that review, not proof that no other upstream work exists.
 
 ## Findings
 
+### Crosswalk plotter uses the obsolete aggregate-launcher parameter path
+
+- [ ] Associate with a matching AWF change. Reviewed 2026-12-01:
+  [current plotter](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/behavior_velocity_planner/autoware_behavior_velocity_crosswalk_module/scripts/time_to_collision_plotter.py)
+  retains autoware_launch/config/planning and its unhandled spin shutdown.
+  A repository-scoped time_to_collision_plotter PR search finds no matching fix.
+
+The actual YAML now belongs to autoware_planning_config under
+config/scenario_planning. Resolve that indexed package, declare its exec_depend,
+and retain the existing TTC/TTV policy. Catch normal ROS/keyboard shutdown,
+destroy the node and close figures. The current Lyrical/Python 3.14 plotting gate
+passes all three actual message/render/process cases plus all five originals and
+both plugin profiles. This is configuration ownership/lifecycle drift, not a
+Lyrical algorithm change; older ROS/colcon behavior is not qualified.
+See the [source correction and reproducer](JOURNAL.md#phase-9202-crosswalk-plotter-source).
+
 ### Goal-planner plotting examples use obsolete local APIs
 
 - [ ] Associate with a matching upstream fix. Reviewed 2026-12-01: current
