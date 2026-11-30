@@ -2641,6 +2641,14 @@ original maps separate. The software gate checks synthetic feedback, exports,
 reports, helper publishers, the real service/client and launch parameter
 propagation. It does not qualify physical calibration or optional RViz behavior.
 
+The calibration tools gate exercises every installed main as well as the
+in-process classes. Keep the declared GNU launcher on delay_estimator.py,
+view_statistics.py, view_plot.py and new_accel_brake_map_server.py: their ROS
+and plotting extensions need one selected unwinder before native imports.
+Import order or a warmed font cache is not a substitute. Keep the other six
+commands ordinary unless their own execution exposes a need. See
+[command/runtime evidence](JOURNAL.md#phase-9202-calibrator-commands).
+
 ## ByteTrack image tracking
 
 Run @autoware_bytetrack//... and //bazel/tests/autoware_bytetrack:all with

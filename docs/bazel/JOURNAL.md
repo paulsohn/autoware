@@ -33433,3 +33433,46 @@ the built declared heap hook, actual device/module 2.4.1 and Cyclone DDS. Keep
 the Python driver unpreloaded; the fixture preloads its native child. No test
 assertion or active dependency group is skipped. Remaining control modules'
 other enabled peers belong to the ongoing broader audit, not this fixture fix.
+
+<a id="phase-9202-calibrator-commands"></a>
+
+## 2026-12-01 — Phase 9.20.2: Calibration command mains on GNU
+
+Purpose: qualify the installed programs as well as the calibration library and
+existing in-process Python classes. Inspect CMake's ten runnable Python tools,
+their original main blocks and the current root fixture. Existing log analysis,
+server/client and XML tests already invoke three indexed programs. Add one case
+to the same tools runner for the other seven: view_plot --help; real parameter
+service replies from delay_estimator, view_statistics, actuation_cmd_publisher
+and sim_actuation_status_publisher; actual node discovery and input prompts from
+accel_tester and brake_tester. Keep their stdin pipes open: those two original
+mains block in input rather than spinning parameter services. Reuse the fixture's
+deterministic CSV/default maps and existing class-level algorithm/publication
+checks; do not duplicate them or add a new framework.
+
+The current GNU tools gate fails before completion, including a SIGSEGV when
+StatisticsView creates its first figure. Reproduce with the existing tools_test
+and PYTHONFAULTHANDLER=1: the C stack crosses libgcc_s._Unwind_SetGR, GNU
+__gxx_personality_v0, LLVM libunwind._Unwind_Resume, rclpy and Matplotlib ft2font.
+Importing pyplot before ROS does not initialize the lazily imported Agg backend
+or guarantee safe native exception handling. Keep a fresh private Matplotlib
+cache so the test cannot succeed merely because fonts were warmed previously.
+
+Use the existing [declared GNU bootstrap](#phase-9202-gnu-python-commands) for
+exactly the four original mixed ROS/Plotter commands: delay_estimator.py,
+view_statistics.py, view_plot.py and new_accel_brake_map_server.py. Select the
+logical python_ml provider in the component module and initialize the same
+retained handle before every native import in the root fixture. Preserve source
+files, public command names, model/map paths, argv and sibling imports. The other
+six commands stay ordinary: pure plotting log_analyzer has no ROS imports, and
+the remaining helpers use ROS without Matplotlib. A fat Python library dependency
+alone does not mean every source is imported by each program.
+
+All eight vehicle-group runners pass with runtime/no-agnocast/Cyclone and no
+skips. This module's two required companions pass both native replay/export
+subprofiles and all five Python cases, including every installed main and the
+retained report, service/client, XML, clamp/publication and helper behavior.
+Use writable scratch CSV/cache/ROS-log paths and preserve indexed original maps.
+For interrupted programs accept their original bounded 0/130/SIGINT lifecycle;
+no source shutdown patch or weaker behavior assertion is needed. This is a
+software integration gate, not physical calibration, RViz or GUI qualification.

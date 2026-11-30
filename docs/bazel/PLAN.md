@@ -145,6 +145,7 @@ only when your current target demonstrates the need.
   [native extension binding](JOURNAL.md#gnu-python-loader);
   [Python/GNU unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder);
   [direct/indexed source-entrypoint bootstrap](JOURNAL.md#phase-9202-gnu-python-commands);
+  [mixed ROS/plotting command evidence](JOURNAL.md#phase-9202-calibrator-commands);
   [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi);
   [composed runtime aliases](JOURNAL.md#phase-9201-runtime-aliases).
 - [ ] Distinguish Python commands from importable helpers and keep mutable

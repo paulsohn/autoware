@@ -15,7 +15,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-# Initialize the plotting runtime before loading ROS native libraries.
+from python_ml_runtime import preload_gnu_unwinder
+
+_unwinder = preload_gnu_unwinder()
+
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -80,6 +83,78 @@ class Tools(unittest.TestCase):
                                 cwd=self.directory, capture_output=True, text=True, timeout=45)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
+
+    def test_indexed_program_mains(self):
+        result = self.run_program('view_plot.py', '--help')
+        self.assertIn('--log-file', result.stdout)
+        rclpy.init()
+        peer = rclpy.create_node('calibration_cli_peer')
+        try:
+            for script, interactive, reads_log in [
+                ('delay_estimator', False, True), ('view_statistics', False, True),
+                ('actuation_cmd_publisher', False, False),
+                ('sim_actuation_status_publisher', False, False),
+                ('accel_tester', True, False), ('brake_tester', True, False),
+            ]:
+                with self.subTest(program=script):
+                    name = 'calibration_cli_' + script
+                    arguments = [str(self.bin / (script + '.py')), '--ros-args', '-r', '__node:=' + name]
+                    if reads_log:
+                        arguments.extend(['-p', 'log_file:=' + str(self.log_file)])
+                    env = dict(self.environment, PYTHONUNBUFFERED='1',
+                               MPLCONFIGDIR=str(self.directory / script / 'matplotlib'),
+                               ROS_LOG_DIR=str(self.directory / script / 'ros-logs'))
+                    client = peer.create_client(GetParameters, '/' + name + '/get_parameters')
+                    try:
+                        with tempfile.TemporaryFile(mode='w+') as log:
+                            process = subprocess.Popen(arguments, env=env, cwd=self.directory,
+                                                       stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
+
+                            def output():
+                                return os.pread(log.fileno(), os.fstat(log.fileno()).st_size, 0).decode(errors='replace')
+
+                            def wait(predicate):
+                                deadline = time.monotonic() + 30
+                                while time.monotonic() < deadline:
+                                    self.assertIsNone(process.poll(), output())
+                                    if predicate():
+                                        return
+                                    rclpy.spin_once(peer, timeout_sec=0.03)
+                                self.fail('Indexed main did not start: ' + output())
+
+                            try:
+                                if interactive:
+                                    # These original mains block in input(), without spinning parameter services.
+                                    prompt = 'target ' + ('accel' if script == 'accel_tester' else 'brake') + ' ['
+                                    wait(lambda: name in peer.get_node_names() and prompt in output())
+                                else:
+                                    wait(client.service_is_ready)
+                                    key = 'log_file' if reads_log else 'use_sim_time'
+                                    future = client.call_async(GetParameters.Request(names=[key]))
+                                    wait(future.done)
+                                    self.assertIsNone(future.exception(), output())
+                                    value = future.result().values[0]
+                                    if reads_log:
+                                        self.assertEqual(value.string_value, str(self.log_file), output())
+                                    else:
+                                        self.assertFalse(value.bool_value, output())
+                            finally:
+                                if process.poll() is None:
+                                    process.send_signal(signal.SIGINT)
+                                try:
+                                    process.wait(timeout=10)
+                                except subprocess.TimeoutExpired:
+                                    process.kill()
+                                    process.wait(timeout=5)
+                                    self.fail('Indexed main did not stop: ' + output())
+                                finally:
+                                    process.stdin.close()
+                                self.assertIn(process.returncode, [0, 130, -signal.SIGINT], output())
+                    finally:
+                        peer.destroy_client(client)
+        finally:
+            peer.destroy_node()
+            rclpy.shutdown()
 
     def test_statistics_and_reports(self):
         reader = CSVReader(str(self.log_file), csv_type='file')

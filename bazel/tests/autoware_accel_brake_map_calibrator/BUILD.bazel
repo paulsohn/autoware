@@ -33,6 +33,7 @@ py_test(
     data = [":launch_probe", "@autoware_accel_brake_map_calibrator//:ament_index"],
     deps = [
         "@autoware_accel_brake_map_calibrator//:python_tools",
+        "@python_ml//:runtime",
         "@rcl_interfaces//:py",
         "@ament_index_python",
         "@autoware_vehicle_msgs//:py",

@@ -27,6 +27,7 @@ bazel_dep(name = "visualization_msgs", version = "0.0.0")
 bazel_dep(name = "rules_python", version = "2.4.5")
 bazel_dep(name = "ament_index_python", version = "0.0.0")
 bazel_dep(name = "rclpy", version = "0.0.0")
+bazel_dep(name = "python_ml", version = "0.0.0")
 bazel_dep(name = "rviz2", version = "0.0.0")
 
 pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")

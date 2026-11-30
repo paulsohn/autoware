@@ -2,6 +2,7 @@ load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+load("@python_ml//:defs.bzl", "gnu_py_binary")
 load("@pip_ros//:requirements.bzl", "requirement")
 
 package(default_visibility = ["//visibility:public"])
@@ -122,7 +123,7 @@ py_binary(
     precompile = "disabled",
 )
 
-py_binary(
+gnu_py_binary(
     name = "delay_estimator.py",
     srcs = ["scripts/delay_estimator.py"],
     main = "scripts/delay_estimator.py",
@@ -130,7 +131,7 @@ py_binary(
     precompile = "disabled",
 )
 
-py_binary(
+gnu_py_binary(
     name = "view_statistics.py",
     srcs = ["scripts/view_statistics.py"],
     main = "scripts/view_statistics.py",
@@ -146,7 +147,7 @@ py_binary(
     precompile = "disabled",
 )
 
-py_binary(
+gnu_py_binary(
     name = "view_plot.py",
     srcs = ["scripts/view_plot.py"],
     main = "scripts/view_plot.py",
@@ -154,7 +155,7 @@ py_binary(
     precompile = "disabled",
 )
 
-py_binary(
+gnu_py_binary(
     name = "new_accel_brake_map_server.py",
     srcs = ["scripts/new_accel_brake_map_server.py"],
     main = "scripts/new_accel_brake_map_server.py",
