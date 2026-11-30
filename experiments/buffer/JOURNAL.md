@@ -4873,3 +4873,22 @@ All 52 scheduled graphs ran. The 16 crop launches passed, eight of 16 double-rat
 Ran one additional default standalone double-rate graph with the same driver, diagnostic library, workload settings and memory guard, omitting strace. It verified all 24 expected cloud/metadata pairs and reported 60 input views and zero copies. This single control supports a tracing effect on double-rate delivery; it does not validate untraced pressure or regions. Exclude these diagnostic timings from the performance matrix. Saved the control log and extended kernel journal; reference count zero after the control. Released the driver for host rollback. The earlier natural ENOENT remains unexplained.
 
 With the packaged driver restored (loaded and packaged srcversion 34573590EB9B33A337CB03B), ran the four standalone saturation rounds and two standalone regions rounds without strace. Used the same diagnostic userspace subject as the traced batch. The saved selected.sh in build/standalone/pool-identity-n30/untraced-2uhmux filters the original bench-pressure.sh loop to the standalone arm. Both stages exited zero. Pressure verified 32 cloud/metadata pairs per round and regions verified 24 per round, 176 pairs total. No shm_open failure appeared. Minimum host headroom was 6851 MiB. This closes the delivery follow-up; the historical ENOENT remains unresolved. The pressure/regions comparison changed both tracing and the loaded module relative to the earlier batch, so it does not isolate the effect of tracing alone.
+
+## Standalone tutorial clean-checkout rehearsal at 03baee9
+
+Cloned standalone commit 03baee9 locally into build/tutorial-clean-03baee9 in the colcon experiment at 44a1196d7. Used a fresh install directory and the provisioned Ubuntu 26.04 Lyrical userspace with only /opt/ros/lyrical sourced. The documented rosdep install and check satisfied the declared build and runtime dependencies. Clang 21.1.8 was already available from the exported toolchain. This checks an existing ROS developer environment. Fresh OS provisioning was outside this run. Downloaded both REP schemas. The initial catalog also mapped the common schema explicitly, then used the tutorial catalog. The format 3 schema includes its common sibling by relative path.
+
+Built the tutorial's nine packages from src and examples in Release using the step 2 colcon command, one job, in 6 min 16 s. All nine package prefixes resolved under the clean install, the gateway executable was indexed, and ldd on librmw_agnocast.so resolved its dependencies without Cyclone. The packaged 2.4.1 hook in /opt/ros/jazzy/lib on the Noble host matched the mounted hook byte for byte. Runtime peers used an isolated Docker network and separate IPC namespaces on one host. The stock peer had neither the device nor the middleware overlay.
+
+To reproduce the behavioral check, clone the standalone revision under build/ in the experiment worktree, build as in the standalone tutorial with the checkout mounted at its matching /ws/build/ path, then run from the experiment root:
+
+```bash
+p=build/tutorial-clean-03baee9
+git -C "$p" rev-parse HEAD > "$p/middleware.rev"
+export LYRICAL_ROOT="$(cat build/agnocast-lyrical/universe-root)"
+export REHEARSAL_HOOK=/opt/ros/jazzy/lib/libagnocast_heaphook.so
+export BUFFER_RUNTIME_ONLY=1
+experiments/buffer/run-limited.sh python3 experiments/rmw-agnocast/rehearsal/runtime.py "$p" "$p/evidence-repeat"
+```
+
+The baseline, local migration, two manual gateways, automatic Cyclone gateway and Cyclone rollback all passed. Each run checked the hashes of the running talker and listener. Native-only local delivery and the decoded default MCAP bag both contained seven consecutive messages. During manual gateway replacement the native bags retained every sequence, including all five marked outage messages in each trial. The matching remote bags excluded those five and resumed recording after rearming. Decoded remote counts were 13 for Cyclone, 15 for Zenoh and nine for automatic Cyclone. The separate positional CLI check delivered a distinct String in each of four cases, importing and exporting with both backends. The gateway parent had RMW_IMPLEMENTATION and LD_PRELOAD unset. Cyclone used the positional default and Zenoh selected --network-rmw rmw_zenoh_cpp. Logs, decoded sequences and the positional driver are in build/tutorial-clean-03baee9. The lowest headroom reported by the guarded build and runtime commands was 17,424 MiB. Two physical hosts remain unverified.
