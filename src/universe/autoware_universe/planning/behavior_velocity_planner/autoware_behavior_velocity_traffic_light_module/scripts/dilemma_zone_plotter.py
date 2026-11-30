@@ -24,12 +24,12 @@ import yaml
 
 
 def get_params_from_yaml():
-    autoware_launch_package_path = get_package_share_directory("autoware_launch")
+    planning_config_package_path = get_package_share_directory("autoware_planning_config")
 
     # get parameters from traffic light
     traffic_light_yaml_file_path = os.path.join(
-        autoware_launch_package_path,
-        "config/planning/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/traffic_light.param.yaml",
+        planning_config_package_path,
+        "config/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/traffic_light.param.yaml",
     )
     with open(traffic_light_yaml_file_path, "r") as yaml_file:
         params = yaml.safe_load(yaml_file)
@@ -37,8 +37,8 @@ def get_params_from_yaml():
 
     # get parameters from behavior velocity planner
     behavior_vel_yaml_file_path = os.path.join(
-        autoware_launch_package_path,
-        "config/planning/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/behavior_velocity_planner_common.param.yaml",
+        planning_config_package_path,
+        "config/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/behavior_velocity_planner_common.param.yaml",
     )
     with open(behavior_vel_yaml_file_path, "r") as yaml_file:
         params = yaml.safe_load(yaml_file)
@@ -96,8 +96,8 @@ def plot(max_ego_vel, params):
     # capture the cursor
     def on_mouse_move(event):
         if event.inaxes:
-            hline.set_ydata(event.ydata)
-            vline.set_xdata(event.xdata)
+            hline.set_ydata([event.ydata, event.ydata])
+            vline.set_xdata([event.xdata, event.xdata])
             fig.canvas.draw_idle()
 
     fig.canvas.mpl_connect("motion_notify_event", on_mouse_move)

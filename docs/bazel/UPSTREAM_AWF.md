@@ -66,6 +66,21 @@ describes that review, not proof that no other upstream work exists.
 
 ## Findings
 
+### Dilemma-zone plotter resource ownership and cursor sequences
+
+- [ ] Associate with a matching AWF change. Reviewed 2026-12-01:
+  [current source](https://github.com/autowarefoundation/autoware_universe/blob/main/planning/behavior_velocity_planner/autoware_behavior_velocity_traffic_light_module/scripts/dilemma_zone_plotter.py)
+  retains both autoware_launch/config/planning lookups and scalar Line2D setters.
+  A repository-scoped dilemma_zone_plotter PR search finds no matching fix.
+
+Resolve traffic-light/common YAML through its actual autoware_planning_config
+index and exec_depend. After that correction, cursor events fail with
+RuntimeError: y must be a sequence. Give each guide line two matching coordinates;
+this preserves the plotted position and curve formulas. Actual indexed command,
+YAML/formula/region/cursor/render checks pass with the complete original/plugin
+module gate. These are resource/API corrections, not planner policy changes or
+a uniquely Lyrical defect. See the [reproducer](JOURNAL.md#phase-9202-traffic-plotter-source).
+
 ### Crosswalk plotter uses the obsolete aggregate-launcher parameter path
 
 - [ ] Associate with a matching AWF change. Reviewed 2026-12-01:

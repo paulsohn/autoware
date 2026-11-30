@@ -33086,3 +33086,26 @@ CMake suite to invent; its complete existing companions are the module gate.
 Reuse previous source-fix associations, keeping their old runtime results
 separate from this current GNU acceptance. No Fast DDS, simulator or deployment
 export is required for this command-runtime correction.
+
+<a id="phase-9202-traffic-plotter-source"></a>
+
+## 2026-12-01 — Phase 9.20.2: Dilemma-zone plotter resource and cursor API
+
+Purpose: execute the existing plotting command against current planning YAML
+and Matplotlib. Its old autoware_launch/config/planning lookup fails because
+traffic_light.param.yaml and behavior_velocity_planner_common.param.yaml are
+owned by autoware_planning_config/config/scenario_planning. Resolve that indexed
+package and declare its exec_depend without changing stopping/yellow-distance
+formulas or policy. The original cursor callback then raises RuntimeError:
+Matplotlib Line2D setters require sequences. Supply two equal x/y coordinates
+for the vertical/horizontal guide lines rather than scalar event coordinates.
+
+Reviewed 2026-12-01: upstream main still contains both stale paths and scalar
+setters; scoped dilemma_zone_plotter PR search finds no matching correction.
+The full current module gate passes with Cyclone/runtime/no-agnocast in the
+shared desktop-profile batch: 13 original cases, both plugin lifecycles and
+three actual plotting cases. Tests resolve the actual indexed parameters, run
+the indexed --help/--vel command, compare moving/stopping curves with their YAML
+values, inspect region fills and cursor updates, and render a nonblank PNG.
+No ROS-version-specific algorithm change or older colcon result is asserted.
+See the [package/index pattern](#phase-9202-traffic-plotter).
