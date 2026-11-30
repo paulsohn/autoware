@@ -62,8 +62,8 @@ def read_bag(path,topic):
 def trial(case,mode,stack):
     gateway=os.environ["TEST_GATEWAY_EXECUTABLE"]
     hook=os.environ["TEST_HEAPHOOK"]
-    route=["export","std_msgs/msg/String",source,destination,"--heaphook",hook]
-    config_object=dict(direction="export",type="std_msgs/msg/String",source=source,destination=destination,heaphook=hook)
+    route=["export","std_msgs/msg/String",source,destination,"--network-rmw","rmw_cyclonedds_cpp","--heaphook",hook]
+    config_object=dict(network_rmw="rmw_cyclonedds_cpp",direction="export",type="std_msgs/msg/String",source=source,destination=destination,heaphook=hook)
     config=case/"route.json"
     config.write_text(json.dumps(config_object))
     ordinary=os.environ.copy()

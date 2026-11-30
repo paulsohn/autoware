@@ -42,7 +42,7 @@ if [[ $op == gateway ]]; then
   pidfile=$1
   shift
   export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI="${GATEWAY_CYCLONE_PROFILE:-file:///ws/build/lyrical-peer-ready/host.xml}"
-  if [[ $1 != --config ]]; then set -- "$@" --heaphook "$hook"; fi
+  if [[ $1 != --config ]]; then set -- --network-rmw rmw_cyclonedds_cpp "$@" --heaphook "$hook"; fi
   exec ros2 run --prefix "bash $0 capture-pid $pidfile" rmw_agnocast_gateway topic_gateway "$@"
 fi
 if [[ $op == ingress-reader ]]; then

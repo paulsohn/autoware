@@ -9,8 +9,8 @@ def route_arguments(config):
         return config
     if not isinstance(config, dict):
         raise ValueError("expected a JSON route object")
-    required = ("direction", "type", "source", "destination", "heaphook")
-    unknown = config.keys() - {*required, "network_rmw", "always_on", "qos"}
+    required = ("direction", "type", "source", "destination", "heaphook", "network_rmw")
+    unknown = config.keys() - {*required, "always_on", "qos"}
     if unknown:
         raise ValueError(f"unknown route fields: {', '.join(sorted(unknown))}")
     for key in required:
@@ -18,10 +18,7 @@ def route_arguments(config):
             raise ValueError(f"{key} requires a nonempty route value")
     words = [config[key] for key in ("direction", "type", "source", "destination")]
     words.append("--heaphook=" + config["heaphook"])
-    if "network_rmw" in config:
-        if not isinstance(config["network_rmw"], str):
-            raise ValueError("network_rmw requires an RMW name")
-        words.append("--network-rmw=" + config["network_rmw"])
+    words.append("--network-rmw=" + config["network_rmw"])
     always_on = config.get("always_on", False)
     if not isinstance(always_on, bool):
         raise ValueError("always_on requires a boolean")

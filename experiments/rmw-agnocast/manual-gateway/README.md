@@ -92,7 +92,7 @@ One file describes the topics a participating context should bridge. Set `RMW_AG
 
 Provide `type` when a destination must be advertised before a source publisher starts. Otherwise the source worker checks publisher endpoint types and activates once it sees exactly one distinct type. A missing or ambiguous type leaves that route pending; other routes can run and application initialization can finish. Discovery binds the type for the current owner lifetime. Install the interfaces on both workers. Volatile traffic sent before activation can be lost.
 
-Set `network_rmw` and `heaphook` once for the group. The default network is Cyclone. An optional top-level `qos` object supplies defaults such as `{"depth":20,"input_reliability":"best_effort","output_reliability":"reliable"}`. A route's `qos` object overrides individual fields. An export can set `always_on` to keep its subscription armed without network readers. The earlier single-route object and legacy argument-array files remain readable.
+Set `network_rmw` and `heaphook` once for the group. The network selection is required. An optional top-level `qos` object supplies defaults such as `{"depth":20,"input_reliability":"best_effort","output_reliability":"reliable"}`. A route's `qos` object overrides individual fields. An export can set `always_on` to keep its subscription armed without network readers. The earlier single-route object and legacy argument-array files remain readable.
 
 For an operator-managed group use the same file:
 
@@ -149,7 +149,7 @@ The configured export advertises the topic on the network before a reader exists
 
 ### Select the gateway network
 
-The installed package provides [cyclonedds.json](../../../src/rmw_agnocast_gateway/config/cyclonedds.json) and [zenoh.json](../../../src/rmw_agnocast_gateway/config/zenoh.json). Each exports native /topic as /from_robot/topic and imports network /to_robot/commands as local /commands. Cyclone is the default when network_rmw is omitted. The package retains its existing name and Cyclone dependency. Install rmw_zenoh_cpp on the gateway and peer to select Zenoh, and start a reachable Zenoh router using your usual session configuration. On the peer select the same RMW and ROS domain.
+The installed package provides [cyclonedds.json](../../../src/rmw_agnocast_gateway/config/cyclonedds.json) and [zenoh.json](../../../src/rmw_agnocast_gateway/config/zenoh.json). Each exports native /topic as /from_robot/topic and imports network /to_robot/commands as local /commands. Install the selected network RMW on the gateway and peer. For Zenoh, start a reachable Zenoh router using your usual session configuration. On the peer select the same RMW and ROS domain.
 
 In the native application terminal, after sourcing both overlays and setting the heaphook, select either installed file. Copy the file and edit the heaphook field if the host uses another absolute hook path.
 

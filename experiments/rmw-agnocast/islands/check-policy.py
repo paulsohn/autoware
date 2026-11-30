@@ -2,7 +2,7 @@
 from gateway_config import configured_routes
 from gateway_discovery import wanted_routes
 
-fixed = dict(exports=[dict(topic="/a")], heaphook="/hook")
+fixed = dict(network_rmw="rmw_cyclonedds_cpp", exports=[dict(topic="/a")], heaphook="/hook")
 for value in ({}, {"dynamic_discovery":"false"}, {"dynamic_discovery":0}, {"dynamic_discovery":None}):
     try:
         configured_routes({**fixed, **value})
@@ -11,7 +11,15 @@ for value in ({}, {"dynamic_discovery":"false"}, {"dynamic_discovery":0}, {"dyna
     else:
         raise AssertionError(value)
 assert configured_routes(dict(fixed, dynamic_discovery=False)) == configured_routes(dict(fixed, dynamic_discovery=True))
-assert configured_routes(dict(dynamic_discovery=True, heaphook="/hook")) == []
+assert configured_routes(dict(dynamic_discovery=True, network_rmw="rmw_zenoh_cpp", heaphook="/hook")) == []
+
+for dynamic in (False, True):
+    try:
+        configured_routes(dict(dynamic_discovery=dynamic, heaphook="/hook", exports=[dict(topic="/a")]))
+    except ValueError as error:
+        assert "network_rmw" in str(error)
+    else:
+        raise AssertionError("missing gateway network accepted")
 
 writer = ["/a","std_msgs/msg/String","hash","pub","best_effort"]
 reader = [*writer[:3],"sub","best_effort"]

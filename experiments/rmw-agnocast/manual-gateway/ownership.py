@@ -52,8 +52,8 @@ from std_msgs.msg import String
 
 gateway = os.environ["TEST_GATEWAY_EXECUTABLE"]
 hook = os.environ["TEST_HEAPHOOK"]
-route = ["export","std_msgs/msg/String","/ownership/input","/ownership/output","--heaphook",hook]
-config_object=dict(direction="export",type="std_msgs/msg/String",source="/ownership/input",destination="/ownership/output",heaphook=hook)
+route = ["export","std_msgs/msg/String","/ownership/input","/ownership/output","--network-rmw","rmw_cyclonedds_cpp","--heaphook",hook]
+config_object=dict(network_rmw="rmw_cyclonedds_cpp",direction="export",type="std_msgs/msg/String",source="/ownership/input",destination="/ownership/output",heaphook=hook)
 out.mkdir()
 (out/"route.json").write_text(json.dumps(route if os.getenv("TEST_OWNER_CRASH")=="legacy" else config_object))
 rclpy.init()

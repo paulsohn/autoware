@@ -459,7 +459,7 @@ if __name__ == "__main__":
     parser.add_argument("type", metavar="PACKAGE/msg/TYPE")
     parser.add_argument("source")
     parser.add_argument("destination")
-    parser.add_argument("--network-rmw", choices=(CYCLONE, ZENOH), default=CYCLONE)
+    parser.add_argument("--network-rmw", choices=(CYCLONE, ZENOH), required=True)
     parser.add_argument("--heaphook", type=Path, required=True)
     parser.add_argument("--depth", type=int, default=10)
     parser.add_argument("--always-on", action="store_true", help="arm export even without a network reader")
@@ -486,7 +486,6 @@ if __name__ == "__main__":
             if isinstance(deployment, dict) and deployment.get("dynamic_discovery"):
                 discovery = {k: deployment[k] for k in ("heaphook","network_rmw","qos","discovery_namespace") if k in deployment}
                 discovery["fixed"] = sorted({name for entry in entries for name in entry[2:4]})
-                discovery.setdefault("network_rmw", CYCLONE)
                 if discovery["network_rmw"] not in (CYCLONE, ZENOH):
                     raise ValueError("unsupported discovery network RMW")
                 discovery["heaphook"] = str(Path(discovery["heaphook"]).resolve(strict=True))
