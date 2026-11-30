@@ -33220,3 +33220,58 @@ dependency skips. Reuse unchanged matching results; the final GUI runner execute
 The ordinary headless and CPU configurations remain the separate required final
 module-profile gate. [Upstream association](UPSTREAM_AWF.md#traffic-light-hsv-rgb-order)
 records that current AWF main retains the bug; this is independent of Lyrical.
+
+<a id="phase-9202-onnxruntime-sdk"></a>
+
+## 2026-12-01 — Phase 9.20.2: Controlled ONNX Runtime native providers
+
+Purpose: provide the optional Diffusion Planner backends through a controlled
+C/C++ SDK rather than a Python import or host-installed libraries. Inspect its
+existing OrtModel wrapper and required CUDA/TensorRT V2 APIs, then use the
+[official Linux native NuGet 1.32.0 archive](https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.gpu.linux/1.32.0/microsoft.ml.onnxruntime.gpu.linux.1.32.0.nupkg).
+It contains matching C API 32/C++ headers and core/shared/CUDA/TensorRT DSOs from
+revision fab30a46491a40f5e4c968b80e8a59acbbb91b53. Pin its published integrity
+sha512-PsEf6CEpArFKuJx/BzwV/++modOEQLd6Zj9kVQNP095JE69zURNt7EZjXzDeuCoOlLoZXn+uCysClZcsr4+ZDQ==;
+the full fetch validates that digest. Keep these same-release files together.
+
+The existing root CUDA 13.2.2/TensorRT 10.16.1.11/GNU providers satisfy the SDK
+major-version contract. Add cuDNN 9.21.0.82's CUDA 13 archive using NVIDIA's
+[versioned redistribution manifest](https://developer.download.nvidia.com/compute/cudnn/redist/redistrib_9.21.0.json),
+SHA256 f52b44a8cd5e9560ace9e2656771b2f03598ddee2cf41cf252b8a29867e5381c.
+Its [support matrix](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.21.0/reference/support-matrix.html)
+includes CUDA 13.2, SM120 and the current 595 driver profile; newer cuDNN is not
+needed. Keep this dependency inside the SDK owner until another consumer needs
+a separate provider. Root selects the module through its adjacent dependency/
+local override and excludes the checkout from recursive root discovery.
+
+Inspect every imported DSO with readelf -d and --version-info. The core SONAME
+is libonnxruntime.so.1 although the archive names its file libonnxruntime.so;
+provide a declared alias. CUDA provider needs cublasLt13/cublas13/curand10/cudart13
+and the runtime driver's libcuda.so.1; TensorRT provider additionally needs
+nvinfer10/nvonnxparser10/cuDNN 9. No cuFFT component is needed. The core's maximum
+versioned requirements are GLIBC 2.28/GLIBCXX 3.4.22, within the selected runtime
+boundary. cuDNN also needs libz.so.1: map it to source-built registry zlib rather
+than relying on the host. Export complete shared families, omit headers/static
+archives/CUDA stubs, retain alias and canonical lookup directories, and preload
+the canonical ORT core so its adjacent provider DSOs can be found.
+
+Use cc_import/header providers for compilation, declared runtime files for
+execution, and PackageFilesInfo under ament_index.lib_data for components
+loaded by other processes. An executable wrapper alone does not supply a
+component container's loader environment. The public wrapper bakes its child
+command identity and forwards user arguments; py_binary.args cannot carry that
+identity for indexed/direct invocation. Its optional capability boundary must
+select core and runtime inputs together. A select value None on an attribute
+with a default SDK label restores that default; remove the default and pass the
+core explicitly only for enabled callers.
+
+The three @onnxruntime provider runners pass with runtime/no-agnocast/Cyclone
+and a real supported GPU. Each executes a declared 150-byte IR9/opset17 MatMul,
+checks [5,6] times [[1,2],[3,4]]=[23,34], and requires a profile kernel belonging
+to the requested CPU/CUDA/TensorRT provider. GPU cases disable CPU fallback;
+CUDA-only execution cannot pass the TensorRT check. The TensorRT probe also
+checks that cuDNN resolves the declared zlib library. Reproduce the fixture with
+`python3 third_party/onnxruntime/generate_fixture.py /tmp/matmul.onnx` and verify SHA256
+3be9674c6167c2f785b8abbabe2ce48b04d3f7b26d4b873ae7f73f22ce036569.
+These are provider execution/ABI gates, not actual-model or accuracy evidence.
+See the [SDK consumer contract](../../third_party/onnxruntime/README.md).

@@ -1,0 +1,32 @@
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+"""Resolve declared SDK libraries before the native test starts."""
+import os
+from pathlib import Path
+import sys
+from python.runfiles import runfiles
+
+_SDK = None
+_BINARY = None
+r = runfiles.Create()
+core, fixture, libraries = _SDK
+
+def resolve(path):
+    result = r.Rlocation(path)
+    if not result or not Path(result).exists():
+        raise RuntimeError(f"Missing ONNX Runtime SDK runfile: {path}")
+    return Path(result).absolute()
+
+core = str(resolve(core).resolve()) if core else None
+fixture = str(resolve(fixture).resolve()) if fixture else None
+paths = [resolve(path) for path in libraries]
+# Retain SONAME-alias directories as well as canonical SDK/provider directories.
+directories = sorted({str(parent) for path in paths for parent in (path.parent, path.resolve().parent)})
+env = os.environ.copy()
+env["LD_LIBRARY_PATH"] = ":".join(filter(None, directories + [env.get("LD_LIBRARY_PATH", "")]))
+# Loading the canonical SDK path keeps its same-release provider DSOs adjacent.
+env["LD_PRELOAD"] = ":".join(filter(None, [env.get("LD_PRELOAD", ""), core]))
+binary = str(resolve(_BINARY)) if _BINARY else sys.argv[1]
+arguments = [fixture, env["ORT_TEST_PROVIDER"]] if fixture else []
+forwarded = sys.argv[1:] if _BINARY else sys.argv[2:]
+os.execve(binary, [binary, *arguments, *forwarded], env)

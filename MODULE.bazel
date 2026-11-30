@@ -288,6 +288,12 @@ local_path_override(
     path = "third_party/tensorrt",
 )
 
+bazel_dep(name = "onnxruntime")
+local_path_override(
+    module_name = "onnxruntime",
+    path = "third_party/onnxruntime",
+)
+
 bazel_dep(name = "spconv")
 local_path_override(
     module_name = "spconv",

@@ -3678,7 +3678,7 @@
     "@@rosdistro+//python:defs.bzl%pip_ros": {
       "general": {
         "bzlTransitiveDigest": "9Lo4vffzojkJFl8F7izU13Eu993Njp8l2kLZiHz7mD0=",
-        "usagesDigest": "oLOlYfDevMCSv3gT0jQK7eg7bEIMTYC8JVHtxs/LCcU=",
+        "usagesDigest": "BwQu6Kt7qeHRcGnH9T4rQ116nL9xpIOwn8MkEiiteqU=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",
@@ -3788,7 +3788,7 @@
     "@@rules_cuda+//cuda:extensions.bzl%toolchain": {
       "general": {
         "bzlTransitiveDigest": "ISt+9j9u05NPbX6oCauFQp6cb/XsWWfK2i6xIKXY8cA=",
-        "usagesDigest": "bCj8kJTSqNd5lG6QDNo8vICwbwQq4vMkt0qSMY+bv6c=",
+        "usagesDigest": "w51IHpBfeYCW4pMPCiXwi+eXipfhWRBAxQMEYg3pUvo=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",

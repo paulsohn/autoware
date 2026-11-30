@@ -1,0 +1,60 @@
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
+load(":defs.bzl", "onnxruntime_cc_test", "onnxruntime_native_runner", "shared_files", "soname_alias")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "BUILD.sdk.bazel",
+    "provider_runner.py.in",
+    "matmul.onnx",
+])
+
+alias(
+    name = "onnxruntime",
+    actual = "@onnxruntime_sdk//:onnxruntime",
+)
+
+soname_alias(
+    name = "zlib_soname",
+    library = "@zlib//:zlib_shared",
+    soname = "libz.so.1",
+)
+
+shared_files(
+    name = "runtime_libs",
+    srcs = [
+        ":zlib_soname",
+        "@cuda//:cublas_all_files",
+        "@cuda//:cudart_all_files",
+        "@cuda//:curand_all_files",
+        "@cuda//:nvrtc_all_files",
+        "@onnxruntime_cudnn//:runtime_libs",
+        "@onnxruntime_sdk//:runtime_libs",
+        "@tensorrt//:runtime_libs",
+        "@zlib//:zlib_shared",
+    ],
+)
+
+# Installed native SDK layout, reusable by any ROS or archive consumer.
+pkg_files(
+    name = "runtime_files",
+    srcs = [":runtime_libs"],
+    prefix = "lib",
+    strip_prefix = strip_prefix.files_only(),
+)
+
+onnxruntime_native_runner(name = "native_runner")
+
+[
+    onnxruntime_cc_test(
+        name = provider + "_test",
+        srcs = ["test_provider.cpp"],
+        provider = provider,
+        deps = [":onnxruntime"],
+    )
+    for provider in [
+        "cpu",
+        "cuda",
+        "tensorrt",
+    ]
+]
