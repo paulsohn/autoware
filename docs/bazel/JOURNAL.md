@@ -31991,3 +31991,24 @@ All three checks pass. The complete package's 34 cases, all commands, components
 and resource index pass in the [grouped gate](#phase-9182-carla-gate). The original
 full product launcher additionally composes control/image-transport nodes; its
 CARLA-server/full-stack qualification remains Phase 9.21, not this package gate.
+
+
+<a id="phase-919-qt-includes"></a>
+
+## 2026-11-30 — Phase 9.19: Portable Qt widget includes (complete)
+
+Purpose: unblock two current panel builds without changing behavior. The bag
+panel compilation fails at qt5/QtWidgets/QComboBox, absent from selected Qt 6.
+Inspect both packages' includes: bag_time_manager_panel.hpp/.cpp and
+traffic_light_publish_panel.hpp hard-code the Qt-5 installation prefix.
+Replace those widget includes with canonical <QComboBox>, <QLabel>, <QWidget>,
+<QHBoxLayout>, <QPushButton>, <QSpinBox> and <QTableWidget> forms as applicable.
+The selected Widgets provider supplies them. Keep original CMake, QObject/slot
+logic and resource paths unchanged.
+
+Current upstream main retains these prefixes in all three files when inspected
+on 2026-11-30. Scoped package/Qt PR searches find no matching patch;
+Universe#13620 explicitly tracks Qt-6/Qt-5 support, providing related context
+rather than a matching reviewed change. Complete both packages' factory and
+actual service/publication workflows in the [gate](#phase-919-rviz-gate) before
+closing this correction. Both panel gates now pass. Older Qt/colcon builds are not qualified by that gate.

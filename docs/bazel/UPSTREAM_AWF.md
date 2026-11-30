@@ -3761,3 +3761,29 @@ original cases, four added runtime/entrypoint cases and three native launch
 checks. It exercises the formerly failing readiness branch, verifies pixel
 ordering after the sixth camera and starts/stops the actual camera executable.
 Older ROS distributions, colcon and a live CARLA server are not qualified here.
+
+<a id="rviz-portable-widget-includes"></a>
+
+## RViz panels: portable Qt widget includes
+
+- [x] Associate the scope with the Qt-5/Qt-6 transition item in
+  [Universe#13620](https://github.com/autowarefoundation/autoware_universe/issues/13620),
+  related to [Autoware#7404](https://github.com/autowarefoundation/autoware/issues/7404).
+- [ ] Associate a matching source PR. Scoped package/Qt PR searches find no match
+  on 2026-11-30; no submission is recorded.
+
+The selected Qt 6.10.2 build fails at qt5/QtWidgets/QComboBox in the bag-time
+manager panel. Its header/source and the traffic-signal publishing panel header
+embed Qt's installation prefix in widget includes. Use canonical widget headers
+such as <QComboBox>/<QLabel>/<QWidget>; preserve QObject/slot logic and CMake.
+Current upstream still has the prefixed includes in the
+[bag header](https://github.com/autowarefoundation/autoware_universe/blob/main/visualization/autoware_bag_time_manager_rviz_plugin/src/bag_time_manager_panel.hpp),
+[bag source](https://github.com/autowarefoundation/autoware_universe/blob/main/visualization/autoware_bag_time_manager_rviz_plugin/src/bag_time_manager_panel.cpp)
+and [traffic panel header](https://github.com/autowarefoundation/autoware_universe/blob/main/visualization/tier4_traffic_light_rviz_plugin/src/traffic_light_publish_panel.hpp)
+when checked on 2026-11-30. The tracker is transition context, not a matching patch.
+
+Both packages pass their factory and initialized public workflows under
+Clang 21.1.8/libstdc++ 13.3, Lyrical, Qt 6.10.2 and Cyclone DDS: actual
+pause/resume/rate requests and map-driven traffic-signal GUI/publication/reset.
+See the [reproducer and rule boundary](JOURNAL.md#phase-919-qt-includes).
+Older Qt and colcon/CMake builds were not run.
