@@ -1,0 +1,23 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+
+[
+    py_test(
+        name = name,
+        srcs = ["@autoware_lanelet2_extension_python//:test/" + name + ".py"],
+        data = ["@autoware_lanelet2_extension_python//:ament_index"],
+        env = {"LD_LIBRARY_PATH": "lib"},
+        main = "@autoware_lanelet2_extension_python//:test/" + name + ".py",
+        deps = [
+            "@ament_index_python",
+            "@autoware_lanelet2_extension_python//:py",
+            requirement("pyyaml"),
+        ],
+    )
+    for name in [
+        "test_import_projection",
+        "test_import_utility",
+        "test_import_regulatory_elements",
+        "test_projection",
+    ]
+]

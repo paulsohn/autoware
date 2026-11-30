@@ -1,0 +1,71 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+load("@rules_python//python:defs.bzl", "py_library")
+
+package(default_visibility = ["//visibility:public"])
+
+_DEPS = {
+    "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib": "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib_library",
+    "@rosdistro//cc:boost.python_shared": "@rosdistro//cc:boost.python",
+}
+
+[
+    cc_library(
+        name = name + "_library",
+        srcs = ["src/" + name + ".cpp"],
+        deps = _DEPS.values() + [
+            "@lanelet2_python//:headers",
+            "@rules_python//python/cc:current_py_cc_headers",
+        ],
+        alwayslink = True,
+    )
+    for name in [
+        "utility",
+        "projection",
+        "regulatory_elements",
+    ]
+]
+
+[
+    cc_shared_library(
+        name = name + "_extension",
+        dynamic_deps = _DEPS.keys(),
+        shared_lib_name = "autoware_lanelet2_extension_python/_autoware_lanelet2_extension_python_boost_python_" + name + ".so",
+        deps = [":" + name + "_library"],
+    )
+    for name in [
+        "utility",
+        "projection",
+        "regulatory_elements",
+    ]
+]
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = _DEPS.keys(),
+)
+
+py_library(
+    name = "py",
+    srcs = glob(["autoware_lanelet2_extension_python/**/*.py"]),
+    data = [
+        ":projection_extension",
+        ":regulatory_elements_extension",
+        ":runtime_dynamic_deps",
+        ":utility_extension",
+    ],
+    imports = ["."],
+    deps = [
+        "@geometry_msgs//:py",
+        "@lanelet2_python//:py",
+        "@rclpy",
+    ],
+)
+
+ament_index(
+    data = glob(["test_map/**"]),
+    package_xml = "package.xml",
+)
+
+exports_files(glob(["test/*.py"]))

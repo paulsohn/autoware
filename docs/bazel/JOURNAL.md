@@ -31830,3 +31830,29 @@ runtime companion. Reproduce with the four explicit SDK test labels and adapter
 runtime_test in the [grouped gate](#phase-9182-carla-gate). No duplicate SDK runner
 or replacement assertions are needed. The adoption checklist now links the
 steady-state convention for explicit required-test selection.
+
+<a id="phase-9182-local-lanelet-python"></a>
+
+## 2026-11-30 — Phase 9.18.2: Local Autoware Lanelet2 Python extensions (complete)
+
+Purpose: prefer the existing core snapshot and preserve its three native binding
+modules. Inspect CMake's utility, projection and regulatory_elements sources,
+Python wrappers, four test drivers and indexed test_map installation. Add a
+package-local MODULE/BUILD pair; root selects it immediately after the native
+Autoware Lanelet2 provider. No source or original test change is needed.
+
+Compile three always-linked libraries with the registry converter headers and
+selected Python headers, then shared libraries named exactly
+_autoware_lanelet2_extension_python_boost_python_<name>.so under the Python
+package directory. Reuse canonical Autoware Lanelet2 and Boost.Python shared
+owners and collect their transitive runtime dependencies. Expose :py with the
+original Python tree, imports=["."], the three native modules and runtime data.
+Declare geometry_msgs/rclpy directly: utility wrappers import ROS message and
+serialization providers; native C++ linking alone does not make them importable.
+Register package.xml and test_map resources with the package's ament index.
+
+Compose the four unchanged original drivers at the root. Import projection,
+utility and regulatory_elements each pass one case; original projection passes
+three, including indexed-map/MGRS behavior. All six pass in the
+[grouped gate](#phase-9182-carla-gate). This covers all original functional tests;
+colcon and other Python interpreters have not been rerun.
