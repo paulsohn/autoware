@@ -1,0 +1,12 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["transforms3d_dependency.patch"])
+
+py_test(
+    name = "math_test",
+    srcs = ["math_test.py"],
+    precompile = "disabled",
+    deps = ["@tf_transformations"],
+)

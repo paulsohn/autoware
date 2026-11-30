@@ -1,0 +1,31 @@
+Affected module: tf_transformations 1.1.1-3.rcr.2.
+Observed issue: the Python source imports transforms3d, but the RCR PyInfo target
+only declares NumPy, and the pinned rosdistro wheel set has no transforms3d.
+Rationale/scope: add the direct pure-Python dependency, keeping the existing
+NumPy owner and the registry-selected source. No numerical code changes.
+Verification: both transformation math cases and all three real visualizer
+marker/entrypoint cases pass on 2026-11-30.
+Upstream: inspected RCR 1.1.1-3.rcr.2 omits this direct dependency; no submission
+or matching-fix association is tracked.
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -89,3 +89,5 @@
+ # Setup Pip
+ pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+ use_repo(pip_ros, "pip_ros")
++
++bazel_dep(name = "transforms3d", version = "0.0.0")
+diff --git a/BUILD.bazel b/BUILD.bazel
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -52,7 +52,7 @@
+     name = "tf_transformations",
+     srcs = ["tf_transformations/__init__.py"],
+     imports = ["."],
+-    deps = [requirement("numpy")],
++    deps = [requirement("numpy"), "@transforms3d"],
+ )
+ 
+ ament_package(

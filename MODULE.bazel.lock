@@ -1859,6 +1859,8 @@
     "https://bazel.ros.org/modules/tf2_sensor_msgs/0.0.0/MODULE.bazel": "b47b740163214a5135186f25f4cc758abfc5640ceb0fdd7697e95f4d8abd4ee9",
     "https://bazel.ros.org/modules/tf2_sensor_msgs/0.45.10-1.rcr.0/MODULE.bazel": "28ab43f84e09df7b5b849001c50841467035892936a7c73dcf75ef5267818ceb",
     "https://bazel.ros.org/modules/tf2_sensor_msgs/0.45.10-1.rcr.0/source.json": "f61f6565904ab763fe74fc69a2c470f45fb50947ae1aca2a846ab13f3aba0b75",
+    "https://bazel.ros.org/modules/tf_transformations/1.1.1-3.rcr.2/MODULE.bazel": "2430c7f7492383fe76a31316815cb45c620e8b5411daa05d69e263104b1fe490",
+    "https://bazel.ros.org/modules/tf_transformations/1.1.1-3.rcr.2/source.json": "d345b4eb47ec0ba3fe57612cadab81c481c1af7923968cee937fbb4f4ec4d4a0",
     "https://bazel.ros.org/modules/theora/1.2.0/MODULE.bazel": "not found",
     "https://bazel.ros.org/modules/tinyobjloader/2.0.0-rc1.bcr.2/MODULE.bazel": "not found",
     "https://bazel.ros.org/modules/tinyxml/2.6.2.bcr.1.rcr.0/MODULE.bazel": "d922d0d5f63a8261151b863165f59d05ead338c6982ee9ec9d56ec6d5cae8174",

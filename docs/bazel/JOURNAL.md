@@ -30948,6 +30948,28 @@ subprocess use, indexed staging and private-mount execution. Never probe
 administrative commands against host devices merely to check availability.
 
 
+<a id="phase-917-transformations"></a>
+
+## 2026-11-30 — Phase 9.17.6: Python transformation dependency
+
+Purpose: provide the visualizer's quaternion API through its registry package.
+Inspect tf_transformations 1.1.1-3.rcr.2: PyInfo already exists and declares NumPy,
+but the source also imports transforms3d, absent from that target and the selected
+pip_ros wheel set. Keep the registry source and patch only this direct dependency.
+
+Pin transforms3d 0.4.2's source archive/SHA under third_party/transforms3d. Its
+py_library uses the same pip_ros NumPy owner. Root selects that module and pins
+tf_transformations explicitly in single_version_override: otherwise the MODULE
+patch initially targets a transitive 0.0.0 compatibility stub. Multi-file Bazel
+patches also need diff --git headers to preserve file boundaries. Neither fix
+requires upgrading the ROS release or creating another Python environment.
+
+The two //third_party/tf_transformations:math_test cases pass identity/zero
+quaternions, yaw rotation and quaternion round-trip. All three visualizer
+marker/entrypoint cases pass against the same provider in the shared gate.
+No numerical implementation change or upstream submission is claimed.
+
+
 <a id="phase-917-transforms3d-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: transforms3d source module
