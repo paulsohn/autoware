@@ -32206,6 +32206,27 @@ factory and interaction runners in the [gate](#phase-919-rviz-gate).
 Both package runners pass with the selected GNU/Cyclone profile; the original
 functional-suite inventory is empty and no required case is skipped.
 
+<a id="phase-919-traffic-panel"></a>
+
+## 2026-11-30 — Phase 9.19: Traffic-signal publishing panel (complete)
+
+Purpose: expose indexed controls and the actual map/subscription/timer publisher
+closure. Declare local Lanelet2 utilities/extension and map/perception messages
+with canonical shared SDK owners. Moc its original header and retain icons,
+plugins and TrafficLightPublishPanel export. No original functional suite exists.
+
+The root companion serializes a real Lanelet2 map with an AutowareTrafficLight
+regulatory element (ID 500), publishes it transient-locally, and waits for that ID
+in the GUI. Select GREEN/LEFT_ARROW/FLASHING and confidence 0.7; click SET/PUBLISH.
+The actual ROS output must contain those values and ID, and the table must have
+one row. RESET must clear the table and stop further publication. Paint the real
+widgets and complete both runners in the [gate](#phase-919-rviz-gate).
+Keep the [Qt include fix](#phase-919-qt-includes) separate. This is a selected
+public workflow, not exhaustive validation of every color/shape/menu option.
+
+Both package runners pass with the selected GNU/Cyclone profile; the original
+functional-suite inventory is empty and no required case is skipped.
+
 <a id="phase-919-traffic-display"></a>
 
 ## 2026-11-30 — Phase 9.19: Map-backed traffic-light display (complete)

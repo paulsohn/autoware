@@ -60,6 +60,7 @@ collect_transitive_dynamic_deps(
         ("tier4_camera_view_rviz_plugin", "plugins/plugin_description.xml"),
         ("tier4_manual_lane_change_rviz_plugin", "lane_change_plugin.xml"),
         ("tier4_perception_rviz_plugin", "plugins_description.xml"),
+        ("tier4_traffic_light_rviz_plugin", "plugins/plugin_description.xml"),
         ("autoware_perception_rviz_plugin", "plugins_description.xml"),
         ("autoware_localization_rviz_plugin", "plugins/plugin_description.xml"),
         ("autoware_planning_rviz_plugin", "plugins/plugin_description.xml"),
@@ -165,5 +166,6 @@ qt_cc_library(
         "tier4_camera_view_rviz_plugin",
         "tier4_manual_lane_change_rviz_plugin",
         "tier4_perception_rviz_plugin",
+        "tier4_traffic_light_rviz_plugin",
     ]
 ]

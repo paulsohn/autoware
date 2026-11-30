@@ -1450,6 +1450,7 @@
     "https://bazel.ros.org/modules/rosbag2_cpp/0.0.0/MODULE.bazel": "7a682826f8e94908d7176ac4d535bf733249ba4722f0edf5921485d1315a9116",
     "https://bazel.ros.org/modules/rosbag2_cpp/0.33.4-1.rcr.0/MODULE.bazel": "d2cd47bd0d17cc52ab69897843009025053f81870a4be473f263d0ba1357529a",
     "https://bazel.ros.org/modules/rosbag2_cpp/0.33.4-1.rcr.0/source.json": "334db0b794c8b5af88368e7da59306e5609732bed1d710ae3c5d04b45e3b75b4",
+    "https://bazel.ros.org/modules/rosbag2_interfaces/0.0.0/MODULE.bazel": "74038d4c30f42b5baf70486539261d88809bafb82d997297ad91039847c49016",
     "https://bazel.ros.org/modules/rosbag2_interfaces/0.33.4-1.rcr.0/MODULE.bazel": "0653a18359b08bb9fdda849979d1c87307081650a8de72a5252a26a01279635a",
     "https://bazel.ros.org/modules/rosbag2_interfaces/0.33.4-1.rcr.0/source.json": "a95602c3e2e3032102ec133672c9ea6fc79a3962e086f2019d66ef493951f33a",
     "https://bazel.ros.org/modules/rosbag2_py/0.0.0/MODULE.bazel": "2f9d7ed33168b0daf0c03d01c620420c38bfa8cc61297a397140ef793d716fcf",
@@ -3601,7 +3602,7 @@
     "@@rosdistro+//python:defs.bzl%pip_ros": {
       "general": {
         "bzlTransitiveDigest": "9KPSmaWfGTp6RN0By0DcuUgpR00WASpGuGN+q6IHLUY=",
-        "usagesDigest": "q0R98vhFZRXkjEXx2q/L4cm4CetdBxBCH3pcANFPBMc=",
+        "usagesDigest": "83iqMEqcXmd99TME4vJy8X5OfMdsDX7lizXi7f+d+yE=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",
