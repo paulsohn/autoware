@@ -176,6 +176,7 @@ only when your current target demonstrates the need.
   [narrow utility dependency evidence](JOURNAL.md#phase-913-classifier-composition);
   [CUDA helper identity evidence](JOURNAL.md#phase-913-yolox-gpu-identity);
   [Qt/RViz runtime ownership and graphical prerequisites](DEVELOPING.md#rviz-plugin-packages);
+  [initialized plugin lifecycle and resource-codec evidence](JOURNAL.md#phase-919-rviz-gate);
   [evidence: composed utility closure](JOURNAL.md#2026-11-22-phase-733--shared-utility-sdk-ownership-in-containers);
   [shared filter-base provider evidence](JOURNAL.md#2026-11-24-phase-95--shared-cpu-filter-base-provider);
   [CPU concatenation/diagnostic provider evidence](JOURNAL.md#phase-914-concatenation-headers);
@@ -3051,6 +3052,31 @@ repairs declared native runtime paths; narrow Boost.Python/Lanelet2/cv_bridge
 SDK patches and one source logging correction are qualified separately.
 Universe coverage is 236/244. Phase 9.18 is closed; Phase 9.19 is next.
 See [module patterns, failures and acceptance](JOURNAL.md#phase-9182-carla-gate).
+
+### Phase 9.19: Remaining RViz and interactive tools (complete)
+
+Prepare all seven ledger packages together, retaining separate package commits.
+None has an original functional suite. Preserve CMake's plugin classes, library
+names, moc headers and installed resources, using the selected Qt/RViz providers.
+Add the ViewController factory base to the existing root factory companion.
+
+Acceptance includes every exported factory plus real initialized RViz contexts:
+bag pause/resume/rate services, active-generator score selection/reset, manual
+lane-selection requests, traffic-signal map/GUI/publication/reset behavior,
+traffic-light and feature-cloud rendering/properties, and camera controllers/tools.
+Use authenticated X11 and the selected graphics runtime with Cyclone DDS; these
+module gates do not require the full planning simulator or OCI export. Keep
+source changes limited to demonstrated compatibility or correctness blockers.
+
+All seven package gates and the entire shared RViz test suite pass: 28 runners,
+including 21 factory runners covering 50 exported classes and seven initialized
+Qt/ROS/rendering workflows. The selected indexed SVG icon decodes successfully;
+rendered text/bulb, feature-cloud and panel captures were inspected. Separate
+source fixes cover portable widget includes, MarkerCommon durations and the
+camera scheduler's override signature. No full simulator/OCI rerun is required.
+Universe coverage advances to 243/244; the deferred BEVFormer model input remains
+unresolved. Phase 9.20's full contract/evidence audit is next.
+See the [complete gate and per-package adoption patterns](JOURNAL.md#phase-919-rviz-gate).
 
 ### Per-group adoption and acceptance
 

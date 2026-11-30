@@ -1156,11 +1156,24 @@ publishes the RViz executable; product plugin selection belongs to
 
 Add a package/XML pair to bazel/tests/rviz_plugins/BUILD.bazel when registering a
 plugin. Its <package>_factories_test parses that original XML and constructs,
-destroys and unloads every exported Display/Panel/Tool class. Run it with
+destroys and unloads every exported Display/Panel/Tool/ViewController class.
+Run it with
 --config=runtime --config=no-agnocast --local_test_jobs=1 --test_output=errors.
 DISPLAY and XAUTHORITY must identify an accessible X11 session: some original
 constructors query X11 directly even with Qt's offscreen platform. Factory
 success does not replace the product's real rendering and interaction check.
+For packages with an interaction companion, run its <package>_interaction_test
+alongside the factory check. It initializes an actual RViz context, exercises the
+package's public Qt/ROS workflow and writes a renderer capture into the test's
+undeclared outputs.
+Those tests use Qt's xcb platform and require the same authenticated display.
+ViewController factories must be initialized against a real display context
+before destruction; their SDK destructors require that context. Declare the
+matching qtsvg:svg provider on Qt rules that decode indexed SVG icons, so the
+SDK registers its image/icon plugins. Check an actual resource load rather than
+accepting a fallback cursor after indexing succeeds. The shared interaction
+driver enforces this before initializing RViz.
+Keep heavyweight simulator/product checks scoped to affected product behavior.
 
 ## Universe planning simulator
 

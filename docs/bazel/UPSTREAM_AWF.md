@@ -3766,6 +3766,8 @@ Older ROS distributions, colcon and a live CARLA server are not qualified here.
 
 ## RViz panels: portable Qt widget includes
 
+Local correction: `be49e2efa` (2026-11-30).
+
 - [x] Associate the scope with the Qt-5/Qt-6 transition item in
   [Universe#13620](https://github.com/autowarefoundation/autoware_universe/issues/13620),
   related to [Autoware#7404](https://github.com/autowarefoundation/autoware/issues/7404).
@@ -3792,6 +3794,8 @@ Older Qt and colcon/CMake builds were not run.
 
 ## Feature-cloud display: current MarkerCommon duration API
 
+Local correction: `312be17ae` (2026-11-30).
+
 - [ ] Associate a matching upstream PR. Scoped package/chrono and MarkerCommon
   PR searches on 2026-11-30 find no match. No submission is recorded.
 
@@ -3814,6 +3818,8 @@ Older SDK/colcon execution is not claimed.
 <a id="camera-view-update-duration"></a>
 
 ## Bird-eye controller: match the scheduler's update signature
+
+Local correction: `a9b7c60b3` (2026-11-30).
 
 - [ ] Associate a matching upstream PR. A scoped camera/update PR search finds
   no match on 2026-11-30; no submission is recorded.
