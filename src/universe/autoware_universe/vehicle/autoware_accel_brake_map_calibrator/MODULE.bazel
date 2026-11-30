@@ -1,4 +1,7 @@
-module(name = "autoware_accel_brake_map_calibrator", version = "0.0.0")
+module(
+    name = "autoware_accel_brake_map_calibrator",
+    version = "0.0.0",
+)
 
 bazel_dep(name = "autoware_internal_debug_msgs", version = "0.0.0")
 bazel_dep(name = "autoware_motion_utils", version = "0.0.0")
@@ -21,8 +24,7 @@ bazel_dep(name = "tf2_ros", version = "0.0.0")
 bazel_dep(name = "tier4_external_api_msgs", version = "0.0.0")
 bazel_dep(name = "tier4_vehicle_msgs", version = "0.0.0")
 bazel_dep(name = "visualization_msgs", version = "0.0.0")
-
-bazel_dep(name = "rules_python", version = "0.0.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
 bazel_dep(name = "ament_index_python", version = "0.0.0")
 bazel_dep(name = "rclpy", version = "0.0.0")
 bazel_dep(name = "rviz2", version = "0.0.0")

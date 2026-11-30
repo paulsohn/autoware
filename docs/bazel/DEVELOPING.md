@@ -389,8 +389,13 @@ Use the ROS Central Registry for dependencies absent from the source checkout.
 A local Autoware package owns a package-local Bazel module. The root module
 selects the local snapshot with `local_path_override`; version metadata lives in
 the package-local module.
-Package-local dependency versions remain `0.0.0`; the root selects registry
-releases for external dependencies and source overrides for local ones.
+Package-local ROS dependency requirements may use `0.0.0` when a root local
+override supplies the source or that placeholder actually exists in the registry.
+The root selects concrete external releases and local source overrides.
+For build-rule dependencies such as rules_python, declare a published minimum
+version in component modules. A higher root bazel_dep does not bypass discovery
+of nonexistent child versions. Correct locally owned declarations rather than
+adding a single_version_override solely to hide an invalid version request.
 
 For an external registry package that resolves to 0.0.0 without BUILD rules,
 inspect registry metadata and published overlays before introducing a provider.

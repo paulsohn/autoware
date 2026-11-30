@@ -129,6 +129,7 @@ only when your current target demonstrates the need.
   [Root dependency groups and adjacent overrides](DEVELOPING.md#dependency-declarations);
   [evidence: declaration ownership groups](JOURNAL.md#2026-11-26-root-dependency-groups-and-deployment-fragment);
   [evidence: local source selection](JOURNAL.md#2026-11-26-root-local-dependencies-without-placeholder-versions);
+  [valid build-rule minimum versions](JOURNAL.md#rules-python-251);
   [published external providers](JOURNAL.md#2026-11-22-phase-732--published-angles-dependency);
   [evidence: local interface adoption](JOURNAL.md#2026-11-17-local-interface-adoption--autoware_adapi_v1_msgs).
 - [ ] Select one application C++ runtime and verify target/build-tool behavior,
@@ -3105,6 +3106,14 @@ override pairs and third-party discovery exclusions pass structural inspection.
 Fix runtime-provider composition to preserve inherited aliases and reject
 conflicting mappings. The complete six-runner runtime suite passes.
 See the [audit decisions and regression evidence](JOURNAL.md#phase-9201-runtime-aliases).
+
+Retire dependency patches when a published release provides the same behavior
+and passes the affected gates. The rules_python bootstrap quoting correction
+is supplied by 2.5.1. The two local Autoware modules now request a published
+rules_python minimum, allowing removal of the override and workaround package.
+The complete 19-runner consumer gate passes locally, reported 2026-12-01.
+LLVM qualification remains separate from this upgrade.
+See the [upstream release experiment](JOURNAL.md#rules-python-251).
 
 #### Phase 9.20.2: Package-contract inventory and evidence reconciliation (in progress)
 

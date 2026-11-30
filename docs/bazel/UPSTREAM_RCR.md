@@ -15,6 +15,32 @@ For each finding, record:
 
 ## Findings
 
+### Native Python bootstrap quoting resolved by rules_python 2.5.1
+
+- [x] Associate with merged
+  [rules_python PR #4386](https://github.com/bazel-contrib/rules_python/pull/4386).
+
+The native launcher in rules_python 2.4.5 split interpreter/runfiles paths
+containing spaces. The original
+[relocation experiment](JOURNAL.md#2026-11-23-phase-76--native-python-bootstrap-path-quoting)
+uses the packaged interpreter, explicit and automatic runfiles discovery, and
+two symlink hops. Its three execution subcases established the need for the
+local three-line quoting patch.
+
+Reviewed 2026-11-30: the published
+[2.5.1 template](https://github.com/bazel-contrib/rules_python/blob/2.5.1/python/private/stage1_bootstrap_template.sh)
+contains all three corrections. Version 2.4.6 still has the unquoted calls.
+Select 2.5.1 at root and remove the patch and its dedicated
+third_party/rules_python regression package. PR #4386 includes upstream path and
+symlink regression coverage. Correct the two local Autoware modules requesting nonexistent
+rules_python 0.0.0 to the published 2.4.5 minimum, so no override is required.
+This retires the local bootstrap workaround package, not the independent
+rosdistro executable-registration patches. On 2026-12-01 the developer reports
+the complete 19-runner runtime, ROS, interface and scientific-Python consumer
+gate passing locally with runtime and no-agnocast configurations, using Cyclone
+DDS.
+See the [upgrade and consumer verification](JOURNAL.md#rules-python-251).
+
 ### Clang omits required libstdc++ exception-pointer ABI exports
 
 - [x] Associate the compiler defect with [LLVM PR 226572](https://github.com/llvm/llvm-project/pull/226572).

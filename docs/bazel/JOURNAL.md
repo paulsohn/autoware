@@ -32546,3 +32546,62 @@ and the diffusion planner's ONNX Runtime profile also remain for reconciliation.
 No source behavior or package completion status changes in this inventory task.
 Targeted documentation/whitespace checks pass; no runtime validation is performed
 for this documentation update. The full Phase 9.20 audit remains open.
+
+<a id="rules-python-251"></a>
+
+## 2026-11-30 — Phase 9.20.1: Retire the Python bootstrap patch (complete, 2026-12-01)
+
+Purpose: use a published dependency release that supplies the required native
+bootstrap behavior. Inspect the rules_python release metadata, the 2.5.1
+stage1_bootstrap_template.sh, upstream PR #4386 and the existing bootstrap,
+generic runtime, executable-registration and interface-consumer suites. The
+published source quotes all three paths corrected by the local patch. Version
+2.4.6 still has the unquoted calls. LLVM and local Autoware source selection are
+independent of this upgrade and remain unchanged.
+
+Select rules_python 2.5.1 in the root bazel_dep. Remove its single_version_override
+and the dedicated third_party/rules_python workaround package, including the
+patch and fixture. Upstream PR #4386 contains path and symlink regression tests.
+Set the rules_python requirements in the locally owned
+autoware_trajectory_modifier and autoware_accel_brake_map_calibrator modules to
+the published 2.4.5 minimum used by peer modules. The root selects 2.5.1 without
+forcing one version through an override. The downloaded module
+identifies itself as 2.5.1 and its bootstrap contains all three quoted calls.
+Its toolchain also advances the selected interpreter from CPython 3.14.4 to
+3.14.10, retaining the cp314 ABI. A direct --version probe of the bundled
+interpreter reports Python 3.14.10. The native-interface and runtime consumer
+checks below cover this interpreter selection as well as the changed launcher.
+
+Removing the override before correcting those declarations fails repository
+mapping on autoware_trajectory_modifier -> rules_python@0.0.0. This version has
+no published metadata, and a higher root bazel_dep alone does not bypass that
+lookup. A temporary version-only override permits resolution, but the invalid
+requests belong to our local Autoware build definitions and can be corrected
+directly. Use published minimum versions for build-rule dependencies instead
+of retaining an override solely to mask nonexistent child versions.
+
+The package query `bazel query '@rules_python//:all'` succeeds without the
+override, and the selected repository identifies version 2.5.1.
+
+Run the complete selected consumer gate in a clean environment:
+
+```bash
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors //third_party/runtime/... //third_party/rosdistro/... \
+  //bazel/interfaces/... @python_ml//:runtime_test @scipy//:signal_test
+```
+
+The removed bootstrap fixture covered explicit-runfiles, automatic-discovery and
+two-symlink relocation under a path containing spaces. The published fix and
+upstream regressions cover that dependency defect. Local upgrade acceptance
+covers all generic C++/Rust/Python
+runtime tests, original/renamed indexed executable and plain-data checks, ROS CLI
+package lookup, interface imports/schema lookup and serialization consumers.
+Include the existing scientific-Python runtime and SciPy signal suites for the
+interpreter patch update. On 2026-12-01 the developer reports that the complete
+19-runner gate above passes locally with runtime and no-agnocast configurations
+using Cyclone DDS. This closes the selected dependency-upgrade gate. The passing
+result is developer-reported; the earlier interrupted log is not its evidence.
+Full simulator/OCI export and the separate LLVM toolchain migration are outside
+this task.
