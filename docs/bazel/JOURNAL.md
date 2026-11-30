@@ -32871,3 +32871,51 @@ remapping (2 cases), BEV IoU/NMS (5) and utilities (1), with no skipped groups.
 The package/index target builds successfully. This qualifies the library and
 index declaration; it does not claim a separate ros2 CLI or product-distribution
 check, which is unnecessary for this small library-only change.
+
+<a id="phase-9202-bevformer-prerequisite"></a>
+
+## 2026-12-01 — Phase 9.20.2: BEVFormer export prerequisite (incomplete)
+
+Purpose: determine whether the remaining perception module can now obtain its
+real ONNX model, rather than treating unavailable weights as a passing smaller
+suite. Recheck the [upstream model instructions](https://github.com/autowarefoundation/autoware_universe/blob/2dc8d11d9dc7161e73a79a28b00b68bccb13baac/perception/autoware_tensorrt_bevformer/README.md#trained-model),
+which still select the old SharePoint URL. A bounded GET returns HTTP 200 with
+text/html and a SharePoint error page, not ONNX. No replacement binary provider
+is established by the upstream README.
+
+Inspect the [checkpoint mirror](https://huggingface.co/changh95/bevformer-small-weights/tree/0e6d9d9c7b8aca95820b264491e19a72d10f0608)
+at revision 0e6d9d9c7b8aca95820b264491e19a72d10f0608: it contains the
+238389932-byte safetensors payload, provenance and conversion script, with no
+ONNX. Provider metadata records SHA256
+51ba31289d85df5b90da32126bea21f284b03f08521323f6765459f1663c95d7
+and the original checkpoint hash
+4ebc5810201ca1e609c29452f07c08bc4d9c9ebfda5d7f8ee1034dd446274bc5.
+These are metadata claims, not locally recomputed payload identities; no large
+weight was downloaded during this inspection.
+
+The official BEVFormer small configuration at
+66b65f3a1f58caf0507cb2a971b9c0e7f842376c matches the local R101/DCNv2,
+150-by-150 BEV, 256-dimensional, 900-query model. Inspect
+[DerryHub's custom-plugin small configuration](https://github.com/DerryHub/BEVFormer_tensorrt/blob/303d3140c14016047c07f9db73312af364f0dd7c/configs/bevformer/plugin/bevformer_small_trt_p.py)
+at 303d3140c14016047c07f9db73312af364f0dd7c. It matches image
+[1,6,3,736,1280], prev_bev [22500,1,256], use_prev_bev [1], can_bus [18],
+lidar2img [1,6,4,4] and outputs bev_embed [22500,1,256], outputs_classes and
+outputs_coords [6,1,900,10]. These are configuration-derived contracts, not
+shapes read from an obtained graph. The exporter is a plausible exact route.
+
+Its documented environment uses torch 1.12.1/cu116, MMCV 1.5, mmdet 2.25.1,
+MMDeploy 0.10 and custom native operators, with CUDA 11.6/11.8 and TensorRT 8.5.
+The script selects custom-plugin opset 13 export; an exposed CPU switch does not
+prove that its native operators run on CPU. This stack is not qualified for the
+selected Python 3.14/CUDA 13.2/SM120 environment. Establishing or porting it is a
+separate significant export task, beyond a missing BUILD dependency.
+
+The next gate must pin checkpoint/config/exporter/environment, produce the real
+graph, inspect dtypes/shapes/operator attributes and compare against a PyTorch
+numerical reference. Check MultiScaleDeformableAttn, ModulatedDeformableConv2d
+and Rotate against the node's six registered plugin creators. Preserve indexed
+libtensorrt_ops lookup and writable engine-cache policy. Then complete CUDA/TRT
+plugin, cold/warm inference, temporal/reset and calibrated six-camera ROS gates.
+Tiny or differently bound ONNX alternatives are not interchangeable small-model
+inputs. No source/module/model import or runtime acceptance is claimed here;
+BEVFormer remains incomplete while unaffected packages continue.

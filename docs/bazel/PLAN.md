@@ -2819,17 +2819,18 @@ GPU/model output checks. Then adopt BEVFusion, StreamPETR, BEVDet and BEVFormer,
 with separate model/vendor prerequisites and complete module gates. Inspect each
 component's concrete calibration, transform, image/LiDAR and temporal contracts
 before selecting its root-owned synthetic inference profile. BEVFormer is deferred
-pending a qualified ONNX provider. The documented SharePoint link returns an
-HTML application page instead of the weight in the 2026-11-27 probe, and the
-user reports that the provider has expired. The suggested
-[checkpoint mirror](https://huggingface.co/changh95/bevformer-small-weights) contains
-safetensors, not ONNX. The [original model](https://github.com/fundamentalvision/BEVFormer)
-and [exporter](https://github.com/DerryHub/BEVFormer_tensorrt) are candidates for a
-separate export task. The exporter's documented CUDA 11.6/TensorRT 8.5 setup is
-not qualified against the selected SDK or the node's image/prev_bev/can_bus/
-lidar2img/use_prev_bev bindings and custom plugins. Keep this package unchecked
-and count it among the remaining packages. Resume when a matching ONNX provider
-or a validated export pipeline is available. Continue the other four packages.
+pending a qualified ONNX provider. The 2026-12-01 recheck confirms that the
+upstream SharePoint link still returns HTML, and the suggested checkpoint mirror
+has safetensors but no ONNX. The pinned DerryHub small custom-plugin export
+configuration matches the node's five input and three output names/shapes; this
+is a plausible exporter rather than an unrelated substitute. Its legacy
+PyTorch/MMCV/MMDeploy native stack and CUDA 11.x/TensorRT 8.5 setup still require
+an independently qualified export environment. Produce and inspect the actual
+graph, validate custom operators and a numerical reference, then adopt the model
+provider and complete temporal/six-camera runtime checks. Keep this package
+unchecked until those gates pass; successful helper compilation or a synthetic
+graph would not close it. See [pinned inputs and next gate](JOURNAL.md#phase-9202-bevformer-prerequisite).
+Continue unaffected module integrations.
 No future patch is selected in advance. Routine validation uses Cyclone DDS; select applicable
 Agnocast behavior from each component's actual transport. No Fast DDS, simulator
 or deployment export gate is selected. Keep each validated boundary separate.

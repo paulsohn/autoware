@@ -463,7 +463,7 @@ Initial manual reconciliation establishes these scopes:
 | CenterPoint, TransFusion and blind-spot tests | The inspected omitted tests are comment-disabled in upstream CMake. Preserve that distinction from active tests and reuse the recorded module gates. |
 | System-monitor variants and old drivers | The current gate qualifies x86/NVML paths. Other CPU/GPU platform variants and comment-disabled HDD/network/NTP drivers do not establish a missing active x86 suite. Retain the platform/operation limits from its journal. |
 | Remaining loose tools and alternative sources | Check CMake install/build declarations, imports and prior decisions before adding targets. A source file's presence alone does not require a Bazel target. |
-| BEVFormer | Model input remains unavailable and no module completion is claimed. Keep the external prerequisite visible. |
+| BEVFormer | Incomplete: the official link still returns HTML. The checkpoint/export configuration is plausible, but no actual compatible ONNX or qualified export environment is available. See [pinned prerequisite evidence](JOURNAL.md#phase-9202-bevformer-prerequisite). |
 
 See the [reproducible inspection procedure](JOURNAL.md#phase-9202-inventory).
 This is the initial source/declaration comparison. Public plugin/entrypoint,
