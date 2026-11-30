@@ -1,3 +1,4 @@
+load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_test")
 
 [
@@ -17,10 +18,16 @@ load("@rules_python//python:defs.bzl", "py_test")
             "@autoware_test_utils//:ament_index",
             "@autoware_velocity_smoother//:ament_index",
         ],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+        env = {
+            "ENABLE_AGNOCAST": "0",
+            "LD_LIBRARY_PATH": "lib",
+        },
         main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
         precompile = "disabled",
-        tags = ["no-remote", "no-sandbox"],
+        tags = [
+            "no-remote",
+            "no-sandbox",
+        ],
         deps = [
             "@ament_index_python",
             "@autoware_internal_planning_msgs//:py",
@@ -33,3 +40,32 @@ load("@rules_python//python:defs.bzl", "py_test")
         ("experimental", "experimental_autoware_behavior_velocity_planner_node", "1"),
     ]
 ]
+
+py_test(
+    name = "plotter_test",
+    srcs = ["test_plotter.py"],
+    args = ["$(rootpath @autoware_behavior_velocity_traffic_light_module//:scripts/dilemma_zone_plotter.py)"],
+    data = [
+        "@autoware_behavior_velocity_traffic_light_module//:ament_index",
+        "@autoware_behavior_velocity_traffic_light_module//:scripts/dilemma_zone_plotter.py",
+    ],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "169",
+        "MPLBACKEND": "Agg",
+    },
+    main = "test_plotter.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_python",
+        requirement("pillow"),
+        requirement("matplotlib"),
+        requirement("pyyaml"),
+        requirement("numpy"),
+    ],
+)

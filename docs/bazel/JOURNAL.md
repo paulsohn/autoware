@@ -33109,3 +33109,31 @@ the indexed --help/--vel command, compare moving/stopping curves with their YAML
 values, inspect region fills and cursor updates, and render a nonblank PNG.
 No ROS-version-specific algorithm change or older colcon result is asserted.
 See the [package/index pattern](#phase-9202-traffic-plotter).
+
+<a id="phase-9202-traffic-plotter"></a>
+
+## 2026-12-01 — Phase 9.20.2: Indexed dilemma-zone plotting command
+
+Purpose: expose the Python command installed by this module's CMake rules.
+Declare a normal py_binary for scripts/dilemma_zone_plotter.py with Matplotlib,
+NumPy, YAML and ament-index imports, and declare the indexed planning-config
+provider as runtime data. Register the executable under the component's lib/
+package directory. Unlike TTC tools it imports no native ROS extension, so no
+GNU/ROS bootstrap is necessary. The root fixture imports the original plotting
+functions rather than duplicating them and separately runs the actual indexed
+command. Keep formula and precision choices in the original implementation.
+
+The first indexed invocation fails on obsolete parameter ownership; after the
+[separate resource/cursor correction](#phase-9202-traffic-plotter-source), both
+--help and --vel 10 execute normally. Set Agg and a fresh writable cache in the
+fixture, load actual YAML values, compare yellow/stopping-distance curves,
+inspect all four region collections and trigger the actual mouse callback.
+Require both guide lines to update and a nonuniform rendered PNG.
+
+Build the package and run bazel/tests/autoware_behavior_velocity_traffic_light_module
+with its complete original suite using runtime/no-agnocast/Cyclone. The shared
+OpenCV-Qt desktop-profile batch passes all four module runners: 13 original
+cases, standard/experimental manager-plugin behavior and three plotting cases.
+All active originals are retained and no dependency-related skips occur. Agg
+renders this standalone plot without an interactive window; the OpenCV backend
+belongs to the separately tested classifier debug tool, not this command.

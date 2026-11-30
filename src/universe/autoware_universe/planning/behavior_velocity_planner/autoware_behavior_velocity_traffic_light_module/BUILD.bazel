@@ -1,6 +1,8 @@
-load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+load("@rules_python//python:defs.bzl", "py_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -77,8 +79,28 @@ cc_shared_library(
     deps = [":autoware_behavior_velocity_traffic_light_module"],
 )
 
+py_binary(
+    name = "dilemma_zone_plotter.py",
+    srcs = ["scripts/dilemma_zone_plotter.py"],
+    data = ["@autoware_planning_config//:ament_index"],
+    main = "scripts/dilemma_zone_plotter.py",
+    deps = [
+        "@ament_index_python",
+        requirement("matplotlib"),
+        requirement("pyyaml"),
+        requirement("numpy"),
+    ],
+)
+
+register_ament_files(
+    name = "plotter_executable",
+    files = [":dilemma_zone_plotter.py"],
+    prefix = "lib/autoware_behavior_velocity_traffic_light_module",
+    strip_prefix = "*",
+)
+
 ament_index(
-    data = glob(["config/**"]),
+    data = glob(["config/**"]) + [":plotter_executable"],
     libraries = [":traffic_light_plugin"],
     package_xml = "package.xml",
     plugin_categories = {"plugins.xml": "autoware_behavior_velocity_planner"},
@@ -99,10 +121,16 @@ cc_test(
         "@autoware_velocity_smoother//:ament_index",
     ],
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "76"},
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "76",
+    },
     deps = [
         ":autoware_behavior_velocity_traffic_light_module",
         "@autoware_behavior_velocity_planner//:test_utils",
         "@googletest//:gtest_main",
     ],
 )
+
+exports_files(["scripts/dilemma_zone_plotter.py"])
