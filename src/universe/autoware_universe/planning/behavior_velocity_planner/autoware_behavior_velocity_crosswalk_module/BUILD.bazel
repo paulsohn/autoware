@@ -1,4 +1,6 @@
-load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@python_ml//:defs.bzl", "gnu_py_binary")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 
@@ -7,8 +9,14 @@ package(default_visibility = ["//visibility:public"])
 cc_library(
     name = "autoware_behavior_velocity_crosswalk_module",
     srcs = glob(["src/**/*.cpp"]),
-    hdrs = glob(["include/**/*.hpp", "src/**/*.hpp"]),
-    includes = ["include", "src"],
+    hdrs = glob([
+        "include/**/*.hpp",
+        "src/**/*.hpp",
+    ]),
+    includes = [
+        "include",
+        "src",
+    ],
     deps = [
         "@ament_index_cpp//:ament_index_cpp_library",
         "@autoware_behavior_velocity_planner",
@@ -84,8 +92,35 @@ cc_shared_library(
     deps = [":autoware_behavior_velocity_crosswalk_module"],
 )
 
+gnu_py_binary(
+    name = "time_to_collision_plotter.py",
+    srcs = ["scripts/time_to_collision_plotter.py"],
+    data = [
+        "@autoware_internal_debug_msgs//:ament_index",
+        "@autoware_planning_config//:ament_index",
+    ],
+    main = "scripts/time_to_collision_plotter.py",
+    deps = [
+        "@ament_index_python",
+        requirement("matplotlib"),
+        "@autoware_internal_debug_msgs//:py",
+        "@rclpy",
+        requirement("pyyaml"),
+    ],
+)
+
+register_ament_files(
+    name = "plotter_executable",
+    files = [":time_to_collision_plotter.py"],
+    prefix = "lib/autoware_behavior_velocity_crosswalk_module",
+    strip_prefix = "*",
+)
+
 ament_index(
-    data = glob(["config/**", "test/test_config/**"]),
+    data = glob([
+        "config/**",
+        "test/test_config/**",
+    ]) + [":plotter_executable"],
     data_strip_prefix = "test",
     libraries = [":crosswalk_plugin"],
     package_xml = "package.xml",
@@ -107,10 +142,16 @@ cc_test(
         "@autoware_velocity_smoother//:ament_index",
     ],
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "76"},
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "76",
+    },
     deps = [
         ":autoware_behavior_velocity_crosswalk_module",
         "@autoware_behavior_velocity_planner//:test_utils",
         "@googletest//:gtest_main",
     ],
 )
+
+exports_files(["scripts/time_to_collision_plotter.py"])

@@ -32975,6 +32975,35 @@ from Bazel metadata. Upstream main retains the stale path and lifecycle on
 The full module gate passes with runtime/no-agnocast and Cyclone DDS: five
 original cases, standard/experimental plugin lifecycle checks and three plotting
 behaviors. The latter uses real StringStamped messages, checks TTC/TTV history
-trimming/rendering/clear, and starts/interupts the actual indexed command cleanly.
+trimming/rendering/clear, and starts/interrupts the actual indexed command cleanly.
 The [build entry](#phase-9202-crosswalk-plotter) describes its GNU runtime and
 resource composition. No colcon or vehicle-decision accuracy result is claimed.
+
+<a id="phase-9202-crosswalk-plotter"></a>
+
+## 2026-12-01 — Phase 9.20.2: Indexed crosswalk TTC/TTV command
+
+Purpose: represent the Python executable installed by upstream CMake alongside
+the already supported native plugin. Declare gnu_py_binary for the original
+scripts/time_to_collision_plotter.py with its actual rclpy/debug-message,
+Matplotlib, ament-index and YAML imports. Its data includes the real indexed
+planning configuration; the component refers only to logical dependency labels.
+Register it under lib/autoware_behavior_velocity_crosswalk_module through the
+existing ament executable rule. Expose the source file only for the root-owned
+fixture that imports and exercises the original class; do not copy its logic.
+See the [separate configuration/lifecycle correction](#phase-9202-crosswalk-plotter-source).
+
+The [GNU bootstrap](#phase-9202-gnu-python-commands) is required for both the
+public command and the fixture before native imports. A populated Matplotlib
+cache or importing Matplotlib ahead of ROS must not conceal the observed native
+unwinding failure. Give every command a fresh writable cache and resolve loader
+paths before changing subprocess working directory.
+
+Build the package and run its complete original suite plus
+bazel/tests/autoware_behavior_velocity_crosswalk_module companions with
+runtime/no-agnocast and Cyclone DDS. All four runners pass: five original cases,
+standard and experimental manager-plugin behavior, and the three plotting
+cases. Real StringStamped collision messages update TTC/TTV history, trim its
+configured depth, render nonblank axes and clear through the original key
+handler. The actual indexed command accepts messages and exits zero on SIGINT;
+help also works. No dependency skips or original source-test omissions remain.
