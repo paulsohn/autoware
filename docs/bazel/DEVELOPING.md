@@ -1887,6 +1887,11 @@ resource discovery. No host GCC installation is required. Rebuild in-process C++
 all Agnocast shared-memory peers together when changing the standard library;
 do not combine peers with different message object layouts.
 
+Runtime providers must preserve dependency runfiles when composed. In
+`runtime_libraries`, inherited SONAME aliases remain available alongside aliases
+declared by the outer provider. Conflicting paths to different files fail during
+analysis; repeated mappings to the same file are allowed.
+
 Run //third_party/runtime:all after changing this policy. Its native fixture
 exchanges strings, vectors and exceptions across a DSO under both ordinary
 dependency link modes, traverses directories in target and build-tool executions,

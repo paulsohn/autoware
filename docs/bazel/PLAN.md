@@ -138,7 +138,8 @@ only when your current target demonstrates the need.
   [evidence: GNU runtime qualification](JOURNAL.md#unified-gnu-runtime);
   [native extension binding](JOURNAL.md#gnu-python-loader);
   [Python/GNU unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder);
-  [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi).
+  [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi);
+  [composed runtime aliases](JOURNAL.md#phase-9201-runtime-aliases).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);
@@ -3094,7 +3095,25 @@ The shared Debian payload provider now uses native repository extraction;
 all 105 raw tar payloads and both assembled SDK archives remain byte-identical.
 See the [analysis-test evidence](JOURNAL.md#phase-920-interface-analysis) and
 [payload-equivalence experiment](JOURNAL.md#phase-920-native-deb-payloads).
-The full package-contract inventory and reconciliation remain pending.
+#### Phase 9.20.1: Build-support conventions (complete, 2026-11-30)
+
+Audit standard-rule reuse, declared tools/execution platforms, runtime closure,
+and module ownership. Preserve the executable-template and SDK system-header
+helpers where standard alternatives change behavior. Acados action inspection
+confirms its declared execution tools and GNU libraries. All 443 root local
+override pairs and third-party discovery exclusions pass structural inspection.
+Fix runtime-provider composition to preserve inherited aliases and reject
+conflicting mappings. The complete six-runner runtime suite passes.
+See the [audit decisions and regression evidence](JOURNAL.md#phase-9201-runtime-aliases).
+
+#### Phase 9.20.2: Package-contract inventory and evidence reconciliation (in progress)
+
+Review the full 244-package inventory against declarations, public build/runtime
+roles, original tests, resources, supported configurations, and journal evidence.
+Keep the deferred BEVFormer model prerequisite visible. Declaration presence
+remains 243/244 and does not close the acceptance audit. Prepare related gaps in
+batches and keep fixes and their verification per module. Reuse unchanged
+passing results; run only affected gates.
 
 ### Per-group adoption and acceptance
 

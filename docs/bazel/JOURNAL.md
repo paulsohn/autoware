@@ -32419,3 +32419,66 @@ archives are identical. No simulator or OCI export rerun is needed.
 This is external-input materialization in a repository rule. Runtime extraction,
 OSTree operations, hashing, and SDK-based generators remain declared execution
 tools under the [language convention](DEVELOPING.md#build-support-languages).
+
+<a id="phase-9201-runtime-aliases"></a>
+
+## 2026-11-30 — Phase 9.20.1: Preserve composed runtime aliases (complete)
+
+Purpose: preserve runtime-library discovery when one provider wraps another.
+Inspect `third_party/runtime/defs.bzl`, its complete suite, and consumers in
+graphics_runtime, native products, and embedded-Python tests. The rule previously
+recreated lib/ links from DefaultInfo.files, losing aliases held only in an inner
+provider's default_runfiles. A temporary injected repository first demonstrates
+that its inner alias exists and its outer alias is absent. This is a helper
+composition defect, not a reproduced failure of the current simulator product.
+
+Add a permanent loader regression using the existing cpp_probe_shared library.
+Give an inner runtime provider the alias libruntime_inner.so.1 and wrap it with
+an outer provider adding libruntime_outer.so.1. A C test calls dlopen with RTLD_NOW
+on both names under the declared lib/ search path. Before fixing the rule, this
+test fails with exit 2 and "libruntime_inner.so.1: cannot open shared object file".
+
+Retain dependency runfiles through merge_all. Include inherited symlink mappings
+in the same collision check as direct library names and newly declared aliases.
+Reject one destination pointing to different files; accept repeated mappings to
+the same file. Preserve DefaultInfo.files as the underlying library files. Two
+analysis tests require the conflict diagnostic for direct/direct and
+inherited/direct collisions. Their deliberately invalid fixture targets are
+manual so ordinary wildcard builds select the tests, not the invalid fixtures.
+No dependency version, component implementation, or product selection changes.
+
+Verify before the fix with the first label, then verify the complete module:
+
+```bash
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  //third_party/runtime:runtime_alias_test
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+  --test_output=errors //third_party/runtime/...
+```
+
+All six runners pass after the fix. Loader, direct/inherited conflicts, and the
+existing C++ ABI runner execute; unchanged Python/Rust results are reused. The
+existing build-tool probe also builds successfully. Required module checks are
+not skipped. Simulator/OCI and middleware-matrix reruns are unnecessary for this
+library-runfiles change; their broader product acceptance remains separate.
+
+The selected convention audit also establishes what to keep. Skylib's template
+rule does not set the executable bit, so the executable-template helper remains.
+For each SDK header rule, compile an isolated unused-function vendor header with
+-Wall -Wextra -Werror, comparing the custom provider with cc_library(includes).
+Custom providers pass; standard includes fail. Configured compiler actions show
+-isystem for the custom providers and -I for includes with the selected LLVM
+toolchain. Keep these helpers rather than changing warning behavior.
+
+Inspect the AcadosGenerate action through
+`bazel aquery --config=runtime --config=no-agnocast 'mnemonic("AcadosGenerate", @acados//:test_solver)'`.
+Its inputs include runner/generator runfiles, templates, renderer and GNU
+libraries on the selected Linux execution platform. Root-module inspection finds
+443 local overrides with matching names, valid local manifests, adjacent
+versionless bazel_dep declarations, and standalone third-party discovery
+exclusions. No component-to-product dependency or missing direct module reference
+is found in the inspected package BUILD/.bzl declarations. These structural
+checks do not claim cross-platform or full component acceptance. The package
+contract/evidence reconciliation continues in Phase 9.20.2.

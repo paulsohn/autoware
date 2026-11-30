@@ -1,9 +1,10 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
 load("@rules_python//python:defs.bzl", "py_library", "py_test")
 load("@rules_rs//rs:rust_test.bzl", "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(":defs.bzl", "runtime_libraries")
 load(":python.bzl", "runtime_python")
+load(":runtime_libraries_test.bzl", "runtime_conflict_test")
 
 exports_files([
     "defs.bzl",
@@ -68,6 +69,74 @@ runtime_libraries(
     name = "cpp_probe_runtime",
     libraries = ["@llvm//runtimes/libstdcxx:libstdcxx_shared_soname"],
 )
+
+runtime_libraries(
+    name = "alias_inner",
+    testonly = True,
+    libraries = [":cpp_probe_shared"],
+    sonames = {"libcpp_probe_shared.so": ["libruntime_inner.so.1"]},
+)
+
+runtime_libraries(
+    name = "alias_outer",
+    testonly = True,
+    libraries = [":alias_inner"],
+    sonames = {"libcpp_probe_shared.so": ["libruntime_outer.so.1"]},
+)
+
+cc_test(
+    name = "runtime_alias_test",
+    srcs = ["test_runtime_alias.c"],
+    args = [
+        "libruntime_inner.so.1",
+        "libruntime_outer.so.1",
+    ],
+    data = [
+        ":alias_outer",
+        ":cpp_probe_runtime",
+    ],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    linkopts = ["-ldl"],
+)
+
+[
+    runtime_libraries(
+        name = kind + "_conflicting_aliases",
+        testonly = True,
+        libraries = [
+            library,
+            ":cpp_probe_runtime",
+        ],
+        sonames = sonames,
+        tags = ["manual"],
+    )
+    for kind, library, sonames in [
+        (
+            "direct",
+            ":cpp_probe_shared",
+            {
+                "libcpp_probe_shared.so": ["libruntime_inner.so.1"],
+                "libstdc++.so.6": ["libruntime_inner.so.1"],
+            },
+        ),
+        (
+            "inherited",
+            ":alias_inner",
+            {"libstdc++.so.6": ["libruntime_inner.so.1"]},
+        ),
+    ]
+]
+
+[
+    runtime_conflict_test(
+        name = kind + "_runtime_conflict_test",
+        target_under_test = ":" + kind + "_conflicting_aliases",
+    )
+    for kind in [
+        "direct",
+        "inherited",
+    ]
+]
 
 sh_test(
     name = "cpp_runtime_test",
