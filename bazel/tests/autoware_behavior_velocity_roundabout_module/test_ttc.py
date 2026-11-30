@@ -9,12 +9,16 @@ import tempfile
 import time
 import unittest
 
-from ament_index_python.packages import get_package_share_directory
-from autoware_internal_debug_msgs.msg import Float64MultiArrayStamped
-from PIL import Image
-from rcl_interfaces.srv import GetParameters
-import rclpy
-from std_msgs.msg import MultiArrayDimension
+from python_ml_runtime import preload_gnu_unwinder
+
+_unwinder = preload_gnu_unwinder()
+
+from ament_index_python.packages import get_package_share_directory  # noqa: E402
+from autoware_internal_debug_msgs.msg import Float64MultiArrayStamped  # noqa: E402
+from PIL import Image  # noqa: E402
+from rcl_interfaces.srv import GetParameters  # noqa: E402
+import rclpy  # noqa: E402
+from std_msgs.msg import MultiArrayDimension  # noqa: E402
 
 TOPIC = '/planning/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner/debug/roundabout/'
 

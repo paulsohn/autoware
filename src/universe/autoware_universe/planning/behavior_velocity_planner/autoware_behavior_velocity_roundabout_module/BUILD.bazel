@@ -1,8 +1,8 @@
 load("@pip_ros//:requirements.bzl", "requirement")
+load("@python_ml//:defs.bzl", "gnu_py_binary")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
-load("@rules_python//python:defs.bzl", "py_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -64,11 +64,11 @@ cc_shared_library(
     deps = [":autoware_behavior_velocity_roundabout_module"],
 )
 
-py_binary(
+gnu_py_binary(
     name = "ttc.py",
     srcs = ["scripts/ttc.py"],
-    main = "scripts/ttc.py",
     data = ["@autoware_internal_debug_msgs//:ament_index"],
+    main = "scripts/ttc.py",
     deps = [
         "@autoware_internal_debug_msgs//:py",
         "@imageio",

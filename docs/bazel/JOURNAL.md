@@ -33060,3 +33060,29 @@ records a nonblank GIF after SIGINT, and exits cleanly without creating a GIF
 when no frames arrive; --help passes too. No active original tests or dependency
 failures are omitted. GUI simulator, performance and vehicle safety remain
 separate acceptance scopes.
+
+<a id="phase-9202-roundabout-gnu-command"></a>
+
+## 2026-12-01 — Phase 9.20.2: Roundabout TTC command on GNU runtime
+
+Purpose: preserve the previously accepted TTC/rendering contract after the
+standard-library migration. Re-execute the original indexed command with a fresh
+Matplotlib cache. The unwrapped command reproduces the same ft2font/native
+unwinder segmentation fault observed for intersection, before its existing
+canvas/lifecycle corrections can run. Replace only its py_binary declaration
+with [gnu_py_binary](#phase-9202-gnu-python-commands); the package depends on the
+logical python_ml provider. Initialize the same helper before native imports in
+the root fixture. Retain the original script and its corrected parsing,
+recording/shutdown behavior; no further source change is needed.
+
+Run the whole package target set and
+bazel/tests/autoware_behavior_velocity_roundabout_module companions with
+runtime/no-agnocast/Cyclone and the authenticated display. All six runners pass:
+the four-case native behavior suite, standard/experimental plugin lifecycles,
+both composition profiles and the three TTC command cases. The latter publishes
+real ego/object data, renders and decodes a nonblank GIF, and checks help plus
+no-data shutdown with no empty recording. The package has no original functional
+CMake suite to invent; its complete existing companions are the module gate.
+Reuse previous source-fix associations, keeping their old runtime results
+separate from this current GNU acceptance. No Fast DDS, simulator or deployment
+export is required for this command-runtime correction.

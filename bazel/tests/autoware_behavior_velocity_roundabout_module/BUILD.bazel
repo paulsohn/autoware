@@ -19,10 +19,16 @@ load("@rules_python//python:defs.bzl", "py_test")
             "@autoware_test_utils//:ament_index",
             "@autoware_velocity_smoother//:ament_index",
         ] + ["@autoware_behavior_velocity_" + scene + "_module//:ament_index" for scene in companions],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+        env = {
+            "ENABLE_AGNOCAST": "0",
+            "LD_LIBRARY_PATH": "lib",
+        },
         main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
         precompile = "disabled",
-        tags = ["no-remote", "no-sandbox"],
+        tags = [
+            "no-remote",
+            "no-sandbox",
+        ],
         deps = [
             "@ament_index_python",
             "@autoware_internal_planning_msgs//:py",
@@ -36,7 +42,21 @@ load("@rules_python//python:defs.bzl", "py_test")
     ]
     for profile, companions in [
         ("runtime", []),
-        ("composition", ["occlusion_spot", "intersection", "walkway"] if mode == "standard" else ["occlusion_spot", "intersection", "no_drivable_lane", "speed_bump", "template", "walkway"]),
+        (
+            "composition",
+            [
+                "occlusion_spot",
+                "intersection",
+                "walkway",
+            ] if mode == "standard" else [
+                "occlusion_spot",
+                "intersection",
+                "no_drivable_lane",
+                "speed_bump",
+                "template",
+                "walkway",
+            ],
+        ),
     ]
 ]
 
@@ -44,7 +64,10 @@ cc_test(
     name = "behavior_test",
     srcs = ["test_behavior.cpp"],
     dynamic_deps = ["@autoware_behavior_velocity_roundabout_module//:runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+    },
     deps = [
         "@autoware_behavior_velocity_roundabout_module",
         "@googletest//:gtest_main",
@@ -54,15 +77,28 @@ cc_test(
 py_test(
     name = "ttc_test",
     srcs = ["test_ttc.py"],
-    main = "test_ttc.py",
     data = ["@autoware_behavior_velocity_roundabout_module//:ament_index"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "78"},
-    env_inherit = ["DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "78",
+    },
+    env_inherit = [
+        "DISPLAY",
+        "XAUTHORITY",
+        "XDG_RUNTIME_DIR",
+    ],
+    main = "test_ttc.py",
     precompile = "disabled",
-    tags = ["no-remote", "no-sandbox", "requires-display"],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-display",
+    ],
     deps = [
         "@ament_index_python",
         "@autoware_internal_debug_msgs//:py",
+        "@python_ml//:runtime",
         "@rcl_interfaces//:py",
         "@rclpy",
         requirement("pillow"),
