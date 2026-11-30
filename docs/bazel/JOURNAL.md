@@ -31055,3 +31055,16 @@ root applies the adjacent version override. Keep the default v2 target intact.
 This avoids the observed multiple-DSO static ownership error. All 49 original
 monitor cases, three runtime cases and reader help paths pass in the
 [grouped gate](#phase-917-monitoring-gate). Other platforms are unqualified.
+
+
+<a id="phase-917-nvml-provider"></a>
+
+## 2026-11-30 — Phase 9.17.6 prerequisite: Pinned NVML SDK component
+
+Purpose: compile the GPU monitor against the existing CUDA provider instead of
+host development headers. Add nvml to third_party/cuda/cuda.MODULE.bazel's
+selected components, preserving CUDA 13.2.2 and every existing selection. The
+lock records the NVML 13.2.86 archive hash. Runtime still requires the NVIDIA
+user-space driver/kernel stack. The full build and the real NVML/GPU status
+case in [runtime_test](#phase-917-system-monitor) pass; unchanged CUDA/TensorRT
+qualification remains reusable. No driver or operating-system setup is installed.

@@ -9,6 +9,7 @@ cuda.redist_json(
         "cudart",
         "curand",
         "nvcc",
+        "nvml",
         "nvrtc",
         "nvvm",
     ],

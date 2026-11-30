@@ -3697,7 +3697,7 @@
     "@@rules_cuda+//cuda:extensions.bzl%toolchain": {
       "general": {
         "bzlTransitiveDigest": "ISt+9j9u05NPbX6oCauFQp6cb/XsWWfK2i6xIKXY8cA=",
-        "usagesDigest": "BlIp7AGXT3PUMTHjLqE4XvI8ma93bz9uJPQhQleHg+A=",
+        "usagesDigest": "xuYR4F7a7qk2xfM0OzQgSkiVhwOlgga/KEUTnZXNqM8=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",
@@ -3797,6 +3797,20 @@
               "toolkit_version": "13.2.2"
             }
           },
+          "cuda_nvml_linux_x86_64_13_2_2": {
+            "repoRuleId": "@@rules_cuda+//cuda/private:repositories.bzl%cuda_component",
+            "attributes": {
+              "component_name": "nvml",
+              "descriptive_name": "CUDA NVML Headers",
+              "urls": [
+                "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvml_dev/linux-x86_64/cuda_nvml_dev-linux-x86_64-13.2.86-archive.tar.xz"
+              ],
+              "sha256": "28ef22331ee9a20b7875c658db21e9364b4a3fecaac15280640154fc9c892cc7",
+              "strip_prefix": "cuda_nvml_dev-linux-x86_64-13.2.86-archive",
+              "version": "13.2.86",
+              "toolkit_version": "13.2.2"
+            }
+          },
           "cuda_nvrtc_linux_x86_64_13_2_2": {
             "repoRuleId": "@@rules_cuda+//cuda/private:repositories.bzl%cuda_component",
             "attributes": {
@@ -3835,6 +3849,7 @@
                 "cudart": "@cuda_cudart_linux_x86_64_13_2_2",
                 "curand": "@cuda_curand_linux_x86_64_13_2_2",
                 "nvcc": "@cuda_nvcc_linux_x86_64_13_2_2",
+                "nvml": "@cuda_nvml_linux_x86_64_13_2_2",
                 "nvrtc": "@cuda_nvrtc_linux_x86_64_13_2_2",
                 "nvvm": "@cuda_nvvm_linux_x86_64_13_2_2"
               },
@@ -3851,6 +3866,7 @@
                 "cudart": "@cuda_cudart_linux_x86_64_13_2_2",
                 "curand": "@cuda_curand_linux_x86_64_13_2_2",
                 "nvcc": "@cuda_nvcc_linux_x86_64_13_2_2",
+                "nvml": "@cuda_nvml_linux_x86_64_13_2_2",
                 "nvrtc": "@cuda_nvrtc_linux_x86_64_13_2_2",
                 "nvvm": "@cuda_nvvm_linux_x86_64_13_2_2"
               },
