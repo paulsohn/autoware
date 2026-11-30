@@ -139,13 +139,14 @@ only when your current target demonstrates the need.
   [evidence: local interface adoption](JOURNAL.md#2026-11-17-local-interface-adoption--autoware_adapi_v1_msgs).
 - [ ] Select one application C++ runtime and verify target/build-tool behavior,
   including filesystem traversal and native-extension exception paths, as well
-  as linkage.
+  as linkage. Exercise indexed native commands without test-only SDK preloads.
   [Runtime policy](DEVELOPING.md#c-runtime-policy);
   [evidence: GNU runtime qualification](JOURNAL.md#unified-gnu-runtime);
   [native extension binding](JOURNAL.md#gnu-python-loader);
   [Python/GNU unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder);
   [direct/indexed source-entrypoint bootstrap](JOURNAL.md#phase-9202-gnu-python-commands);
   [mixed ROS/plotting command evidence](JOURNAL.md#phase-9202-calibrator-commands);
+  [installed native SDK command evidence](JOURNAL.md#phase-9202-yolox-commands);
   [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi);
   [composed runtime aliases](JOURNAL.md#phase-9201-runtime-aliases).
 - [ ] Distinguish Python commands from importable helpers and keep mutable

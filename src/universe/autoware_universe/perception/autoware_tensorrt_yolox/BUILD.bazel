@@ -115,13 +115,6 @@ cc_shared_library(
     deps = [":node_library"],
 )
 
-rclcpp_components_register_node(
-    name = "autoware_tensorrt_yolox_node_exe",
-    component = ":node_component",
-    node_name = "autoware_tensorrt_yolox_node_exe",
-    plugin = "autoware::tensorrt_yolox::TrtYoloXNode",
-)
-
 cc_library(
     name = "single_image_library",
     srcs = ["src/yolox_single_image_inference_node.cpp"],
@@ -130,7 +123,10 @@ cc_library(
     deps = [
         ":autoware_tensorrt_yolox_library",
         "@rclcpp_components//:rclcpp_components_library",
-    ],
+    ] + select({
+        "@opencv//:have_qt": ["@qtbase//:xcb"],
+        "//conditions:default": [],
+    }),
 )
 
 cc_shared_library(
@@ -138,17 +134,44 @@ cc_shared_library(
     dynamic_deps = [
         ":autoware_tensorrt_yolox",
         ":runtime_dynamic_deps",
-    ],
+    ] + select({
+        "@opencv//:have_qt": [
+            "@qtbase//:dbus_shared",
+            "@qtbase//:opengl_shared",
+            "@qtbase//:x11_shared",
+            "@qtbase//:xcb_qpa_shared",
+        ],
+        "//conditions:default": [],
+    }),
     shared_lib_name = "libyolox_single_image_inference_node.so",
     deps = [":single_image_library"],
 )
 
-rclcpp_components_register_node(
-    name = "yolox_single_image_inference",
-    component = ":single_image_component",
-    node_name = "yolox_single_image_inference",
-    plugin = "autoware::tensorrt_yolox::YoloXSingleImageInferenceNode",
-)
+[
+    rclcpp_components_register_node(
+        name = name + "_native",
+        component = component,
+        node_name = name,
+        plugin = plugin,
+    )
+    for name, component, plugin in [
+        ("autoware_tensorrt_yolox_node_exe", ":node_component", "autoware::tensorrt_yolox::TrtYoloXNode"),
+        ("yolox_single_image_inference", ":single_image_component", "autoware::tensorrt_yolox::YoloXSingleImageInferenceNode"),
+    ]
+]
+
+[
+    tensorrt_cc_binary(
+        name = name,
+        srcs = [":" + name + "_native_main.cpp"],
+        dynamic_deps = [":" + name + "_native_transitive"],
+        deps = ["@rclcpp_components//:rclcpp_components_library"],
+    )
+    for name in [
+        "autoware_tensorrt_yolox_node_exe",
+        "yolox_single_image_inference",
+    ]
+]
 
 register_ament_files(
     name = "resources",
@@ -172,8 +195,8 @@ register_ament_files(
 
 ament_index(
     components = [
-        ":autoware_tensorrt_yolox_node_exe_record",
-        ":yolox_single_image_inference_record",
+        ":autoware_tensorrt_yolox_node_exe_native_record",
+        ":yolox_single_image_inference_native_record",
     ],
     data = [
         ":executables",

@@ -33575,3 +33575,69 @@ mere window discovery, and no dependency-related skip is introduced. Existing
 matching CPU/headless classifier results remain valid because their source,
 profile and runtime fixtures are unchanged. This qualifies the selected Linux
 X11 interaction contract, not other display platforms or recognition accuracy.
+
+<a id="phase-9202-yolox-commands"></a>
+
+## 2026-12-01 — Phase 9.20.2: Installed YOLOX commands and window profile
+
+Purpose: qualify both installed YOLOX programs, beyond direct library/node tests
+and the standalone preparation API. CMake installs the ordinary detector node
+and YoloXSingleImageInferenceNode. The latter defaults save_image=false, opens
+imshow/waitKey and saves after a key; save_image=true is its supported headless
+mode. Preserve both original components, command names and behavior. The existing
+14 original cases, cache/preparation checks, model/resource/launch fixtures and
+explicit manual SDK compiler diagnostic remain required.
+
+The first normal indexed single-image invocation segfaults when starting engine
+construction, while SDK-wrapped detector tests pass. GDB reproduces the same
+failure in the ordinary indexed node with build_only=true and valid detection
+parameters. The stack crosses GNU libgcc's _Unwind_Resume and LLVM libunwind's
+_Unwind_GetCFA/unw_get_reg through TensorRT builder initialization. A library
+build or an SDK-preloaded test process does not establish an ordinary command's
+runtime contract. Use the existing tensorrt_cc_binary for both generated RCR
+mains: it supplies declared builder/GNU runtime paths and startup ordering.
+Keep RCR component registration, preserve installed basenames and plugin class
+identities, and index the corresponding native component records. No original
+C++ lifecycle, model code or SDK/toolchain version change is needed.
+
+For the single-image library only, select the existing static xcb registration
+and Qt/X11 shared owners when OpenCV have_qt is true. Root opencv-gui selects
+that capability; the default build retains explicit headless saving. Declare
+logical OpenCV/Qt module dependencies matching the root's published provider
+APIs. The source remains independent of product model/precision choices.
+
+The new root test_commands.py invokes the actual indexed public commands with
+no test-only preload or SDK runner around them. Root chooses the existing
+eight-class yolox-sPlus-opt.onnx, FP16 and the original street JPEG. The node
+prepares a cold explicit engine cache at optimization level zero and reuses it
+warm without modifying the indexed model. Use the original
+config/yolox_s_plus_opt.param.yaml, model label.txt and package roi_label_remap.csv,
+with explicit engine_path, build_only=true, FP16 and
+is_roi_overlap_segmentation=false for this detection-only profile. Do not change
+the original configuration's precision/segmentation defaults. The legacy single-image program has
+no separate engine-cache parameter, so stage a private writable model copy;
+its adjacent engine remains outside indexed resources. Validate source
+size/mtime/SHA256, a nonempty engine and a valid annotated PNG with the original
+1280x827 dimensions and additional pure-red box pixels. The provider model's
+SHA256 is 36b0832177b01e6b278e00c7369f1de71e616c36261cbae50f0753d41289da01.
+
+The headless saving gate removes display variables. The graphical gate omits
+save_image, observes the actual inference image window, verifies saving has not
+occurred yet, sends q and requires output plus zero exit. Its X11 plumbing is
+the shared declared-library helper, not a host automation executable. Inspect
+the exported PNG as well: actual vehicle/person boxes are visible. Keep source
+resources immutable and retain child command logs for a failed gate. The
+original repeated shutdown calls need no source patch after real key/exit tests.
+
+The complete headless batch passes all 13 runners. The opt-in opencv-gui batch
+passes all 26 runners: the same thirteen, the default-window command, the
+classifier/pipeline's complete ten-runner gate and both graphics-runtime tests.
+Preserve all 14 YOLOX original cases and 13 TensorRT-common originals; the SDK
+compiler's four manual cases are selected explicitly, not lost to a wildcard.
+The new command targets are //bazel/tests:yolox_node_command_test,
+:yolox_single_image_save_test and :yolox_single_image_gui_test. They pass with
+runtime/no-agnocast/Cyclone, an actual compatible GPU and the declared model/SDK
+providers. No active suite or dependency group is skipped. This qualifies the
+selected FP16 software/command contract, not INT8 accuracy, other display
+platforms, real-time performance, full simulator or deployment outputs. No Fast
+DDS gate is selected.

@@ -3121,3 +3121,46 @@ py_test(
         requirement("pyyaml"),
     ],
 )
+
+[
+    py_test(
+        name = name,
+        timeout = "long",
+        srcs = ["autoware_tensorrt_yolox/test_commands.py"],
+        args = [mode] + (["$(rootpath @qtbase//:x11_shared)"] if mode == "gui" else []),
+        data = [
+            "@autoware_tensorrt_yolox//:ament_index",
+            "@autoware_tensorrt_yolox_models//:ament_index",
+        ] + (["@qtbase//:x11_shared"] if mode == "gui" else []),
+        env = {
+            "LD_LIBRARY_PATH": "lib",
+            "ROS_DOMAIN_ID": "89",
+        },
+        env_inherit = [
+            "DISPLAY",
+            "XAUTHORITY",
+            "XDG_RUNTIME_DIR",
+        ] if mode == "gui" else [],
+        main = "autoware_tensorrt_yolox/test_commands.py",
+        precompile = "disabled",
+        tags = [
+            "no-remote",
+            "no-sandbox",
+            "requires-gpu",
+        ] + (["requires-display"] if mode == "gui" else []),
+        target_compatible_with = select({
+            "@opencv//:have_qt": [],
+            "//conditions:default": ["@platforms//:incompatible"],
+        }) if mode == "gui" else [],
+        deps = [
+            "//third_party/graphics_runtime:x11",
+            "@ament_index_python",
+            requirement("pillow"),
+        ],
+    )
+    for name, mode in [
+        ("yolox_node_command_test", "node"),
+        ("yolox_single_image_save_test", "save"),
+        ("yolox_single_image_gui_test", "gui"),
+    ]
+]

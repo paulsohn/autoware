@@ -2449,8 +2449,8 @@ indexed plugin resources, composed by the YOLOX package index.
 Run the whole original suite on a supported GPU with materialized model data:
 
 ```sh
-bazel test --config=no-agnocast --local_test_jobs=1 --nocache_test_results --test_output=errors @autoware_tensorrt_yolox//... //bazel/tests:yolox_detector_test //bazel/tests:yolox_node_test
-bazel test --config=no-agnocast --nocache_test_results --test_output=errors //bazel/tests:yolox_fixture_adapter_test
+bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 --test_output=errors @autoware_tensorrt_yolox//... //bazel/tests:yolox_detector_test //bazel/tests:yolox_node_test
+bazel test --config=runtime --config=no-agnocast --test_output=errors //bazel/tests:yolox_fixture_adapter_test
 ```
 
 Expect ten label cases, three detector cases and one ROS-node case with zero
@@ -2458,6 +2458,25 @@ skips. The root fixture adapter copies declared ONNX/metadata resources into
 temporary storage and sets the original suites' model-directory override. The
 separate adapter test ensures skipped/empty native results fail the gate. The
 real-model tests use FP16; they do not establish INT8 calibration accuracy.
+
+Both installed commands own their declared TensorRT/GNU startup through the SDK
+launcher. Use their public targets or indexed names; generated native targets
+are build helpers. Keep command identity and component registration aligned
+when changing a launcher. A test-only SDK wrapper around an in-process node
+does not qualify the installed program.
+
+Include //bazel/tests:yolox_node_command_test and
+:yolox_single_image_save_test in the module gate after command changes, retaining
+:yolox_runtime_cache_test and the explicit :yolox_sdk_compiler_test. The node
+command checks cold/warm preparation. The single-image command's headless mode
+requires save_image=true; its legacy adjacent engine needs a writable private
+model copy, preserving indexed inputs.
+
+For its default window mode, repeat the affected module gate with
+--config=opencv-gui and add //bazel/tests:yolox_single_image_gui_test, using an
+authenticated X11 display. This check omits save_image, sends q to the real
+window and checks image output and clean exit. Keep routine inference headless
+and reuse unchanged matching graphical results.
 
 ## Negotiated and CUDA blackboard transport
 
