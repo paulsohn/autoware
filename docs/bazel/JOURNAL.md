@@ -32747,9 +32747,10 @@ the actual commands rather than replacing them with copied demonstration logic.
 
 Run the package targets and bazel/tests/autoware_universe_utils companions
 together with runtime/no-agnocast and Cyclone DDS. All three runners pass: the
-complete original suite has 122 cases, the TF conversion regression passes,
-and all three example behaviors pass. Results contain no failures or skipped
-groups. No source compatibility change or new external dependency is needed.
+original suite has 118 active cases and four existing source-disabled cases,
+the TF conversion regression passes, and all three example behaviors pass.
+Results contain no failures or dependency-related skipped groups; source-disabled
+cases remain explicitly outside the active suite. No source compatibility change or new external dependency is needed.
 This closes the optional example gap for this module; goal-planner plotting
 examples have a separate dependency/runtime contract.
 
