@@ -29,7 +29,7 @@ class ClassifierInterface
 {
 public:
   virtual ~ClassifierInterface() = default;
-  // Classify each ROI image and return one signal per image, carrying the classified elements.
+  // Classify each RGB ROI image and return one signal per image, carrying the classified elements.
   // traffic_light_id / type are left unset -- the caller associates them. Returns std::nullopt on
   // inference failure.
   virtual std::optional<tier4_perception_msgs::msg::TrafficLightArray> classify(

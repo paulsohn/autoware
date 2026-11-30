@@ -56,13 +56,13 @@ static_assert(
   "sizes must straddle the confidence saturation threshold");
 
 // Solid image whose every pixel maps to the given OpenCV HSV triple, built in
-// HSV then converted to BGR (ColorClassifier::filter_hsv does BGR2HSV).
+// HSV then converted to RGB, matching the ClassifierInterface input contract.
 cv::Mat make_solid_hsv_image(int h, int s, int v, int size = unsaturated_side)
 {
   cv::Mat hsv(size, size, CV_8UC3, cv::Scalar(h, s, v));
-  cv::Mat bgr;
-  cv::cvtColor(hsv, bgr, cv::COLOR_HSV2BGR);
-  return bgr;
+  cv::Mat rgb;
+  cv::cvtColor(hsv, rgb, cv::COLOR_HSV2RGB);
+  return rgb;
 }
 
 // In-band solids for each color (green H[50,120] / yellow H[0,50] / red
@@ -237,7 +237,7 @@ TEST(ColorClassifierTest, DebugImageMosaicGeometry)
   const int roi_height = 8;
   cv::Mat roi;
   cv::cvtColor(
-    cv::Mat(roi_height, roi_width, CV_8UC3, cv::Scalar(85, 150, 200)), roi, cv::COLOR_HSV2BGR);
+    cv::Mat(roi_height, roi_width, CV_8UC3, cv::Scalar(85, 150, 200)), roi, cv::COLOR_HSV2RGB);
 
   // Act
   const cv::Mat debug_image = core.make_debug_image(roi);

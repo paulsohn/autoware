@@ -3911,3 +3911,36 @@ ViewController-pointer update must move the bird-eye camera to (7,3,500) after
 X/Y changes and preserve orthographic projection, exercising actual dispatch.
 [Reproducer and current GNU/Qt6 gate](JOURNAL.md#phase-919-camera-duration).
 Older SDK/CMake builds were not run; no cross-version test result is implied.
+
+<a id="traffic-light-hsv-rgb-order"></a>
+
+## Traffic-light HSV backend interprets RGB input as BGR
+
+Local source correction: ColorClassifier::filter_hsv and its existing RGB fixtures. Validation date:
+2026-12-01. This is a color interpretation defect independent of ROS distribution.
+
+- [ ] Associate with a matching AWF PR. Checked 2026-12-01: upstream main
+  `2dc8d11d9dc7161e73a79a28b00b68bccb13baac` still uses
+  [BGR2HSV](https://github.com/autowarefoundation/autoware_universe/blob/2dc8d11d9dc7161e73a79a28b00b68bccb13baac/perception/autoware_traffic_light_classifier/src/classifier/color_classifier.cpp#L65),
+  while its [ROS adapter supplies RGB8](https://github.com/autowarefoundation/autoware_universe/blob/2dc8d11d9dc7161e73a79a28b00b68bccb13baac/perception/autoware_traffic_light_classifier/src/traffic_light_classifier.cpp#L64).
+  Bounded RGB2HSV/BGR2HSV and classifier RGB/HSV PR searches find no matching fix.
+- Related only: [#12851](https://github.com/autowarefoundation/autoware_universe/pull/12851)
+  extracts orchestration from the ROS node; [#13056](https://github.com/autowarefoundation/autoware_universe/pull/13056)
+  moves logging/dynamic reconfiguration. Neither corrects this conversion.
+  [Lyrical#7404](https://github.com/autowarefoundation/autoware/issues/7404) and
+  [toolchain#13590](https://github.com/autowarefoundation/autoware_universe/issues/13590)
+  provide no matching channel-order fix.
+
+Reproducer: use RGB8 red input through either real node caller. The ordinary
+adapter converts to RGB and the debug caller explicitly converts a BGR crop to
+RGB; the HSV filter swaps its red/blue interpretation. Neutral gray fixtures
+cannot detect this. Original direct color fixtures generate BGR and therefore
+mirror the bug. Use RGB2HSV once in the filter and HSV2RGB in those fixtures,
+retaining every assertion and HSV threshold. Both mask rendering and classified
+color then share the correct RGB contract.
+
+The actual indexed debug gate now classifies a real red ROI and exits cleanly
+with q; the full GUI-profile consumer gate preserves all 60 original cases and
+existing GPU/HSV/pipeline behavior. Record final post-RGB CPU/headless evidence
+with the [source journal](JOURNAL.md#phase-9202-classifier-rgb); the subsequent
+build-profile entry records the complete module gate when it completes. No model, precision or morphology change is required.

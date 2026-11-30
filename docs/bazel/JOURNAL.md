@@ -33194,3 +33194,29 @@ companions also pass, including both model forms and node behavior. Keep these
 results associated with the corrected call and the separate Bazel/SDK integration
 below. The complete optional-backend build/index task is recorded separately; this
 source correction does not add an ORT engine-cache feature.
+
+<a id="phase-9202-classifier-rgb"></a>
+
+## 2026-12-01 — Phase 9.20.2: Traffic-light HSV RGB contract
+
+Purpose: correct a real color-order failure exposed by the indexed debug command.
+Both production callers supply RGB: the ROS adapter converts every input image
+to RGB8, and the debug command converts imread's BGR crop to RGB. ColorClassifier
+instead applies BGR2HSV, so a real red ROI is interpreted as blue and reports
+UNKNOWN even with red hue 0..5 configured. Its original direct HSV tests generate
+BGR and the ROS fixtures use neutral gray, hiding this mismatch.
+
+Use RGB2HSV at the shared filter, documenting RGB inputs. Change the two original
+HSV fixture conversions to HSV2RGB while preserving all nine cases, assertions,
+thresholds and confidence/morphology expectations. Strengthen the existing root
+XML companion with an asymmetric in-band RGB red image and positive RED confidence
+for both car and pedestrian launchers. Keep the GUI's actual red PPM unchanged;
+no CNN preprocessing, classification policy or shutdown patch is needed.
+
+The corrected GUI-profile gate passes all 60 original classifier cases, four live
+GPU backend/type profiles, both original HSV XML launch profiles, both existing
+pipeline cases and the actual debug ROI/q interaction: ten runners, no failures or
+dependency skips. Reuse unchanged matching results; the final GUI runner executes.
+The ordinary headless and CPU configurations remain the separate required final
+module-profile gate. [Upstream association](UPSTREAM_AWF.md#traffic-light-hsv-rgb-order)
+records that current AWF main retains the bug; this is independent of Lyrical.

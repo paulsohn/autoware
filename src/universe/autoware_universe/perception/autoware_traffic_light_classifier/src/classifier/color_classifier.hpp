@@ -77,7 +77,7 @@ public:
   // pipeline, so the caller invokes it only when a debug consumer is attached (a cold path).
   cv::Mat make_debug_image(const std::vector<cv::Mat> & images) const override;
 
-  // Classify each ROI image (a cropped traffic-light region) into a TrafficLightElement by HSV
+  // Classify each RGB ROI image (a cropped traffic-light region) into a TrafficLightElement by HSV
   // color band, returning the raw per-image result (signals' id / type are left unset).
   ClassifierResult infer(const std::vector<cv::Mat> & images) const;
 

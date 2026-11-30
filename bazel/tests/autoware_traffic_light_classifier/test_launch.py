@@ -11,7 +11,7 @@ import unittest
 
 from ament_index_python.packages import get_package_share_directory
 from sensor_msgs.msg import Image, RegionOfInterest
-from tier4_perception_msgs.msg import TrafficLightArray, TrafficLightRoi, TrafficLightRoiArray
+from tier4_perception_msgs.msg import TrafficLightArray, TrafficLightElement, TrafficLightRoi, TrafficLightRoiArray
 import rclpy
 
 LAUNCH = str(Path(sys.argv.pop(1)).resolve())
@@ -43,7 +43,8 @@ class Launchers(unittest.TestCase):
                             deadline = time.monotonic() + 15
                             while time.monotonic() < deadline and not observed:
                                 self.assertIsNone(process.poll(), output())
-                                image = Image(height=16, width=16, encoding='rgb8', step=48, data=bytes([100, 100, 100]) * 256)
+                                # RGB corresponding to in-band HSV (170, 200, 200); channel reversal is out-of-band.
+                                image = Image(height=16, width=16, encoding='rgb8', step=48, data=bytes([200, 43, 95]) * 256)
                                 image.header.frame_id = 'camera'
                                 image.header.stamp = peer.get_clock().now().to_msg()
                                 message = TrafficLightRoiArray()
@@ -56,6 +57,11 @@ class Launchers(unittest.TestCase):
                             self.assertTrue(observed, output())
                             self.assertEqual(observed[-1].signals[0].traffic_light_id, 27)
                             self.assertEqual(observed[-1].signals[0].traffic_light_type, kind)
+                            self.assertEqual(len(observed[-1].signals[0].elements), 1)
+                            element = observed[-1].signals[0].elements[0]
+                            self.assertEqual(element.color, TrafficLightElement.RED)
+                            self.assertGreater(element.confidence, 0.0)
+                            self.assertLessEqual(element.confidence, 1.0)
                         finally:
                             if process.poll() is None:
                                 process.send_signal(signal.SIGINT)

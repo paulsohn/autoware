@@ -62,7 +62,7 @@ bool ColorClassifier::filter_hsv(
   cv::Mat & red_filtered_image) const
 {
   cv::Mat hsv_image;
-  cv::cvtColor(roi_image, hsv_image, cv::COLOR_BGR2HSV);
+  cv::cvtColor(roi_image, hsv_image, cv::COLOR_RGB2HSV);
   try {
     cv::inRange(hsv_image, min_hsv_green_, max_hsv_green_, green_filtered_image);
     cv::inRange(hsv_image, min_hsv_yellow_, max_hsv_yellow_, yellow_filtered_image);
