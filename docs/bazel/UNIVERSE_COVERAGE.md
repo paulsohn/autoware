@@ -413,7 +413,7 @@ Use 9.3 types and the control/operator interfaces. Order plugin providers after 
 
 ### Phase 9.18: Evaluation and simulator adapters
 
-Bring the required local scenario-simulator/CARLA client and interface closure into Bazel transitively. Declare bags/scenarios and pinned external-service inputs where original tests require them. Check metrics, adapter protocols, simulated infrastructure, failure/recovery and clean shutdown; a mock does not satisfy an original test that requires a real service. Full adoption of other simulator repositories is a separate scope beyond this required closure.
+Prepare the seven ROS evaluator/infrastructure packages together in 9.18.1, then handle the existing CARLA client and adapter closure in 9.18.2. Declare bags, scenarios and pinned services where the actual consumer or original test requires them. The current scenario-simulator adapter needs ROS interfaces only. Check metrics, protocols, infrastructure, failure/recovery and shutdown. A peer does not replace an original real-service test. Other simulator repositories remain a separate scope. See the [subphase gates](PLAN.md#phase-918-evaluation-and-simulator-adapters-in-progress).
 
 - [ ] [autoware_carla_interface](../../src/universe/autoware_universe/simulator/autoware_carla_interface/package.xml)
 - [x] [autoware_dummy_infrastructure](../../src/universe/autoware_universe/simulator/autoware_dummy_infrastructure/package.xml) — Both readiness/selection/approval-transition cases and complete component/command/index build pass.

@@ -2994,6 +2994,44 @@ compatibility and mount-resolution fixes separate from build definitions.
 The [journal](JOURNAL.md#phase-917-monitoring-gate) records commands, diagnosed
 failures and limitations. Universe coverage is 228/244; Phase 9.17 is closed.
 
+### Phase 9.18: Evaluation and simulator adapters (in progress)
+
+#### Phase 9.18.1: ROS evaluators and simulated infrastructure (complete)
+
+Prepare seven related packages together: evaluation adapter, kinematic and
+localization evaluators, scenario-simulator metric adapter, dummy infrastructure,
+fault injection and redundancy command selector. Preserve every original native
+and launch test. Add standalone peers for packages without functional tests and
+for diagnostic conversion beyond the original metric-conversion case.
+
+Declare the required local tier4_simulation_msgs interfaces and external-API
+EngageStatus/SetVelocityLimit interfaces before consumers. Reuse the pinned RCR
+diagnostic_aggregator and existing SDK providers. Expose narrow legacy accumulator
+and polling-subscriber headers without importing the compiled utility facade.
+Root selects local overrides and owns the all_interfaces collection.
+
+The scenario adapter's current implementation consumes ROS metrics/diagnostics
+and produces UserDefinedValue messages. Its original test needs no external
+scenario-simulator service or client SDK. Add external inputs only when an actual
+consumer or original test requires them.
+
+All 111 selected targets build and all sixteen primary Cyclone/RCLCPP runners
+pass, including every original case and both provider suites. The evaluation
+adapter and selector also pass all six enabled Agnocast cases with the heap
+hook. Correct the demonstrated localization message_filters headers and QoS API
+without changing synchronization or tests; deliver that source fix separately.
+Keep per-package commits after acceptance. Coverage advances to 235/244. The
+[journal gate](JOURNAL.md#phase-918-ros-adapter-gate) records exact commands, prerequisites and package contracts.
+
+#### Phase 9.18.2: CARLA client and adapter closure (planned)
+
+Inspect the existing autoware_carla_interface implementation, client acquisition,
+entrypoints, interfaces and original tests. Integrate its required local source
+and pinned SDK/runtime closure. Declare a real CARLA service and scenario inputs
+where required by acceptance; distinguish protocol peers from full simulator
+qualification. The separately proposed CARLA v2 import remains deferred to the
+later full-load milestone.
+
 ### Per-group adoption and acceptance
 
 Before implementing each module, inventory its CMake targets, original test

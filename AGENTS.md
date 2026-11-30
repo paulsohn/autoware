@@ -162,6 +162,10 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   know-how and decisions, exact verification commands and observable results,
   diagnosed failures as symptom/cause/fix, and remaining limitations or next
   step. Do not rely on the diff alone to explain how the integration works.
+  Keep routine build invocations in DEVELOPING.md as development conventions.
+  Journals record affected build targets, configurations and results; retain
+  commands for experiment-specific procedures and tests. Do not journal session
+  instructions about who runs builds or when to pause.
 - When an experiment establishes a generally applicable convention, update the
   [adoption checklist](docs/bazel/PLAN.md#before-starting-your-integration) and
   its linked rule/evidence in the same commit. Keep the checklist concise;

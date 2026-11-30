@@ -3708,6 +3708,8 @@ cases also pass. No RViz interaction or older-message compatibility is claimed.
 
 ## Localization evaluator: current message_filters headers and QoS
 
+Local correction: `7387b3946` (2026-11-30).
+
 - [x] Associate the three include replacements with
   [Universe PR #10586](https://github.com/autowarefoundation/autoware_universe/pull/10586).
   Its actual diff changes the same evaluator header to subscriber.hpp,

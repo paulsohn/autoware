@@ -31432,8 +31432,6 @@ companions=(
 # Check declarations before compilation.
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel query \
   "set(${packages[*]} ${companions[*]})" --output=label
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel build \
-  --config=runtime --config=no-agnocast "${packages[@]}" "${companions[@]}"
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
   --config=runtime --config=no-agnocast --local_test_jobs=1 \
   --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
@@ -31706,10 +31704,6 @@ original cases pass with Cyclone DDS. Reproduce the module gate with the followi
 targeted commands or run the unchanged [grouped gate](#phase-918-ros-adapter-gate):
 
 ```sh
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel build \
-  --config=runtime --config=no-agnocast \
-  @autoware_localization_evaluator//... \
-  //bazel/tests/autoware_localization_evaluator:original_test
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
   --config=runtime --config=no-agnocast --local_test_jobs=1 \
   --strategy=TestRunner=local --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
