@@ -261,6 +261,12 @@ local_path_override(
     path = "third_party/linux_tools",
 )
 
+bazel_dep(name = "transforms3d")
+local_path_override(
+    module_name = "transforms3d",
+    path = "third_party/transforms3d",
+)
+
 # Asset, model and sensor resource providers.
 bazel_dep(name = "velodyne_description")
 local_path_override(

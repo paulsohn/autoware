@@ -1,0 +1,20 @@
+module(
+    name = "transforms3d",
+    version = "0.4.2",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "transforms3d_source",
+    build_file = "//:source.BUILD.bazel",
+    sha256 = "e8b5df30eaedbee556e81c6938e55aab5365894e47d0a17615d7db7fd2393680",
+    strip_prefix = "transforms3d-0.4.2",
+    urls = ["https://files.pythonhosted.org/packages/d5/1e/626c2d87c29a35fadc8de5624f4302e1ee56cff380d282d62cb3780e6620/transforms3d-0.4.2.tar.gz"],
+)
+
+pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+use_repo(pip_ros, "pip_ros")

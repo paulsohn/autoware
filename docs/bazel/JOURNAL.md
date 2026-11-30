@@ -30946,3 +30946,16 @@ TEST_TMPDIR="$(mktemp -d)" bash third_party/linux_tools/tools_test.sh "$SDK/bin/
 Both direct and Bazel probes pass. The complete monitor gate also passes actual
 subprocess use, indexed staging and private-mount execution. Never probe
 administrative commands against host devices merely to check availability.
+
+
+<a id="phase-917-transforms3d-provider"></a>
+
+## 2026-11-30 — Phase 9.17.6 prerequisite: transforms3d source module
+
+Purpose: provide the missing pure-Python quaternion dependency from a pinned
+source archive. Inspect transforms3d 0.4.2 package sources and archive hash;
+create a standalone third_party module with a public PyInfo alias and existing
+pip_ros NumPy owner. Root selects the local override and ignores the nested
+checkout during recursive discovery. No wheel environment or source patch is
+introduced. Both transformation cases and three visualizer/entrypoint cases pass
+through the [consumer gate](#phase-917-transformations).

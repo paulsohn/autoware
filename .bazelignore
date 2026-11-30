@@ -10,3 +10,4 @@ third_party/tensorrt
 third_party/scipy
 third_party/python_ml
 third_party/linux_tools
+third_party/transforms3d

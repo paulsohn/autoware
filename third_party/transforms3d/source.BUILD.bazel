@@ -1,0 +1,14 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_library")
+
+package(default_visibility = ["//visibility:public"])
+
+py_library(
+    name = "transforms3d",
+    srcs = glob([
+        "transforms3d/*.py",
+        "transforms3d/derivations/*.py",
+    ]),
+    imports = ["."],
+    deps = [requirement("numpy")],
+)
