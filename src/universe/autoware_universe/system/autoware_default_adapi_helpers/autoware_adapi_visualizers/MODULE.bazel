@@ -1,0 +1,19 @@
+module(
+    name = "autoware_adapi_visualizers",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "ament_copyright", version = "0.0.0")
+bazel_dep(name = "ament_pep257", version = "0.0.0")
+bazel_dep(name = "autoware_adapi_v1_msgs", version = "0.0.0")
+bazel_dep(name = "geometry_msgs", version = "0.0.0")
+bazel_dep(name = "rclpy", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "tf_transformations", version = "0.0.0")
+bazel_dep(name = "visualization_msgs", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
+
+pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+use_repo(pip_ros, "pip_ros")

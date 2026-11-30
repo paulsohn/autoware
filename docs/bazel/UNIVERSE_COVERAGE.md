@@ -21,8 +21,8 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **225/244** packages have both definitions
-and root local overrides; **19** remain without definitions. The census table
+Current adoption progress, 2026-11-30: **226/244** packages have both definitions
+and root local overrides; **18** remain without definitions. The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -392,7 +392,7 @@ Handle the larger model/scientific-Python closures per component, with separatel
 
 Use 9.3 types and the control/operator interfaces. Order plugin providers after their base interfaces/managers. Inventory native and Python entrypoints, dynamically loaded plugins, OS/tool/driver prerequisites and diagnostic fixtures. Validate service/state transitions, loss/recovery, timeout behavior and monitors with declared fixtures or real required prerequisites; do not replace OS provisioning with build-time mutation.
 
-- [ ] [autoware_adapi_visualizers](../../src/universe/autoware_universe/system/autoware_default_adapi_helpers/autoware_adapi_visualizers/package.xml)
+- [x] [autoware_adapi_visualizers](../../src/universe/autoware_universe/system/autoware_default_adapi_helpers/autoware_adapi_visualizers/package.xml) — Complete selected x86 gate; [evidence](JOURNAL.md#phase-917-adapi-visualizers).
 - [x] [autoware_command_mode_decider](../../src/universe/autoware_universe/system/autoware_command_mode_decider/package.xml) — Cyclone/RCLCPP baseline; [evidence](JOURNAL.md#phase-917-decider).
 - [x] [autoware_command_mode_switcher](../../src/universe/autoware_universe/system/autoware_command_mode_switcher/package.xml) — Cyclone/RCLCPP gate and recovery baseline; [evidence](JOURNAL.md#phase-917-switcher).
 - [x] [autoware_diagnostic_graph_merger](../../src/universe/autoware_universe/system/autoware_diagnostic_graph_merger/package.xml) — Complete selected x86 gate; [evidence](JOURNAL.md#phase-917-diagnostic-merger).

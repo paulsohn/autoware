@@ -119,6 +119,7 @@
     "https://bazel.ros.org/modules/ament_mypy/0.20.6-1.rcr.2/source.json": "0690e001a8c9fa30cbad1a66f26999164600d3e0e9bac2089183de351084f037",
     "https://bazel.ros.org/modules/ament_package/0.18.3-3.rcr.2/MODULE.bazel": "d35c2ca8f59fc35ec5e1c8a0c68afe0c67459650c24f2cba7d243c380fd426f1",
     "https://bazel.ros.org/modules/ament_package/0.18.3-3.rcr.2/source.json": "9b28e30b43e55dc9fd83f0a7b820ddc2399d1cf5be8d6b97745bbbebb9612050",
+    "https://bazel.ros.org/modules/ament_pep257/0.0.0/MODULE.bazel": "76a60ea6e10288b2af8f0edb727350b3adfb379857f278f6534b4a32b65e7a70",
     "https://bazel.ros.org/modules/ament_pep257/0.20.6-1.rcr.2/MODULE.bazel": "9277abcf5f97b0781a950bd2b3774a69495098679fdafe97fe8c9423b3b3456e",
     "https://bazel.ros.org/modules/ament_pep257/0.20.6-1.rcr.2/source.json": "f540b80b2f8ae2b7ca15f67393766f842ef31fe815f62a8cdfd5783674a9198a",
     "https://bazel.ros.org/modules/ament_pycodestyle/0.20.6-1.rcr.2/MODULE.bazel": "99829b655e61eb293178391ec7d9f768a5eeeedfda31f3728bafcde498be8c06",
@@ -3587,7 +3588,7 @@
     "@@rosdistro+//python:defs.bzl%pip_ros": {
       "general": {
         "bzlTransitiveDigest": "9KPSmaWfGTp6RN0By0DcuUgpR00WASpGuGN+q6IHLUY=",
-        "usagesDigest": "48R/WfTZpr4eZX+zr8aNdo+/oBqfpkiAOATHdzlwheo=",
+        "usagesDigest": "JdYWxV0N4lGAFQEMyDs+MEy16sN0IRuoBvWaaGih8ps=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",

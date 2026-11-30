@@ -1,0 +1,41 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "markers_test",
+    srcs = ["test_markers.py"],
+    data = [
+        "@autoware_adapi_visualizers//:ament_index",
+        "@autoware_adapi_visualizers//:planning_factors",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "134",
+    },
+    main = "test_markers.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@autoware_adapi_v1_msgs//:py",
+        "@autoware_adapi_visualizers",
+        "@geometry_msgs//:py",
+        "@rclpy",
+        "@visualization_msgs//:py",
+    ],
+)
+
+py_test(
+    name = "original_tests",
+    srcs = ["original_tests.py"],
+    data = ["@autoware_adapi_visualizers//:original_test_files"],
+    precompile = "disabled",
+    deps = [
+        "@ament_copyright",
+        "@ament_pep257",
+        requirement("pytest"),
+    ],
+)

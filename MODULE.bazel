@@ -166,6 +166,7 @@ bazel_dep(name = "qtbase", version = "6.10.2.rcr.0")
 bazel_dep(name = "rviz_2d_overlay_msgs", version = "1.4.2-1.rcr.0")
 bazel_dep(name = "rviz_2d_overlay_plugins", version = "1.4.2-1.rcr.0")
 bazel_dep(name = "ament_copyright", version = "0.20.6-1.rcr.2")
+bazel_dep(name = "ament_pep257", version = "0.20.6-1.rcr.2")
 bazel_dep(name = "filters", version = "2.2.2-3.rcr.2")
 bazel_dep(name = "nav2_msgs", version = "1.5.2-2.rcr.0")
 bazel_dep(name = "rosbag2_storage_sqlite3", version = "0.33.4-1.rcr.0")
@@ -2641,6 +2642,12 @@ bazel_dep(name = "autoware_diagnostic_graph_test_examples")
 local_path_override(
     module_name = "autoware_diagnostic_graph_test_examples",
     path = "src/universe/autoware_universe/examples/autoware_diagnostic_graph_test_examples",
+)
+
+bazel_dep(name = "autoware_adapi_visualizers")
+local_path_override(
+    module_name = "autoware_adapi_visualizers",
+    path = "src/universe/autoware_universe/system/autoware_default_adapi_helpers/autoware_adapi_visualizers",
 )
 
 # Launcher source modules.

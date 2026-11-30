@@ -31042,6 +31042,32 @@ behavior gate makes a duplicate root-only test unnecessary. Full build and
 indexed lookup pass through the shared gate, with no production source change.
 
 
+<a id="phase-917-adapi-visualizers"></a>
+
+## 2026-11-30 — Phase 9.17.6: ADAPI planning-factor visualizer
+
+Purpose: expose the Python node, indexed command/launch and current ADAPI marker
+behavior. Inspect setup entrypoints, source, original copyright/PEP257 tests and
+local messages. Add package-owned PyInfo, executable and index definitions with
+direct message, rclpy, transformation and NumPy dependencies; root owns tests.
+Declare py_test's main explicitly when its label differs from the source basename.
+
+The source references 26 obsolete enum names and factor.type, absent from the
+current local messages. Use PlanningBehavior/string behavior, retain status
+colors and geometry, and display custom behavior strings verbatim. This is
+current interface compatibility, not a demonstrated ROS-distribution regression.
+The current upstream visualizer still uses those obsolete names on 2026-11-30;
+tracker #7404 and scoped PR review find no matching fix association. Record the
+source correction separately from Bazel declarations.
+
+All three root cases pass real subscriptions/marker publication, rotated offset
+geometry, colors/text, custom behavior, empty arrays and the indexed subprocess
+entrypoint. Both original pytest files run: PEP257 passes; the original explicit
+copyright skip is preserved. Declare pytest and both lint dependencies rather
+than relying on transitive imports. Full build passes without a graphical display.
+See the shared gate and the [upstream finding](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
+
+
 <a id="phase-917-stop-watch-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: Header-only stop-watch provider

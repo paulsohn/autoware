@@ -1,0 +1,47 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+
+package(default_visibility = ["//visibility:public"])
+
+py_library(
+    name = "autoware_adapi_visualizers",
+    srcs = glob(["autoware_adapi_visualizers/*.py"]),
+    imports = ["."],
+    deps = [
+        "@autoware_adapi_v1_msgs//:py",
+        "@geometry_msgs//:py",
+        "@rclpy",
+        "@tf_transformations",
+        "@visualization_msgs//:py",
+        requirement("numpy"),
+    ],
+)
+
+py_binary(
+    name = "planning_factors",
+    srcs = ["autoware_adapi_visualizers/planning_factors.py"],
+    main = "autoware_adapi_visualizers/planning_factors.py",
+    precompile = "disabled",
+    deps = [":autoware_adapi_visualizers"],
+)
+
+register_ament_files(
+    name = "executables",
+    files = [":planning_factors"],
+    prefix = "lib/autoware_adapi_visualizers",
+    strip_prefix = "*",
+)
+
+ament_index(
+    data = glob(["launch/**"]) + [":executables"],
+    package_xml = "package.xml",
+)
+
+filegroup(
+    name = "original_test_files",
+    srcs = glob(["test/*.py"]) + [
+        "setup.cfg",
+        "setup.py",
+    ] + glob(["autoware_adapi_visualizers/*.py"]),
+)
