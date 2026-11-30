@@ -32482,3 +32482,67 @@ exclusions. No component-to-product dependency or missing direct module referenc
 is found in the inspected package BUILD/.bzl declarations. These structural
 checks do not claim cross-platform or full component acceptance. The package
 contract/evidence reconciliation continues in Phase 9.20.2.
+
+<a id="phase-9202-inventory"></a>
+
+## 2026-11-30 — Phase 9.20.2: Initial Universe contract inventory (in progress)
+
+Purpose: compare the actual source snapshot with declared targets before
+reconciling each module's acceptance evidence. Use the existing read-only source
+report and Bazel query XML. Query all modules selected by the source inventory,
+plus root-owned integration tests and dependency helpers. Omitting root-owned
+tests initially suggests original-test gaps in eight additional packages whose
+drivers are already composed outside their source modules.
+
+This inspection performs no builds and imposes no source-completeness rule.
+Run from the repository root in the clean caller environment from DEVELOPING.md:
+
+```bash
+python3 - <<'PY'
+import json, re, subprocess, xml.etree.ElementTree as ET
+from pathlib import Path
+packages=json.loads(subprocess.check_output(['python3','bazel/tests/universe_coverage/inventory.py'],text=True))
+roots=['@'+p['name']+'//...' for p in packages if p['bazel_declared']]
+with open('/tmp/autoware-9202-all.xml','w') as output:
+    subprocess.run(['bazel','query','set('+ ' '.join(roots+['//bazel/tests/...','//third_party/...'])+')','--output=xml'],stdout=output,check=True)
+query=ET.parse('/tmp/autoware-9202-all.xml').getroot()
+files={}
+for element in query.iter():
+    if element.tag not in ('label','rule-input'):
+        continue
+    label=element.get('value',element.get('name',''))
+    match=re.fullmatch(r'@([^/]+)//([^:]*):(.*)',label)
+    if match:
+        module, package, name=match.groups()
+        files.setdefault(module,set()).add('/'.join(p for p in (package,name) if p))
+candidates={p['name']:[f for f in p['source_and_test_files'] if f not in files.get(p['name'],set())] for p in packages if p['bazel_declared']}
+candidates={name:paths for name,paths in candidates.items() if paths}
+print('Inventory:',len(packages),'packages;',len(roots),'with declarations')
+print('Review candidates:',len(candidates),'packages;',sum(map(len,candidates.values())),'source/test files')
+Path('/tmp/autoware-9202-candidate-files.json').write_text(json.dumps(candidates,indent=2))
+PY
+```
+
+The source report contains 244 packages and 1,840 source/test files. All 243
+declared module patterns load successfully; a module-only XML query contains
+3,154 rules. The combined comparison reports 71 candidate files in 25 packages.
+It checks direct file-label references, not preprocessor inclusion, installed
+behavior, active CMake conditions or test execution. Do not automatically add
+every reported file or interpret the unreported packages as accepted.
+
+Inspect candidate CMake declarations and existing journals next. CenterPoint,
+TransFusion, blind-spot and several system-monitor drivers have comment-disabled
+test registrations. Example plotting scripts and unused alternative solver
+sources also require separate treatment from active tests. The initial
+[ledger findings](UNIVERSE_COVERAGE.md#phase-9202-inventory) preserve these
+distinctions and the still-deferred BEVFormer model prerequisite.
+
+A concrete remaining integration surface is occupancy-grid mapping's CUDA
+point-cloud and synchronized-fusion branch. Its existing Phase 7.3.2 evidence
+explicitly qualifies the CPU laser-scan path only. Inventory its shared/common
+owners, CUDA flags, wrapper versus ordinary node contracts, indexes and required
+GPU/fusion behavior before changing declarations. Optional example executables
+and the diffusion planner's ONNX Runtime profile also remain for reconciliation.
+No source behavior or package completion status changes in this inventory task.
+Targeted documentation/whitespace checks pass; no runtime validation is performed
+for this documentation update. The full Phase 9.20 audit remains open.

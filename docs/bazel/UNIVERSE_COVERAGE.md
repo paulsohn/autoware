@@ -83,7 +83,7 @@ branch or missing test group as full package acceptance.
 | [autoware_map_tf_generator](../../src/universe/autoware_universe/map/autoware_map_tf_generator/package.xml) | map | Existing declarations; map prior evidence in 9.20 |
 | [autoware_map_based_prediction](../../src/universe/autoware_universe/perception/autoware_map_based_prediction/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_multi_object_tracker](../../src/universe/autoware_universe/perception/autoware_multi_object_tracker/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
-| [autoware_probabilistic_occupancy_grid_map](../../src/universe/autoware_universe/perception/autoware_probabilistic_occupancy_grid_map/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
+| [autoware_probabilistic_occupancy_grid_map](../../src/universe/autoware_universe/perception/autoware_probabilistic_occupancy_grid_map/package.xml) | perception | CPU laser-scan path qualified; CUDA point-cloud and synchronized-fusion profiles remain open in 9.20 |
 | [autoware_tensorrt_classifier](../../src/universe/autoware_universe/perception/autoware_tensorrt_classifier/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_tensorrt_plugins](../../src/universe/autoware_universe/perception/autoware_tensorrt_plugins/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_tensorrt_yolox](../../src/universe/autoware_universe/perception/autoware_tensorrt_yolox/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
@@ -435,6 +435,40 @@ Reuse the qualified Qt/RViz/native-runtime providers. Validate factories, plugin
 - [x] [tier4_manual_lane_change_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_manual_lane_change_rviz_plugin/package.xml) — Factory plus actual Left/Auto/Right service requests pass.
 - [x] [tier4_perception_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_perception_rviz_plugin/package.xml) — Factory plus three rendered feature-cloud modes, colorbar and lifecycle pass.
 - [x] [tier4_traffic_light_rviz_plugin](../../src/universe/autoware_universe/visualization/tier4_traffic_light_rviz_plugin/package.xml) — Factory plus map-populated controls, actual publication/table and reset pass.
+
+<a id="phase-9202-inventory"></a>
+
+## Phase 9.20.2: Contract inventory (in progress)
+
+The 2026-11-30 source report contains 244 packages and 1,840 C++/CUDA/Python
+source and test files. All 243 declared modules load in an unconfigured Bazel
+query, producing 3,154 rules. Include root-owned test and dependency-helper
+declarations before comparing source references: many original tests are
+intentionally composed under bazel/tests/.
+
+After including those declarations, 71 files across 25 packages have no direct
+file-label reference in the inspected graph. These are review candidates, not
+failed registrations or an acceptance gate. CMake conditionals, commented tests,
+uninstalled tools, unused alternative implementations, and packaging metadata
+require different treatment. Conversely, a referenced file does not prove that
+its tests execute or its public runtime contract is complete.
+
+Initial manual reconciliation establishes these scopes:
+
+| Area | Inspected contract and next action |
+| --- | --- |
+| Occupancy-grid mapping | Phase 7.3.2 qualified the CPU laser-scan path. CMake's CUDA branch also builds fixed/projective point-cloud maps, CUDA updaters and synchronized fusion. Open a module task for those paths and real GPU/fusion checks before closing 9.20. The original five test files have comment-disabled CMake registrations. |
+| Universe utilities and goal-planner examples | BUILD_EXAMPLES defaults to OFF. The five example executables across these packages are not Bazel-declared. Inventory their dependencies and qualify the example surface separately from the passing default suites. |
+| Diffusion-planner backend | TensorRT is qualified. The optional ONNX Runtime implementation is explicitly excluded from current declarations. Reconcile that profile and its required provider/evidence before claiming the complete optional surface. |
+| CenterPoint, TransFusion and blind-spot tests | The inspected omitted tests are comment-disabled in upstream CMake. Preserve that distinction from active tests and reuse the recorded module gates. |
+| System-monitor variants and old drivers | The current gate qualifies x86/NVML paths. Other CPU/GPU platform variants and comment-disabled HDD/network/NTP drivers do not establish a missing active x86 suite. Retain the platform/operation limits from its journal. |
+| Remaining loose tools and alternative sources | Check CMake install/build declarations, imports and prior decisions before adding targets. A source file's presence alone does not require a Bazel target. |
+| BEVFormer | Model input remains unavailable and no module completion is claimed. Keep the external prerequisite visible. |
+
+See the [reproducible inspection procedure](JOURNAL.md#phase-9202-inventory).
+This is the initial source/declaration comparison. Public plugin/entrypoint,
+resource, supported-configuration and behavioral-evidence reconciliation remains
+open for the full ledger; no package gate is closed by this query.
 
 ## Closure work after package adoption
 

@@ -3115,6 +3115,13 @@ remains 243/244 and does not close the acceptance audit. Prepare related gaps in
 batches and keep fixes and their verification per module. Reuse unchanged
 passing results; run only affected gates.
 
+The initial query loads all 243 declared modules and accounts for root-owned
+tests before identifying review candidates. Prioritize the remaining CUDA
+occupancy-grid/fusion surface, then optional examples and backend profiles.
+Keep comment-disabled tests distinct from active-suite gaps. See the
+[inventory findings and open scopes](UNIVERSE_COVERAGE.md#phase-9202-inventory).
+The full contract/evidence audit remains open.
+
 ### Per-group adoption and acceptance
 
 Before implementing each module, inventory its CMake targets, original test
