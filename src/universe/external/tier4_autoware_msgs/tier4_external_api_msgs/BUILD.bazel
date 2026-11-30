@@ -33,6 +33,7 @@ default_generators(
         "//msg:TurnSignalStamped",
         "//msg:Heartbeat",
         "//msg:Emergency",
+        "//msg:EngageStatus",
         "//msg:ElectionStatus",
         "//msg:MapHash",
         "//msg:ResponseStatus",
@@ -41,6 +42,7 @@ default_generators(
         "//srv:Engage",
         "//srv:GetTextFile",
         "//srv:SetEmergency",
+        "//srv:SetVelocityLimit",
         "//srv:SetPreferredLane",
     ],
 )

@@ -31354,6 +31354,20 @@ integration; retain the original copyright skip. See the
 [module gate](#phase-917-adapi-visualizers) and [upstream review](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
 
 
+<a id="phase-918-evaluation-interfaces"></a>
+
+## 2026-11-30 — Phase 9.18.1 prerequisite: Evaluation API declarations (complete)
+
+Purpose: expose two existing external-API schemas referenced by the evaluation
+adapter headers. Add EngageStatus with its builtin Time edge and SetVelocityLimit
+with ResponseStatus to their msg/srv rules and the package generation list.
+Preserve schemas and the existing collection provider. Both external-API wire
+runners and evaluation-adapter consumers are selected in the
+[grouped gate](#phase-918-ros-adapter-gate). Both wire runners pass, including
+47 generated message/request/response/event types. The complete evaluation
+adapter passes both backend profiles. The preceding monitor-only evidence covers
+the unchanged monitor behavior; the new gate validates the expanded interfaces.
+
 <a id="phase-918-accumulator-provider"></a>
 
 ## 2026-11-30 — Phase 9.18.1 prerequisite: Accumulator header provider (complete)

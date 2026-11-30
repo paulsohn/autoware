@@ -42,3 +42,9 @@ ros_service(
     src = "ResetMrm.srv",
     deps = ["//msg:ResponseStatus"],
 )
+
+ros_service(
+    name = "SetVelocityLimit",
+    src = "SetVelocityLimit.srv",
+    deps = ["//msg:ResponseStatus"],
+)
