@@ -1,4 +1,7 @@
-module(name = "autoware_universe_utils", version = "0.0.0")
+module(
+    name = "autoware_universe_utils",
+    version = "0.0.0",
+)
 
 bazel_dep(name = "autoware_internal_debug_msgs", version = "0.0.0")
 bazel_dep(name = "autoware_internal_msgs", version = "0.0.0")
@@ -28,3 +31,4 @@ bazel_dep(name = "tier4_planning_msgs", version = "0.0.0")
 bazel_dep(name = "unique_identifier_msgs", version = "0.0.0")
 bazel_dep(name = "visualization_msgs", version = "0.0.0")
 bazel_dep(name = "autoware_utils_geometry", version = "0.0.0")
+bazel_dep(name = "std_msgs", version = "0.0.0")

@@ -32724,3 +32724,31 @@ and its wrapper transport modes. CUDA remains a build dependency for the common
 class layout; CPU checks demonstrate operation with no visible CUDA devices,
 not removal of the toolkit from the build graph. Full simulator/OCI, alternate
 hardware, performance and physical perception accuracy are separate gates.
+
+<a id="phase-9202-universe-utils-examples"></a>
+
+## 2026-12-01 — Phase 9.20.2: Universe utility examples
+
+Purpose: cover the three executables installed when autoware_universe_utils is
+built with BUILD_EXAMPLES. Inspect its CMake example loop, source mains, original
+test glob and existing TF conversion companion. Declare example_lru_cache,
+example_polling_subscriber and example_time_keeper as individual cc_binary
+targets using the existing utility library and shared SDK providers. Declare
+std_msgs directly and register the binaries under lib/autoware_universe_utils
+in the package index. Preserve the original source and its default behavior.
+
+Add a root-owned companion that resolves the installed commands through the
+ament index. The cache example must finish all input rows from 30 through 40;
+do not assert a timing speedup. The polling example must report a received
+message from its own publisher. Subscribe to the time-keeper example's real
+ProcessingTimeTree and check the three function names, parent chain and comments.
+Stop the spinning examples with SIGINT and require clean exit. This validates
+the actual commands rather than replacing them with copied demonstration logic.
+
+Run the package targets and bazel/tests/autoware_universe_utils companions
+together with runtime/no-agnocast and Cyclone DDS. All three runners pass: the
+complete original suite has 122 cases, the TF conversion regression passes,
+and all three example behaviors pass. Results contain no failures or skipped
+groups. No source compatibility change or new external dependency is needed.
+This closes the optional example gap for this module; goal-planner plotting
+examples have a separate dependency/runtime contract.

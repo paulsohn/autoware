@@ -1,7 +1,9 @@
-load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
 package(default_visibility = ["//visibility:public"])
+
 cc_library(
     name = "autoware_universe_utils",
     srcs = glob(["src/**/*.cpp"]),
@@ -40,6 +42,7 @@ cc_library(
         "@visualization_msgs//:cc",
     ],
 )
+
 collect_transitive_dynamic_deps(
     name = "runtime_dynamic_deps",
     dynamic_deps = [
@@ -67,12 +70,55 @@ collect_transitive_dynamic_deps(
         "@visualization_msgs//:cc_shared",
     ],
 )
-ament_index(package_xml = "package.xml")
+
+[
+    cc_binary(
+        name = name,
+        srcs = ["examples/" + name + ".cpp"],
+        dynamic_deps = [
+            ":runtime_dynamic_deps",
+            "@std_msgs//:cc_shared",
+        ],
+        deps = [
+            ":autoware_universe_utils",
+            "@std_msgs//:cc",
+        ],
+    )
+    for name in [
+        "example_lru_cache",
+        "example_polling_subscriber",
+        "example_time_keeper",
+    ]
+]
+
+register_ament_files(
+    name = "example_executables",
+    files = [
+        ":example_lru_cache",
+        ":example_polling_subscriber",
+        ":example_time_keeper",
+    ],
+    prefix = "lib/autoware_universe_utils",
+    strip_prefix = "*",
+)
+
+ament_index(
+    data = [":example_executables"],
+    package_xml = "package.xml",
+)
+
 cc_test(
     name = "test_autoware_universe_utils",
     timeout = "long",
     srcs = glob(["test/**/*.cpp"]),
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "85"},
-    deps = [":autoware_universe_utils", "@googletest//:gtest"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "85",
+    },
+    deps = [
+        ":autoware_universe_utils",
+        "@googletest//:gtest",
+    ],
 )

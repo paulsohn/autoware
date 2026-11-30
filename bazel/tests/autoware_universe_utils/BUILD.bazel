@@ -1,7 +1,35 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "examples_test",
+    srcs = ["test_examples.py"],
+    data = ["@autoware_universe_utils//:ament_index"],
+    env = {
+        "ENABLE_AGNOCAST": "0",
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "105",
+    },
+    main = "test_examples.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        "@ament_index_python",
+        "@rclpy",
+        "@tier4_debug_msgs//:py",
+    ],
+)
+
 cc_test(
     name = "tf_conversion_test",
     srcs = ["tf_conversion_test.cpp"],
     dynamic_deps = ["@autoware_universe_utils//:runtime_dynamic_deps"],
-    deps = ["@autoware_universe_utils", "@autoware_utils_geometry", "@googletest//:gtest_main"],
+    deps = [
+        "@autoware_universe_utils",
+        "@autoware_utils_geometry",
+        "@googletest//:gtest_main",
+    ],
 )
