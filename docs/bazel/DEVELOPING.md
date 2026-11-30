@@ -2742,6 +2742,10 @@ bazel test --config=runtime --config=no-agnocast --config=opencv-gui \
   //bazel/tests/autoware_traffic_light_classifier:debug_gui_test
 ```
 
+Root GUI fixtures share declared-library X11 event plumbing through
+//third_party/graphics_runtime:x11. Keep application-specific images, assertions
+and workflows in their owning companions under bazel/tests/.
+
 Keep routine inference headless. Run graphical checks when the window command,
 GUI backend or its interaction changes; reuse unchanged matching results for
 other work. A target omitted as incompatible under the default headless profile

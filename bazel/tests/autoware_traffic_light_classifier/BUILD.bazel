@@ -130,5 +130,8 @@ py_test(
         "@autoware_traffic_light_classifier//:debug_gui_enabled": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
-    deps = ["@ament_index_python"],
+    deps = [
+        "//third_party/graphics_runtime:x11",
+        "@ament_index_python",
+    ],
 )

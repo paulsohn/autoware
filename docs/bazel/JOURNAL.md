@@ -33548,3 +33548,30 @@ and the built declared heap hook. The shared 45-runner planning group passes
 as a whole. No suite, dependency or teardown is skipped, and no production
 C++ change or new test framework is required. Vehicle performance and full
 system composition remain separate gates.
+
+<a id="phase-9202-x11-helper"></a>
+
+## 2026-12-01 — Phase 9.20.2: Shared declared X11 interaction helper
+
+Purpose: share the existing classifier window/event plumbing with a second real
+native-window consumer. Move its ctypes event layouts and X11 tree, geometry,
+key/button and lifecycle calls into third_party/graphics_runtime/x11.py. The
+helper accepts a declared library path and contains no Autoware package, model,
+product or host-library lookup. Publish a py_library in that existing root-owned
+dependency-support package; no facade module or GUI framework is introduced.
+
+The classifier root fixture retains its red PPM, crop drag, positive RED
+confidence, q interaction and clean-exit assertions, importing the helper and
+passing the same declared X11 provider. Read child logs with offset-independent
+pread, preserving concurrent writer offsets as in the
+[command-gate fixture correction](#phase-9202-command-gate-log). Scenario/model
+logic stays under bazel/tests; reusable native plumbing stays with its generic
+dependency owner. The source classifier and its defaults are unchanged.
+
+Both existing graphics-runtime tests and the classifier's complete ten-runner
+opencv-gui gate pass in the shared 26-runner batch. The second consumer's actual
+YOLOX key/window gate also passes. No native fixture assertion is replaced by
+mere window discovery, and no dependency-related skip is introduced. Existing
+matching CPU/headless classifier results remain valid because their source,
+profile and runtime fixtures are unchanged. This qualifies the selected Linux
+X11 interaction contract, not other display platforms or recognition accuracy.
