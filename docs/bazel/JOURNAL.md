@@ -31993,6 +31993,101 @@ full product launcher additionally composes control/image-transport nodes; its
 CARLA-server/full-stack qualification remains Phase 9.21, not this package gate.
 
 
+<a id="phase-919-rviz-gate"></a>
+
+## 2026-11-30 — Phase 9.19: RViz package and interaction gate (complete)
+
+Purpose: integrate the seven remaining RViz/interactive-tool packages from the
+Universe census. Inspect each CMakeLists.txt, package manifest, exported plugin
+XML, every implementation/header and installed resource directory. None declares
+an original functional suite. Preserve all exported classes and library names;
+add public behavior companions under bazel/tests/rviz_plugins. Use selected
+Qt 6.10.2, RViz 15.2.6, Clang 21.1.8/libstdc++ 13.3, Lyrical and Cyclone DDS.
+Root selects local source overrides and already-selected SDK versions, including
+rosbag2_interfaces 0.33.4-1.rcr.0 and rviz_default_plugins 15.2.6-1.rcr.0 for
+new direct test consumers. Select qtsvg 6.10.2.rcr.0 alongside Qt for SVG icons.
+
+Minimum pattern: one MODULE/BUILD pair per original package, qt_cc_library with
+explicit Q_OBJECT moc headers, canonical SDK/message compile providers and
+collected shared owners, then qt_cc_shared_library with the original soname.
+Register the original XML under the rviz_common plugin category and install the
+package's icons/plugins resources through its own ament index. Components refer
+to logical module labels. No component-to-metarepository dependency or additional
+facade module is needed. Declare actual compile/runtime inputs; unused manifest
+entries alone do not require implementation targets.
+
+Extend the existing XML-driven factory companion with the ViewController base;
+the seven new factory runners cover ten exported classes. Add a shared root-only
+interaction driver compiled once, with a separate runner and resource index per
+package. Its real RenderPanel/VisualizationManager/RosNodeAbstraction context
+follows the SDK's own initialization order: show the panel, initialize its render
+window, construct the manager, initialize panel/manager and select the fixed
+frame. Start the manager's public update timer and spin the peer while processing
+Qt events on the test/UI thread. Use public widget interactions, messages,
+services and scene output rather than
+private-member access or source rewrites for testing.
+
+Prerequisites: an authenticated X11 display and compatible OpenGL backend in the
+same host environment as the tests. The host execution probe succeeds; a probe
+inside a more restricted filesystem/network sandbox is not equivalent evidence.
+Qt's offscreen factory checks still inherit display authentication because some
+original constructors query X11. Interaction checks use xcb, initialize an actual
+renderer and save captures under the test's undeclared outputs. Select Widgets
+directly on the Qt test rule as well as the shared driver, so the SDK rule adds
+its GUI platform runtime. Indexed SVG files initially produce Could not load
+pixmap errors: Widgets alone does not register the SVG image/icon plugins. Add
+qtsvg:svg directly on the Qt test rules so the SDK autolinks qsvg/qsvgicon, and
+require an actual indexed rotate.svg load before interaction setup. A resource
+file's presence does not prove its decoder/runtime closure.
+
+The controller factory prototype also exposes a lifecycle requirement: uninitialized
+ViewController/FramePositionTrackingViewController destructors dereference their
+context. Initialize them with the real renderer/manager before destruction; do
+not patch SDK destructors to accept invalid lifecycle states. The traffic-light
+render check identifies RED text and a bulb at the fixture's position, avoiding
+counts polluted by transient SDK scene objects. Because the common factory
+harness/runtime dependencies change, include all existing factory runners in
+the final gate, in addition to the seven new public-workflow checks.
+No full simulator, OCI image or Fast DDS gate is needed.
+
+Reproduce the complete gate from the root in Bash:
+
+```sh
+packages=(
+  autoware_bag_time_manager_rviz_plugin autoware_traffic_light_rviz_plugin
+  tier4_active_generator_rviz_plugin tier4_camera_view_rviz_plugin
+  tier4_manual_lane_change_rviz_plugin tier4_perception_rviz_plugin
+  tier4_traffic_light_rviz_plugin
+)
+targets=(//bazel/tests/rviz_plugins/...)
+for package in "${packages[@]}"; do
+  targets+=("@${package}//...")
+done
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
+  XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+  bazel test --config=runtime --config=no-agnocast --keep_going \
+  --local_test_jobs=1 --strategy=TestRunner=local \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
+  "${targets[@]}"
+```
+
+Result: all 136 selected non-test targets and 28 runners pass, with no failures
+or skips in the actual XML/logs. All 21 factory runners construct/destroy/unload
+50 exported classes, including ten classes from the seven new packages. All
+seven initialized public-workflow runners pass with Cyclone DDS. The final
+selection reuses unchanged passing results and reruns the changed binaries.
+Inspected captures show RED text with a red bulb, two separated feature points
+with cluster statistics, and the populated publishing table (ID 500, GREEN,
+LEFT_ARROW, FLASHING, confidence 0.7). Actual indexed SVG decoding also passes.
+Targeted buildifier/clang-format, XML parsing and diff whitespace checks pass.
+
+All seven new package gates are complete. Universe declaration coverage is
+243/244; the separately deferred BEVFormer model prerequisite remains unresolved.
+Phase 9.20 audits the package/evidence ledger next. Scope remains package
+factories and public workflows; the full product/simulator and release closure
+are separate Phase 9.21 gates. No older SDK/colcon or Fast DDS result is claimed.
+
 <a id="phase-919-qt-includes"></a>
 
 ## 2026-11-30 — Phase 9.19: Portable Qt widget includes (complete)

@@ -6,7 +6,12 @@
 #include <rclcpp/rclcpp.hpp>
 #include <rviz_common/display.hpp>
 #include <rviz_common/panel.hpp>
+#include <rviz_common/render_panel.hpp>
+#include <rviz_common/ros_integration/ros_node_abstraction.hpp>
 #include <rviz_common/tool.hpp>
+#include <rviz_common/view_controller.hpp>
+#include <rviz_common/visualization_manager.hpp>
+#include <rviz_rendering/render_window.hpp>
 
 #include <gtest/gtest.h>
 #include <tinyxml2.h>
@@ -37,6 +42,11 @@ TEST(RvizPluginPackage, EveryExportedFactoryConstructsAndUnloads)
   pluginlib::ClassLoader<rviz_common::Display> displays("rviz_common", "rviz_common::Display");
   pluginlib::ClassLoader<rviz_common::Panel> panels("rviz_common", "rviz_common::Panel");
   pluginlib::ClassLoader<rviz_common::Tool> tools("rviz_common", "rviz_common::Tool");
+  pluginlib::ClassLoader<rviz_common::ViewController> views(
+    "rviz_common", "rviz_common::ViewController");
+  std::shared_ptr<rviz_common::ros_integration::RosNodeAbstraction> node;
+  std::unique_ptr<rviz_common::RenderPanel> render;
+  std::unique_ptr<rviz_common::VisualizationManager> context;
   size_t count = 0;
   for (auto * item = document.RootElement()->FirstChildElement("class"); item;
        item = item->NextSiblingElement("class")) {
@@ -50,6 +60,25 @@ TEST(RvizPluginPackage, EveryExportedFactoryConstructsAndUnloads)
       ASSERT_NO_THROW(instantiate(panels, name));
     } else if (base == "rviz_common::Tool") {
       ASSERT_NO_THROW(instantiate(tools, name));
+    } else if (base == "rviz_common::ViewController") {
+      if (!context) {
+        node = std::make_shared<rviz_common::ros_integration::RosNodeAbstraction>("view_factories");
+        render = std::make_unique<rviz_common::RenderPanel>();
+        render->resize(640, 480);
+        render->show();
+        QApplication::processEvents();
+        render->getRenderWindow()->initialize();
+        context = std::make_unique<rviz_common::VisualizationManager>(
+          render.get(), node, nullptr, node->get_raw_node()->get_clock());
+        render->initialize(context.get());
+        context->initialize();
+      }
+      const auto declared = views.getDeclaredClasses();
+      ASSERT_NE(std::find(declared.begin(), declared.end(), name), declared.end());
+      auto view = views.createSharedInstance(name);
+      ASSERT_NE(view, nullptr);
+      view->initialize(context.get());
+      QApplication::processEvents();
     } else {
       FAIL() << "Unsupported exported factory base " << base;
     }

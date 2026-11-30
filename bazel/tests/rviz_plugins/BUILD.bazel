@@ -1,4 +1,4 @@
-load("@qt//:qt.bzl", "qt_cc_test")
+load("@qt//:qt.bzl", "qt_cc_library", "qt_cc_test")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 
 collect_transitive_dynamic_deps(
@@ -18,29 +18,39 @@ collect_transitive_dynamic_deps(
         srcs = ["factories_test.cpp"],
         data = [
             "@" + package + "//:ament_index",
-            "@rviz_common//:ament_index",
             "//bazel/runtime:native_runtime",
+            "@rviz_common//:ament_index",
         ],
         dynamic_deps = [":runtime_dynamic_deps"],
-        env_inherit = ["DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"],
-        tags = ["no-remote", "no-sandbox", "requires-display"],
         env = {
             "AMENT_PREFIX_PATH": ".",
             "ENABLE_AGNOCAST": "0",
             "LD_LIBRARY_PATH": "lib",
-            "QT_QPA_PLATFORM": "offscreen",
+            "QT_QPA_PLATFORM": "xcb" if package == "tier4_camera_view_rviz_plugin" else "offscreen",
             "ROS_DOMAIN_ID": "109",
             "RVIZ_PLUGIN_PACKAGE": package,
             "RVIZ_PLUGIN_XML": xml,
         },
+        env_inherit = [
+            "DISPLAY",
+            "XAUTHORITY",
+            "XDG_RUNTIME_DIR",
+        ],
+        tags = [
+            "no-remote",
+            "no-sandbox",
+            "requires-display",
+        ],
         deps = [
             "@ament_index_cpp//:ament_index_cpp_library",
             "@googletest//:gtest",
             "@pluginlib//:pluginlib_library",
             "@qtbase//:widgets",
+            "@qtsvg//:svg",
             "@rclcpp//:rclcpp_library",
-            "@rviz_common//:rviz_common_library",
             "@rosdistro//cc:tinyxml2_library",
+            "@rviz_common//:rviz_common_library",
+            "@rviz_rendering//:rviz_rendering_library",
         ],
     )
     for package, xml in [
@@ -58,5 +68,90 @@ collect_transitive_dynamic_deps(
         ("tier4_dummy_object_rviz_plugin", "plugins/plugin_description.xml"),
         ("tier4_datetime_rviz_plugin", "plugins/plugin_description.xml"),
         ("autoware_polar_grid", "plugins/plugin_description.xml"),
+    ]
+]
+
+# Public interactions run with an actual RViz display context and renderer.
+collect_transitive_dynamic_deps(
+    name = "interaction_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib",
+        "@autoware_lanelet2_utils//:runtime_dynamic_deps",
+        "@rviz_common//:rviz_common",
+        "@rviz_rendering//:rviz_rendering",
+        "@pluginlib//:pluginlib",
+        "@rclcpp//:rclcpp",
+        "@rosbag2_interfaces//:cc_shared",
+        "@autoware_internal_planning_msgs//:cc_shared",
+        "@autoware_map_msgs//:cc_shared",
+        "@autoware_perception_msgs//:cc_shared",
+        "@tier4_external_api_msgs//:cc_shared",
+        "@tier4_perception_msgs//:cc_shared",
+        "@sensor_msgs//:cc_shared",
+        "@rosdistro//cc:OgreMain",
+        "@rosdistro//cc:OgreOverlay",
+    ],
+)
+
+qt_cc_library(
+    name = "interaction_driver",
+    testonly = True,
+    srcs = ["interactions_test.cpp"],
+    moc_hdrs = [],
+    deps = [
+        "@autoware_internal_planning_msgs//:cc",
+        "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib_library",
+        "@autoware_lanelet2_utils",
+        "@autoware_map_msgs//:cc",
+        "@autoware_perception_msgs//:cc",
+        "@googletest//:gtest",
+        "@pluginlib//:pluginlib_library",
+        "@qtbase//:widgets",
+        "@rclcpp//:rclcpp_library",
+        "@rosbag2_interfaces//:cc",
+        "@rosdistro//cc:OgreMain_library",
+        "@rosdistro//cc:OgreOverlay_library",
+        "@rviz_common//:rviz_common_library",
+        "@rviz_rendering//:rviz_rendering_library",
+        "@sensor_msgs//:cc",
+        "@tier4_external_api_msgs//:cc",
+        "@tier4_perception_msgs//:cc",
+    ],
+)
+
+[
+    qt_cc_test(
+        name = package + "_interaction_test",
+        data = [
+            "@" + package + "//:ament_index",
+            "//bazel/runtime:native_runtime",
+            "@rviz_default_plugins//:ament_index",
+        ],
+        dynamic_deps = [":interaction_dynamic_deps"],
+        env = {
+            "AMENT_PREFIX_PATH": ".",
+            "ENABLE_AGNOCAST": "0",
+            "LD_LIBRARY_PATH": "lib",
+            "QT_QPA_PLATFORM": "xcb",
+            "ROS_DOMAIN_ID": "149",
+            "RVIZ_PLUGIN_PACKAGE": package,
+        },
+        env_inherit = [
+            "DISPLAY",
+            "XAUTHORITY",
+            "XDG_RUNTIME_DIR",
+        ],
+        tags = [
+            "no-remote",
+            "no-sandbox",
+            "requires-display",
+        ],
+        deps = [
+            ":interaction_driver",
+            "@qtbase//:widgets",
+            "@qtsvg//:svg",
+        ],
+    )
+    for package in [
     ]
 ]
