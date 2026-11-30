@@ -1,0 +1,22 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["wheel.BUILD.bazel"])
+
+alias(
+    name = "carla",
+    actual = "@carla_wheel//:carla",
+)
+
+py_test(
+    name = "client_test",
+    srcs = ["test_client.py"],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    main = "test_client.py",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [":carla"],
+)

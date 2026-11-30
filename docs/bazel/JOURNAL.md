@@ -31762,3 +31762,41 @@ The six local extension cases also pass with the same native owners. Reproduce
 through the [grouped gate](#phase-9182-carla-gate), selecting @lanelet2_python//...
 and the local extension test package. Root patches the selected registry version;
 no alternative Lanelet2 implementation or source completeness validator is added.
+
+<a id="phase-9182-carla-client"></a>
+
+## 2026-11-30 — Phase 9.18.2: Native CARLA client provider (complete)
+
+Purpose: provide the adapter's real native protocol client under CPython 3.14.
+Official 0.9.15 wheels do not cover this interpreter; the inspected 0.9.16 release
+also lacks a Python-3.14 wheel. Keep the adapter's documented 0.9.15 protocol.
+Select the third-party carla-0-9-15 0.0.1 cp314 manylinux_2_31_x86_64 wheel, SHA-256
+75ebe89294f986c5c2b88724b5b529001d476eea16fd3e98e5b043a965fdfdd6.
+[Publisher metadata](https://pypi.org/project/carla-0-9-15/0.0.1/) and the
+[build recipe](https://github.com/sshawn9/build-carla/tree/main/0.9.15/python-api)
+describe a patched client build and auditwheel repair. Inspecting that recipe
+does not attest provenance of the published binary; retain this limitation.
+
+Create a generic carla module under third_party/, ignored by root recursive
+source discovery and selected through a versionless root dependency/override.
+Use a checksum-pinned http_archive for the wheel and expose :carla as a Python
+library. Stage its two Python files, native extension and private codec DSOs in
+one relative layout. Its DT_NEEDED includes libz.so.1; declare the pinned zlib
+provider rather than silently accepting the host library. Also stage selected
+GNU libstdc++.so.6 and LLVM libunwind.so.1 in the private native directory.
+
+Copying the providers alone fails: their ELF RUNPATHs still point into Bazel's
+original layout, so sibling libunwind cannot be resolved. Inspect readelf -d
+on both the extension and copied DSOs. Preserve the wheel's relative RPATH and
+use pinned patchelf 0.19.1 to set each of the three copied providers' RUNPATH to
+$ORIGIN. Escape it as $$ORIGIN in a genrule command. Keep the complete codec
+payload; do not inject a Python preloader or rely on host LD_LIBRARY_PATH.
+Python, glibc, the ELF loader and libgcc_s retain their selected interpreter or
+platform responsibilities. This is Linux x86_64/CPython-3.14 support only.
+
+All three client_test cases pass in the [grouped gate](#phase-9182-carla-gate):
+real native transform geometry and 0.9.15 client version, /proc/self/maps evidence
+that private pinned zlib/libstdc++ are loaded, and a bounded RPC RuntimeError
+against a reserved non-listening loopback endpoint. The adapter's original and
+runtime suites also pass with this native client. No CARLA server binary is
+introduced; server compatibility remains an explicit later gate.

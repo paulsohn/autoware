@@ -1,0 +1,35 @@
+load("@rules_python//python:defs.bzl", "py_library")
+
+_PY = ["carla/__init__.py", "carla/command.py"]
+_NATIVE = glob(["carla/*.so", "carla_0_9_15.libs/**"])
+_RUNTIME_LIBS = {
+    "libz.so.1": "@rosdistro//cc:zlib",
+    "libunwind.so.1": "@llvm//runtimes/libunwind:libunwind.shared",
+    "libstdc++.so.6": "@llvm//runtimes/cxxstdlib:libstdcxx_dynamic_runtime_lib",
+}
+
+# The wheel RPATH finds this directory; copied Bazel DSOs need sibling RUNPATHs.
+genrule(
+    name = "runtime_files",
+    srcs = _PY + _NATIVE + _RUNTIME_LIBS.values(),
+    outs = ["runtime/" + p for p in _PY + _NATIVE] + ["runtime/carla_0_9_15.libs/" + name for name in _RUNTIME_LIBS],
+    tools = ["@patchelf//:patchelf"],
+    cmd = "\n".join(
+        ["mkdir -p $(RULEDIR)/runtime/carla $(RULEDIR)/runtime/carla_0_9_15.libs"] +
+        ["cp $(location " + p + ") $(RULEDIR)/runtime/" + p for p in _PY + _NATIVE] +
+        [
+            "cp $(location " + label + ") $(RULEDIR)/runtime/carla_0_9_15.libs/" + name +
+            "\nchmod u+w $(RULEDIR)/runtime/carla_0_9_15.libs/" + name +
+            "\n$(location @patchelf//:patchelf) --set-rpath '$$ORIGIN' $(RULEDIR)/runtime/carla_0_9_15.libs/" + name
+            for name, label in _RUNTIME_LIBS.items()
+        ],
+    ),
+)
+
+py_library(
+    name = "carla",
+    srcs = ["runtime/" + p for p in _PY],
+    data = [":runtime_files", "@rosdistro//cc:zlib"],
+    imports = ["runtime"],
+    visibility = ["//visibility:public"],
+)

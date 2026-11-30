@@ -29,6 +29,7 @@ single_version_override(
     ],
 )
 bazel_dep(name = "rules_rs", version = "0.1.0")
+bazel_dep(name = "patchelf", version = "0.19.1")
 bazel_dep(name = "boost.python", version = "1.90.0.bcr.1")
 single_version_override(
     module_name = "boost.python",
@@ -293,6 +294,12 @@ bazel_dep(name = "linux_tools")
 local_path_override(
     module_name = "linux_tools",
     path = "third_party/linux_tools",
+)
+
+bazel_dep(name = "carla")
+local_path_override(
+    module_name = "carla",
+    path = "third_party/carla",
 )
 
 bazel_dep(name = "transforms3d")

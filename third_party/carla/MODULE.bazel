@@ -1,0 +1,19 @@
+module(
+    name = "carla",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "patchelf", version = "0.19.1")
+bazel_dep(name = "llvm", version = "0.8.25.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "carla_wheel",
+    build_file = "//:wheel.BUILD.bazel",
+    sha256 = "75ebe89294f986c5c2b88724b5b529001d476eea16fd3e98e5b043a965fdfdd6",
+    type = "zip",
+    urls = ["https://files.pythonhosted.org/packages/97/62/6afceedd9f6732e8f97ce1a08570ee224caf507c7fea5072d2fb3279c3a3/carla_0_9_15-0.0.1-cp314-cp314-manylinux_2_31_x86_64.whl"],
+)
