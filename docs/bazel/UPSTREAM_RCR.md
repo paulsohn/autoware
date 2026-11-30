@@ -470,3 +470,26 @@ patch rather than compiling with an alternate host NumPy. This is consumer
 verification, not the separate Boost source/CMake harness or other-interpreter
 qualification. The selected published module was inspected on 2026-11-30; no
 upstream submission or newer-version fix is claimed.
+
+<a id="lanelet2-python-build-provider"></a>
+
+## 2026-11-30: Lanelet2 Python release overlay omits compiled bindings
+
+- [ ] Associate the native binding rules with an upstream RCR change.
+
+lanelet2_python 1.2.1-8.rcr.2 contains seven binding sources and three original
+functional drivers, but its selected BUILD overlay exposes packaging only.
+A dependent Autoware Python extension needs actual converter headers/native
+modules, not only an ament manifest. Extend that overlay with shared bindings
+for core, geometry, io, projection, traffic_rules, routing and matching, ordered
+package imports and the three original drivers. Reuse canonical C++ Lanelet2
+and shared Boost.Python providers. Preserve MRT's per-module
+PYTHON_API_MODULE_NAME definition so the DSOs export the expected PyInit names.
+
+The [BUILD patch](../../third_party/lanelet2_python/python_bindings.patch) changes
+no algorithms or original assertions. All 19 original binding cases and six
+local Autoware extension cases pass under selected Python 3.14.4/NumPy 2.4.6,
+Bazel 9.3.2 and Linux x86_64. The [journal](JOURNAL.md#phase-9182-lanelet-python)
+records the rule pattern, failed import diagnosis and complete gate. The
+published overlay was inspected on 2026-11-30; no current-main fix or upstream
+submission is asserted.

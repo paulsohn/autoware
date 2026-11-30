@@ -31734,3 +31734,31 @@ copies into each extension. All 19 original Lanelet2 cases and six local
 extension cases pass in the [binding gate](#phase-9182-carla-gate), which compiles
 Boost.Python/NumPy and every binding DSO. Other interpreter profiles and Boost's
 separate source/CMake test harness are not qualified by this consumer gate.
+
+<a id="phase-9182-lanelet-python"></a>
+
+## 2026-11-30 — Phase 9.18.2: Registry Lanelet2 Python bindings (complete)
+
+Purpose: expose the upstream binding implementation absent from the local source
+snapshot. Selected lanelet2_python 1.2.1-8.rcr.2 contains all extension sources,
+but its RCR BUILD overlay declares packaging only. Inspect the released sources,
+MRT Python-module definitions and three original unittest drivers. Keep the
+registry's immutable source archive and all original algorithms/tests unchanged.
+
+Extend the BUILD overlay with seven always-linked cc_library/cc_shared_library
+pairs: core, geometry, io, projection, traffic_rules, routing and matching.
+Use the canonical Lanelet2 C++ libraries and shared Boost.Python provider.
+Set local_defines=["PYTHON_API_MODULE_NAME=" + name] for each source. Without this
+MRT-equivalent definition the DSO builds but exports PyInit_PYTHON_API_MODULE_NAME;
+Python rejects it because PyInit_core (and corresponding names) is absent.
+Name outputs python/lanelet2/<name>.so and generate __init__.py imports in that
+order. Expose :py with native/runtime data and imports=["python"], plus :headers
+for extension consumers' shared converters. This preserves registered C++ type
+identity across dependent Python modules.
+
+Expose all three existing test drivers unchanged. The complete original suites
+pass: test_lanelet2 13, test_lanelet2_matching 3 and test_lanelet2_projection 3.
+The six local extension cases also pass with the same native owners. Reproduce
+through the [grouped gate](#phase-9182-carla-gate), selecting @lanelet2_python//...
+and the local extension test package. Root patches the selected registry version;
+no alternative Lanelet2 implementation or source completeness validator is added.

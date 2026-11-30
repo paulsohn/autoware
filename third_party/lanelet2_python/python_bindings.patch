@@ -1,0 +1,63 @@
+# Module/version: lanelet2_python 1.2.1-8.rcr.2.
+# Failure: the selected registry overlay declares packaging only; consumers have
+# no compiled/importable Lanelet2 Python provider despite available binding sources.
+# Scope: build all seven original extension sources, generate the normal package
+# imports, reuse canonical Lanelet/Boost.Python owners, expose all three original suites.
+# Verification: all 19 original binding and six local extension cases pass.
+# Upstream: inspected RCR overlay on 2026-11-30; no upstream submission is claimed.
+# This changes BUILD support only, not source algorithms or original tests.
+
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -13,6 +13,9 @@
+ # limitations under the License.
+ 
+ load("@rosdistro//ament:defs.bzl", "ament_package")
++load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
++load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
++load("@rules_python//python:defs.bzl", "py_library", "py_test")
+ 
+ package(default_visibility = ["//visibility:public"])
+ 
+@@ -33,3 +36,41 @@
+         "@rosdistro//:ament_package",
+     ],
+ )
++
++# Native Python API: preserve the shared C++ type/Boost.Python registry owners.
++
++_PY_DEPS = {
++    "@lanelet2_core//:lanelet2_core": "@lanelet2_core//:lanelet2_core_library",
++    "@lanelet2_io//:lanelet2_io": "@lanelet2_io//:lanelet2_io_library",
++    "@lanelet2_matching//:lanelet2_matching": "@lanelet2_matching//:lanelet2_matching_library",
++    "@lanelet2_projection//:lanelet2_projection": "@lanelet2_projection//:lanelet2_projection_library",
++    "@lanelet2_routing//:lanelet2_routing": "@lanelet2_routing//:lanelet2_routing_library",
++    "@lanelet2_traffic_rules//:lanelet2_traffic_rules": "@lanelet2_traffic_rules//:lanelet2_traffic_rules_library",
++    "@rosdistro//cc:boost.python_shared": "@rosdistro//cc:boost.python",
++}
++_MODULES = ["core", "geometry", "io", "projection", "traffic_rules", "routing", "matching"]
++[
++    cc_library(
++        name = name + "_library",
++        local_defines = ["PYTHON_API_MODULE_NAME=" + name],
++        srcs = ["python_api/" + name + ".cpp"],
++        hdrs = glob(["include/**/*.h"]),
++        includes = ["include"],
++        alwayslink = True,
++        deps = _PY_DEPS.values() + ["@rules_python//python/cc:current_py_cc_headers"],
++    )
++    for name in _MODULES
++]
++[
++    cc_shared_library(name = name + "_extension", shared_lib_name = "python/lanelet2/" + name + ".so", dynamic_deps = _PY_DEPS.keys(), deps = [":" + name + "_library"])
++    for name in _MODULES
++]
++collect_transitive_dynamic_deps(name = "python_dynamic_deps", dynamic_deps = _PY_DEPS.keys())
++genrule(name = "python_init", outs = ["python/lanelet2/__init__.py"], cmd = "printf '%s\n' 'from . import core, geometry, io, projection, traffic_rules, routing, matching' > $@")
++py_library(name = "py", srcs = [":python_init"], data = [":" + name + "_extension" for name in _MODULES] + [":python_dynamic_deps"], imports = ["python"])
++[
++    py_test(name = name, srcs = ["test/" + name + ".py"], deps = [":py"], env = {"LD_LIBRARY_PATH": "lib"})
++    for name in ["test_lanelet2", "test_lanelet2_projection", "test_lanelet2_matching"]
++]
++
++cc_library(name = "headers", hdrs = glob(["include/**/*.h"]), includes = ["include"], deps = ["@lanelet2_core//:lanelet2_core_library", "@rosdistro//cc:boost.python"])
