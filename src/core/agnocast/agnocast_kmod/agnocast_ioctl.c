@@ -892,6 +892,16 @@ int agnocast_ioctl_add_process(
     goto unlock;
   }
 
+#ifndef KUNIT_BUILD
+  // Assigned under global_htables_rwsem. Snapshot the live caller namespace at registration.
+  static u64 next_record_id;
+  new_proc_info->record_id = ++next_record_id;
+  new_proc_info->registered_ipc_inum = ipc_ns->ns.inum;
+  dev_dbg(agnocast_device,
+          "pool_register record=%llu global_pid=%d local_pid=%d ipc=%u role=%u\n",
+          new_proc_info->record_id, pid, new_proc_info->local_pid,
+          new_proc_info->registered_ipc_inum, (unsigned int)role);
+#endif
   new_proc_info->ipc_ns = ipc_ns;
   new_proc_info->domain_id =
     (role == PROCESS_ROLE_UNLINK_DAEMON) ? AGNOCAST_DOMAIN_ID_NONE : domain_id;
@@ -1635,6 +1645,12 @@ pid_t agnocast_ioctl_get_exit_process(
       continue;
     }
 
+#ifndef KUNIT_BUILD
+    dev_dbg(agnocast_device,
+            "pool_dequeue record=%llu global_pid=%d local_pid=%d registered_ipc=%u caller_ipc=%u\n",
+            proc_info->record_id, proc_info->global_pid, proc_info->local_pid,
+            proc_info->registered_ipc_inum, ipc_ns->ns.inum);
+#endif
     ioctl_ret->ret_pid = proc_info->local_pid;
     global_pid = proc_info->global_pid;
     break;
