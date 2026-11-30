@@ -31658,6 +31658,25 @@ that test index. Preserve both live event/diagnostic cases and the post-shutdown
 exit check. Both original native cases, all three launch checks and the complete
 component/command/index build pass in the [grouped gate](#phase-918-ros-adapter-gate).
 
+<a id="phase-918-redundancy-selector"></a>
+
+## 2026-11-30 — Phase 9.18.1: Redundancy command selector (complete)
+
+Purpose: expose the wrapper-based four-channel ECU selector. Inspect the private
+header/source, main/sub parameter IDs, latched active-unit input and CMake
+executor choices. Declare local control/vehicle/system messages and wrapper;
+register redundancy_command_selector_node with the original multithreaded ROS
+and callback-isolated Agnocast choices. Keep indexed launch/config resources.
+No original functional suite exists.
+
+The added runtime_test applies the same observable contract to control, gear,
+hazard and turn commands. Verify default main, switch to sub, retain selection
+when both/neither IDs are active, inactive-input suppression and switch back.
+Use distinct node lifetimes per channel and actual messages through the selected
+backend. All four cases pass in both backend profiles; the complete
+command/component/index build passes in the [grouped gate](#phase-918-ros-adapter-gate).
+
+
 <a id="phase-918-localization-headers"></a>
 
 ## 2026-11-30 — Phase 9.18.1: Localization message_filters API (complete)

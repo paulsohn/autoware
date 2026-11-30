@@ -2707,6 +2707,12 @@ local_path_override(
     path = "src/universe/autoware_universe/simulator/autoware_fault_injection",
 )
 
+bazel_dep(name = "autoware_redundancy_command_selector")
+local_path_override(
+    module_name = "autoware_redundancy_command_selector",
+    path = "src/universe/autoware_universe/simulator/autoware_redundancy_command_selector",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(
