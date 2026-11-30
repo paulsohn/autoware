@@ -33173,3 +33173,24 @@ both indexed resource/launch checks. Actual inference handles history, read-only
 models, cache reload and node prediction/missing-agent removal. CPU helpers do
 not qualify model inference; the separately passed GPU profile does. No new
 Fast DDS, full simulator or deployment-export gate is required.
+
+<a id="phase-9202-diffusion-ort-call"></a>
+
+## 2026-12-01 — Phase 9.20.2: Diffusion optional-constructor call alignment
+
+Purpose: compile the existing ORT multi-step implementation when its declared
+capability is enabled. The first enabled build fails at DiffusionPlannerCore's
+make_unique call: OnnxruntimeMultiStepInference accepts at most eight arguments,
+but the locally extended call passes nine. The final engine_cache_directory
+argument belongs to the native TensorRT engine-cache path; the ORT constructor
+and implementation do not accept or consume it. Remove only that extra argument.
+Keep the native TensorRT calls, cache selection and optional ORT implementation
+unchanged. This corrects the local integration call site; it is not evidence of
+an upstream ORT/AWF defect or a new ORT engine-cache feature.
+
+The corrected enabled library and full 122-case original suite pass in the
+shared runtime/no-agnocast/Cyclone acceptance batch. All four backend runtime
+companions also pass, including both model forms and node behavior. Keep these
+results associated with the corrected call and the separate Bazel/SDK integration
+below. The complete optional-backend build/index task is recorded separately; this
+source correction does not add an ORT engine-cache feature.

@@ -161,8 +161,7 @@ void DiffusionPlannerCore::load_model()
     diffusion_planner_inference_ = std::make_unique<OnnxruntimeMultiStepInference>(
       params_.encoder_model_path, params_.decoder_model_path, params_.turn_indicator_model_path,
       onnxruntime_execution_provider_from_backend(params_.backend), params_.plugins_path,
-      params_.batch_size, params_.dpm_solver_steps, std::move(guidances),
-      params_.engine_cache_directory);
+      params_.batch_size, params_.dpm_solver_steps, std::move(guidances));
 #endif
   } else {
     if (params_.backend != "tensorrt") {
