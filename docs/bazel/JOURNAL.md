@@ -33397,3 +33397,39 @@ is an explicit capability selection, not a passing GUI result. The X11 gate
 qualifies image cropping, color output and clean exit on this selected desktop,
 not recognition accuracy, rendered-pixel identity or other display platforms.
 No Fast DDS, full simulator or deployment export is selected.
+
+<a id="phase-9202-command-gate-log"></a>
+
+## 2026-12-01 — Phase 9.20.2: Command-gate fixture log capture
+
+Purpose: preserve the complete existing safety/selection peer on the current
+runtime without modifying the control gate. The control-group refresh passes
+31 runners but the final peer assertion cannot find its startup-mode line,
+even though every command-selection, pause/stop/emergency, limit, invalid-input,
+timeout/fallback and shutdown assertion succeeds. Its captured text begins with
+a later error followed by a truncated startup suffix.
+
+The fixture repeatedly seeks its TemporaryFile to zero and reads while the
+child writes stdout/stderr through that inherited descriptor. Both descriptors
+share one open file description and offset; reading can move the child's next
+write into existing output. This is a fixture race, not a control-mode change.
+A local deterministic probe writes the startup string, seeks zero, then inherits
+the descriptor into a child calling os.write: the later diagnostic overwrites
+the prefix. Extracting the fixture's corrected reader through ast and repeating
+the same probe retains both complete lines and preserves the original offset.
+
+Replace only the reader with
+`os.pread(log.fileno(), os.fstat(log.fileno()).st_size, 0).decode(errors='replace')`.
+The offset-independent snapshot keeps concurrent writes intact and tolerates a
+partial multibyte diagnostic. Retain the original startup-mode and behavioral
+assertions. No generic framework or new application/source test is needed.
+
+The complete 20-module control group passes all 32 selected runners with
+runtime/no-agnocast/Cyclone after this correction; unchanged 31 results are
+reused and the corrected peer executes. The command-gate module's existing
+original/filter/serialization and runtime companions remain selected. Its
+separate required enabled child profile also passes with ENABLE_AGNOCAST=1,
+the built declared heap hook, actual device/module 2.4.1 and Cyclone DDS. Keep
+the Python driver unpreloaded; the fixture preloads its native child. No test
+assertion or active dependency group is skipped. Remaining control modules'
+other enabled peers belong to the ongoing broader audit, not this fixture fix.

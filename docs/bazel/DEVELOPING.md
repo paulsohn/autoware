@@ -1115,6 +1115,12 @@ and pair controlled inputs with an actual-runtime companion. Full mount suites
 must obtain real required mounts in an isolated namespace and report missing
 prerequisites as failures. See the [monitor gate](JOURNAL.md#phase-917-system-monitor).
 
+When inspecting a live subprocess log, preserve the writer's file offset.
+A TemporaryFile passed as stdout shares its open file description with the
+child: seek/read on that object can overwrite earlier output. Use os.pread with
+an explicit offset, or open a separate reader, and retain the full diagnostic
+and startup assertions. See the [command-gate fixture evidence](JOURNAL.md#phase-9202-command-gate-log).
+
 ## Launch resource composition
 
 For file-only inspection, export the required XML/configuration files and

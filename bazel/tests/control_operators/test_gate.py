@@ -91,8 +91,7 @@ class CommandGate(unittest.TestCase):
                 process = subprocess.Popen(args, env=environment, stdout=log, stderr=subprocess.STDOUT)
 
                 def output():
-                    log.seek(0)
-                    return log.read()
+                    return os.pread(log.fileno(), os.fstat(log.fileno()).st_size, 0).decode(errors='replace')
 
                 def until(predicate, timeout=8):
                     deadline = time.monotonic() + timeout
