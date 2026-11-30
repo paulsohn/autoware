@@ -1,0 +1,30 @@
+load("@rosidl_default_generators//:defs.bzl", "ros_message")
+
+package(default_visibility = ["//visibility:public"])
+
+ros_message(
+    name = "FaultInjectionEvent",
+    src = "FaultInjectionEvent.msg",
+    deps = [],
+)
+
+ros_message(
+    name = "SimulationEvents",
+    src = "SimulationEvents.msg",
+    deps = [
+        ":FaultInjectionEvent",
+        "@builtin_interfaces//msg:Time",
+    ],
+)
+
+ros_message(
+    name = "UserDefinedValueType",
+    src = "UserDefinedValueType.msg",
+    deps = [],
+)
+
+ros_message(
+    name = "UserDefinedValue",
+    src = "UserDefinedValue.msg",
+    deps = [":UserDefinedValueType"],
+)

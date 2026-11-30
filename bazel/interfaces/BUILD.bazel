@@ -72,6 +72,7 @@ ros_interface_set(
         ros_interface_package("@tier4_perception_msgs//:cc", "@tier4_perception_msgs//:cc_shared"),
         ros_interface_package("@tier4_control_msgs//:cc", "@tier4_control_msgs//:cc_shared"),
         ros_interface_package("@tier4_debug_msgs//:cc", "@tier4_debug_msgs//:cc_shared"),
+        ros_interface_package("@tier4_simulation_msgs//:cc", "@tier4_simulation_msgs//:cc_shared"),
         ros_interface_package("@tier4_metric_msgs//:cc", "@tier4_metric_msgs//:cc_shared"),
         ros_interface_package("@tier4_rtc_msgs//:cc", "@tier4_rtc_msgs//:cc_shared"),
         ros_interface_package("@tier4_system_msgs//:cc", "@tier4_system_msgs//:cc_shared"),

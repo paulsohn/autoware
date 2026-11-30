@@ -31354,6 +31354,26 @@ integration; retain the original copyright skip. See the
 [module gate](#phase-917-adapi-visualizers) and [upstream review](UPSTREAM_AWF.md#adapi-visualizer-behavior-api).
 
 
+<a id="phase-918-simulation-interfaces"></a>
+
+## 2026-11-30 — Phase 9.18.1 prerequisite: Local simulation messages (complete)
+
+Purpose: supply the actual local schemas consumed by scenario conversion and
+fault injection. Inspect tier4_simulation_msgs/msg and the consumer includes.
+Add a module depending on rosidl_default_generators and builtin_interfaces.
+Declare FaultInjectionEvent, SimulationEvents, UserDefinedValueType and
+UserDefinedValue with explicit nested/Time edges. Feed those targets to the
+existing language/index generators. Leave unused DummyObject schemas undeclared.
+Root selects the local override and adds one package provider to all_interfaces;
+plugin assembly continues to consume that collection without a second list.
+
+The [grouped gate](#phase-918-ros-adapter-gate) builds the generated bindings and
+runs generated_serialization_test plus the actual consumers and collection
+metadata/Python checks. All declared request/message values must round-trip;
+source-directory completeness is not the registration contract. All four declared
+wire types round-trip, their generated C++ consumers build, and the collection
+and actual converter/fault consumers pass.
+
 <a id="phase-918-evaluation-interfaces"></a>
 
 ## 2026-11-30 — Phase 9.18.1 prerequisite: Evaluation API declarations (complete)

@@ -1,0 +1,15 @@
+load("@rosidl_default_generators//:defs.bzl", "default_generators")
+
+package(default_visibility = ["//visibility:public"])
+
+# Interfaces required by the integrated simulation adapters.
+default_generators(
+    dependencies = ["@builtin_interfaces"],
+    package_xml = "package.xml",
+    deps = [
+        "//msg:FaultInjectionEvent",
+        "//msg:SimulationEvents",
+        "//msg:UserDefinedValue",
+        "//msg:UserDefinedValueType",
+    ],
+)
