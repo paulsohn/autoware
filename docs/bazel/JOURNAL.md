@@ -31365,3 +31365,16 @@ Add :accumulator with that header and strip_include_prefix="include". The full
 existing utils_math suite and both evaluator suites are selected in the
 [grouped gate](#phase-918-ros-adapter-gate). All forty original math cases pass,
 and the kinematic/localization consumers compile and pass their three cases.
+
+<a id="phase-918-utility-facades"></a>
+
+## 2026-11-30 — Phase 9.18.1 prerequisite: Narrow legacy utility headers (complete)
+
+Purpose: preserve the original legacy includes with their actual dependency
+scope. Add autoware_utils :math_accumulator and :ros_polling_subscriber, each
+exporting its one existing forwarding header. Depend on the accumulator provider
+above and the existing header-only utils_rclcpp provider respectively. Preserve
+namespace aliases, the umbrella facade and source includes. Both provider suites
+and actual evaluator/infrastructure consumers are in the
+[grouped gate](#phase-918-ros-adapter-gate). All forty math and ten RCLCPP
+original cases pass, along with the actual evaluator/infrastructure consumers.

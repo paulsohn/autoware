@@ -56,3 +56,17 @@ cc_library(
     strip_include_prefix = "include",
     deps = ["@autoware_utils_system//:stop_watch"],
 )
+
+cc_library(
+    name = "math_accumulator",
+    hdrs = ["include/autoware_utils/math/accumulator.hpp"],
+    strip_include_prefix = "include",
+    deps = ["@autoware_utils_math//:accumulator"],
+)
+
+cc_library(
+    name = "ros_polling_subscriber",
+    hdrs = ["include/autoware_utils/ros/polling_subscriber.hpp"],
+    strip_include_prefix = "include",
+    deps = ["@autoware_utils_rclcpp"],
+)
