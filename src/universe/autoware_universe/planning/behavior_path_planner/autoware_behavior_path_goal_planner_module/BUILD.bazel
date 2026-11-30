@@ -1,4 +1,5 @@
-load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@matplotlibcpp17//:defs.bzl", "matplotlib_cc_binary")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 
@@ -16,8 +17,8 @@ cc_library(
         "@autoware_freespace_planning_algorithms",
         "@autoware_internal_planning_msgs//:cc",
         "@autoware_interpolation",
-        "@autoware_lanelet2_utils",
         "@autoware_lanelet2_extension//:autoware_lanelet2_extension_lib_library",
+        "@autoware_lanelet2_utils",
         "@autoware_motion_utils",
         "@autoware_object_recognition_utils",
         "@autoware_perception_msgs//:cc",
@@ -38,9 +39,9 @@ cc_library(
         "@rosdistro//cc:eigen",
         "@rosdistro//cc:magic_enum",
         "@rosdistro//cc:range-v3",
-        "@tf2_ros//:tf2_ros_library",
         "@tf2//:tf2_library",
         "@tf2_geometry_msgs//:tf2_geometry_msgs_library",
+        "@tf2_ros//:tf2_ros_library",
         "@tier4_planning_msgs//:cc",
         "@visualization_msgs//:cc",
     ],
@@ -54,6 +55,7 @@ collect_transitive_dynamic_deps(
         "@autoware_bezier_sampler//:runtime_dynamic_deps",
         "@autoware_freespace_planning_algorithms//:runtime_dynamic_deps",
         "@autoware_trajectory//:runtime_dynamic_deps",
+        "@autoware_utils//:runtime_dynamic_deps",
         "@pluginlib//:pluginlib",
     ],
 )
@@ -65,11 +67,47 @@ cc_shared_library(
     deps = [":autoware_behavior_path_goal_planner_module"],
 )
 
+[
+    matplotlib_cc_binary(
+        name = name,
+        srcs = ["examples/" + name + ".cpp"],
+        copts = [
+            "-Wno-attributes",
+            "-Wno-unused-parameter",
+        ],
+        dynamic_deps = [
+            ":test_dynamic_deps",
+            "@autoware_route_handler//:runtime_dynamic_deps",
+        ],
+        deps = [
+            ":autoware_behavior_path_goal_planner_module",
+            "@autoware_behavior_path_planner",
+            "@autoware_route_handler",
+            "@autoware_test_utils",
+            "@rosdistro//cc:yaml-cpp_library",
+        ],
+    )
+    for name in [
+        "plot_map_case1",
+        "plot_map_case2",
+    ]
+]
+
+register_ament_files(
+    name = "example_executables",
+    files = [
+        ":plot_map_case1",
+        ":plot_map_case2",
+    ],
+    prefix = "lib/autoware_behavior_path_goal_planner_module",
+    strip_prefix = "*",
+)
+
 ament_index(
     data = glob([
         "config/**",
         "test_data/**",
-    ]),
+    ]) + [":example_executables"],
     libraries = [":goal_planner_plugin"],
     package_xml = "package.xml",
     plugin_categories = {"plugins.xml": "autoware_behavior_path_planner"},

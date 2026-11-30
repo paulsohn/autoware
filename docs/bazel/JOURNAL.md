@@ -32786,6 +32786,7 @@ apt dependency is used. This verifies the SDK/runtime boundary; goal-planner
 algorithm/resource compatibility and its two actual plots remain a separate
 package gate.
 
+
 <a id="phase-9202-goal-example-source"></a>
 
 ## 2026-12-01 — Phase 9.20.2: Goal-planner example API compatibility
@@ -32817,3 +32818,37 @@ Inspect the saved PNG and console artifacts under the example runner's
 undeclared outputs. No performance, older-source or colcon-build claim follows
 from this Bazel validation. The separate package entry records exact targets
 and runtime fixtures.
+
+<a id="phase-9202-goal-examples"></a>
+
+## 2026-12-01 — Phase 9.20.2: Goal-planner plotting examples
+
+Purpose: expose and qualify plot_map_case1 and plot_map_case2, which upstream
+CMake installs only with BUILD_EXAMPLES. Inspect both example mains, their
+sample YAML, current goal-search/Bezier APIs and CMake link requirements. Use
+the pinned matplotlibcpp17 provider and package-local binary/index declarations;
+compose planner, goal-planner, route-handler and test-map indexes in the root
+behavior companion. Its Agg backend captures the original Matplotlib show call
+as PNG plus plotted-line metadata, keeping test behavior outside the component.
+The [separate source correction](#phase-9202-goal-example-source) aligns stale
+example calls with current APIs while preserving planning policy and sample data.
+
+Standalone examples link the C++ goal-planner library like its existing tests,
+with shared SDK providers in test_dynamic_deps. Loading the plugin DSO as a
+direct link substitute fails because it does not export all transitive helper
+libraries. Extend the module's shared SDK closure with the existing autoware_utils
+provider so message implementations have consistent owners. Use the plotting
+provider's generated native launcher identity, since py_binary args are not
+applied when an indexed command is executed by a subprocess.
+
+Run the package targets, bazel/tests/autoware_behavior_path_goal_planner_module
+companions and bazel/tests/autoware_behavior_path_planner:goal_planner_runtime_test
+together with runtime/no-agnocast and Cyclone DDS. All three runners pass: 15
+active original cases, the existing manager-plugin lifecycle check and two
+indexed native rendering executions. Two original DISABLED_TestUtilWithMap cases
+remain source-disabled, not dependency skips. The example fixture requires
+positive filtered-candidate counts, nonempty map/path axes, nonuniform images and
+clean exit. Case 1 produces 1350 candidates and case 2 produces 569; inspect
+both saved PNG and console artifacts under the runner's undeclared outputs.
+No host Python installation, interactive display, performance or vehicle
+trajectory-quality claim is needed for this example contract.
