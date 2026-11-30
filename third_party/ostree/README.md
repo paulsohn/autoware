@@ -10,8 +10,8 @@ are not established by this provider. Package maintainer scripts, account
 creation tools, the gnupg command suite and package installation metadata are
 not executed or required for that scope.
 
-The shared third_party/deb_payloads rule preserves upstream data archives and
-uses declared Python 3.14 Zstandard conversion before deterministic rules_pkg
+The shared [deb_payloads rule](../deb_payloads/README.md) preserves upstream data
+archives and uses Bazel's native Zstandard extraction before deterministic rules_pkg
 assembly. :runtime supplies that SDK archive. :tool provides Python helpers to
 extract and run its CLI with the pinned ELF loader/library directory, independent
 of a host OSTree installation. Product repositories, activation, services and

@@ -5,8 +5,8 @@ archives.json pins the 32 manager/library/helper payloads by package version,
 archive path and SHA-256. They were selected from Ubuntu noble/noble-updates
 metadata on 2026-11-21. The root OS image supplies glibc and its loader.
 
-The shared third_party/deb_payloads rule downloads Debian archives, preserves their data tarballs
-and emits declared Python 3.14 Zstandard conversion actions. rules_pkg then
+The shared [deb_payloads rule](../deb_payloads/README.md) downloads Debian
+archives and decompresses their data tarballs with Bazel's native API. rules_pkg then
 combines those uncompressed tars, preserving links, executable permissions and
 upstream copyright resources. Package maintainer scripts are not executed.
 Build/install dependencies such as debconf and systemd-dev are not runtime

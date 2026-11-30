@@ -3090,7 +3090,10 @@ Agnocast factories, runtime Python manifests, and launcher templates already use
 native Starlark actions and need no generator rewrite. Keep content processing
 and runtime behavior in declared tools under the
 [language convention](DEVELOPING.md#build-support-languages).
-See the [analysis-test evidence](JOURNAL.md#phase-920-interface-analysis).
+The shared Debian payload provider now uses native repository extraction;
+all 105 raw tar payloads and both assembled SDK archives remain byte-identical.
+See the [analysis-test evidence](JOURNAL.md#phase-920-interface-analysis) and
+[payload-equivalence experiment](JOURNAL.md#phase-920-native-deb-payloads).
 The full package-contract inventory and reconciliation remain pending.
 
 ### Per-group adoption and acceptance

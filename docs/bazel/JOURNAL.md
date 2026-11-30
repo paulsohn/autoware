@@ -32337,3 +32337,85 @@ Leave these implementations intact. Content processing and runtime programs
 remain executable tools under the
 [build-support language convention](DEVELOPING.md#build-support-languages).
 This completes the interface-test task, not the full Universe contract audit.
+
+<a id="phase-920-native-deb-payloads"></a>
+
+## 2026-11-30 — Phase 9.20: Native Debian payload extraction (complete)
+
+Purpose: remove a Python execution tool used only to decompress pinned external
+inputs. Inspect `third_party/deb_payloads/repositories.bzl`, payload_tar.py, and
+the systemd/OSTree archive manifests. The existing helper downloads SHA-256-pinned
+Debian archives and converts each `data.tar.zst` into an unchanged tar stream.
+The systemd provider selects 32 archives and OSTree selects 73. Their package
+selection, public targets, and runtime contracts remain unchanged.
+
+An isolated repository-rule probe with the pinned Bazel 9.3.2 confirms
+`repository_ctx.extract(type = "zst")` decompresses a selected libseccomp2 payload
+to `raw/data.tar` with the same hash as the previous conversion output. Use that
+API after native Debian-container extraction. Require exactly one data archive
+named `data.tar.zst`; other compression formats remain unsupported. Generate
+`payload_<Package>` aliases to the resulting source files and remove the Python
+binary, decompression genrules, copied script, and helper attribute. Retain the
+same ordered pkg_tar deps, preserve_mode, duplicate-content policy, stamp, and
+compression settings. Do not use `type = "tar.zst"`, which unpacks the tar rather
+than retaining its bytes and metadata for assembly.
+
+Before changing the helper, build both `//third_party/systemd:runtime` and
+`//third_party/ostree:runtime` and capture raw-tar and assembled-archive hashes.
+Build the same targets after the change. For an independent comparison, run this
+recipe first with argument `before`, then with `after` following the change.
+Use the clean caller environment from DEVELOPING.md.
+
+```bash
+python3 - after <<'PY'
+import hashlib, json, subprocess, sys
+from pathlib import Path
+stage = sys.argv[1]
+output = Path(subprocess.check_output(['bazel', 'info', 'output_base'], text=True).strip())
+bin_dir = Path(subprocess.check_output(['bazel', 'info', 'bazel-bin'], text=True).strip())
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+result = {}
+for owner, directory in [('systemd_runtime', 'systemd'), ('ostree_runtime', 'ostree')]:
+    repo = '+deb_runtime+' + owner
+    packages = json.loads(Path('third_party', directory, 'archives.json').read_text())
+    def tar_path(package):
+        if stage == 'before':
+            return bin_dir / 'external' / repo / ('payload_' + package + '.tar')
+        return output / 'external' / repo / 'payloads' / package / 'raw' / 'data.tar'
+    result[owner] = {
+        'payloads': {p['Package']: digest(tar_path(p['Package'])) for p in packages},
+        'runtime': digest(bin_dir / 'external' / repo / 'runtime.tar.gz'),
+    }
+Path('/tmp/autoware-deb-' + stage + '.json').write_text(json.dumps(result, indent=2))
+if stage == 'after':
+    assert result == json.loads(Path('/tmp/autoware-deb-before.json').read_text())
+    print('All 105 payloads and both runtime archives match the baseline.')
+PY
+```
+
+Both providers build successfully with the runtime/no-agnocast configuration.
+All 105 raw tar hashes match, preserving archive metadata as well as file content.
+Both complete gzip archives are also byte-identical. Their SHA-256 values are
+`a78931598d3abcd27eef2b1f4338e44d962813cb4485a32dac3f3167f19e2226`
+for systemd and
+`767a0a8fa6b17774108f571611faa06e706ab8ad21c68f6e7f641abcd36336ef`
+for OSTree. Check the actual SDK command too:
+
+```bash
+env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
+  bazel run --config=runtime --config=no-agnocast \
+  //third_party/ostree:ostree -- --version
+```
+
+It exits successfully and reports libostree 2024.5 using the SDK's pinned
+loader/library closure. No host zstd, dpkg, apt, or maintainer scripts are needed.
+There is no separate functional suite in deb_payloads. Its acceptance uses both
+real SDK consumers, complete byte comparisons, and the CLI smoke check. Reuse
+the unchanged [systemd service gate](#2026-11-21-phase-723--systemd-core-service-supervision)
+and [OSTree SDK gate](#2026-11-21-phase-724--ostree-sdk) because their input runtime
+archives are identical. No simulator or OCI export rerun is needed.
+
+This is external-input materialization in a repository rule. Runtime extraction,
+OSTree operations, hashing, and SDK-based generators remain declared execution
+tools under the [language convention](DEVELOPING.md#build-support-languages).

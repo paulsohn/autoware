@@ -246,6 +246,9 @@ Repository rules can use Bazel's native download and extraction APIs for pinned
 external inputs. Preserve the distinction between fetching inputs and building
 target outputs. Verify that extraction preserves the file and archive metadata
 needed by consumers.
+The [Debian payload provider](../../third_party/deb_payloads/README.md) uses
+`repository_ctx.extract(type = "zst")` to retain raw tar bytes for assembly.
+Using `type = "tar.zst"` would unpack the tar and change that contract.
 
 The interface collector, Agnocast factory expansion, runtime Python manifest,
 and launcher template expansion already use these native Starlark actions.
