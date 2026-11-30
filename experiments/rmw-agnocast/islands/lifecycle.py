@@ -96,7 +96,7 @@ for path in glob.glob('/proc/[0-9]*/cmdline'):
     # Join the running discovery owner from an independent native RMW context.
     exe="/ws/build/manual-gateway/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway"
     joiner=run(0,"joiner","python3 -c 'import rclpy; rclpy.init(); rclpy.shutdown()'",True,
-               ("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/gateway.json","-e","AGNOCAST_GATEWAY_EXECUTABLE="+exe))
+               ("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/gateway.json"))
     assert joiner.wait(timeout=15)==0
     assert "owner pid=" not in (out/f"{backend}-joiner.log").read_text()
     start("source")

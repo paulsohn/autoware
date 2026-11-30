@@ -60,7 +60,7 @@ def read_bag(path,topic):
 
 
 def trial(case,mode,stack):
-    gateway=os.environ["AGNOCAST_GATEWAY_EXECUTABLE"]
+    gateway=os.environ["TEST_GATEWAY_EXECUTABLE"]
     hook=os.environ["TEST_HEAPHOOK"]
     route=["export","std_msgs/msg/String",source,destination,"--heaphook",hook]
     config_object=dict(direction="export",type="std_msgs/msg/String",source=source,destination=destination,heaphook=hook)

@@ -26,10 +26,15 @@ def check_rejection(domain):
 
     # Record any gateway launch attempt. The rejected context must fail before joining.
     marker = Path("/tmp/rejected-gateway-started")
-    probe = Path("/tmp/domain-guard-gateway")
+    prefix = Path("/tmp/domain-guard-overlay")
+    marker_dir = prefix / "share/ament_index/resource_index/packages"
+    marker_dir.mkdir(parents=True, exist_ok=True)
+    (marker_dir / "rmw_agnocast_gateway").touch()
+    probe = prefix / "lib/rmw_agnocast_gateway/topic_gateway"
+    probe.parent.mkdir(parents=True, exist_ok=True)
     probe.write_text(f"#!/bin/sh\ntouch {marker}\nexit 1\n")
     probe.chmod(0o700)
-    os.environ["AGNOCAST_GATEWAY_EXECUTABLE"] = str(probe)
+    os.environ["AMENT_PREFIX_PATH"] = str(prefix) + ":" + os.environ["AMENT_PREFIX_PATH"]
     os.environ["RMW_AGNOCAST_GATEWAY_CONFIG"] = config
     expected = f"requested ROS domain {domain}, but this process is registered with Agnocast in domain {native}"
     for environment in (native, domain):
@@ -138,8 +143,7 @@ def exercise(backend, islands, run, docker, hook, out, mode):
                                (mode=="reader-override" and role=="remote")))
         env = ["-e","ROS_DOMAIN_ID="+str(17 if override else d)]
         if not manual and role in ("writer","remote"):
-            env.extend(["-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/domain.json","-e",
-                        "AGNOCAST_GATEWAY_EXECUTABLE="+exe])
+            env.extend(["-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/domain.json"])
         if role=="observer":
             env.extend(["-e","RMW_IMPLEMENTATION="+rmw])
         cmd=f"python3 /ws/experiments/rmw-agnocast/islands/domains.py {role} {d} {int(override)}"

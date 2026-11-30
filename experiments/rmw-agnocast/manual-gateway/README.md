@@ -155,7 +155,6 @@ In the native application terminal, after sourcing both overlays and setting the
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_agnocast
-export AGNOCAST_GATEWAY_EXECUTABLE="$(ros2 pkg prefix rmw_agnocast_gateway)/lib/rmw_agnocast_gateway/topic_gateway"
 export RMW_AGNOCAST_GATEWAY_CONFIG="$(ros2 pkg prefix --share rmw_agnocast_gateway)/config/cyclonedds.json"
 ```
 

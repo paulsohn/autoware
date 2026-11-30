@@ -240,6 +240,8 @@ ros2 run rmw_agnocast_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONF
 
 The installed `zenoh.json` selects a Zenoh worker. Start your Zenoh router before launching that gateway. See the [worked network configurations](manual-gateway/README.md#select-the-gateway-network).
 
+Automatic startup locates the installed gateway through the sourced ROS package index. With a gateway configuration selected, a missing gateway package or executable causes ROS context initialization to fail.
+
 ### Gateway Q&A
 
 **Which RMW should I select in each terminal?**

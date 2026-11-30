@@ -23,7 +23,7 @@ def contender(root, name, mode):
     until((root / "go").exists, "start barrier")
     config = str(root / (name + ".json"))
     if mode == "manual":
-        exe = os.environ["AGNOCAST_GATEWAY_EXECUTABLE"]
+        exe = os.environ["TEST_GATEWAY_EXECUTABLE"]
         os.execv(exe, [exe, "--config", config])
     os.environ["RMW_AGNOCAST_GATEWAY_CONFIG"] = config
     rclpy.init()

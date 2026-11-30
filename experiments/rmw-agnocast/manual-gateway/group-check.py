@@ -63,7 +63,7 @@ if len(sys.argv)>2:
     sys.exit(0)
 
 case.mkdir()
-exe = os.environ["AGNOCAST_GATEWAY_EXECUTABLE"]
+exe = os.environ["TEST_GATEWAY_EXECUTABLE"]
 def start(stack,log,cmd,env):
     output=stack.enter_context(log.open("w"))
     proc=subprocess.Popen(cmd,env=env,stdout=output,stderr=output)

@@ -66,7 +66,7 @@ if len(sys.argv)>2:
     sys.exit(0)
 
 out.mkdir()
-exe=Path(os.environ["AGNOCAST_GATEWAY_EXECUTABLE"])
+exe=Path(os.environ["TEST_GATEWAY_EXECUTABLE"])
 examples=exe.parents[2]/"share/rmw_agnocast_gateway/config"
 def start(stack,name,cmd,env):
     log=stack.enter_context(name.open("w"))

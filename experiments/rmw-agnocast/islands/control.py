@@ -151,7 +151,7 @@ def trial(backend, dynamic):
             if os.getenv("ISLAND_AUTO")=="1":
                 return run(i,label,
                     """python3 -c 'import rclpy,time; rclpy.init(); time.sleep(90)'""",True,
-                    ("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/gateway.json","-e","AGNOCAST_GATEWAY_EXECUTABLE="+exe))
+                    ("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/gateway.json"))
             else:
                 return run(i,label,exe+" --config /tmp/gateway.json")
         for i,direction in ((1,"import"),(0,"export")):

@@ -171,7 +171,7 @@ print(json.dumps(values))"""
         start("sub",app,transport,app_args("sub"))
         if transport==native:
             bag("local",app,native,topic)
-        extra=("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/migration.json","-e","AGNOCAST_GATEWAY_EXECUTABLE="+prefix+"/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway") if automatic else ()
+        extra=("-e","RMW_AGNOCAST_GATEWAY_CONFIG=/tmp/migration.json") if automatic else ()
         start("pub",app,transport,app_args("pub"),extra)
         tick()
         for role,(pkg,exe) in packages.items():

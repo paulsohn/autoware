@@ -50,7 +50,7 @@ if role:
 import rclpy
 from std_msgs.msg import String
 
-gateway = os.environ["AGNOCAST_GATEWAY_EXECUTABLE"]
+gateway = os.environ["TEST_GATEWAY_EXECUTABLE"]
 hook = os.environ["TEST_HEAPHOOK"]
 route = ["export","std_msgs/msg/String","/ownership/input","/ownership/output","--heaphook",hook]
 config_object=dict(direction="export",type="std_msgs/msg/String",source="/ownership/input",destination="/ownership/output",heaphook=hook)
