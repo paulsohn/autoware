@@ -29,6 +29,14 @@ single_version_override(
     ],
 )
 bazel_dep(name = "rules_rs", version = "0.1.0")
+bazel_dep(name = "boost.python", version = "1.90.0.bcr.1")
+single_version_override(
+    module_name = "boost.python",
+    patch_strip = 1,
+    patches = ["//third_party/boost_python:python314.patch"],
+    version = "1.90.0.bcr.1",
+)
+
 bazel_dep(name = "boost.container_hash", version = "1.90.0.bcr.1")
 bazel_dep(name = "eigen", version = "5.0.1.bcr.1")
 single_version_override(

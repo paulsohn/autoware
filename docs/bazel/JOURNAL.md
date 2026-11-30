@@ -31713,3 +31713,24 @@ env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" bazel test \
 The full grouped build and two original cases pass. Older-distribution and
 colcon compatibility have not been run; the matching upstream header PR is
 association evidence, not local test evidence.
+
+
+<a id="phase-9182-boost-python"></a>
+
+## 2026-11-30 — Phase 9.18.2: Boost.Python interpreter selection (complete)
+
+Purpose: compile the bindings against the same interpreter/NumPy ABI used by
+ROS Python consumers. Inspect boost.python 1.90.0.bcr.1's MODULE.bazel pip branches,
+lock and NumPy-header selection. The first Lanelet2 analysis fails because
+supported Python versions stop at 3.12; no wheel matches selected Python 3.14.
+This is dependency configuration, not a missing host development package.
+
+Patch only the SDK module: add the 3.14 branch and a separate hashed NumPy 2.4.6
+lock matching the selected RCR Python runtime. Preserve older interpreter locks.
+Export the patch from third_party/boost_python and select it with the root's
+adjacent single_version_override. Consumers retain the canonical shared
+@rosdistro//cc:boost.python_shared provider; do not compile private Boost.Python
+copies into each extension. All 19 original Lanelet2 cases and six local
+extension cases pass in the [binding gate](#phase-9182-carla-gate), which compiles
+Boost.Python/NumPy and every binding DSO. Other interpreter profiles and Boost's
+separate source/CMake test harness are not qualified by this consumer gate.

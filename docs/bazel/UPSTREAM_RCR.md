@@ -448,3 +448,25 @@ bindings are a diagnosis to investigate, not an isolated proof of the exact
 exception-runtime defect or a general guarantee that reordering makes every
 native combination safe. The local change is a verified startup workaround for
 this tool. No RCR submission or SDK-wide ABI fix is claimed.
+
+
+<a id="boost-python-314"></a>
+
+## 2026-11-30: Boost.Python needs a selected-Python-3.14 NumPy branch
+
+- [ ] Associate the verified module-configuration change with an upstream BCR/RCR change.
+
+Selected boost.python 1.90.0.bcr.1 lists Python 3.10/3.11/3.12 only. With the
+RCR-selected CPython 3.14.4, Lanelet2 Python analysis cannot select a compatible
+NumPy header wheel. Add 3.14 to the module's interpreter/pip branches and select
+a separate hashed NumPy 2.4.6 lock, matching the ROS Python runtime. Preserve the
+older interpreter locks and canonical shared Boost.Python owner.
+
+The [configuration patch](../../third_party/boost_python/python314.patch) passes
+all 19 original Lanelet2 and six local extension binding cases with Bazel 9.3.2,
+Clang 21.1.8/libstdc++ and Linux x86_64. Reproduce with the binding labels in the
+[complete command](JOURNAL.md#phase-9182-carla-gate); the analysis fails before the
+patch rather than compiling with an alternate host NumPy. This is consumer
+verification, not the separate Boost source/CMake harness or other-interpreter
+qualification. The selected published module was inspected on 2026-11-30; no
+upstream submission or newer-version fix is claimed.
