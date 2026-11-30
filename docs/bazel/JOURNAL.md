@@ -32226,6 +32226,28 @@ removal/recovery. Complete factory and interaction runners in the
 Both package runners pass with the selected GNU/Cyclone profile; the original
 functional-suite inventory is empty and no required case is skipped.
 
+<a id="phase-919-feature-display"></a>
+
+## 2026-11-30 — Phase 9.19: Feature-cloud perception display (complete)
+
+Purpose: expose the original DetectedObjectsWithFeature display, colorbar helper
+and complete runtime providers. Declare the local feature-message package,
+PCL common/filters/segmentation/kdtree compile providers, canonical PCL shared
+owner, ROS/Qt and RViz MarkerCommon/rendering owners. Moc the actual Q_OBJECT
+header, preserve the export visibility definition and root plugin XML/icons.
+No original functional suite exists.
+
+Initialize the real display and set its public Topic property. Publish a declared
+PointCloud2 fixture with x/y/z/intensity fields. Check actual scene output under
+Intensity, Cluster and Flat modes, clearing prior markers between modes so an
+old frame cannot satisfy a later mode. Show/paint the colorbar through public
+properties, capture rendered output and check reset/disable subscription cleanup.
+Complete both runners in the [gate](#phase-919-rviz-gate). Keep the diagnosed
+[marker-duration correction](#phase-919-marker-duration) separate from build rules.
+
+Both package runners pass with the selected GNU/Cyclone profile; the original
+functional-suite inventory is empty and no required case is skipped.
+
 <a id="phase-919-camera-tools"></a>
 
 ## 2026-11-30 — Phase 9.19: Bird-eye and third-person camera tools (complete)
