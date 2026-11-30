@@ -31019,6 +31019,18 @@ passes all seventeen original utils_system cases and the actual NTP/process
 consumers. This is a build-definition boundary; no implementation is changed.
 
 
+<a id="phase-917-stop-watch-facade"></a>
+
+## 2026-11-30 — Phase 9.17.6 prerequisite: Narrow legacy stop-watch facade
+
+Purpose: preserve legacy autoware_utils/system/stop_watch.hpp includes without
+pulling every compiled utility into each monitor DSO. Expose :system_stop_watch
+with that one existing forwarding header and the narrow provider above. Preserve
+its namespace alias and the full facade for other consumers. The NTP/process
+libraries and complete monitor suites pass in the [grouped gate](#phase-917-monitoring-gate);
+no source include or public C++ API migration is required.
+
+
 <a id="phase-917-transforms3d-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: transforms3d source module

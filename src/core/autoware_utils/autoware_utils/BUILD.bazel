@@ -49,3 +49,10 @@ cc_library(
     strip_include_prefix = "include",
     deps = ["@autoware_utils_math//:constants"],
 )
+
+cc_library(
+    name = "system_stop_watch",
+    hdrs = ["include/autoware_utils/system/stop_watch.hpp"],
+    strip_include_prefix = "include",
+    deps = ["@autoware_utils_system//:stop_watch"],
+)
