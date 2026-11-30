@@ -1534,7 +1534,17 @@ No older-ROS verification or new submission is claimed.
   0.5 m grid with occupied wall/free cells, then shuts down cleanly. All 127
   original SDK/factory cases and both launch cases pass, Cyclone DDS/Agnocast
   off. [Exact source diagnosis/gate](JOURNAL.md#2026-11-22-phase-732--cpu-occupancy-lyrical-filter-and-raytrace-apis).
-  No older ROS, GPU or full simulator result or submission is claimed.
+  No older ROS, GPU or full simulator result or submission is claimed for that
+  original CPU experiment.
+- Reviewed 2026-12-01: the same package's fusion header still uses four removed
+  message_filters .h includes upstream. Use the corresponding .hpp headers.
+  Fusion uses plain rclcpp subscriptions, so no filter QoS/template change is
+  required. Its original three-case fusion launch suite and the complete
+  eight-runner occupancy gate pass on Lyrical with Clang 21.1.8/libstdc++ and
+  Cyclone DDS. The fusion and CPU laser-scan launch suites also pass with CUDA
+  devices hidden. No matching PR was found in the scoped searches; #7404 tracks
+  the overall transition and Universe #13590 addresses different errors.
+  [Source diagnosis and verification](JOURNAL.md#phase-9202-fusion-headers).
 
 
 ### Processing-time checker needs the current rclcpp logging API

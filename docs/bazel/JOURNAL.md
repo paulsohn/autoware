@@ -32605,3 +32605,30 @@ using Cyclone DDS. This closes the selected dependency-upgrade gate. The passing
 result is developer-reported; the earlier interrupted log is not its evidence.
 Full simulator/OCI export and the separate LLVM toolchain migration are outside
 this task.
+
+<a id="phase-9202-fusion-headers"></a>
+
+## 2026-12-01 — Phase 9.20.2: Fusion message-filter header compatibility
+
+Purpose: compile the synchronized occupancy-grid fusion implementation against
+Lyrical message_filters. Its header includes pass_through.h, subscriber.h,
+sync_policies/exact_time.h and synchronizer.h, but the selected provider only
+exports their .hpp forms. The compiler stops at pass_through.h. Replace these
+four includes with the canonical .hpp paths, matching the package's laser-scan
+header. Fusion uses ordinary rclcpp subscriptions, so no Subscriber or QoS API
+change is needed. Leave its algorithm and original tests unchanged.
+
+Reviewed 2026-12-01: upstream main retains the four legacy includes. Searches
+for Lyrical/message_filters and occupancy/message_filters find no matching PR.
+[Autoware #7404](https://github.com/autowarefoundation/autoware/issues/7404)
+is the overall Lyrical tracker. Universe #13590 concerns other toolchain errors
+and is related work, not this fix.
+
+Validate through the package's original synchronized-fusion launch suite: three
+cases pass using the real indexed executable and default fusion configuration.
+The full occupancy module gate also passes eight runners with 17 cases using
+Lyrical, Clang 21.1.8/libstdc++ and Cyclone DDS. Its additional Agnocast transport
+case passes with the kernel device and heaphook prepared. CPU laser-scan and
+fusion launch suites pass with CUDA_VISIBLE_DEVICES empty. The separate Bazel
+integration entry records the target composition and exact procedures. Older
+ROS distributions were not tested.
