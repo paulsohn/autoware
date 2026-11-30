@@ -2637,6 +2637,12 @@ local_path_override(
     path = "src/universe/autoware_universe/system/autoware_diagnostic_graph_merger",
 )
 
+bazel_dep(name = "autoware_diagnostic_graph_test_examples")
+local_path_override(
+    module_name = "autoware_diagnostic_graph_test_examples",
+    path = "src/universe/autoware_universe/examples/autoware_diagnostic_graph_test_examples",
+)
+
 # Launcher source modules.
 bazel_dep(name = "sample_vehicle_description")
 local_path_override(

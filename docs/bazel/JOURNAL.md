@@ -31025,6 +31025,23 @@ Full build and the case pass with Cyclone/RCLCPP and enabled Agnocast with the
 heap hook/device, using the shared commands. No source change is required.
 
 
+<a id="phase-917-diagnostic-examples"></a>
+
+## 2026-11-30 — Phase 9.17.6: Diagnostic graph examples
+
+Purpose: index the example graph and retain both original evaluation cases.
+Inspect graph.yaml, test/example.cpp and CMake's TEST_DATA_PATH contract.
+The package owns its module/index and unchanged driver, linking the aggregator's
+public test_helpers. Supply TEST_DATA_PATH from the declared graph.yaml runfile's
+parent; escape quotes for Bazel copts tokenization instead of using a checkout
+absolute path.
+
+Both original cases pass: loading through the explicit fixture path and ament
+package share, then checking propagation of injected diagnostic errors. Their
+behavior gate makes a duplicate root-only test unnecessary. Full build and
+indexed lookup pass through the shared gate, with no production source change.
+
+
 <a id="phase-917-stop-watch-provider"></a>
 
 ## 2026-11-30 — Phase 9.17.6 prerequisite: Header-only stop-watch provider

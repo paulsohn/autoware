@@ -1,0 +1,11 @@
+module(
+    name = "autoware_diagnostic_graph_test_examples",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "ament_index_cpp", version = "0.0.0")
+bazel_dep(name = "autoware_diagnostic_graph_aggregator", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_python", version = "2.4.5")
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
