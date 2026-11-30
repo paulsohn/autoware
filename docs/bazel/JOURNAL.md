@@ -33641,3 +33641,49 @@ providers. No active suite or dependency group is skipped. This qualifies the
 selected FP16 software/command contract, not INT8 accuracy, other display
 platforms, real-time performance, full simulator or deployment outputs. No Fast
 DDS gate is selected.
+
+<a id="phase-9202-constructor-shutdown"></a>
+
+## 2026-12-01 — Phase 9.20.2: Switchable main respects constructor shutdown
+
+Purpose: preserve successful one-shot preparation through a generated standalone
+main. Once the declared SDK launcher lets learned-shape construction finish,
+model_params.build_only=true creates an engine and calls shutdown. The original
+switchable main then constructs an executor and aborts with RCLError: failed
+to create guard condition because the context is no longer valid. This is an
+entrypoint lifecycle defect, not an engine-building or model-format failure.
+
+Inspect the original wrapper template, its CMake/Bazel generators and the
+mode-agnostic runtime API. Upstream autoware_core main
+29db97df8f1be510bc25b9752bba37b75edbd596 still has the unconditional executor
+construction on 2026-12-01. PR #1415 supplies the init/shutdown API but does not
+handle a constructor that finishes the runtime. This defect is independent of
+ROS distribution; the upstream association is recorded with the module finding.
+
+After factory lookup and successful construction, return zero if
+!autoware::agnocast_wrapper::ok(), before creating either executor. Ordinary
+local destruction keeps the node before its ClassLoader, preserving library
+lifetime. Lookup and construction exceptions retain their existing nonzero
+paths. Do not restart the context, spin a dead executor, suppress exceptions or
+patch each build-only node separately. The original template is shared with
+CMake; only Bazel-generated executables are exercised here.
+
+Add standalone regression components under bazel/tests/autoware_agnocast_wrapper,
+using a test-only package and the same public main generator. Wrapper-derived
+and plain ROS constructors stop their context; an error constructor stops then
+throws; a normal wrapper node must reach a timer callback before stopping.
+The pre-fix test reproduces failure in all four successful constructor-shutdown
+combinations across ENABLE_AGNOCAST=0/1. The error cases already return one.
+After the guard, all eight child invocations pass: graceful return/destruction,
+normal timer execution and nonzero errors in both backends. Native children
+alone receive the declared heap hook; the Python driver stays unpreloaded.
+
+The complete @autoware_agnocast_wrapper//... gate plus
+//bazel/tests/autoware_agnocast_wrapper:constructor_shutdown_test passes all
+three runners: 37 original C++ cases, all 66 Python launch cases and the eight
+child regression profiles. The enabled native unit suite separately passes
+all 37 cases with ENABLE_AGNOCAST=1, actual device/module 2.4.1 and the built
+heap hook. No failure, disabled case or dependency skip is hidden in wrapper
+XML/inner logs. The real learned-shape cold/warm command and CPU live-command
+gates also pass after the correction. This is a focused lifecycle/module gate;
+Fast DDS, full simulator/export and CMake builds are not selected.

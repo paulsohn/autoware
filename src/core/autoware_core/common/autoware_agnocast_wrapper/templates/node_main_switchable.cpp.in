@@ -105,6 +105,11 @@ int main(int argc, char * argv[])
     return 1;
   }
 
+  // Build-only constructors can finish their work and shut down before spinning.
+  if (!autoware::agnocast_wrapper::ok()) {
+    return 0;
+  }
+
   // === Create executor and spin ===
   int ret = 0;
 

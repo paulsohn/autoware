@@ -1,0 +1,80 @@
+load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(default_testonly = True)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@autoware_agnocast_wrapper//:test_dynamic_deps",
+        "@rclcpp_components//:rclcpp_components",
+    ],
+)
+
+cc_library(
+    name = "component_library",
+    srcs = ["components.cpp"],
+    deps = [
+        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
+        "@rclcpp_components//:rclcpp_components_library",
+    ],
+)
+
+cc_shared_library(
+    name = "components",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "libconstructor_shutdown_fixture.so",
+    deps = [":component_library"],
+)
+
+[
+    autoware_agnocast_node(
+        name = name,
+        package_name = "constructor_shutdown_fixture",
+        agnocast_only = agnocast_only,
+        component = ":components",
+        plugin = "constructor_shutdown::" + plugin,
+    )
+    for name, plugin, agnocast_only in [
+        ("wrapper_node", "WrapperNode", True),
+        ("ros_node", "RosNode", False),
+        ("throw_node", "ThrowNode", True),
+        ("spinning_node", "SpinningNode", True),
+    ]
+]
+
+py_test(
+    name = "constructor_shutdown_test",
+    timeout = "long",
+    srcs = ["test_shutdown.py"],
+    args = [
+        "$(rootpath :wrapper_node)",
+        "$(rootpath :ros_node)",
+        "$(rootpath :throw_node)",
+        "$(rootpath :spinning_node)",
+        "$(rootpath :components)",
+        "$(rootpath //bazel/agnocast:with_heaphook)",
+    ],
+    data = [
+        ":components",
+        ":ros_node",
+        ":spinning_node",
+        ":throw_node",
+        ":wrapper_node",
+        "//bazel/agnocast:with_heaphook",
+        "@agnocast_heaphook",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "94",
+    },
+    main = "test_shutdown.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+        "requires-agnocast-kmod",
+    ],
+)

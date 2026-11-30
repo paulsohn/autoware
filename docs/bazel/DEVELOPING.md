@@ -675,6 +675,12 @@ must accept `name`, `srcs`, `data`, `deps` and `dynamic_deps`. The wrapper still
 owns the generated main, executor selection and plugin records. Declare the SDK
 in the component module; keep it out of the generic wrapper module.
 
+A constructor may shut down its context after one-shot preparation. Generated
+mains check wrapper::ok() before creating an executor and retain node-before-loader
+destruction. Factory lookup and construction exceptions still return failure.
+Run //bazel/tests/autoware_agnocast_wrapper:constructor_shutdown_test after
+changing this lifecycle, together with the wrapper's complete original suites.
+
 Keep added behavior sources and fixtures under bazel/tests/<package>/. Root
 targets select product runtime dependencies; package BUILD files expose original
 upstream suites without introducing component-to-root labels.
