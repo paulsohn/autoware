@@ -32852,3 +32852,22 @@ clean exit. Case 1 produces 1350 candidates and case 2 produces 569; inspect
 both saved PNG and console artifacts under the runner's undeclared outputs.
 No host Python installation, interactive display, performance or vehicle
 trajectory-quality claim is needed for this example contract.
+
+<a id="phase-9202-perception-utils-index"></a>
+
+## 2026-12-01 — Phase 9.20.2: Perception utilities resource index
+
+Purpose: expose the package identity and shared libraries alongside the existing
+Bazel C++ API. Inspect CMake's ament_auto_add_library and ament package install:
+this is a library-only package, with no executable, component or resource tree
+to invent. Add package-local ament_index using package.xml and the existing
+perception_utils/run_length_encoder shared providers. Keep the implementation,
+header layout and original tests unchanged; root composition may consume this
+public index without any component-to-root dependency.
+
+Build the package targets and run its complete original test set with
+runtime/no-agnocast and Cyclone DDS. All three runners pass: detection-class
+remapping (2 cases), BEV IoU/NMS (5) and utilities (1), with no skipped groups.
+The package/index target builds successfully. This qualifies the library and
+index declaration; it does not claim a separate ros2 CLI or product-distribution
+check, which is unnecessary for this small library-only change.

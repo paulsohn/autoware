@@ -1,7 +1,16 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
+
+ament_index(
+    libraries = [
+        ":perception_utils",
+        ":run_length_encoder",
+    ],
+    package_xml = "package.xml",
+)
 
 cc_library(
     name = "prime_synchronizer",
@@ -61,12 +70,12 @@ cc_shared_library(
     dynamic_deps = [":runtime_dynamic_deps"],
     deps = [
         ":perception_utils_library",
-        "@autoware_object_recognition_utils",
         "@autoware_interpolation",
-        "@autoware_utils_geometry",
-        "@autoware_utils_math",
+        "@autoware_object_recognition_utils",
         "@autoware_utils_debug",
         "@autoware_utils_diagnostics",
+        "@autoware_utils_geometry",
+        "@autoware_utils_math",
         "@autoware_utils_system",
         "@autoware_utils_visualization",
     ],
