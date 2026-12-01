@@ -34534,3 +34534,23 @@ runtime/no-agnocast GNU/Cyclone. Both demonstrated source fixes are separate:
 conditional model lookups and the upstream duplicate-channel correction.
 Existing neural package gates keep their own scope; resource exposure alone does
 not imply that every launch alternative is executable in this product.
+
+<a id="phase-9211-launch-resources"></a>
+
+## 2026-12-01: Phase 9.21.1 source-owned launch resource boundary
+
+The default autoware_launch ament_index selects the planning simulator's dependency
+closure and map. A raw-sensor product needs the same original component launchers
+with its own map, sensing/localization and perception choices. Add launch_resources
+with export_name=autoware_launch, the original config/launch/rviz resources and
+package.xml. Keep the existing default index unchanged. Use only one of these
+indexes in a product to avoid duplicate installation of the same package.
+
+The root product consumes launch_resources and explicitly supplies the selected
+implementation/config/vehicle/sensor/asset indexes. This preserves the component
+repository boundary without adding a facade module or coupling source packages
+to metarepository labels. Verification: both actual sensing and NDT/perception
+companions pass under runtime/no-agnocast GNU/Cyclone, including portable resource
+resolution and clean process shutdown. The later full-trace gate records planning,
+control and system composition separately; no GUI or image-export rerun is needed
+for this additional resource target.

@@ -34,3 +34,12 @@ ament_index(
         "@tier4_vehicle_launch//:ament_index",
     ],
 )
+
+
+# Reuse launch resources without selecting the planning simulator's product closure.
+ament_index(
+    name = "launch_resources",
+    export_name = "autoware_launch",
+    package_xml = "package.xml",
+    data = glob(["config/**", "launch/**", "rviz/**"]),
+)
