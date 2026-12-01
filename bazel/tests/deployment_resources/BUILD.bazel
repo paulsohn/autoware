@@ -5,7 +5,36 @@ load("@rules_img//img:layer.bzl", "layer_from_tar")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
-load("//bazel/deployments/resources:defs.bzl", "asset_prefix", "software_runtime")
+load("//bazel/deployments/resources:defs.bzl", "resource_prefix", "software_runtime")
+load(":resource_rules_test.bzl", "reject_code_test", "reject_models_test")
+
+resource_prefix(
+    name = "invalid_model_partition",
+    resources = [":ml_index"],
+    tags = ["manual"],
+)
+
+reject_models_test(
+    name = "reject_models_test",
+    target_under_test = ":invalid_model_partition",
+)
+
+ament_index(
+    name = "code_index",
+    executables = ["run"],
+    export_name = "demo_code",
+)
+
+resource_prefix(
+    name = "invalid_code_partition",
+    resources = [":code_index"],
+    tags = ["manual"],
+)
+
+reject_code_test(
+    name = "reject_code_test",
+    target_under_test = ":invalid_code_partition",
+)
 
 [
     ament_index(
@@ -47,11 +76,11 @@ expand_template(
 
 software_runtime(
     name = "software_without_assets",
-    assets = [
-        ":map_index",
-        ":calibration_index",
-    ],
     product = ":software_probe",
+    resources = [
+        ":calibration_index",
+        ":map_index",
+    ],
 )
 
 pkg_tar(
@@ -67,11 +96,11 @@ pkg_tar(
     strip_prefix = "/bazel/tests/deployment_resources",
 )
 
-asset_prefix(
+resource_prefix(
     name = "assets",
-    assets = [
-        ":map_index",
+    resources = [
         ":calibration_index",
+        ":map_index",
     ],
 )
 
@@ -187,14 +216,15 @@ py_test(
     srcs = ["test_core.py"],
     args = [
         "$(rootpath //bazel/deployments/resources:core_software)",
-        "$(rootpath //bazel/deployments/resources:map_resources)",
+        "$(rootpath //bazel/deployments/resources:core_resources)",
         "$(rootpath //bazel/deployments/resources:deployer)",
         "$(rootpath //bazel/tests:core_bundle_tests)",
     ],
     data = [
+        "field_probe.py",
+        "//bazel/deployments/resources:core_resources",
         "//bazel/deployments/resources:core_software",
         "//bazel/deployments/resources:deployer",
-        "//bazel/deployments/resources:map_resources",
         "//bazel/tests:core_bundle_tests",
     ],
     main = "test_core.py",

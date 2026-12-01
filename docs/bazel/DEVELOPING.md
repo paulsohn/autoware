@@ -1848,14 +1848,26 @@ Independent ODD/vehicle lifecycle management remains outside the graph and is de
 The working set is initialized only once against a fixed baseline. Restarts and
 software updates preserve it. A different baseline for existing state is rejected;
 resource redeployment and migration are outside the example's current contract.
+On the parked deployment-editable-config branch, the root product also exports
+the complete autoware_core/autoware_core_control resource-only packages into this
+same baseline/working set. Keep source defaults with their source repositories;
+the deployment composition owns selection and partitioning. Export complete
+shares and ament markers rather than partial overlays that hide package files.
+Only selected launch/configuration is writable; binaries, libraries, the fixed
+run entrypoint and models remain software-owned. Restart after editing; record
+the software/baseline identities and working diff as the effective deployment.
+See the [field-edit workflow and its limits](../../bazel/deployments/resources/README.md#field-editable-launch-and-parameters).
 
 ### Product entrypoint resource contract
 
 The product's run command owns its startup implementation, dependencies and
 environment. Supply AUTOWARE_RESOURCE_PREFIX for a unified working resource
 prefix and AUTOWARE_GENERATED_DIR for writable generated outputs. The core and
-simulator wrappers preserve their software prefix for launch-file/library
-selection while prepending the supplied prefix to the ament search path.
+simulator wrappers preserve their software prefix for library selection while
+prepending the supplied prefix to the ament search path. The core wrapper selects
+its top-level launch from the injected working prefix when provided; that
+resource set must therefore include the complete autoware_core package. The
+simulator's top-level launch remains software-owned in this experiment.
 They route ROS logs under the generated directory and disable bytecode writes.
 Without injected directories, the ordinary development defaults remain valid.
 Do not expose ROS launch filenames or Bazel runfiles layout to a deployer.

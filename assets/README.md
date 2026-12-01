@@ -9,6 +9,8 @@ this move does not vendor them into Git. The separate
 deployment-resource-state branch contains an [executable local deployer example](../bazel/deployments/resources/README.md)
 for OCI and application-only OSTree. It is a parked experiment, not a production
 backend. The broader provisioning responsibilities below remain a sketch.
+The deployment-editable-config branch extends that example with field-editable
+core launch/configuration using the same unified working set.
 It preserves the ordinary executable-tree layout: software runs in place, and
 only the unified working resources are copied into writable device state. Archives remain build or
 native transport intermediates rather than files installed inside images.
@@ -108,6 +110,11 @@ only explicitly selected `_asset` packages and deployment configuration.
 It does not remove model bytes from the software artifact or enable external
 model injection. Revisit a broader model-selection boundary only through a
 separate task with the required consumer/cache acceptance.
+For field tuning, the deployment-editable-config product also exports selected
+complete resource-only source packages into the unified baseline/working set.
+Their original defaults remain source-owned; root deployment assembly selects
+them without an assets-to-src dependency. Binary/library and model packages
+remain in immutable software. See the [editable package contract](../bazel/deployments/resources/README.md#field-editable-launch-and-parameters).
 
 ## Writable asset state
 

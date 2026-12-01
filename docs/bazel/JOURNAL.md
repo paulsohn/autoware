@@ -34247,3 +34247,83 @@ See the [current adoption/developer guide](../../bazel/deployments/resources/REA
 No container/OS boot, full GUI simulator, GPU inference rerun, production state
 migration or continuous write history is claimed. The implementation remains
 parked on deployment-resource-state, outside the bazel branch's product code.
+
+<a id="deployment-editable-core-config"></a>
+
+## 2026-12-01 — Field-editable core launch and controller configuration
+
+Purpose: allow field parameter tuning and launch changes without making binary
+software writable or introducing a fifth storage area. Start from the fixed
+baseline/working-set deployment example on deployment-resource-state and park
+this extension on deployment-editable-config. Keep software, one read-only
+unified resource baseline, one persistent working copy and separate generated
+outputs. Keep ML models in the software release and Bazel graph.
+
+Inspect autoware_core and autoware_core_control's package-local BUILD indexes,
+original CMake installation sets, launch XML and controller YAML. Both packages
+are resource-only. The control launcher already resolves its YAML through
+find-pkg-share; the core wrapper previously chose its top-level XML explicitly
+from software. These are sufficient seams: no original XML/YAML, CMake or node
+implementation changes are needed. Ament lookup chooses a package prefix,
+so exporting a partial share could hide executables or other resources. Select
+complete own-package shares and package markers for these two packages.
+
+In the root deployment BUILD, define CORE_RESOURCE_PACKAGES once with the map
+asset and both resource-only indexes. Feed it to resource_prefix and
+software_runtime. Read each index's direct AmentIndexInfo symlinks, package its
+own share tree and package marker and remove those exact source files from the
+software's canonical and installed runfile mappings. Preserve transitive code,
+library/index dependencies and the repository mapping. Reject executable/library
+installation destinations and model packages from the writable selection.
+core_resources contains the baseline defaults; the existing OCI/OSTree assembly
+places them directly beside executable software, with no nested installer.
+The generic deployer and its state schema remain unchanged.
+
+Let the software-owned core run wrapper choose its top-level launch from
+AUTOWARE_RESOURCE_PREFIX when provided. Keep software-only library resolution
+and resource-first ament lookup for nested includes. Without injection, use the
+original development prefix. The simulator launcher remains software-owned;
+it has no editable-launch export in this slice. New defaults remain with their
+source repositories and are exported by product composition, without adding an
+asset-module dependency on application sources.
+
+The meaningful check is the consuming node, not just the edited bytes. Unpack
+the software and resource transport archives into separate directories, prepare
+fresh state and run the unchanged complete headless core peer. Then edit only
+working/share/autoware_core_control/config/simple_pure_pursuit.param.yaml,
+changing lookahead_gain from 1.0 to 1.25. Prepare/restart through the same fixed
+entrypoint and query the controller's GetParameters service; retain wheel_base
+2.79 from the software-owned vehicle provider. Next change launch_api's default
+to false in working/share/autoware_core/launch/autoware_core.launch.xml and
+restart again. Observe the other core groups, the retained parameter edit and
+the absence of the API node/version service. Require clean child shutdown after
+each launch. Reuse the packaged core peer's pinned ROS test interpreter for the
+new root-owned field probe rather than adding another product test runtime.
+
+Compare the final working diff with exactly those two text edits. Checkpoint
+must contain their files and changes.json, exclude software/generated outputs
+and retain the fixed software/baseline identities. Rehash software and use the
+deployer's baseline integrity checks; logs belong under state/generated/ros_logs.
+The complete deployer and format suites retain model ownership, generated-output
+isolation, dirty-state preservation, fixed-baseline enforcement and non-ROS
+entrypoint acceptance. Analysis checks reject model and executable installations.
+
+Verification: all six affected runners pass with runtime/no-agnocast/expensive,
+local_test_jobs=1 and Cyclone DDS. The complete unchanged fourteen-case deployer
+suite and OCI/OSTree format gate reuse passing cached results; the changed core
+native gate, launcher gate and both new analysis guards execute successfully.
+The core gate passes its original complete peer and both edited restarts,
+including clean child exits and exactly two recorded file changes. The full
+core_injected_oci and core_injected_ostree exports build in the same invocation.
+Targeted Buildifier, Python parsing, shell syntax and whitespace checks pass.
+No required test group is skipped. See the [repeatable procedure and targets](../../bazel/deployments/resources/README.md#verification-and-limits).
+
+Limits: restart is required; this does not add live parameter reload. An edited
+launch can only use the built software closure. Adding nodes/plugins/imports
+requires a rebuilt release. Interpret launch edits as code and review them;
+the non-executable file-mode boundary does not make them inert. Software updates
+do not reconcile new defaults with dirty working contents. This expanded
+baseline requires fresh state; the existing fixed-baseline contract rejects
+replacing a previously initialized map-only baseline. Automatic merge/rebase,
+arbitrary binary overlays and baseline migration are deferred. No container/OS
+boot, GUI simulator or GPU inference gate is selected for this experiment.

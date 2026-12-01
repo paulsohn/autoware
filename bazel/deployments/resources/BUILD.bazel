@@ -3,7 +3,7 @@ load("@rules_img//img:layer.bzl", "layer_from_tar")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
-load(":defs.bzl", "asset_prefix", "software_runtime")
+load(":defs.bzl", "resource_prefix", "software_runtime")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -19,10 +19,16 @@ py_binary(
     precompile = "disabled",
 )
 
+CORE_RESOURCE_PACKAGES = [
+    "@autoware_map_asset//:ament_index",
+    "@autoware_core//:ament_index",
+    "@autoware_core_control//:ament_index",
+]
+
 software_runtime(
     name = "core_software_runtime",
-    assets = ["@autoware_map_asset//:ament_index"],
     product = "//bazel/runtime:core_headless",
+    resources = CORE_RESOURCE_PACKAGES,
 )
 
 pkg_tar(
@@ -42,14 +48,14 @@ pkg_tar(
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
 )
 
-asset_prefix(
-    name = "map_prefix",
-    assets = ["@autoware_map_asset//:ament_index"],
+resource_prefix(
+    name = "core_resource_prefix",
+    resources = CORE_RESOURCE_PACKAGES,
 )
 
 pkg_tar(
-    name = "map_resources",
-    srcs = [":map_prefix"],
+    name = "core_resources",
+    srcs = [":core_resource_prefix"],
     compression_level = 1,
     extension = "tar.gz",
     stamp = 0,
@@ -78,7 +84,7 @@ pkg_tar(
     name = "core_asset_payload",
     package_dir = "usr/share/autoware/assets/baseline",
     stamp = 0,
-    deps = [":map_resources"],
+    deps = [":core_resources"],
 )
 
 pkg_tar(

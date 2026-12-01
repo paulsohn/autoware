@@ -68,7 +68,7 @@ class LaunchersTest(unittest.TestCase):
                              'LD_PRELOAD', 'RUNFILES_MANIFEST_FILE', 'JAVA_RUNFILES'):
                     self.assertNotIn(name, observed)
                 expected = [
-                    prefix + '/share/autoware_core/launch/autoware_core.launch.xml',
+                    (environment['AUTOWARE_RESOURCE_PREFIX'] if injected else prefix) + '/share/autoware_core/launch/autoware_core.launch.xml',
                     'use_sim_time:=true', 'argument with spaces',
                     'vehicle_model:=autoware_sample_vehicle',
                     'sensor_model:=autoware_sample_sensor_kit', 'launch_rviz:=false'] if entry == 'core_headless' else [

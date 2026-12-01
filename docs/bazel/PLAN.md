@@ -310,6 +310,11 @@ only when your current target demonstrates the need.
   [Writable indexed assets and deployed-baseline differences](../../bazel/deployments/resources/README.md);
   Preserve direct executable image/checkouts; archives remain build intermediates.
   [evidence: local update/rollback](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
+- [ ] Select field-editable launch/configuration at product assembly, exporting
+  complete resource-only package shares/indexes while keeping code and models
+  immutable. Preserve working edits on restart and verify actual consumer effects.
+  [Field-edit contract](../../bazel/deployments/resources/README.md#field-editable-launch-and-parameters);
+  [evidence: editable core configuration](JOURNAL.md#deployment-editable-core-config).
 - [ ] Define editable model modules and portable runtime resource paths together.
   [Model repository/path convention](#model-repository-and-runtime-path-convention);
   [evidence and required experiment](JOURNAL.md#2026-11-18-model-subtree-layout-and-portable-launch-path-requirements);
@@ -342,7 +347,8 @@ only when your current target demonstrates the need.
   pair and retains registry version selection. The external-injection/deployer
   responsibilities remain a [sketch](../../assets/README.md), with a parked
   [local implementation](../../bazel/deployments/resources/README.md) on
-  deployment-resource-state. It does not close product acceptance.
+  deployment-resource-state, extended by deployment-editable-config for selected
+  source-owned launch/configuration delivery. It does not close product acceptance.
   Product composition, standalone integration tests and interface collection
   belong to bazel/; component definitions remain in src/; reusable dependency/SDK support and
   patches belong to third_party/. Direct product-to-third-party dependencies

@@ -1,9 +1,11 @@
-# Unified injected resources
+# Unified injected resources and field-editable configuration
 
 This parked PoC uses one software product and one unified injected-resource set.
 ODD-bound and vehicle-bound resources are not managed separately. ML models
 remain in the Bazel graph and software release. The deployer has no launch
 profile, vehicle assignment or ROS/Bazel startup knowledge.
+The implementation is parked on deployment-editable-config, on top of
+deployment-resource-state. It does not change the bazel branch's products.
 
 ## Layout and contract
 
@@ -42,14 +44,19 @@ There are no per-baseline working directories or deployment activation catalogue
 
 Resource files are opaque to the deployer. The product owns any required ament
 package names, configuration schema and missing-resource errors. The example
-core consumes the indexed map, while the probe consumes map/calibration fixtures.
+core consumes the indexed map plus complete autoware_core and
+autoware_core_control resource packages, while the probe consumes map/calibration fixtures.
 There is no per-ODD/per-vehicle selection or compatibility framework.
 
 ## Build and run
 
 The core software target keeps its existing run entrypoint and runtime closure.
-software_runtime removes only explicitly selected asset-package files and
-aliases; asset_prefix packages those same complete indexed fixtures. Model
+software_runtime removes only explicitly selected resource-package files and
+aliases; resource_prefix packages those same complete own-package shares and
+ament package markers. CORE_RESOURCE_PACKAGES in BUILD.bazel is the one product
+selection used by both partitions. Resource packages may contain only their
+own share tree and package marker; executable/library installations and model
+packages are rejected. All code, libraries, transitive dependencies and model
 packages remain software-owned. These are product/test declarations, not
 Starlark rules for assigning a deployment to an ODD or individual vehicle.
 
@@ -133,6 +140,54 @@ in docs/bazel/DEVELOPING.md.
 The storage probe writes synthetic bag/engine files to demonstrate separation
 and persistence. These are not actual rosbag recordings or inference engines.
 
+## Field-editable launch and parameters
+
+The product assembly exports the complete autoware_core and
+autoware_core_control resource packages into core_resources, together with the
+map. Their launch/configuration sources stay in their original repositories.
+The source packages and their ordinary Bazel/colcon installations are unchanged;
+only this deployment product partitions their delivery. Do not move these
+defaults into an asset module that depends on application sources.
+
+The software-owned run script loads the top-level launch file from the working
+prefix when injected; nested find-pkg-share lookups find the same working prefix
+first. It still loads libraries and executables from software. Without injection,
+the development launcher uses its original software-owned resource defaults.
+The simulator launcher has no editable-launch export in this experiment.
+
+Stop the application before editing these working files, leaving baseline and
+software unchanged:
+
+~~~text
+/var/lib/autoware/working/share/autoware_core/launch/autoware_core.launch.xml
+/var/lib/autoware/working/share/autoware_core_control/launch/autoware_core_control.launch.xml
+/var/lib/autoware/working/share/autoware_core_control/config/simple_pure_pursuit.param.yaml
+~~~
+
+For example, change lookahead_gain from 1.0 to 1.25 in the controller YAML.
+Restart through the same deployer run/start command. The controller consumes
+the edited parameter; this is not a live parameter-reload mechanism. Change
+the launch_api argument default from true to false in the top-level XML and
+restart to omit the API group. Status/checkpoint reports both edits relative
+to the original deployed files. The native core gate queries the real node's
+lookahead_gain and observes API graph/service presence after these restarts.
+
+The editable unit is a complete resource-only package, including its ament
+marker. Do not overlay just a few files of a compiled package: ament chooses a
+package prefix, not individual missing files, so such overlays can hide its
+installed executables and other resources. Extending this slice requires an
+explicit product export and consumer check; neither arbitrary writable software
+nor a whole-install overlay is supported. A launch edit can select only existing
+software dependencies. Adding a node, plugin or Python import outside the built
+closure requires a new software release. Edited launch files change interpreted
+behavior and must be reviewed as code, despite not being executable-mode files.
+
+Effective deployment identity is the software identity, the fixed resource
+baseline and the current working inventory/diff. A software update does not
+silently refresh editable defaults. Use fresh state for this expanded baseline;
+the previous map-only baseline cannot be replaced within already initialized
+state. Baseline reconciliation and automatic merge/reset remain deferred.
+
 ## Verification and limits
 
 Run the affected gates sequentially or with local_test_jobs=1:
@@ -143,6 +198,8 @@ bazel test --config=runtime --config=no-agnocast --config=expensive \
   //bazel/tests/deployment_resources:deployer_test \
   //bazel/tests/deployment_resources:formats_test \
   //bazel/tests/deployment_resources:core_native_test \
+  //bazel/tests/deployment_resources:reject_models_test \
+  //bazel/tests/deployment_resources:reject_code_test \
   //bazel/tests/runtime_debug:launchers_test
 ~~~
 
@@ -153,6 +210,10 @@ generated-output isolation, unsafe inputs and a non-ROS product
 with no profile or vehicle metadata. The format gate checks actual OCI/OSTree
 files, fsck/checkout and the relocated startup commands. The complete original
 headless core peer validates the real entrypoint and separately supplied map.
+The same gate then restarts the product after real parameter and launch edits,
+checks their node/graph effects and proves they survive preparation, appear in
+diff/checkpoint output and leave software/baseline identities unchanged.
+Analysis tests reject model and executable packages as writable exports.
 The launcher gate covers both core/simulator wrappers with and without injected
 resources; it does not rerun the full GUI simulator.
 

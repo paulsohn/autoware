@@ -8,6 +8,7 @@ export PATH=/usr/bin:/bin
 export OMP_NUM_THREADS=1
 source "$bundle/core_setup.bash"
 software_prefix=$AMENT_PREFIX_PATH
+launch_prefix=${AUTOWARE_RESOURCE_PREFIX:-$software_prefix}
 export AMENT_PREFIX_PATH="${AUTOWARE_RESOURCE_PREFIX:+${AUTOWARE_RESOURCE_PREFIX}:}$software_prefix"
 export PYTHONDONTWRITEBYTECODE=1
 if [ -n "${AUTOWARE_GENERATED_DIR:-}" ]; then
@@ -16,6 +17,6 @@ fi
 export RUNFILES_DIR="$bundle/core_headless.runfiles"
 
 exec "$bundle/core_headless" \
-  "$software_prefix/share/autoware_core/launch/autoware_core.launch.xml" \
+  "$launch_prefix/share/autoware_core/launch/autoware_core.launch.xml" \
   "$@" vehicle_model:=autoware_sample_vehicle \
   sensor_model:=autoware_sample_sensor_kit launch_rviz:=false
