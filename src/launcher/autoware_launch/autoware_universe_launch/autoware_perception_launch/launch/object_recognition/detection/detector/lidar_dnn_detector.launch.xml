@@ -12,17 +12,17 @@
   <arg name="lidar_detection_model_name" description="options: `bevfusion_lidar`, `centerpoint`, `centerpoint_tiny`, `centerpoint_sigma`, `pointpainting`, `transfusion` (non-exhaustive)"/>
   <arg name="lidar_model_param_path" description="directory of lidar model param files"/>
 
-  <!-- Lidar detector parameters -->
-  <arg name="bevfusion_model_path" default="$(find-pkg-share autoware_bevfusion_models)"/>
-  <arg name="centerpoint_model_path" default="$(find-pkg-share autoware_lidar_centerpoint_models)"/>
-  <arg name="centerpoint_common_param_path" default="$(find-pkg-share autoware_lidar_centerpoint)/config/centerpoint_common.param.yaml"/>
-  <arg name="transfusion_model_path" default="$(find-pkg-share autoware_lidar_transfusion_models)"/>
-
   <!-- short_range Lidar detector parameters -->
   <arg name="use_short_range_detection" default="false" description="use short range detection for redundant VRU detection"/>
   <arg name="lidar_short_range_detection_model_type" description="options: `centerpoint_short_range`">
     <choice value="centerpoint_short_range"/>
   </arg>
+
+  <!-- Resolve indexed resources only for selected detectors. -->
+  <arg name="bevfusion_model_path" default="$(find-pkg-share autoware_bevfusion_models)" if="$(eval &quot;'$(var lidar_detection_model_type)'=='bevfusion'&quot;)"/>
+  <arg name="centerpoint_model_path" default="$(find-pkg-share autoware_lidar_centerpoint_models)" if="$(eval &quot;'$(var lidar_detection_model_type)'=='centerpoint' or '$(var use_short_range_detection)'.lower() in ['true', '1']&quot;)"/>
+  <arg name="centerpoint_common_param_path" default="$(find-pkg-share autoware_lidar_centerpoint)/config/centerpoint_common.param.yaml" if="$(eval &quot;'$(var lidar_detection_model_type)'=='centerpoint' or '$(var use_short_range_detection)'.lower() in ['true', '1']&quot;)"/>
+  <arg name="transfusion_model_path" default="$(find-pkg-share autoware_lidar_transfusion_models)" if="$(eval &quot;'$(var lidar_detection_model_type)'=='transfusion'&quot;)"/>
 
   <!-- External interfaces -->
   <arg name="node/pointcloud_container"/>

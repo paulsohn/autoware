@@ -34371,3 +34371,30 @@ LiDAR nodes. Its output, field and clean-exit assertions are unchanged. Reuse
 the unchanged original 141-case Nebula evidence. The composed sensing and
 NDT/perception companions also pass with independent log reads. This fixes test
 observability, not packet processing. No source package is changed.
+
+<a id="phase-9211-optional-model-indexes"></a>
+
+## 2026-12-01: Phase 9.21.1 selected model-resource lookups
+
+Launching the real CPU clustering profile fails with PackageNotFoundError for
+autoware_ptv3_models before the disabled neural backend is entered. Top-level
+model-path defaults resolve every indexed provider eagerly. The BEVFusion,
+CenterPoint and TransFusion declarations have the same active-path problem.
+
+Guard each indexed default with its actual backend condition. CenterPoint also
+resolves its resources when short-range detection is enabled. Declare the PTV3
+default after its selection flag. Let the detector own its BEVFusion argument
+instead of resolving and forwarding it from an unconditional parent. Existing
+caller-supplied paths remain launch configurations and selected defaults keep
+their original owning resource indexes. Remove the unused common data_path and
+HOME fallback from the affected perception composition pages, including the
+PTV3 sibling; all affected leaf providers already use indexed resources.
+
+Verification: the composed CPU sensing/NDT/perception gate starts without any
+neural model index and publishes real nonempty detection, tracking and prediction
+outputs. All five existing CenterPoint/TransFusion companions pass, including
+both GPU kernel runners, their real node/engine checks and model-path/manifests.
+No neural implementation, model revision, precision or resource default changes.
+Unchanged PTV3/BEVFusion leaf evidence is reused; no additional alternate-profile
+qualification is claimed. These indexed defaults are local integration policy;
+upstream's HOME paths are not the same failure, so do not add an AWF finding.

@@ -19,8 +19,6 @@
   <arg name="lidar_short_range_detection_model_type" default="centerpoint_short_range" description="options: `centerpoint_short_range`">
     <choice value="centerpoint_short_range"/>
   </arg>
-  <arg name="data_path" default="$(env HOME)/autoware_data/ml_models" description="packages data and artifacts directory path"/>
-  <arg name="bevfusion_model_path" default="$(find-pkg-share autoware_bevfusion_models)"/>
 
   <!-- Pipeline junctions -->
   <arg name="use_pointcloud_map" default="true" description="use pointcloud map filter"/>
@@ -95,7 +93,6 @@
         <arg name="output/short_range_objects" value="$(var lidar_ml_detector/output/short_range_objects)"/>
         <arg name="lidar_model_param_path" value="$(var lidar_model_param_path)"/>
         <arg name="centerpoint_common_param_path" value="$(var centerpoint_common_param_path)"/>
-        <arg name="bevfusion_model_path" value="$(var bevfusion_model_path)"/>
       </include>
     </group>
     <group>
