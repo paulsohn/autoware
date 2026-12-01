@@ -34448,3 +34448,25 @@ This validates representable epoch windows; it does not qualify a complete
 application-state reset across bag looping. The independent
 [upstream finding](UPSTREAM_AWF.md#tracker-zero-ros-time) records the inspected
 revision and bounded search. Keep this source fix separate from launch providers.
+
+<a id="phase-9211-autoware_sensor_driver_launch"></a>
+
+## 2026-12-01: Phase 9.21.1 Velodyne driver launch resources
+
+Use the local autoware_launch 0.53.0 snapshot at
+45bd52eb298a9700c51eef556734c6cb0e4af364. Inspect this package's CMake installation,
+package.xml and active XML includes. Add one resource-only module and a public
+ament_index over its installed directories; root immediately pairs the unversioned
+dependency with its local override. The product declares the selected implementation
+indexes. The resource package has no dependency on root product/test labels.
+The original VLP16/VLS128 wrappers delegate to nebula_velodyne.launch.xml and adapt model and sensor_frame arguments. Preserve them unchanged; launch_driver=false retains packet decoding while disabling acquisition.
+
+There are no original functional test runners in this launch-only package.
+Validate the actual supported composition instead of adding a source-completeness
+validator. Under runtime/no-agnocast GNU/Cyclone, sensing_test passes real calibrated
+preprocessing/concatenation, IMU correction, velocity conversion and TF checks.
+perception_test also passes NDT poses, EKF odometry, obstacle/occupancy outputs and
+nonempty detection/tracking/prediction. Both assert clean shutdown and no failed
+component load. Reuse unchanged native suites from their existing package gates.
+Alternate physical drivers/localizers are not selected-profile acceptance.
+The next task composes planning, control and system behavior with these providers.

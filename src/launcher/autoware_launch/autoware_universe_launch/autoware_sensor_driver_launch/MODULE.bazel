@@ -1,0 +1,6 @@
+module(
+    name = "autoware_sensor_driver_launch",
+    version = "0.53.0",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")
