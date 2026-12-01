@@ -480,6 +480,12 @@ local_path_override(
     path = "src/sensor_component/external/nebula/src/nebula_core/nebula_core_hw_interfaces",
 )
 
+bazel_dep(name = "nebula_core_decoders")
+local_path_override(
+    module_name = "nebula_core_decoders",
+    path = "src/sensor_component/external/nebula/src/nebula_core/nebula_core_decoders",
+)
+
 # Core source modules.
 bazel_dep(name = "agnocast_cie_config_msgs")
 local_path_override(

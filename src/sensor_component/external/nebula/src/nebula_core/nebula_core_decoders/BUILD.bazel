@@ -1,0 +1,105 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "nebula_core_decoders_library",
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@nebula_core_common//:nebula_core_common_library",
+        "@pngpp",
+        "@rcpputils//:rcpputils_library",
+        "@rosdistro//cc:eigen",
+        "@sensor_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "dependency_dynamic_deps",
+    dynamic_deps = [
+        "@nebula_core_common//:runtime_dynamic_deps",
+        "@sensor_msgs//:cc_shared",
+        "@rosdistro//cc:libpng",
+        "@rcpputils",
+    ],
+)
+
+alias(
+    name = "nebula_core_decoders",
+    actual = ":nebula_core_decoders_library",
+)
+
+alias(
+    name = "runtime_dynamic_deps",
+    actual = ":dependency_dynamic_deps",
+)
+
+ament_index(
+    package_xml = "package.xml",
+)
+
+ament_index(
+    name = "test_index",
+    data = glob(["test_resources/**"]),
+    export_name = "nebula_core_decoders_testdata",
+)
+
+cc_test(
+    name = "original_downsample_mask_test",
+    srcs = ["tests/point_filters/test_downsample_mask.cpp"],
+    data = [
+        ":ament_index",
+        ":test_index",
+    ],
+    defines = ["_TEST_RESOURCES_PATH=\\\"share/nebula_core_decoders_testdata/test_resources/\\\""],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    includes = [
+        "test",
+        "tests",
+    ],
+    deps = [
+        ":nebula_core_decoders_library",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "original_scan_cutter_test",
+    srcs = ["tests/test_scan_cutter.cpp"],
+    data = [
+        ":ament_index",
+        ":test_index",
+    ],
+    defines = ["_TEST_RESOURCES_PATH=\\\"share/nebula_core_decoders_testdata/test_resources/\\\""],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    includes = [
+        "test",
+        "tests",
+    ],
+    deps = [
+        ":nebula_core_decoders_library",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "original_angles_test",
+    srcs = ["tests/test_angles.cpp"],
+    data = [
+        ":ament_index",
+        ":test_index",
+    ],
+    defines = ["_TEST_RESOURCES_PATH=\\\"share/nebula_core_decoders_testdata/test_resources/\\\""],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    includes = [
+        "test",
+        "tests",
+    ],
+    deps = [
+        ":nebula_core_decoders_library",
+        "@googletest//:gtest_main",
+    ],
+)

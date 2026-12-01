@@ -34204,3 +34204,21 @@ runtime/no-agnocast profile. The three wrapper golden-PCD cases and actual
 three-LiDAR decode companion also pass. No sensor calculation is changed.
 The fix matches the upstream implementation rather than inventing a new constant
 or relying on host glibc extensions.
+
+<a id="phase-9211-nebula-core-decoders"></a>
+
+## 2026-12-01: Phase 9.21.1 Nebula shared decoders
+
+Expose nebula_core_decoders as a header library with nebula_core_common, Eigen,
+sensor_msgs, rcpputils and the pinned PNG++ provider. Collect their shared owners,
+including libpng, instead of embedding a second runtime. Install the package index
+and a separate test-fixture index following the
+[common pattern](#phase-9211-nebula-pattern). Keep original mask images and test
+sources unchanged except for the separately validated upstream pi portability fix.
+
+Verification: all three original runners pass under runtime/no-agnocast
+GNU/Cyclone with no skips: ten angle cases, two downsample-mask cases and forty
+scan-cutter cases, totaling 52. The mask suite uses the declared PNG++/libpng
+provider and its real fixtures. PNG++'s complete original suite also passes with
+its documented codec comparison adapter. Next, expose ROS parameter and queue
+helpers required by the sensor wrapper.
