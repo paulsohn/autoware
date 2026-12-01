@@ -34492,3 +34492,25 @@ nonempty detection/tracking/prediction. Both assert clean shutdown and no failed
 component load. Reuse unchanged native suites from their existing package gates.
 Alternate physical drivers/localizers are not selected-profile acceptance.
 The next task composes planning, control and system behavior with these providers.
+
+<a id="phase-9211-autoware_localization_launch"></a>
+
+## 2026-12-01: Phase 9.21.1 NDT localization launch resources
+
+Use the local autoware_launch 0.53.0 snapshot at
+45bd52eb298a9700c51eef556734c6cb0e4af364. Inspect this package's CMake installation,
+package.xml and active XML includes. Add one resource-only module and a public
+ament_index over its installed directories; root immediately pairs the unversioned
+dependency with its local override. The product declares the selected implementation
+indexes. The resource package has no dependency on root product/test labels.
+Export the original estimator, pose-initializer, downsampling, fusion and monitoring launch/config resources. Root selects NDT plus gyro odometry, EKF, stop filtering and acceleration; do not pull unused Eagleye or camera localizers into this product.
+
+There are no original functional test runners in this launch-only package.
+Validate the actual supported composition instead of adding a source-completeness
+validator. Under runtime/no-agnocast GNU/Cyclone, sensing_test passes real calibrated
+preprocessing/concatenation, IMU correction, velocity conversion and TF checks.
+perception_test also passes NDT poses, EKF odometry, obstacle/occupancy outputs and
+nonempty detection/tracking/prediction. Both assert clean shutdown and no failed
+component load. Reuse unchanged native suites from their existing package gates.
+Alternate physical drivers/localizers are not selected-profile acceptance.
+The next task composes planning, control and system behavior with these providers.
