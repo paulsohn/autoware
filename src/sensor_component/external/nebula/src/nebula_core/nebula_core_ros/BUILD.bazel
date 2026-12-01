@@ -1,0 +1,68 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "nebula_core_ros_library",
+    srcs = ["src/parameter_descriptors.cpp"],
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@diagnostic_msgs//:cc",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@nebula_core_common//:nebula_core_common_library",
+        "@rclcpp//:rclcpp_library",
+        "@rcpputils//:rcpputils_library",
+        "@rosbag2_storage//:rosbag2_storage_library",
+        "@rosdistro//cc:boost.asio_library",
+        "@sensor_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "dependency_dynamic_deps",
+    dynamic_deps = [
+        "@nebula_core_common//:runtime_dynamic_deps",
+        "@rclcpp",
+        "@rosbag2_storage",
+        "@diagnostic_updater",
+        "@sensor_msgs//:cc_shared",
+        "@rcpputils",
+        "@rosdistro//cc:boost.asio_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "nebula_core_ros",
+    dynamic_deps = [":dependency_dynamic_deps"],
+    shared_lib_name = "libnebula_core_ros.so",
+    deps = [":nebula_core_ros_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [":nebula_core_ros"],
+)
+
+ament_index(
+    data = glob(["schema/**"]),
+    libraries = [":nebula_core_ros"],
+    package_xml = "package.xml",
+)
+
+cc_test(
+    name = "original_single_consumer_processor_test",
+    srcs = ["test/test_single_consumer_processor.cpp"],
+    data = [":ament_index"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    includes = [
+        "test",
+        "tests",
+    ],
+    deps = [
+        ":nebula_core_ros_library",
+        "@googletest//:gtest_main",
+    ],
+)

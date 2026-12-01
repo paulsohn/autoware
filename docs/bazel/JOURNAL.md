@@ -34222,3 +34222,20 @@ scan-cutter cases, totaling 52. The mask suite uses the declared PNG++/libpng
 provider and its real fixtures. PNG++'s complete original suite also passes with
 its documented codec comparison adapter. Next, expose ROS parameter and queue
 helpers required by the sensor wrapper.
+
+<a id="phase-9211-nebula-core-ros"></a>
+
+## 2026-12-01: Phase 9.21.1 Nebula ROS helpers
+
+Build parameter_descriptors.cpp and public nebula_core_ros headers with declared
+rclcpp, diagnostic_updater, diagnostic_msgs, rosbag2_storage, sensor_msgs,
+rcpputils and Boost.Asio providers. Preserve a single shared owner and install
+the original schema resources with the package index. Apply the
+[Nebula dependency pattern](#phase-9211-nebula-pattern); optional headers do not
+justify claiming an untested enabled transport profile.
+
+Verification: original_single_consumer_processor_test passes all nine original
+cases under runtime/no-agnocast GNU/Cyclone. The actual production Velodyne wrapper
+links and uses these helpers in the three-LiDAR companion. No implementation
+change is needed. This qualifies the plain ROS replay path; it does not qualify
+Agnocast-enabled Nebula. Next are the sensor-specific Velodyne libraries.
