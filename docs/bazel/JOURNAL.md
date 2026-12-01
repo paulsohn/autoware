@@ -34398,3 +34398,27 @@ No neural implementation, model revision, precision or resource default changes.
 Unchanged PTV3/BEVFusion leaf evidence is reused; no additional alternate-profile
 qualification is claimed. These indexed defaults are local integration policy;
 upstream's HOME paths are not the same failure, so do not add an AWF finding.
+
+<a id="phase-9211-clustering-channel"></a>
+
+## 2026-12-01: Phase 9.21.1 clustering tracker channel
+
+The real clustering composition fails in the tracker constructor with
+input_channels.lidar_clustering.flags.can_spawn_new_tracker already declared.
+Its detection01 slot derives lidar_<selected model>, while detection03 already
+consumes the rule-based clustering stream. Choosing clustering therefore assigns
+the identical channel configuration twice and subscribes twice to the same
+filtered output. The tracker implementation is not the cause.
+
+Inspect current AWF sources and adopt the exact matching two-line change from
+merged autoware_launch#2008, commit 8f7c6e01a2ce4afc0b7b5d95d98417b075933bbd.
+Disable the DNN slot with channel none when selecting clustering; preserve slot03
+and every neural selection. Keep this source fix separate from build definitions.
+The [upstream finding](UPSTREAM_AWF.md#clustering-tracker-channel) records the
+specific association, distinct from the general Lyrical transition tracker.
+
+Verification: the composed real packet/NDT/perception gate starts the tracker
+without duplicate declarations and produces nonempty tracked and predicted
+objects. All 63 original tracker cases pass under runtime/no-agnocast GNU/Cyclone.
+The full-trace product check is recorded separately below. No tracker source,
+input fixtures or numerical assertion is changed by this launch fix.

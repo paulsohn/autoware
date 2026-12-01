@@ -4032,3 +4032,21 @@ runtime/no-agnocast profile. All three original bag-to-PCD cases pass after the
 fix, preserving reference data and assertions. No Humble/Jazzy CMake build was
 performed. The [experiment](JOURNAL.md#phase-9211-nebula-filesystem) explains the
 minimal adaptation. This finding and patch share their signed-off source-fix commit.
+
+<a id="clustering-tracker-channel"></a>
+
+## Clustering-only launch declares the same tracker channel twice
+
+- [x] Associate with merged [autoware_launch#2008](https://github.com/autowarefoundation/autoware_launch/pull/2008),
+  [8f7c6e01](https://github.com/autowarefoundation/autoware_launch/commit/8f7c6e01a2ce4afc0b7b5d95d98417b075933bbd),
+  merged 2026-10-26 and reviewed 2026-12-01. Adopt its matching two-line change.
+
+Local input is autoware_launch 0.53.0 at 45bd52eb298a9700c51eef556734c6cb0e4af364.
+Selecting lidar_detection_model=clustering assigns lidar_clustering to detection01
+and detection03. The tracker constructor redeclares that channel's flags and fails.
+Disable the DNN slot with channel none for this selection; leave the existing
+clustering slot active. The full real NDT/perception companion produces nonempty
+tracks/predictions after this change, and all 63 original tracker cases pass
+under the selected GNU/Lyrical/Cyclone profile. This is a specific launch fix,
+not a general Lyrical change. See the [experiment](JOURNAL.md#phase-9211-clustering-channel).
+The signed-off source-fix commit containing this entry identifies the local patch.
