@@ -5,6 +5,7 @@ load(":cyclonedds.bzl", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@launch_ros//:defs.bzl", "launch_ros_binary")
 load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
 load("//third_party/runtime:defs.bzl", "runtime_libraries")
 load("//third_party/runtime:python.bzl", "runtime_python")
 
@@ -196,4 +197,62 @@ py_binary(
     data = [":traffic_light_profile", "@autoware_traffic_light_pipeline//:ament_index"],
     deps = ["@ament_index_python", "@rules_python//python/runfiles"],
     precompile = "disabled",
+)
+
+
+# LiDAR-only open-loop product using recorded sensor time and original module launchers.
+launch_ros_binary(
+    name = "modular_replay",
+    src = "modular_replay.launch.xml",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    data = [
+        ":native_runtime",
+        "@autoware_launch//:launch_resources",
+        "@autoware_compare_map_segmentation//:ament_index",
+        "@autoware_agnocast_wrapper//:ament_package",
+        "@autoware_control_launch//:ament_index",
+        "@autoware_detected_object_feature_remover//:ament_index",
+        "@autoware_detected_object_validation//:ament_index",
+        "@autoware_diagnostic_graph_utils//:ament_index",
+        "@autoware_ekf_localizer//:ament_index",
+        "@autoware_euclidean_cluster//:ament_index",
+        "@autoware_global_parameter_loader//:ament_index",
+        "@autoware_gnss_poser//:ament_index",
+        "@autoware_ground_segmentation//:ament_index",
+        "@autoware_gyro_odometer//:ament_index",
+        "@autoware_imu_corrector//:ament_index",
+        "@autoware_localization_config//:ament_index",
+        "@autoware_localization_error_monitor//:ament_index",
+        "@autoware_localization_launch//:ament_index",
+        "@autoware_map_based_prediction//:ament_index",
+        "@autoware_map_launch//:ament_index",
+        "@autoware_multi_object_tracker//:ament_index",
+        "@autoware_ndt_scan_matcher//:ament_index",
+        "@autoware_perception_config//:ament_index",
+        "@autoware_perception_launch//:ament_index",
+        "@autoware_perception_online_evaluator//:ament_index",
+        "@autoware_planning_launch//:ament_index",
+        "@autoware_pointcloud_preprocessor//:ament_index",
+        "@autoware_pose_initialization_requester//:ament_index",
+        "@autoware_pose_initializer//:ament_index",
+        "@autoware_pose_instability_detector//:ament_index",
+        "@autoware_probabilistic_occupancy_grid_map//:ament_index",
+        "@autoware_replay_map_asset//:ament_index",
+        "@autoware_sensing_launch//:ament_index",
+        "@autoware_sensor_driver_launch//:ament_index",
+        "@autoware_stop_filter//:ament_index",
+        "@autoware_twist2accel//:ament_index",
+        "@autoware_vehicle_velocity_converter//:ament_index",
+        "@nebula_velodyne//:ament_index",
+        "@sample_sensor_kit_description//:ament_index",
+        "@sample_sensor_kit_launch//:ament_index",
+        "@sample_vehicle_description//:ament_index",
+        "@sample_vehicle_launch//:ament_index",
+        "@tier4_autoware_api_launch//:ament_index",
+        "@tier4_system_launch//:ament_index",
+        "@tier4_vehicle_launch//:ament_index",
+    ],
+    env = {"ENABLE_AGNOCAST": "0", "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI},
+    precompile = "disabled",
+    deps = ["@autoware_agnocast_wrapper//:python", "@launch_yaml"],
 )

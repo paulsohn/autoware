@@ -1132,6 +1132,9 @@ A TemporaryFile passed as stdout shares its open file description with the
 child: seek/read on that object can overwrite earlier output. Use os.pread with
 an explicit offset, or open a separate reader, and retain the full diagnostic
 and startup assertions. See the [command-gate fixture evidence](JOURNAL.md#phase-9202-command-gate-log).
+Named log files also permit Path.read_text() through a separate reader; keep the
+writer handle open until the child stops. The
+[decoder companion](JOURNAL.md#phase-9211-decoder-log-capture) uses this pattern.
 
 ## Launch resource composition
 
@@ -3191,3 +3194,69 @@ nodes and canonical velodyne_points outputs. Newly added verification lives
 under bazel/tests/modular_replay; component build targets preserve repository
 boundaries. PNG++'s [test adapter](../../third_party/pngpp/README.md) explicitly
 defines codec compatibility for its original golden vectors.
+
+## Composed LiDAR replay
+
+//bazel/runtime:modular_replay composes the original source-owned module launchers
+with the indexed replay map, sample kit, NDT/gyro/EKF localization, CPU clustering,
+tracking/prediction, rule-based planning, MPC/PID control, system diagnostics and
+AD API. Its RCR launch executable takes the launch XML as its first argument.
+The root-owned entry XML is bazel/runtime/modular_replay.launch.xml.
+Source launcher modules expose resource indexes; the product declares the selected
+implementation indexes. Keep the default planning-simulator index separate from
+@autoware_launch//:launch_resources.
+
+Keep model-resource defaults conditional on their active backend. Disabled neural
+backends must not resolve their indexes. The component owns indexed defaults;
+root owns concrete backend, provider and preparation policy. Preserve caller
+overrides and declare the selected runtime indexes together with the launchers.
+
+Run the affected stage gates with the ordinary GNU/Cyclone ROS profile:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --local_test_jobs=1 --test_output=errors \
+  //bazel/tests/modular_replay:sensing_test \
+  //bazel/tests/modular_replay:perception_test \
+  //bazel/tests/autoware_multi_object_tracker:zero_clock_test \
+  @autoware_multi_object_tracker//:test_autoware_multi_object_tracker
+```
+
+sensing_test checks calibrated preprocessing, concatenation, IMU, velocity and TF.
+perception_test adds actual NDT poses, odometry, obstacles, occupancy and nonempty
+detected/tracked/predicted objects. modular_test additionally sets a real route,
+plays the whole recording, and checks trajectories, follower/gated commands,
+diagnostics, late-trace freshness and clean shutdown. Run the full gate only when
+its composed behavior is affected:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --test_output=errors //bazel/tests/modular_replay:modular_test
+```
+
+To separate building from a long runtime check, let Bazel generate the test's
+launcher, including its declared arguments, runfiles and test setup. Batch mode
+exits the builder before the generated launcher runs:
+
+```sh
+bazel --batch run --config=runtime --config=no-agnocast --config=expensive \
+  --script_path=/tmp/autoware-modular-replay-gate \
+  //bazel/tests/modular_replay:modular_test
+RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_DISTRO=lyrical \
+  /tmp/autoware-modular-replay-gate
+```
+
+The generated script is a local build-tree launcher, not a deployment artifact.
+The selected trace uses 0.2x playback, recorded /clock and a 1000-message read-ahead
+queue. The test supplies one GNSS/heading initialization seed with lanelet road
+elevation and requests the declared scenario goal. It preserves recorded vehicle
+feedback. It asserts computed outputs without requesting autonomous mode or
+substituting ongoing ground truth. Camera/radar inputs, neural accuracy,
+closed-loop motion and throughput budgets need their own profiles.
+
+Apply the product's Cyclone discovery capacity to subprocesses as well as Bazel
+run targets. A target's run-environment metadata is not applied automatically
+when another program directly starts its executable. Reuse the existing
+single-host configuration and test environment; do not hide failed node loads
+behind outputs from other components. Preserve simulated-clock startup at zero
+and verify shutdown after the complete selected trace.

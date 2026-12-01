@@ -1,0 +1,3 @@
+# Goal on the recorded corridor, beyond the final GNSS fix; lanelet 2 centerline.
+goal_pose: [89518.21932400388, 42438.456133763306, -2.5, 2.0861026962551303]
+playback_rate: 0.2

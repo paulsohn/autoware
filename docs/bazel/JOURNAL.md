@@ -34554,3 +34554,67 @@ companions pass under runtime/no-agnocast GNU/Cyclone, including portable resour
 resolution and clean process shutdown. The later full-trace gate records planning,
 control and system composition separately; no GUI or image-export rerun is needed
 for this additional resource target.
+
+<a id="phase-9211-modular-replay"></a>
+
+## 2026-12-01: Phase 9.21.1 complete selected LiDAR replay product
+
+Compose an open-loop product at bazel/runtime using the original source-owned
+vehicle/map/sensing/localization/perception/planning/control/system/API launchers.
+Select the matched replay-map asset, sample vehicle/sensor kit, NDT plus gyro/EKF
+localization, rule-based ground removal and clustering, tracking/prediction and
+the existing rule-based planner/MPC/PID controllers. Keep implementation indexes
+explicit in BUILD, alongside their launch-resource providers. Preserve recorded
+vehicle feedback. No physical drivers, ground-truth objects or continuously
+injected localization replace the selected components. Camera/radar inputs and
+neural inference are outside this recording's selected profile.
+
+Derive one initialization seed from the first GNSS fix and NavPVT heading using
+the existing MGRSProjector binding and 54SUE grid. Convert bearing to ENU yaw with
+90 degrees minus heading. Use nearest lanelet-centerline elevation: the recorded
+GNSS height is 39.779 m while the local road is -2.5 m. Using the raw GNSS altitude
+produces zero NDT score. The accepted seed is x=89570.86796197959,
+y=42300.229304454755, z=-2.5, quaternion z=0.27279065844647404,
+w=0.9620734154233445. Supply it once through the supported initial_pose argument.
+Disable automatic GNSS initialization because the recording lacks the kit's
+separate orientation input. Require subsequent computed NDT poses and odometry.
+
+The fixed route goal lies on lanelet 2 beyond the recorded endpoint, using its
+centerline and forward tangent. Record its coordinates/yaw in scenario.yaml.
+Use the real AD API SetRoutePoints service once routing is ready and localization
+has produced an estimate. Require a successful response, actual planner trajectories,
+trajectory-follower and gated commands, and diagnostics. Vehicle feedback is an
+unchanged open-loop input; do not request autonomy or infer actuation/arrival.
+
+Full composition needs the existing single-host Cyclone discovery capacity.
+The default participant-index range fails as processes start; reuse the established
+119 limit in the product environment and its callers. Bazel run environment
+metadata does not configure a binary launched directly by a subprocess. Keep the
+same settings in the test environment and use Bazel's generated launch script
+for standalone execution. The test uses the tutorial's 0.2x rate and the normal
+1000-message read-ahead queue. Smaller queues printed starvation warnings under
+composed load. This is functional acceptance, not a throughput claim.
+
+Verification: the complete sensing_test and perception_test pass. modular_test
+passes through the entire original recording in a standalone execution of its
+Bazel-built runfiles with a minimal ROS environment and the build server stopped.
+All 8262 records remain readable in the unchanged input gate. The full player
+finishes normally with no ignored topic or queue-starvation warning. One observed
+run receives all 853 corrected IMUs and 873 converted velocity messages, 293
+concatenated clouds/NDT poses, 294 occupancy/detection outputs, 300 tracking and
+prediction outputs, 290 planner trajectories and 965 controller/gated commands.
+Maximum detected/tracked/predicted counts are 23/26/26. All required streams have
+valid outputs after sensor time 1585897278 and through the recording's final
+seconds; nodes shut down cleanly. These callback counts are evidence, not rate
+or completeness budgets. Preserve the separate original module gates and the
+63 original plus two epoch-regression tracker cases.
+
+For adoption, first qualify declared input schemas/clock/map and real packet
+decoders, then add resource-only launcher providers and the explicit product
+indexes. Reuse source launchers and diagnose actual failed components. Run the
+same root-owned peer against computed intermediate outputs, preserving full
+playback and clean shutdown. The [developer procedure](DEVELOPING.md#composed-lidar-replay)
+contains both normal Bazel and generated standalone-launch commands. Full GUI,
+OCI/OSTree export, alternate neural/camera/radar profiles, closed-loop motion,
+fault recovery, real-time load and physical accuracy remain separate gates.
+Phase 9.21 stays open for those planned product/platform qualifications.

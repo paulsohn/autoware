@@ -1,6 +1,7 @@
 load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+load("//bazel/runtime:cyclonedds.bzl", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
 
 exports_files(["archive.BUILD.bazel"])
@@ -117,5 +118,137 @@ py_test(
         "@sensor_msgs//:py",
         "@velodyne_msgs//:py",
         requirement("pyyaml"),
+    ],
+)
+
+py_test(
+    name = "sensing_test",
+    size = "large",
+    srcs = ["test_replay.py"],
+    args = [
+        "$(rootpath //bazel/runtime:modular_replay)",
+        "$(rootpath //bazel/runtime:replay_cli)",
+        "$(rootpath @official_sensor_replay//:metadata.yaml)",
+        "$(rootpath //bazel/runtime:modular_replay.launch.xml)",
+        "sensing",
+    ],
+    data = [
+        "//bazel/runtime:modular_replay",
+        "//bazel/runtime:modular_replay.launch.xml",
+        "//bazel/runtime:replay_cli",
+        "@official_sensor_replay//:bag",
+        "@official_sensor_replay//:metadata.yaml",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "95",
+        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+    },
+    main = "test_replay.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [
+        "@geometry_msgs//:py",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tf2_msgs//:py",
+    ],
+)
+
+py_test(
+    name = "perception_test",
+    size = "large",
+    srcs = ["test_replay.py"],
+    args = [
+        "$(rootpath //bazel/runtime:modular_replay)",
+        "$(rootpath //bazel/runtime:replay_cli)",
+        "$(rootpath @official_sensor_replay//:metadata.yaml)",
+        "$(rootpath //bazel/runtime:modular_replay.launch.xml)",
+        "perception",
+    ],
+    data = [
+        "//bazel/runtime:modular_replay",
+        "//bazel/runtime:modular_replay.launch.xml",
+        "//bazel/runtime:replay_cli",
+        "@official_sensor_replay//:bag",
+        "@official_sensor_replay//:metadata.yaml",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "96",
+        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+    },
+    main = "test_replay.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [
+        "@ament_index_python",
+        "@autoware_lanelet2_extension_python//:py",
+        "@autoware_perception_msgs//:py",
+        "@geometry_msgs//:py",
+        "@nav_msgs//:py",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tf2_msgs//:py",
+        "@ublox_msgs//:py",
+    ],
+)
+
+py_test(
+    name = "modular_test",
+    size = "large",
+    srcs = ["test_replay.py"],
+    args = [
+        "$(rootpath //bazel/runtime:modular_replay)",
+        "$(rootpath //bazel/runtime:replay_cli)",
+        "$(rootpath @official_sensor_replay//:metadata.yaml)",
+        "$(rootpath //bazel/runtime:modular_replay.launch.xml)",
+        "modular",
+        "$(rootpath scenario.yaml)",
+    ],
+    data = [
+        "scenario.yaml",
+        "//bazel/runtime:modular_replay",
+        "//bazel/runtime:modular_replay.launch.xml",
+        "//bazel/runtime:replay_cli",
+        "@official_sensor_replay//:bag",
+        "@official_sensor_replay//:metadata.yaml",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "97",
+        "OMP_NUM_THREADS": "1",
+        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+    },
+    main = "test_replay.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [
+        "@autoware_adapi_v1_msgs//:py",
+        "@autoware_control_msgs//:py",
+        "@autoware_planning_msgs//:py",
+        "@diagnostic_msgs//:py",
+        requirement("pyyaml"),
+        "@ament_index_python",
+        "@autoware_lanelet2_extension_python//:py",
+        "@autoware_perception_msgs//:py",
+        "@geometry_msgs//:py",
+        "@nav_msgs//:py",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tf2_msgs//:py",
+        "@ublox_msgs//:py",
     ],
 )

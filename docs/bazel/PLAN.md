@@ -128,8 +128,10 @@ only when your current target demonstrates the need.
   See [build-support languages](DEVELOPING.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
 - [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
-  components together; verify enabled and default profiles. See the
+  components together; resolve indexed resources only for selected backends and
+  verify enabled and default profiles. See the
   [backend convention](DEVELOPING.md#diffusion-optional-onnx-runtime-backends) and
+  [conditional resource defaults](JOURNAL.md#phase-9211-optional-model-indexes);
   [provider/index evidence](JOURNAL.md#phase-9202-onnxruntime-sdk);
   [CPU/window profiles](DEVELOPING.md#classifier-cpu-and-window-tool-profiles).
 - [ ] Inventory required tests excluded by wildcard selection and pass their
@@ -3284,32 +3286,38 @@ and system diagnostics. Keep the product/profile contract independent of the
 simulator backend; a single drive does not cover every alternative Universe
 package or establish vehicle qualification.
 
-Defer the squashed subtree import of
+Evaluate a squashed subtree import of
 [autoware_carla_interface_v2](https://github.com/autowarefoundation/autoware_carla_interface_v2)
-until near 9.20. Qualify its then-selected immutable revision, CARLA server,
+during Phase 9.21.2. Qualify its then-selected immutable revision, CARLA server,
 client, Cyclone DDS/message/QoS compatibility and Lyrical closure before choosing
 it for product acceptance. Do not import or patch it during unrelated package
 adoption. The existing Universe interface remains in the package census.
 
 | Step | Acceptance scope |
 | --- | --- |
-| 9.21.1 | Pinned raw-sensor replay through the complete modular pipeline, with meaningful outputs at intermediate boundaries; additional camera/traffic-light and radar profiles where needed. |
+| 9.21.1 | Complete for the selected LiDAR-only profile, 2026-12-01: pinned raw-sensor replay through sensing, NDT/EKF, clustering/tracking/prediction, route planning, controllers and diagnostics. Camera/traffic-light and radar input profiles remain unqualified. |
 | 9.21.2 | CARLA closed loop: initialize/localize, route, engage, detect obstacles, drive, stop and arrive. Disable ground-truth object and continuous localization substitution; evaluator truth stays separate. |
 | 9.21.3 | Selected stale/missing sensor and process failures: diagnostics, expected state and command response, cleanup and recovery. Separate simulator-unimplemented vehicle functions into explicit interface checks. |
 | 9.21.4 | Declared-rate runtime load: throughput, drops/backlog, latency distributions, CPU/RAM and GPU utilization/memory on stated hardware with budgets selected before acceptance. |
 
 
-Phase 9.21.1 input/decoder foundations pass on 2026-12-01: the pinned official
-recording is readable and all twelve input topics publish; its matched 54SUE map
-is indexed; local Nebula's complete original native suites and real three-LiDAR
-packet decoding pass. The recording contains IMU/GNSS and raw VLP16/VLS128 packets,
-with no camera/radar/TF or computed Autoware outputs. Preserve its recorded clock
-rather than deriving time from the database envelope. Use the matched sample
-vehicle/sensor calibration when composing sensing. These gates do not complete
-9.21.1. Next compose actual localization/perception/planning/control and verify
-meaningful intermediate outputs; open-loop replay cannot establish arrival or
-vehicle actuation. See the [input experiment](JOURNAL.md#phase-9211-replay-inputs)
-and [decoder evidence](JOURNAL.md#phase-9211-nebula-wrapper).
+Phase 9.21.1's selected profile passes the complete official recording at the
+tutorial's 0.2x rate, preserving its recorded clock and matched 54SUE map. The
+sample kit processes real VLP16/VLS128 packets, IMU and vehicle feedback. NDT/EKF,
+ground removal, occupancy, clustering, tracking/prediction, route planning and
+controllers produce actual outputs through the final seconds. All processes
+shut down cleanly. Root owns the explicit product closure; source launch packages
+expose their configurable resources. A single GNSS/heading seed uses the matched
+lanelet road elevation; no continuous localization or object truth is injected.
+The full gate also runs from Bazel-built runfiles without a running build server.
+See the [product experiment](JOURNAL.md#phase-9211-modular-replay) and
+[developer procedure](DEVELOPING.md#composed-lidar-replay).
+
+This recording contains no camera/radar/TF or computed Autoware outputs. Neural
+inference and traffic-light recognition are not selected. Recorded steer-only
+control feedback remains unchanged; open-loop commands do not establish autonomy,
+actuation, arrival, physical accuracy or real-time capacity. Those limitations
+remain explicit for the closed-loop, failure and load gates that follow.
 
 Replay separates Autoware load from simulator rendering competition; synchronous
 simulation can slow its clock and hide a real-time throughput shortfall. Record
