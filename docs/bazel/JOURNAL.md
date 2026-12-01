@@ -34256,3 +34256,21 @@ companion launches three production nodes using the indexed VLP16/VLS128
 calibrations and verifies real output clouds. The GNU runtime/no-agnocast Cyclone
 gate passes without skips. No source or calibration changes are needed. Next,
 provide the production packet decoders that use this parser.
+
+<a id="phase-9211-nebula-velodyne-decoders"></a>
+
+## 2026-12-01: Phase 9.21.1 Velodyne packet decoding
+
+Build velodyne_driver.cpp and the VLP16, VLP32 and VLS128 decoder sources. Declare
+the core/common decoder dependencies, rclcpp, angles, Boost.Format and
+velodyne_msgs; preserve their shared owners. Install the original calibration
+directory in this package's own ament index. Consumers resolve calibrations
+through that index, not source-tree absolute paths.
+
+This package has no original native test runner. Its complete existing consumer
+suite is the three wrapper bag-to-PCD cases, one per supported model, all passing
+under runtime/no-agnocast GNU/Cyclone. The real-node companion also decodes all
+three LiDARs recorded in the official bag, with finite XYZ samples and canonical
+PointCloud2 fields. VLP32 golden coverage is preserved even though the chosen
+official recording contains only VLP16 and VLS128. No decoder implementation or
+fixture changes are needed. Next, build the wrapper's hardware-interface input.

@@ -1,0 +1,55 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "nebula_velodyne_decoders_library",
+    srcs = [
+        "src/decoders/vlp16_decoder.cpp",
+        "src/decoders/vlp32_decoder.cpp",
+        "src/decoders/vls128_decoder.cpp",
+        "src/velodyne_driver.cpp",
+    ],
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@angles",
+        "@nebula_core_common//:nebula_core_common_library",
+        "@nebula_core_decoders//:nebula_core_decoders_library",
+        "@nebula_velodyne_common//:nebula_velodyne_common_library",
+        "@rclcpp//:rclcpp_library",
+        "@rosdistro//cc:boost.format",
+        "@velodyne_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "dependency_dynamic_deps",
+    dynamic_deps = [
+        "@nebula_core_common//:runtime_dynamic_deps",
+        "@nebula_core_decoders//:runtime_dynamic_deps",
+        "@nebula_velodyne_common//:runtime_dynamic_deps",
+        "@rclcpp",
+        "@velodyne_msgs//:cc_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "nebula_velodyne_decoders",
+    dynamic_deps = [":dependency_dynamic_deps"],
+    shared_lib_name = "libnebula_velodyne_decoders.so",
+    deps = [":nebula_velodyne_decoders_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [":nebula_velodyne_decoders"],
+)
+
+ament_index(
+    data = glob(["calibration/**"]),
+    libraries = [":nebula_velodyne_decoders"],
+    package_xml = "package.xml",
+)
