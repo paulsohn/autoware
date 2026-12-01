@@ -1,0 +1,17 @@
+trial,arm,fault,phase,bag_expected,bag_received,bag_missing,local_received,local_p50_us,local_p95_us,network_received,network_p50_us,network_p95_us,network_over_100ms,replayed_before_reconnect,socket_max_ms_trial,overwritten_trial
+port4-rmw_cyclonedds_cpp,candidate,destination,healthy,60,60,,60,113.64,398.77,60,1420.73,1914.62,0,,,53
+port4-rmw_cyclonedds_cpp,candidate,destination,stall_and_recovery,80,27,61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113,80,124.32,178.36,27,1531.86,11598.38,1,,,53
+port4-rmw_cyclonedds_cpp,candidate,destination,disconnected,0,0,,20,106.33,155.82,20,1411.86,1692.82,0,,,53
+port4-rmw_cyclonedds_cpp,candidate,destination,reconnected,40,40,,40,111.96,136.7,40,1511.62,1763.28,0,,,53
+port4-rmw_cyclonedds_cpp,candidate,rejoin,healthy,60,60,,60,127.88,444.04,60,1588.69,2095.43,0,,,0
+port4-rmw_cyclonedds_cpp,candidate,rejoin,stall_and_recovery,80,80,,80,115.44,145.65,80,1484.95,1702.8,0,,,0
+port4-rmw_cyclonedds_cpp,candidate,rejoin,disconnected,0,0,,20,115.36,138.24,0,,,0,,,0
+port4-rmw_cyclonedds_cpp,candidate,rejoin,reconnected,40,40,,40,141.79,160.55,0,,,0,,,0
+port4-rmw_zenoh_cpp,candidate,destination,healthy,60,60,,60,151.72,419.38,60,1536.55,2130.97,0,,,53
+port4-rmw_zenoh_cpp,candidate,destination,stall_and_recovery,80,27,61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113,80,129.49,233.52,27,1182.77,10121.43,1,,,53
+port4-rmw_zenoh_cpp,candidate,destination,disconnected,0,0,,20,108.4,154.06,20,1083.56,1310.66,0,,,53
+port4-rmw_zenoh_cpp,candidate,destination,reconnected,40,40,,40,106.22,197.45,40,1362.53,1725.13,0,,,53
+port4-rmw_zenoh_cpp,candidate,rejoin,healthy,60,60,,60,114.68,387.83,60,1355.78,1791.94,0,,,0
+port4-rmw_zenoh_cpp,candidate,rejoin,stall_and_recovery,80,80,,80,113.7,208.05,80,1250.98,1640.31,0,,,0
+port4-rmw_zenoh_cpp,candidate,rejoin,disconnected,0,0,,20,115.21,169.28,0,,,0,,,0
+port4-rmw_zenoh_cpp,candidate,rejoin,reconnected,40,40,,40,109.63,128.02,0,,,0,,,0

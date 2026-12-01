@@ -6,7 +6,7 @@ import socket
 import struct
 import subprocess
 
-worker = Path("/ws/build/plugin-comparison/export_destination")
+worker = Path(os.environ.get("BENCH_DESTINATION_WORKER", "/ws/build/plugin-comparison/export_destination"))
 for name, frame, expected in (
         ("boundary close", b"", 0), ("partial header", b"\x00\x01", 1),
         ("zero length", struct.pack("!I", 0), 1),

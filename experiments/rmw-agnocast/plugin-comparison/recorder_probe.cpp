@@ -110,7 +110,11 @@ int main(int argc, char ** argv)
           if (!burst) std::this_thread::sleep_for(20ms);
         }
         touch("done" + std::to_string(phase));
-        if (burst) return;
+        if (burst) {
+          // A running LiDAR keeps its publisher alive while consumers drain the last scan.
+          while (rclcpp::ok()) std::this_thread::sleep_for(50ms);
+          return;
+        }
       }
     };
     if (mode == "native") {

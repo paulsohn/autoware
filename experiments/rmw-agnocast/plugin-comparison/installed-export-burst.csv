@@ -1,0 +1,17 @@
+backend,lanes,points,trial,arm,local_count,network_count,bag_count,local_worst_p50_us,local_worst_p95_us,network_worst_p50_us,network_worst_p95_us,burst_skew_p95_us,source_overwrites,source_full,source_partial,source_eagain,source_max_attempt_us,network_over_100ms
+rmw_cyclonedds_cpp,3,131072,1,baseline,180,180,180,809.26,1852.01,8792.97,11218.96,21.95,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,1,candidate,180,180,180,1099.89,2176.44,8841.35,10056.18,19.5,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,2,baseline,180,180,180,1064.45,2449.3,10002.76,11704.62,22.6,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,2,candidate,180,180,180,1198.53,2196.79,9345.57,11251.05,19.8,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,3,baseline,180,180,180,1109.93,2221.23,9447.72,11693.16,23.78,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,3,candidate,180,180,180,744.34,2145.55,8036.15,10076.84,30.91,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,4,baseline,180,180,180,1095.17,1855.8,9056.82,10770.44,24.02,0,,,,,0
+rmw_cyclonedds_cpp,3,131072,4,candidate,180,180,180,1129.16,2139.1,9304.28,11080.14,13.9,0,,,,,0
+rmw_zenoh_cpp,3,131072,1,baseline,180,180,180,1113.29,1865.61,9411.77,11793.26,44.67,0,,,,,0
+rmw_zenoh_cpp,3,131072,1,candidate,180,180,180,958.11,2083.29,8272.47,10981.76,18.18,0,,,,,0
+rmw_zenoh_cpp,3,131072,2,baseline,180,180,180,866.33,1905.96,9137.34,11148.07,46.29,0,,,,,0
+rmw_zenoh_cpp,3,131072,2,candidate,180,180,180,978.23,1862.15,7849.33,9605.48,21.34,0,,,,,0
+rmw_zenoh_cpp,3,131072,3,baseline,180,180,180,998.16,1833.79,9360.26,10920.06,18.89,0,,,,,0
+rmw_zenoh_cpp,3,131072,3,candidate,180,180,180,946.12,2303.5,7640.32,9619.51,25.21,0,,,,,0
+rmw_zenoh_cpp,3,131072,4,baseline,180,180,180,834.8,1933.13,8446.09,10245.79,20.02,0,,,,,0
+rmw_zenoh_cpp,3,131072,4,candidate,180,180,180,1033.91,2223.47,8272.46,12113.58,18.37,0,,,,,0

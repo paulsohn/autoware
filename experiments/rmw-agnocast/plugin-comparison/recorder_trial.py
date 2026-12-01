@@ -84,7 +84,7 @@ try:
         probe("bridge",arm,native)
         wait(lambda:(out/"bridge-ready").exists(),"native bridge")
     else:
-        start("bridge",[build/("recorder-"+arm)/"topic_gateway","export","sensor_msgs/msg/PointCloud2",
+        start("bridge",[os.environ.get("BENCH_INSTALLED_GATEWAY", build/("recorder-"+arm)/"topic_gateway"),"export","sensor_msgs/msg/PointCloud2",
                         topic,topic,"--network-rmw",network_rmw,"--heaphook",hook,
                         "--input-reliability","reliable","--output-reliability","reliable"],stock)
     probe("network","ros",stock)
@@ -95,21 +95,42 @@ try:
     if not native_arm: wait(lambda:"source armed" in log("bridge"),"source armed")
     time.sleep(.4)
     for phase in range(4):
-        if phase==1:
+        if phase==1 and fault!="rejoin":
             if fault=="recorder": paused=bag.pid
             else:
                 ids=Path(f"/proc/{children['bridge'].pid}/task/{children['bridge'].pid}/children").read_text().split()
-                paused=next(int(pid) for pid in ids if b"export_destination" in Path(f"/proc/{pid}/cmdline").read_bytes())
+                for pid in ids:
+                    argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+                    if argv[0].endswith(b"/export_destination") or b"destination" in argv:
+                        paused = int(pid)
+                        break
+                if paused is None:
+                    raise RuntimeError("could not identify the destination worker")
             os.killpg(paused,signal.SIGSTOP) if fault=="recorder" else os.kill(paused,signal.SIGSTOP)
         if phase==2:
             time.sleep(.6)
             assert stop("first")==0
+            if fault=="rejoin":
+                assert stop("network")==0
+                wait(lambda:"source idle" in log("bridge"),"last subscriber gone")
         if phase==3:
             recorder("second")
+            if fault=="rejoin":
+                wait(lambda:log("bridge").count("source armed")==2,"recorder rearms route")
             time.sleep(.4)
         (out/f"go{phase}").touch()
-        if phase==1:
+        if phase==1 and paused:
             time.sleep(1.1)
+            if fault=="shutdown":
+                # Leave the destination frozen. The source must exit during a blocked write.
+                begin=time.monotonic()
+                assert stop("bridge")==0
+                assert time.monotonic()-begin < 7
+                assert "stats role=source" in log("bridge")
+                assert "Traceback" not in log("bridge")
+                paused=None
+                print("Gateway exited while destination was stopped",flush=True)
+                sys.exit(0)
             os.killpg(paused,signal.SIGCONT) if fault=="recorder" else os.kill(paused,signal.SIGCONT)
             paused=None
         wait(lambda:(out/f"done{phase}").exists(),f"phase {phase}")
@@ -127,5 +148,16 @@ for role in ("local","network"):
     assert all(0<=i<200 and ns>0 for i,ns in vals)
     assert [i for i,_ in vals]==sorted(set(i for i,_ in vals))
     samples[role]=dict(vals)
+if fault in ("destination", "rejoin") and arm == "candidate":
+    assert list(samples["local"]) == list(range(200))
+    assert bags["second"] == list(range(160, 200))
+    if fault == "rejoin":
+        assert bags["first"] == list(samples["network"]) == list(range(140))
+    else:
+        network = samples["network"]
+        assert all(i in network for i in [*range(60), *range(140, 200)])
+        assert 0 < sum(i in network for i in range(60, 140)) < 80
+        assert bags["first"] == [i for i in network if i < 140]
+        assert f"export overwritten={200-len(network)}" in log("bridge")
 (out/"verified.json").write_text(json.dumps(dict(bags=bags,samples=samples)))
 print(out.name, {k:len(v) for k,v in bags.items()},{k:len(v) for k,v in samples.items()},flush=True)

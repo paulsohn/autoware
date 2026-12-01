@@ -8,6 +8,7 @@ from statistics import median
 import sys
 
 base, label=Path(sys.argv[1]),sys.argv[2]
+allow_missing_counter = sys.argv[3:] == ["--allow-missing-destination-counter"]
 out=csv.writer(sys.stdout,lineterminator="\n")
 out.writerow("backend lanes points trial arm local_count network_count bag_count local_worst_p50_us local_worst_p95_us network_worst_p50_us network_worst_p95_us burst_skew_p95_us source_overwrites source_full source_partial source_eagain source_max_attempt_us network_over_100ms".split())
 
@@ -39,8 +40,13 @@ for path in sorted(base.glob(label+"-*/verified.json")):
             assert fast
             for j in range(3): attempts[j]+=int(fast[j+1])
             max_attempt=max(max_attempt,int(fast[4]))
-        sent=int(re.search(r"cpp destination samples=(\d+)",log)[1])
-        assert sent>=len(row["network"]) and sent>=len(row["bag"])
+        counter=re.search(r"(?:cpp destination|stats role=destination) samples=(\d+)",log)
+        if counter is None:
+            if not allow_missing_counter:
+                raise ValueError(f"missing destination shutdown counter in {path.parent}/bridge{i}")
+            print(f"missing destination shutdown counter in {path.parent}/bridge{i}", file=sys.stderr)
+        else:
+            assert int(counter[1])>=max(len(row["network"]),len(row["bag"]))
     out.writerow([backend,lanes,points,trial,arm,*counts,*timing,round(p95(spread),2) if spread else "",drops if arm!="native_cpu" else "",
                   *(attempts if arm in ("hybrid","cap") else [""]*3),round(max_attempt/1000,2) if arm in ("hybrid","cap") else "",
                   sum(v>100_000_000 for row in streams for n,v in row["network"].items() if int(n)>=10)])

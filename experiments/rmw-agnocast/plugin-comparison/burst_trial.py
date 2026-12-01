@@ -54,7 +54,7 @@ try:
             direct=dict(local,RMW_IMPLEMENTATION=backend,AGNOCAST_BRIDGE_PLUGINS_PATH="/tmp/no_plugins")
             start(f"bridge{i}",[base/"recorder_probe","bridge","native_cpu",folder,str(points),str(i)],direct)
         elif arm not in ("off","direct"):
-            start(f"bridge{i}",[base/f"recorder-{gateway}"/"topic_gateway","export","sensor_msgs/msg/PointCloud2",
+            start(f"bridge{i}",[os.environ.get("BENCH_INSTALLED_GATEWAY", base/f"recorder-{gateway}"/"topic_gateway"),"export","sensor_msgs/msg/PointCloud2",
                             topic,topic,"--network-rmw",backend,"--heaphook",hook,"--input-reliability",
                             "reliable","--output-reliability","reliable"],stock)
         for role,env in (("network",stock),("local",local),("writer",local)):

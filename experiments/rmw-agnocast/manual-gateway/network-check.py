@@ -1,6 +1,7 @@
 """Use the installed example for String, then qualify serialized clouds in both directions."""
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -84,8 +85,9 @@ for backend in ("cyclonedds","zenoh"):
             router=start(outer,out/"router.log",["/opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd"],os.environ)
             time.sleep(.5)
             assert router.poll() is None
-        for direction,kind in (("export","String"),("export","PointCloud2"),("import","PointCloud2")):
-            case=out/f"{backend}-{direction}-{kind}"
+        for direction,kind,inferred in (("export","String",False), ("export","PointCloud2",False),
+                                        ("import","PointCloud2",False), ("export","PointCloud2",True)):
+            case=out/(f"{backend}-{direction}-{kind}" + ("-inferred" if inferred else ""))
             case.mkdir()
             args=json.loads((examples/(backend+".json")).read_text())
             entry=args[direction+"s"][0]
@@ -96,6 +98,8 @@ for backend in ("cyclonedds","zenoh"):
                 source, destination = entry["topic"], entry["remap_to"]
             args["heaphook"]=os.environ["TEST_HEAPHOOK"]
             (case/"witness.json").write_text(json.dumps(dict(type=entry["type"],source=source,destination=destination)))
+            if inferred:
+                del entry["type"]
             config=case/"route.json"
             config.write_text(json.dumps(args))
             network=args["network_rmw"]
@@ -110,6 +114,10 @@ for backend in ("cyclonedds","zenoh"):
                 app=endpoint(local,native)
                 wait(lambda:(case/(local+"-ready")).exists() or app.poll() is not None)
                 assert app.poll() is None
+                # Automatic launch resolves the executable from the application's ament index.
+                owner_pid = re.search(r"owner pid=(\d+) automatic=True", (case/(local+".log")).read_text())[1]
+                argv = Path(f"/proc/{owner_pid}/cmdline").read_bytes().split(b"\0")
+                assert str(exe).encode() in argv and b"--automatic-group" in argv, argv
                 other=endpoint(remote,peer)
                 assert other.wait(timeout=20)==0
                 if direction=="export":

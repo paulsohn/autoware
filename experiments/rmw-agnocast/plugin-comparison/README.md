@@ -113,3 +113,21 @@ python3 experiments/rmw-agnocast/plugin-comparison/local_cost_report.py build/pl
 Each of eight blocks runs four conditions. Off runs the three local publishers and readers alone. Idle starts the hybrid gateway for each topic with no network subscribers. Queued and hybrid both export to three Cyclone readers and one MCAP recorder. The rotation places every condition in each position twice. The payload is 2 MiB per topic, synchronized at 10 Hz, with the 8 MiB Cyclone receive buffer used in the preceding comparison.
 
 The report checks every local sequence, every active network sequence, source and destination counts, and the absence of demand-driven source subscriptions while idle. The lane CSV includes observed MCAP counts. The pairs CSV compares the slowest local lane's p95 within each trial. Subtracting queued from hybrid holds readers, recording and active routes constant. Subtracting idle from queued includes the entire active export and recording workload.
+
+### Installed gateway export replay
+
+Run from the colcon experiment worktree with the Lyrical Docker and heaphook prerequisites above. The queued reference is the installed gateway from commit `96bb2d171` in the gateway-index-lookup overlay. The replay checks its script hash. Both arms use the same installed float-copy RMW, recorder probe, payload, and network configuration. Use a fresh label.
+
+```sh
+d=experiments/rmw-agnocast/plugin-comparison
+"$d/replay_installed.sh" repeat-installed build
+"$d/replay_installed.sh" repeat-installed qualify
+"$d/replay_installed.sh" repeat-installed faults
+"$d/replay_installed.sh" repeat-installed burst
+python3 "$d/burst_report.py" build/plugin-comparison/burst-results repeat-installed
+python3 "$d/recorder_report.py" build/plugin-comparison/recorder-results repeat-installed
+```
+
+Qualification verifies the executable selected through the application's ament index with JSON automatic launch. It covers explicit and inferred exports, imports, a generated custom interface, invalid frame lengths, truncated frames and clean end of stream. In the fault trials, the source keeps at most one in-flight and one waiting frame. The destination stall interrupts network delivery for 1.1 seconds. In the rejoin trial the independent network reader exits along with the first recorder, so only the second recorder can rearm export. The shutdown trial keeps the destination stopped while the supervisor and blocked source exit. The supervisor can kill a stopped child after its four-second grace period.
+
+The burst matrix runs four alternating pairs per backend with three synchronized 2 MiB clouds at 10 Hz, a stock recorder and independent readers. The local publisher remains alive while the last scan drains. Compare per-trial worst-lane p95 and inspect coverage for each reader and closed bag. Differences in MCAP coverage and reader delivery are reported independently.

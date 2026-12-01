@@ -14,6 +14,8 @@ hook = "/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so"
 gateway = (build/"cpp-destination/topic_gateway" if arm=="cpp" else
            Path("/ws/build/gateway-index-lookup/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway"))
 probe = "/ws/build/float-copy-adoption/experiment/install/float_copy_check/lib/float_copy_check/check_float_copy"
+if arm == "installed":
+    gateway = Path(os.environ["BENCH_INSTALLED_GATEWAY"])
 env = dict(os.environ, RMW_IMPLEMENTATION=network)
 env.pop("LD_PRELOAD",None)
 children = []
@@ -36,6 +38,10 @@ try:
         if bridge.poll() is not None: raise RuntimeError("gateway exited")
         time.sleep(.05)
     else: raise RuntimeError("source did not arm")
+    if arm == "installed":
+        children_file = Path(f"/proc/{bridge.pid}/task/{bridge.pid}/children")
+        workers = [Path(f"/proc/{pid}/exe").resolve().name for pid in children_file.read_text().split()]
+        assert "export_destination" in workers, workers
     writer = start("writer", [probe,"write"],dict(env,RMW_IMPLEMENTATION="rmw_agnocast",
                    LD_PRELOAD=hook, AGNOCAST_NO_DISCOVERY_AGENT="1", AGNOCAST_BRIDGE_MODE="OFF"))
     assert writer.wait(timeout=15)==0 and reader.wait(timeout=12)==0
