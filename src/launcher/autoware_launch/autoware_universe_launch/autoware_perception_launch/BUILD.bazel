@@ -1,4 +1,6 @@
-# Resource exports for model-path checks; no runnable perception closure yet.
+load("@rosdistro//ament:defs.bzl", "ament_index")
+
+# Public launch resources also serve model-path checks.
 exports_files(
     [
         "launch/object_recognition/detection/detector/lidar_dnn_detector.launch.xml",
@@ -13,5 +15,12 @@ exports_files(
         "launch/obstacle_segmentation/ground_segmentation_ml.launch.xml",
         "package.xml",
     ],
+    visibility = ["//visibility:public"],
+)
+
+# Product composition selects the active detection and prediction implementations.
+ament_index(
+    data = glob(["launch/**"]),
+    package_xml = "package.xml",
     visibility = ["//visibility:public"],
 )

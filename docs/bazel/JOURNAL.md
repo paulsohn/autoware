@@ -34514,3 +34514,23 @@ nonempty detection/tracking/prediction. Both assert clean shutdown and no failed
 component load. Reuse unchanged native suites from their existing package gates.
 Alternate physical drivers/localizers are not selected-profile acceptance.
 The next task composes planning, control and system behavior with these providers.
+
+<a id="phase-9211-perception-resources"></a>
+
+## 2026-12-01: Phase 9.21.1 perception launch provider
+
+The existing module exports selected XML files for model-path checks but has no
+installed package index. Add the rosdistro build-rule dependency and a public
+resource-only ament_index for the original launch tree. Preserve existing exports
+and package.xml. Root selects the actual ground-removal, occupancy, clustering,
+filtering, tracking and prediction implementation indexes, independently of the
+other neural/camera/radar alternatives in these configurable launch resources.
+
+This package has no original functional suite. Verification uses perception_test,
+which starts the real source-owned launchers with CPU clustering and NDT, consumes
+recorded packets, and requires nonempty detected/tracked/predicted objects plus
+real obstacle and occupancy outputs. All checks and clean shutdown pass under
+runtime/no-agnocast GNU/Cyclone. Both demonstrated source fixes are separate:
+conditional model lookups and the upstream duplicate-channel correction.
+Existing neural package gates keep their own scope; resource exposure alone does
+not imply that every launch alternative is executable in this product.
