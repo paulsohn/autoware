@@ -1,0 +1,8 @@
+module(
+    name = "nebula_velodyne_common",
+    version = "1.2.0",
+)
+
+bazel_dep(name = "nebula_core_common", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")

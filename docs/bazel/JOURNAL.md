@@ -34239,3 +34239,20 @@ cases under runtime/no-agnocast GNU/Cyclone. The actual production Velodyne wrap
 links and uses these helpers in the three-LiDAR companion. No implementation
 change is needed. This qualifies the plain ROS replay path; it does not qualify
 Agnocast-enabled Nebula. Next are the sensor-specific Velodyne libraries.
+
+<a id="phase-9211-nebula-velodyne-common"></a>
+
+## 2026-12-01: Phase 9.21.1 Velodyne calibration parsing
+
+Build the existing velodyne_calibration_decoder.cpp and public headers with
+nebula_core_common and the selected yaml-cpp provider. Preserve HAVE_NEW_YAMLCPP
+from the original CMake configuration; it selects the parser API used by this
+dependency. Expose the compile/shared/runtime/index targets using the
+[common pattern](#phase-9211-nebula-pattern).
+
+This package declares no original native test runner. Validate its real consumers:
+all three original VLP16/VLP32/VLS128 bag-to-golden-PCD cases pass, and the root
+companion launches three production nodes using the indexed VLP16/VLS128
+calibrations and verifies real output clouds. The GNU runtime/no-agnocast Cyclone
+gate passes without skips. No source or calibration changes are needed. Next,
+provide the production packet decoders that use this parser.

@@ -1,0 +1,42 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "nebula_velodyne_common_library",
+    srcs = ["src/velodyne_calibration_decoder.cpp"],
+    hdrs = glob(["include/**/*.hpp"]),
+    defines = ["HAVE_NEW_YAMLCPP"],
+    strip_include_prefix = "include",
+    deps = [
+        "@nebula_core_common//:nebula_core_common_library",
+        "@rosdistro//cc:yaml-cpp_library",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "dependency_dynamic_deps",
+    dynamic_deps = [
+        "@nebula_core_common//:runtime_dynamic_deps",
+        "@rosdistro//cc:yaml-cpp",
+    ],
+)
+
+cc_shared_library(
+    name = "nebula_velodyne_common",
+    dynamic_deps = [":dependency_dynamic_deps"],
+    shared_lib_name = "libnebula_velodyne_common.so",
+    deps = [":nebula_velodyne_common_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [":nebula_velodyne_common"],
+)
+
+ament_index(
+    libraries = [":nebula_velodyne_common"],
+    package_xml = "package.xml",
+)
