@@ -34274,3 +34274,24 @@ three LiDARs recorded in the official bag, with finite XYZ samples and canonical
 PointCloud2 fields. VLP32 golden coverage is preserved even though the chosen
 official recording contains only VLP16 and VLS128. No decoder implementation or
 fixture changes are needed. Next, build the wrapper's hardware-interface input.
+
+<a id="phase-9211-nebula-velodyne-hw"></a>
+
+## 2026-12-01: Phase 9.21.1 Velodyne hardware interfaces
+
+Build velodyne_hw_interface.cpp with the core transport/common libraries,
+Velodyne common types, Boost.PropertyTree and the directly declared Boost.Format
+header. The separate upstream portability fix supplies its missing include.
+Expose compile/shared/runtime/index targets using the
+[common pattern](#phase-9211-nebula-pattern).
+
+The wrapper link initially reports duplicate Boost.Container ownership when its
+implementation is embedded here and already supplied by the selected RCR shared
+owner. Add @rosdistro//cc:boost.container_shared to dependency_dynamic_deps so
+both parts of the composed closure use the same provider. This is link ownership,
+not a request for a new host library.
+
+Verification: original_velodyne_hw_interface_test passes all four original cases
+under runtime/no-agnocast GNU/Cyclone, and the full production wrapper links.
+The hardware-disabled three-node replay companion passes. No physical sensor
+acquisition is claimed. Next, preserve the wrapper's original bag-to-PCD tests.
