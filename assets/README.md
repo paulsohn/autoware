@@ -9,12 +9,18 @@ this move does not vendor them into Git. No deployer backend or injection
 mechanism is implemented here.
 
 A validated local deployer example is parked on `deployment-resource-state` at
-`b6d254e4e`, with its [implementation guide](https://github.com/paulsohn/autoware/blob/b6d254e4e1f20b51e435d7b4ca0ab80a3804efae/bazel/deployments/resources/README.md).
+`bfd04416e`, with its [implementation guide](https://github.com/paulsohn/autoware/blob/bfd04416e35a69548799ea1437ebf643190f9a1a/bazel/deployments/resources/README.md).
 It demonstrates OCI/application-only OSTree injection, writable indexed assets,
 baseline differences and checkpoints. Its implementation is not merged here.
 Software executes directly from the installed OCI/OSTree tree; only assets
 are copied into writable device state. Archives remain build/transport inputs,
 not nested software packages extracted during application startup.
+The example has one fixed read-only injected baseline, one persistent dirty
+working set and separate generated outputs. It has no deployer launch profile,
+vehicle assignment or baseline-switching lifecycle. Maps are ODD-bound and
+calibration is vehicle-bound, but independent management is deferred. The
+broader sketches below describe future deployer responsibilities, not build
+graph configuration or implemented PoC requirements.
 
 Arrows below mean "supplies inputs to":
 
@@ -63,6 +69,9 @@ product/validation/packaging consumer.
 
 ## Proposed software and deployment identities
 
+This independent-selection design is deferred; the current example treats
+injected resources as one opaque set with a fixed baseline.
+
 Select the software, domain assets, vehicle configuration and launch profile by
 separate immutable identities. A deployment manifest binds those identities to
 its platform requirements and credential-binding references:
@@ -100,8 +109,8 @@ repository-owned packaging/index targets. Separate only deployment-selectable
 `_asset` packages and configuration. The parked experiment preserves a deployed
 baseline and persistent writable working assets, reports changes against that
 baseline and captures explicit checkpoints. Software-only updates reuse edits
-when the asset baseline is unchanged; new baselines require an explicit switch
-and review of calibration compatibility. External model injection remains a
+against the same fixed baseline. Different baselines for existing state are
+rejected; resource redeployment/migration is deferred. External model injection remains a
 separate possible future task, not part of this asset-state implementation.
 
 ## Proposed indexed switching mechanism
@@ -158,9 +167,11 @@ resource lookup searches prefixes in order. Our current root
 [setup template](../bazel/runtime/setup.bash.in) instead forces one prefix.
 Both [run](../bazel/runtime/run) and
 [run_simulator.sh.in](../bazel/runtime/run_simulator.sh.in) then use that variable
-as a single launch-file directory. They need a separate SOFTWARE_PREFIX and an
-explicit deployment-profile interface. The core launcher also appends fixed
-sample vehicle/sensor arguments, which must become profile selections.
+as a single launch-file directory. The parked branch adds optional resource/output
+directory inputs to the software-owned entrypoint while preserving its own
+launch-file prefix. The deployer should invoke that complete command, without
+interpreting setup, runfiles or a launch-profile schema. These launcher changes
+are not yet merged here. Fixed demo design arguments remain product-owned.
 
 A future implementation should validate these behaviors before claiming support:
 

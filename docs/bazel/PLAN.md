@@ -302,9 +302,9 @@ only when your current target demonstrates the need.
   [OCI image convention](DEVELOPING.md#oci-core-distribution);
   [evidence: payload and image execution](JOURNAL.md#2026-11-20-phase-72--thin-oci-core-distribution);
   [full simulator distribution and loaded-library audit](JOURNAL.md#2026-11-23-phase-734--isolated-simulator-oci-distribution).
-- [ ] Separate immutable release/domain resources from persistent vehicle records,
-  and define activation/state compatibility before updating them.
-  Track writable asset changes against their deployed baseline without resetting calibration on restart.
+- [ ] Keep read-only software/baseline resources, one persistent working set and
+  separate generated outputs. Initialize once without resetting calibration.
+  Defer independent ODD/vehicle management outside the build graph.
   Keep image/OSTree software directly executable; archives remain build/transport inputs.
   [Parked asset-state experiment](JOURNAL.md#parked-deployment-resource-state);
   [Application update convention](DEVELOPING.md#ostree-application-distribution);
@@ -3266,6 +3266,10 @@ examples. Its implementation is not merged into bazel. Select it for later
 product acceptance separately from the modular replay/closed-loop gate below.
 Preserve direct executable software trees in OCI/OSTree and copy only asset
 state at deployment. Do not nest software archives for runtime installation.
+The parked PoC has one software-owned run entrypoint, a fixed injected baseline,
+one persistent dirty working set and a generated-output directory. It has no
+launch profile or vehicle-assignment field. Restarts/software updates keep that
+baseline and working set; new resource deployment/migration is deferred.
 Centralized engine-output build actions remain deferred; target-device
 preparation retains its existing role. External model injection and its cache
 contract remain a separate possible future task.

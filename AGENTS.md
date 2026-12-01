@@ -52,6 +52,10 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   differences; do not reset calibration on ordinary application restart.
   Assemble executable software trees directly into OCI/OSTree artifacts.
   Archives are build/transport intermediates, not runtime software installers.
+  Keep the example deployer to one software-owned run entrypoint, one fixed
+  read-only unified resource baseline, one persistent working set and separate
+  generated outputs. Initialize the working set only once. Defer resource
+  redeployment and independent ODD/vehicle management; those are not graph inputs.
   `bazel/` owns product composition, standalone integration tests and interface
   collections; it may also consume third-party providers directly. `src/`
   components own their build definitions. Reusable SDK/dependency definitions,

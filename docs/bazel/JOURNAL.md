@@ -33980,18 +33980,24 @@ load acceptance. Platform compatibility remains the separate Phase 8 gate.
 ## 2026-12-01 — Parked deployment resource-state implementation
 
 Implement and validate the separate deployment-resource-state branch at
-b6d254e4e, then return to bazel without merging its code. The
-[implementation journal](https://github.com/paulsohn/autoware/blob/b6d254e4e1f20b51e435d7b4ca0ab80a3804efae/docs/bazel/JOURNAL.md#deployment-resource-direct-trees)
+bfd04416e, then return to bazel without merging its code. The
+[implementation journal](https://github.com/paulsohn/autoware/blob/bfd04416e35a69548799ea1437ebf643190f9a1a/docs/bazel/JOURNAL.md#deployment-unified-working-set)
 records the adoption pattern, prerequisites, diagnosed failures and limits;
-its [developer guide](https://github.com/paulsohn/autoware/blob/b6d254e4e1f20b51e435d7b4ca0ab80a3804efae/bazel/deployments/resources/README.md)
+its [developer guide](https://github.com/paulsohn/autoware/blob/bfd04416e35a69548799ea1437ebf643190f9a1a/bazel/deployments/resources/README.md)
 contains the commands and state layout. Keep ML models in Bazel/software;
 separate only selected indexed assets and deployment configuration.
 
-The branch passes ten deployer cases, the actual OCI/OSTree payload gate and
+The branch passes fourteen deployer cases, the actual OCI/OSTree payload gate and
 the complete native headless core peer with an injected map. Both full core
 OCI/OSTree export targets build. Writable state exposes text/binary/mode and
-addition/deletion differences, checkpoints and restart/update/rollback
-persistence. It preserves directly executable software trees and indexed asset
+addition/deletion differences, checkpoints and restart/software-update
+persistence. Its independent product-entrypoint commit is 84cd57dad; the
+relocated core/simulator launcher gate also passes. The simplified deployer has
+one fixed baseline and one persistent working set, with no profile, vehicle
+assignment, per-baseline directories or activation catalogue. A changed baseline
+for existing state is rejected; resource redeployment is deferred. Generated
+outputs stay outside resource diffs/checkpoints. A non-ROS product exercises
+the same run-entrypoint contract. It preserves executable software trees and indexed asset
 baselines in OCI/OSTree. Only assets are copied to persistent state; no nested
 software archive is extracted on startup. Directory content identities survive
 relocation and canonical permission differences. The actual installed entrypoint
