@@ -8,8 +8,14 @@ export PATH=/usr/bin:/bin
 export OMP_NUM_THREADS=1
 export CYCLONEDDS_URI='@CYCLONEDDS_URI@'
 source "$bundle/simulator_setup.bash"
+software_prefix=$AMENT_PREFIX_PATH
+export AMENT_PREFIX_PATH="${AUTOWARE_RESOURCE_PREFIX:+${AUTOWARE_RESOURCE_PREFIX}:}$software_prefix"
+export PYTHONDONTWRITEBYTECODE=1
+if [ -n "${AUTOWARE_GENERATED_DIR:-}" ]; then
+  export ROS_LOG_DIR="$AUTOWARE_GENERATED_DIR/ros_logs"
+fi
 export RUNFILES_DIR="$bundle/planning_simulator.runfiles"
 
 exec "$bundle/planning_simulator" \
-  "$AMENT_PREFIX_PATH/share/autoware_launch/launch/planning_simulator.launch.xml" \
+  "$software_prefix/share/autoware_launch/launch/planning_simulator.launch.xml" \
   rviz:=false "$@"

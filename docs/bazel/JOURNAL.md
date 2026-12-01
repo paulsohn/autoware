@@ -34142,3 +34142,35 @@ state. No production migration, continuous write history, calibration validity,
 power-loss guarantee, container/OS boot or full modular driving gate is claimed.
 ML model ownership remains inside Bazel/software, and existing s6/systemd
 products remain unchanged. No Fast DDS or GPU inference rerun is selected.
+
+
+<a id="runtime-resource-entrypoint"></a>
+
+## 2026-12-01 — Product-owned resource/output entrypoint contract
+
+Purpose: keep process startup inside the executable software product while a
+caller supplies writable resource/output directories. Inspect the existing core
+and simulator wrappers and their shared setup template. The setup already owns
+software library/runfiles paths; keep it unchanged. After sourcing it, preserve
+the software prefix for the launch source and prepend AUTOWARE_RESOURCE_PREFIX
+only for resource lookup. Never append a launch filename to a multi-prefix
+AMENT_PREFIX_PATH. Export PYTHONDONTWRITEBYTECODE for immutable software and
+route ROS_LOG_DIR beneath AUTOWARE_GENERATED_DIR when supplied. Without these
+optional inputs, retain the ordinary development bundle's resources and startup.
+
+The software-owned run command keeps all ROS launch filenames, fixed demo
+arguments and environment setup. A caller sees one executable entrypoint and
+two generic directories, not a launch-profile schema. These inputs do not
+classify resources by ODD or vehicle. The generated directory is for runtime
+outputs; application-specific bag/engine commands still own their output and
+cache settings.
+
+Verification: the complete relocated launchers_test gate passes with
+runtime/no-agnocast/expensive and Cyclone DDS. Its core/simulator checks each
+exercise status 0/7 with and without injected directories, including paths and
+arguments containing spaces. Check the exact launch-source path, resource-first
+index, software-only library path, isolated ROS environment, generated log path
+and forwarded exit/arguments. Existing debug CLI/setup sources are unchanged;
+no full GUI simulator or export gate is selected for this wrapper-only commit.
+The owning deployment task separately qualifies the actual full core consumer.
+See the steady-state product entrypoint directory contract in DEVELOPING.md.

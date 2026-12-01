@@ -302,6 +302,7 @@ only when your current target demonstrates the need.
   [OCI image convention](DEVELOPING.md#oci-core-distribution);
   [evidence: payload and image execution](JOURNAL.md#2026-11-20-phase-72--thin-oci-core-distribution);
   [full simulator distribution and loaded-library audit](JOURNAL.md#2026-11-23-phase-734--isolated-simulator-oci-distribution).
+- [ ] Use the [product-owned entrypoint directory contract](DEVELOPING.md#product-entrypoint-resource-contract) for injected resources and generated outputs.
 - [ ] Separate immutable release/domain resources from persistent vehicle records,
   and define activation/state compatibility before updating them.
   [Application update convention](DEVELOPING.md#ostree-application-distribution);

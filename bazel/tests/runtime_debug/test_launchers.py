@@ -36,7 +36,13 @@ class LaunchersTest(unittest.TestCase):
             environment.update(PATH='/usr/bin:/bin', ROS_DOMAIN_ID='117',
                                ENABLE_AGNOCAST='1', OMP_NUM_THREADS='8',
                                CYCLONEDDS_URI='custom-discovery', LD_PRELOAD='')
-            for status in (0, 7):
+            for status, injected in ((0, False), (7, False), (0, True), (7, True)):
+                if injected:
+                    environment['AUTOWARE_RESOURCE_PREFIX'] = str(root / 'injected resources')
+                    environment['AUTOWARE_GENERATED_DIR'] = str(root / 'generated outputs')
+                else:
+                    environment.pop('AUTOWARE_RESOURCE_PREFIX', None)
+                    environment.pop('AUTOWARE_GENERATED_DIR', None)
                 environment['FAKE_STATUS'] = str(status)
                 result = subprocess.run([str(root / 'run'), 'use_sim_time:=true', 'argument with spaces'],
                                         cwd='/', env=environment, text=True, capture_output=True)
@@ -44,8 +50,12 @@ class LaunchersTest(unittest.TestCase):
                 env_text, arguments = result.stdout.split('\nARGS\n')
                 observed = dict(line.split('=', 1) for line in env_text.splitlines())
                 prefix = str(root / (entry + '.runfiles') / '_main')
-                self.assertEqual(observed['AMENT_PREFIX_PATH'], prefix)
+                expected_prefix = environment['AUTOWARE_RESOURCE_PREFIX'] + ':' + prefix if injected else prefix
+                self.assertEqual(observed['AMENT_PREFIX_PATH'], expected_prefix)
                 self.assertEqual(observed['LD_LIBRARY_PATH'], prefix + '/lib')
+                self.assertEqual(observed['PYTHONDONTWRITEBYTECODE'], '1')
+                if injected:
+                    self.assertEqual(observed['ROS_LOG_DIR'], environment['AUTOWARE_GENERATED_DIR'] + '/ros_logs')
                 self.assertEqual(observed['RUNFILES_DIR'], str(root / (entry + '.runfiles')))
                 self.assertEqual(observed['PATH'], str(root / 'bin') + ':/usr/bin:/bin')
                 self.assertEqual(observed['ENABLE_AGNOCAST'], '0')

@@ -1843,6 +1843,17 @@ are build/transport intermediates; do not extract software into device state
 on application startup. The deployer initializes only asset baseline/working
 copies and records the installed software prefix and content identity.
 
+### Product entrypoint resource contract
+
+The product's run command owns its startup implementation, dependencies and
+environment. Supply AUTOWARE_RESOURCE_PREFIX for a unified working resource
+prefix and AUTOWARE_GENERATED_DIR for writable generated outputs. The core and
+simulator wrappers preserve their software prefix for launch-file/library
+selection while prepending the supplied prefix to the ament search path.
+They route ROS logs under the generated directory and disable bytecode writes.
+Without injected directories, the ordinary development defaults remain valid.
+Do not expose ROS launch filenames or Bazel runfiles layout to a deployer.
+
 ### OSTree application distribution
 
 //bazel/deployments/ostree:core_repository produces core_ostree.tar.gz (an archive-mode
