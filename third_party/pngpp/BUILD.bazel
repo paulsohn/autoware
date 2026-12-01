@@ -1,0 +1,67 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "archive.BUILD.bazel",
+    "test_vectors.patch",
+])
+
+py_binary(
+    name = "compare_png",
+    srcs = ["compare_png.py"],
+    main = "compare_png.py",
+    precompile = "disabled",
+)
+
+py_test(
+    name = "comparator_test",
+    srcs = [
+        "compare_png.py",
+        "test_compare.py",
+    ],
+    main = "test_compare.py",
+)
+
+alias(
+    name = "pngpp",
+    actual = "@pngpp_source//:pngpp",
+)
+
+sh_test(
+    name = "original_test",
+    size = "medium",
+    srcs = ["run_upstream_tests"],
+    args = [
+        "$(rootpath @pngpp_source//:test/test.sh)",
+        "$(rootpath :compare_png)",
+    ] + [
+        "$(rootpath @pngpp_source//:" + name + ")"
+        for name in [
+            "convert_color_space",
+            "read_write_gray_packed",
+            "generate_gray_packed",
+            "generate_palette",
+            "write_gray_16",
+            "dump",
+            "read_write_param",
+        ]
+    ],
+    data = [
+        ":compare_png",
+        "@pngpp_source//:test/test.sh",
+        "@pngpp_source//:testdata",
+    ] + [
+        "@pngpp_source//:" + name
+        for name in [
+            "convert_color_space",
+            "read_write_gray_packed",
+            "generate_gray_packed",
+            "generate_palette",
+            "write_gray_16",
+            "dump",
+            "read_write_param",
+        ]
+    ],
+)

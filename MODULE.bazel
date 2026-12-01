@@ -335,6 +335,12 @@ local_path_override(
     path = "third_party/cpprestsdk",
 )
 
+bazel_dep(name = "pngpp")
+local_path_override(
+    module_name = "pngpp",
+    path = "third_party/pngpp",
+)
+
 # Asset, model and sensor resource providers.
 bazel_dep(name = "velodyne_description")
 local_path_override(

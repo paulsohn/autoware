@@ -1,0 +1,21 @@
+module(
+    name = "pngpp",
+    version = "0.2.10",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "rules_shell", version = "0.6.1")
+bazel_dep(name = "rules_python", version = "2.5.1")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "pngpp_source",
+    build_file = "//:archive.BUILD.bazel",
+    patch_args = ["-p1"],
+    patches = ["//:test_vectors.patch"],
+    sha256 = "998af216ab16ebb88543fbaa2dbb9175855e944775b66f2996fc945c8444eee1",
+    strip_prefix = "png++-0.2.10",
+    urls = ["https://download.savannah.nongnu.org/releases/pngpp/png++-0.2.10.tar.gz"],
+)

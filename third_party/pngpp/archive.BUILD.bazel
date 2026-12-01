@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["test/test.sh", "COPYING"])
+
+cc_library(
+    name = "pngpp",
+    hdrs = glob(["*.hpp"]),
+    include_prefix = "png++",
+    deps = ["@rosdistro//cc:libpng_library"],
+)
+
+[
+    cc_binary(
+        name = name,
+        srcs = ["test/" + name + ".cpp"],
+        includes = ["."],
+        deps = [":pngpp"],
+        dynamic_deps = ["@rosdistro//cc:libpng"],
+    )
+    for name in ["convert_color_space", "read_write_gray_packed", "generate_gray_packed", "generate_palette", "write_gray_16", "dump", "read_write_param"]
+]
+
+filegroup(name = "testdata", srcs = glob(["test/pngsuite/**", "test/cmp/**"]))

@@ -34084,3 +34084,34 @@ to real subscribers without ignored-topic warnings. This accelerated test checks
 playback compatibility, not throughput. The matched map's two tests also pass.
 The recording is unchanged. Next is real packet decoding and modular composition;
 the absence of cameras/radar limits this product profile's coverage.
+
+<a id="phase-9211-pngpp"></a>
+
+## 2026-12-01: Phase 9.21.1 PNG++ decoder dependency
+
+Nebula's shared downsample-mask header requires PNG++. There is no local source
+provider. Pin PNG++ 0.2.10 by archive SHA-256 and expose its headers with the
+png++ include prefix. Use the existing rosdistro libpng compile/shared providers;
+do not install host packages or statically duplicate its runtime owner. Keep the
+generic dependency module and original-suite adapter under third_party/pngpp,
+outside Autoware components. Its README records the acquisition and test pattern.
+
+Build all seven original test programs and run the complete original shell suite
+in a writable temporary directory with declared fixtures. Initial validation
+found 74 of 1566 byte comparisons different under pinned libpng 1.6.58 and zlib
+1.3.2. Independent decoding confirmed both encoding differences and one-unit
+RGB-to-gray rounding changes. libpng documents changed conversion coefficients
+and fixed-point rounding. Do not regenerate references or ignore failed checks.
+The documented test-only patch tries exact comparison first, then a declared
+stdlib PNG decoder requires exact metadata, dimensions, color and alpha. Only
+RGB/palette-to-gray conversion allows one output sample unit in the gray channel.
+Gray identity operations and all other original comparisons remain exact.
+
+Verification: @pngpp//:original_test passes all 1566 original checks with that
+explicit adapter. @pngpp//:comparator_test passes both methods: hand-encoded rows
+exercise all five PNG filters; negative vectors reject excessive rounding,
+changed alpha/color/metadata and gray identity changes. Equivalent recompression
+passes. Production PNG++ headers are unchanged. Nebula's original two mask cases
+also pass as a consumer gate. This is test compatibility with current codecs,
+not byte-identical encoding against the old golden files. Next is the local
+Nebula decoder provider.

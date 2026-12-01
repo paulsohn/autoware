@@ -1,0 +1,20 @@
+#!/bin/bash
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+source_test=$(realpath "$1")
+shift
+work="$TEST_TMPDIR/pngpp"
+mkdir -p "$work"
+cp -R "$(dirname "$source_test")/pngsuite" "$(dirname "$source_test")/cmp" "$work/"
+cp "$source_test" "$work/test.sh"
+for program in "$@"; do
+  ln -s "$(realpath "$program")" "$work/$(basename "$program")"
+done
+cd "$work"
+status=0
+/bin/sh test.sh || status=$?
+if [ "$status" -ne 0 ]; then
+  cp test.log "$TEST_UNDECLARED_OUTPUTS_DIR/pngpp.log"
+fi
+exit "$status"

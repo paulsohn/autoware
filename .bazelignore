@@ -15,3 +15,4 @@ third_party/cpprestsdk
 third_party/carla
 third_party/matplotlibcpp17
 third_party/onnxruntime
+third_party/pngpp
