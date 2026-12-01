@@ -34618,3 +34618,38 @@ contains both normal Bazel and generated standalone-launch commands. Full GUI,
 OCI/OSTree export, alternate neural/camera/radar profiles, closed-loop motion,
 fault recovery, real-time load and physical accuracy remain separate gates.
 Phase 9.21 stays open for those planned product/platform qualifications.
+
+<a id="phase-9212-typesafe-carla"></a>
+
+## 2026-12-01: Phase 9.21.2 CARLA 1.0 client provider
+
+The native ROS 2 interface requires typesafe_carla with LibCarla 1.0. Preserve
+the existing CARLA 0.9.15 provider for its independent Universe adapter.
+Inspect typesafe-carla 0.8.7's PyPI metadata, Python loader, prebuilt stamp and
+ELF dependencies. Its Python-version-independent Linux x86-64 wheel contains
+LibCarla for several refs and a prebuilt CPython binding. That binding still
+needs libcodonrt.so from typesafe-carla-toolchain 0.19.3. Missing wheel metadata
+can invalidate the prebuilt stamp and trigger compilation during import.
+
+Add a generic third_party/typesafe_carla module with SHA-256-pinned wheel
+repositories. Preserve each wheel's package layout, dist-info, sources and stamp
+inputs. Keep the matching toolchain/runtime as an explicit dependency. Supply
+the root-selected GNU standard library beside LibCarla 1.0 and libcodonrt.so,
+whose RUNPATHs already search their own directories. Constrain the provider to
+Linux x86-64. Copy Python, metadata and native payloads into the same output tree.
+The Python loader resolves __file__ symlinks; injecting only a generated library
+into runfiles would not modify the resolved original wheel directory.
+Consumers select CARLA ref 1.0 and disable compilation on import.
+No apt/pip installation or compiler invocation is part of preparation.
+
+Check the downloads against the MODULE.bazel digests. A diagnostic probe can
+place the two extracted wheels on PYTHONPATH and run Python with
+TYPESAFE_CARLA_CARLA_REF=1.0 and TYPESAFE_CARLA_PYCARLA_BUILD=0. Call
+carla_build.prebuilt_is_current(), import typesafe_carla.carla, construct a
+Client and inspect get_client_version() without connecting. This returns True
+and 1.0. Transforming (1,0,0) by translation (2,3,4) and yaw 90 degrees returns
+(2,4,4). The extracted-wheel probe uses the host loader and is not Bazel
+acceptance. @typesafe_carla//:client_test passes all four checks, including
+declared native-library paths and a bounded RPC failure. Reuse its unchanged
+passing result with the affected interface gate. This qualifies the native
+client provider; live-server interoperability remains a separate prerequisite.

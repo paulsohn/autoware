@@ -1,0 +1,29 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "toolchain.BUILD.bazel",
+    "wheel.BUILD.bazel",
+])
+
+alias(
+    name = "typesafe_carla",
+    actual = "@typesafe_carla_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+py_test(
+    name = "client_test",
+    srcs = ["test_client.py"],
+    env = {
+        "TYPESAFE_CARLA_CARLA_REF": "1.0",
+        "TYPESAFE_CARLA_PYCARLA_BUILD": "0",
+    },
+    main = "test_client.py",
+    precompile = "disabled",
+    deps = [":typesafe_carla"],
+)

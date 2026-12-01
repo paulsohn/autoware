@@ -1,0 +1,26 @@
+module(
+    name = "typesafe_carla",
+    version = "0.8.7",
+)
+
+bazel_dep(name = "llvm", version = "0.8.25.rcr.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_python", version = "2.5.1")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "typesafe_carla_toolchain_wheel",
+    build_file = "//:toolchain.BUILD.bazel",
+    sha256 = "8a65ac11f5ed9f9963b4a0fe788aa31effe18755b8a4cb3cbdc1de6a4b028e76",
+    type = "zip",
+    urls = ["https://files.pythonhosted.org/packages/62/64/f4136d4b332e8fb90212f8b701d9ea64c0f6b0f21047d80e61b336effbd1/typesafe_carla_toolchain-0.19.3-py3-none-manylinux_2_28_x86_64.whl"],
+)
+
+http_archive(
+    name = "typesafe_carla_wheel",
+    build_file = "//:wheel.BUILD.bazel",
+    sha256 = "ffd4fdb334bdda3429821412213f6d174ffcc708e84cd0576fbf30929263e5e7",
+    type = "zip",
+    urls = ["https://files.pythonhosted.org/packages/79/43/fc8faa6358bdb98eba9fa8c7687f4d3478712076f907c8cdcc4b7a57ce9d/typesafe_carla-0.8.7-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"],
+)

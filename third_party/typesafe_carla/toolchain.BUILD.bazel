@@ -1,0 +1,28 @@
+"""Preserve the matching Codon wheel and its native runtime layout."""
+
+load("@rules_python//python:defs.bzl", "py_library")
+
+_FILES = glob(["typesafe_carla_toolchain/**", "typesafe_carla_toolchain-*.dist-info/**"])
+_METADATA = glob(["typesafe_carla_toolchain-*.dist-info/METADATA"])[0]
+
+# The loader resolves __file__ symlinks. Copy Python and native files together
+# so the injected GNU library remains beside the resolved Codon runtime.
+genrule(
+    name = "runtime_files",
+    srcs = _FILES + ["@llvm//runtimes/cxxstdlib:libstdcxx_dynamic_runtime_lib"],
+    outs = ["runtime/" + p for p in _FILES] + ["runtime/typesafe_carla_toolchain/codon/lib/codon/libstdc++.so.6"],
+    cmd = "\n".join([
+        "mkdir -p $(RULEDIR)/runtime",
+        "cp -RL $$(dirname $(location typesafe_carla_toolchain/__init__.py)) $(RULEDIR)/runtime/",
+        "cp -RL $$(dirname $(location " + _METADATA + ")) $(RULEDIR)/runtime/",
+        "cp $(location @llvm//runtimes/cxxstdlib:libstdcxx_dynamic_runtime_lib) $(RULEDIR)/runtime/typesafe_carla_toolchain/codon/lib/codon/libstdc++.so.6",
+    ]),
+)
+
+py_library(
+    name = "wheel",
+    srcs = ["runtime/" + p for p in _FILES if p.endswith(".py")],
+    data = [":runtime_files"],
+    imports = ["runtime"],
+    visibility = ["//visibility:public"],
+)
