@@ -34745,3 +34745,32 @@ runner or interface as the sole tick owner in its selected mode. For product
 acceptance, use one initialization seed, computed NDT/EKF and perception,
 obstacle stop and arrival. Evaluator truth stays outside product inputs;
 continuous localization or object substitution does not satisfy the gate.
+
+<a id="phase-9212-carla-map"></a>
+
+## 2026-12-02: Phase 9.21.2 indexed Town10HD map provider
+
+The closed-loop profile needs map geometry from the selected simulator release.
+Use the three published Town10HD files from CARLA commit
+3ea166118d2c3c094b13b15c5b7a66a9a279998d, the 1.0 release source. Check downloaded
+bytes against their Git blob IDs and calculate SHA-256 before declaring inputs.
+Add assets/carla_map as the resource-only autoware_carla_map_asset module.
+Use http_file per immutable raw URL, install the files through register_ament_files
+and expose one package-owned ament_index. Preserve upstream's MIT notice.
+Root selects the adjacent unversioned dependency/override before source consumers.
+Keep the planning and raw-replay map providers unchanged.
+
+The Local projector YAML is 95 bytes; the 33,178,544-byte binary XYZI PCD declares
+2,073,647 points. The lanelet OSM is 11,799,535 bytes. Pin hashes in MODULE.bazel;
+record all payload hashes and source links in the asset README. No map payload,
+simulator binary or HOME/workspace path is embedded in the source tree.
+resources_test passes indexed lookup, projection, PCD layout/payload length and
+nonempty lanelet checks. Matched NDT and driving are separate live gates.
+
+Supply minimal ament_cmake support with the same pinned downloads. On the existing
+Jazzy resource-only environment, run colcon with --base-paths assets/carla_map,
+isolated /tmp build/install/log directories and --symlink-install. Source the
+generated install/setup.bash, resolve the package with ament_index_python and
+require the installed three payloads to be symlinks with the same SHA-256 bytes.
+This passes. It qualifies package resource interoperability, not a Jazzy C++
+Autoware build. The immutable server fixture remains an operator responsibility.

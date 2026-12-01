@@ -3313,6 +3313,10 @@ Complete the CARLA work in this order:
    Do not use continuously supplied simulator poses or object truth.
    Keep evaluator truth outside the product's input topics.
 
+The indexed Town10HD asset passes indexed lookup, Local projection, binary
+PCD and lanelet checks through resources_test. Its colcon symlink-install passes.
+Matched localization and driving remain separate acceptance gates.
+
 The existing scenario runner's command launcher can start a built product as a
 process group and invoke its AD API bridge. Prefer that integration point to a
 Docker/colcon installer. The inspected runner also depends on Codon checking,
