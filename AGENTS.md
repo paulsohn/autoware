@@ -46,6 +46,10 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   the concrete asset repository/revision. External asset injection and deployer
   responsibilities remain a sketch in `assets/README.md`;
   do not introduce a backend or provisioning framework without a concrete task.
+  Keep ML models in the Bazel graph and software release. Deployment separation
+  applies to selected `_asset` packages and deployment configuration. Preserve
+  a deployed asset baseline and persistent writable state with inspectable
+  differences; do not reset calibration on ordinary application restart.
   `bazel/` owns product composition, standalone integration tests and interface
   collections; it may also consume third-party providers directly. `src/`
   components own their build definitions. Reusable SDK/dependency definitions,

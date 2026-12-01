@@ -33974,3 +33974,24 @@ evidence in the [audit matrix](UNIVERSE_AUDIT.md); no runtime tests are rerun.
 Check the diff, census counts and deferral links. Next is Phase 9.21's
 software/resource separation and full modular replay, closed-loop, failure and
 load acceptance. Platform compatibility remains the separate Phase 8 gate.
+
+<a id="parked-deployment-resource-state"></a>
+
+## 2026-12-01 — Parked deployment resource-state implementation
+
+Implement and validate the separate deployment-resource-state branch at
+c9ed5a6c0, then return to bazel without merging its code. The
+[implementation journal](https://github.com/paulsohn/autoware/blob/c9ed5a6c0c257c57628453b94e49aea539b3ce26/docs/bazel/JOURNAL.md#deployment-resource-state-experiment)
+records the adoption pattern, prerequisites, diagnosed failures and limits;
+its [developer guide](https://github.com/paulsohn/autoware/blob/c9ed5a6c0c257c57628453b94e49aea539b3ce26/bazel/deployments/resources/README.md)
+contains the commands and state layout. Keep ML models in Bazel/software;
+separate only selected indexed assets and deployment configuration.
+
+The branch passes nine deployer cases, the actual OCI/OSTree payload gate and
+the complete native headless core peer with an injected map. Both full core
+OCI/OSTree export targets build. Writable state exposes text/binary/mode and
+addition/deletion differences, checkpoints and restart/update/rollback
+persistence. Container/OS boot and production calibration validity are not
+claimed. Mainline changes here only record that decision and branch pointer;
+documentation-only validation uses the unchanged branch evidence and static
+diff/link checks, with no runtime rerun. Full Phase 9.21 acceptance remains open.

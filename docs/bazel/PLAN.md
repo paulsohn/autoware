@@ -304,6 +304,8 @@ only when your current target demonstrates the need.
   [full simulator distribution and loaded-library audit](JOURNAL.md#2026-11-23-phase-734--isolated-simulator-oci-distribution).
 - [ ] Separate immutable release/domain resources from persistent vehicle records,
   and define activation/state compatibility before updating them.
+  Track writable asset changes against their deployed baseline without resetting calibration on restart.
+  [Parked asset-state experiment](JOURNAL.md#parked-deployment-resource-state);
   [Application update convention](DEVELOPING.md#ostree-application-distribution);
   [evidence: local update/rollback](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
 - [ ] Define editable model modules and portable runtime resource paths together.
@@ -3250,18 +3252,20 @@ Universe support. Phase 8 retains its separate JetPack compatibility definition.
 
 ### Phase 9.21: Full modular runtime acceptance (planned)
 
-Production model/resource separation is deferred to this phase, before qualifying
-deployment artifacts. Unify perception/planning model selection in the deployment
-manifest: a fixed model is a locked selection, while an ODD-specific model varies
-by profile. Keep concrete production model bytes outside the central software
-build closure. Preserve repository-owned model packaging/index targets and
-pinned development/test fixtures in Bazel. A deployer may consume those resource
-artifacts and run the released preparation tool without Bazel. Centralized
-engine-output build actions remain deferred; target-device preparation retains
-its existing role. Implement explicit software/resource prefixes, required
-provider resolution and model/profile-specific cache selection, then prove two
-model selections with the same software digest. Current adoption bundles retain
-default models until this gate; do not expand deployment plumbing during 9.16.
+Keep ML models in the Bazel graph and software release. Separate only selected
+deployment `_asset` packages and configuration, preserving repository-owned
+indexes and source-owned resources. Require writable persistent asset state,
+baseline differences and explicit activation without silently resetting edited
+calibration. Prove two asset selections with one software digest and preserve
+edits across restart, same-baseline software updates and rollback.
+
+The [parked deployment-resource-state experiment](JOURNAL.md#parked-deployment-resource-state)
+provides a validated local deployer and native/OCI/application-only OSTree
+examples. Its implementation is not merged into bazel. Select it for later
+product acceptance separately from the modular replay/closed-loop gate below.
+Centralized engine-output build actions remain deferred; target-device
+preparation retains its existing role. External model injection and its cache
+contract remain a separate possible future task.
 
 Goal: a Bazel-built modular Autoware product consumes sensor inputs and drives a
 simulated vehicle through sensing, localization, perception, planning, control
