@@ -1,0 +1,13 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+
+package(default_visibility = ["//visibility:public"])
+
+# Product composition selects the implementations used by these launch resources.
+ament_index(
+    data = glob([
+        "launch/**",
+        "config/**",
+        "scripts/**",
+    ]),
+    package_xml = "package.xml",
+)
