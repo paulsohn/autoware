@@ -1,6 +1,7 @@
 load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
 
 exports_files(["archive.BUILD.bazel"])
 
@@ -82,4 +83,9 @@ py_test(
         ":inspection",
         "@rosbag2_py",
     ],
+)
+
+interface_serialization_test(
+    name = "nebula_interfaces_test",
+    package = "nebula_msgs",
 )

@@ -1,0 +1,23 @@
+load("@rosidl_default_generators//:defs.bzl", "ros_message")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "NebulaPacket.msg",
+    "NebulaPackets.msg",
+])
+
+ros_message(
+    name = "NebulaPacket",
+    src = "NebulaPacket.msg",
+    deps = ["@builtin_interfaces//msg:Time"],
+)
+
+ros_message(
+    name = "NebulaPackets",
+    src = "NebulaPackets.msg",
+    deps = [
+        ":NebulaPacket",
+        "@std_msgs//msg:Header",
+    ],
+)

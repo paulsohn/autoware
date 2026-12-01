@@ -462,6 +462,12 @@ local_path_override(
     path = "src/models/simpl_prediction",
 )
 
+bazel_dep(name = "nebula_msgs")
+local_path_override(
+    module_name = "nebula_msgs",
+    path = "src/sensor_component/external/nebula/src/nebula_core/nebula_msgs",
+)
+
 # Core source modules.
 bazel_dep(name = "agnocast_cie_config_msgs")
 local_path_override(

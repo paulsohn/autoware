@@ -34115,3 +34115,23 @@ passes. Production PNG++ headers are unchanged. Nebula's original two mask cases
 also pass as a consumer gate. This is test compatibility with current codecs,
 not byte-identical encoding against the old golden files. Next is the local
 Nebula decoder provider.
+
+<a id="phase-9211-nebula-msgs"></a>
+
+## 2026-12-01: Phase 9.21.1 Nebula packet interfaces
+
+Use the local Nebula 1.2.0 snapshot, imported at upstream
+c9721ebfb1ec929057f4371b309fc9bc759be80a. Give its existing nebula_msgs package
+its own MODULE/BUILD boundary; root selects its local override without a version.
+Register NebulaPacket and NebulaPackets through ros_message declarations and
+default_generators. Their dependencies remain builtin_interfaces and std_msgs.
+Export generated C++/Python targets and the repository-owned ament index.
+The packet wrapper's declared dependency exposes this need; no source-directory
+completeness validator or global interface-catalog expansion is required.
+
+Verification: //bazel/tests/modular_replay:nebula_interfaces_test passes, exercising
+serialization/deserialization for both public message types under the GNU
+runtime/no-agnocast profile. The generic serialization companion lives at the
+root; the component contains only build definitions and its original interfaces.
+Both types also build in the real Velodyne wrapper closure. Next, provide the
+shared core libraries required by that wrapper.
