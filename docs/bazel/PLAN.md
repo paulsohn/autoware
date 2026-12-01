@@ -305,6 +305,7 @@ only when your current target demonstrates the need.
 - [ ] Separate immutable release/domain resources from persistent vehicle records,
   and define activation/state compatibility before updating them.
   Track writable asset changes against their deployed baseline without resetting calibration on restart.
+  Keep image/OSTree software directly executable; archives remain build/transport inputs.
   [Parked asset-state experiment](JOURNAL.md#parked-deployment-resource-state);
   [Application update convention](DEVELOPING.md#ostree-application-distribution);
   [evidence: local update/rollback](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
@@ -3263,6 +3264,8 @@ The [parked deployment-resource-state experiment](JOURNAL.md#parked-deployment-r
 provides a validated local deployer and native/OCI/application-only OSTree
 examples. Its implementation is not merged into bazel. Select it for later
 product acceptance separately from the modular replay/closed-loop gate below.
+Preserve direct executable software trees in OCI/OSTree and copy only asset
+state at deployment. Do not nest software archives for runtime installation.
 Centralized engine-output build actions remain deferred; target-device
 preparation retains its existing role. External model injection and its cache
 contract remain a separate possible future task.

@@ -9,9 +9,12 @@ this move does not vendor them into Git. No deployer backend or injection
 mechanism is implemented here.
 
 A validated local deployer example is parked on `deployment-resource-state` at
-`c9ed5a6c0`, with its [implementation guide](https://github.com/paulsohn/autoware/blob/c9ed5a6c0c257c57628453b94e49aea539b3ce26/bazel/deployments/resources/README.md).
+`b6d254e4e`, with its [implementation guide](https://github.com/paulsohn/autoware/blob/b6d254e4e1f20b51e435d7b4ca0ab80a3804efae/bazel/deployments/resources/README.md).
 It demonstrates OCI/application-only OSTree injection, writable indexed assets,
 baseline differences and checkpoints. Its implementation is not merged here.
+Software executes directly from the installed OCI/OSTree tree; only assets
+are copied into writable device state. Archives remain build/transport inputs,
+not nested software packages extracted during application startup.
 
 Arrows below mean "supplies inputs to":
 

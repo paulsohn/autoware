@@ -33980,18 +33980,22 @@ load acceptance. Platform compatibility remains the separate Phase 8 gate.
 ## 2026-12-01 — Parked deployment resource-state implementation
 
 Implement and validate the separate deployment-resource-state branch at
-c9ed5a6c0, then return to bazel without merging its code. The
-[implementation journal](https://github.com/paulsohn/autoware/blob/c9ed5a6c0c257c57628453b94e49aea539b3ce26/docs/bazel/JOURNAL.md#deployment-resource-state-experiment)
+b6d254e4e, then return to bazel without merging its code. The
+[implementation journal](https://github.com/paulsohn/autoware/blob/b6d254e4e1f20b51e435d7b4ca0ab80a3804efae/docs/bazel/JOURNAL.md#deployment-resource-direct-trees)
 records the adoption pattern, prerequisites, diagnosed failures and limits;
-its [developer guide](https://github.com/paulsohn/autoware/blob/c9ed5a6c0c257c57628453b94e49aea539b3ce26/bazel/deployments/resources/README.md)
+its [developer guide](https://github.com/paulsohn/autoware/blob/b6d254e4e1f20b51e435d7b4ca0ab80a3804efae/bazel/deployments/resources/README.md)
 contains the commands and state layout. Keep ML models in Bazel/software;
 separate only selected indexed assets and deployment configuration.
 
-The branch passes nine deployer cases, the actual OCI/OSTree payload gate and
+The branch passes ten deployer cases, the actual OCI/OSTree payload gate and
 the complete native headless core peer with an injected map. Both full core
 OCI/OSTree export targets build. Writable state exposes text/binary/mode and
 addition/deletion differences, checkpoints and restart/update/rollback
-persistence. Container/OS boot and production calibration validity are not
+persistence. It preserves directly executable software trees and indexed asset
+baselines in OCI/OSTree. Only assets are copied to persistent state; no nested
+software archive is extracted on startup. Directory content identities survive
+relocation and canonical permission differences. The actual installed entrypoint
+is executed in the format gate. Container/OS boot and production calibration validity are not
 claimed. Mainline changes here only record that decision and branch pointer;
 documentation-only validation uses the unchanged branch evidence and static
 diff/link checks, with no runtime rerun. Full Phase 9.21 acceptance remains open.
