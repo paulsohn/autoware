@@ -51,7 +51,7 @@ class OfflineDecoders(unittest.TestCase):
                                                        'calibration' / (model + '.yaml')))
                     path = root / (side + '.yaml')
                     path.write_text(yaml.safe_dump(config))
-                    log = stack.enter_context(tempfile.TemporaryFile(mode='w+'))
+                    log = stack.enter_context(tempfile.NamedTemporaryFile(mode='w+', dir=root, prefix=side))
                     process = subprocess.Popen([str(binary), '--ros-args', '--params-file', str(path),
                                                 '-r', '__ns:=' + namespace], stdout=log, stderr=subprocess.STDOUT)
                     processes.append((process, log))
@@ -59,8 +59,7 @@ class OfflineDecoders(unittest.TestCase):
                 def output():
                     result = []
                     for _, log in processes:
-                        log.seek(0)
-                        result.append(log.read()[-8000:])
+                        result.append(Path(log.name).read_text()[-8000:])
                     return '\n'.join(result)
 
                 deadline = time.monotonic() + 30

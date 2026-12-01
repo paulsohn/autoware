@@ -34354,3 +34354,20 @@ commands and target sets are in
 radar, GPU inference, enabled Nebula transport, GUI or image-export acceptance is
 claimed. Packet acquisition and decoding are ready; Phase 9.21.1 remains open
 until the actual localization/perception/planning/control product passes.
+
+<a id="phase-9211-decoder-log-capture"></a>
+
+## 2026-12-01: Phase 9.21.1 non-destructive decoder logs
+
+Reading a child's writable stdout handle with seek(0) changes the shared file
+offset used by the child. Concurrent writes can overwrite earlier log lines.
+Use named temporary files and Path.read_text() through an independent open
+description. Preserve the writer handle until the child stops. Apply the same
+existing [capture convention](DEVELOPING.md#native-subprocess-utilities)
+to the new replay harness; logs must remain useful during failures and shutdown.
+
+Verification: the complete decoders_test passes with all three real recorded
+LiDAR nodes. Its output, field and clean-exit assertions are unchanged. Reuse
+the unchanged original 141-case Nebula evidence. The composed sensing and
+NDT/perception companions also pass with independent log reads. This fixes test
+observability, not packet processing. No source package is changed.
