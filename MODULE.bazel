@@ -2854,6 +2854,12 @@ local_path_override(
     path = "src/universe/autoware_universe/simulator/autoware_carla_interface",
 )
 
+bazel_dep(name = "autoware_carla_interface_v2")
+local_path_override(
+    module_name = "autoware_carla_interface_v2",
+    path = "src/universe/autoware_carla_interface_v2/autoware_carla_interface_v2",
+)
+
 # RViz and interactive tools.
 bazel_dep(name = "autoware_bag_time_manager_rviz_plugin")
 local_path_override(

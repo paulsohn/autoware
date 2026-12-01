@@ -1,0 +1,20 @@
+module(
+    name = "autoware_carla_interface_v2",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "ament_index_python", version = "0.0.0")
+bazel_dep(name = "autoware_adapi_v1_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_control_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_perception_msgs", version = "0.0.0")
+bazel_dep(name = "autoware_vehicle_msgs", version = "0.0.0")
+bazel_dep(name = "builtin_interfaces", version = "0.0.0")
+bazel_dep(name = "geometry_msgs", version = "0.0.0")
+bazel_dep(name = "hilspy", version = "0.0.0")
+bazel_dep(name = "rclpy", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_python", version = "2.5.1")
+bazel_dep(name = "typesafe_carla", version = "0.0.0")
+
+pip_ros = use_extension("@rosdistro//python:defs.bzl", "pip_ros")
+use_repo(pip_ros, "pip_ros")

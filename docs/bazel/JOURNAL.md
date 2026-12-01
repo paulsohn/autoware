@@ -34671,3 +34671,77 @@ consuming simulator-free original suite pass without skips, including the
 vehicle/IMU DBC round trips. This qualifies the in-memory test dependency.
 Physical CAN setup, Ansible provisioning and HILS runtime acceptance remain
 outside the selected native ROS 2 profile.
+
+<a id="phase-9212-carla-interface"></a>
+
+## 2026-12-01: Phase 9.21.2 CARLA v2 source and module preparation, incomplete
+
+Import autowarefoundation/autoware_carla_interface_v2 at
+f5fc3e6b02dbab0cb9e253e4b3ca3e8ed04724c8 with git subtree add --squash into
+src/universe/autoware_carla_interface_v2. The imported tree equals upstream's
+56a081a299b6619297548a69d5e9d7e4347502c1. Preserve its implementation and original
+tests. Inspect package.xml, setup.py, launch/config resources, all ten original
+test files, conftest.py and its upstream workflow before defining acceptance.
+
+The repository's rclpy interface manages actors and sensor configuration while
+CARLA 1.0 publishes native ROS 2 sensor data, status and clock and receives
+control commands. This differs from the old Python sensor-conversion adapter.
+Select the native design for investigation and keep the existing adapter intact.
+CARLA's release documentation supports an explicit Cyclone DDS server selection.
+Jazzy support upstream does not establish compatibility with our Lyrical closure.
+
+Prepare one package-local module, a Python library, resource index and four
+console scripts matching setup.py. Generate their import/main wrappers with
+Starlark actions.write. Expose each generated .py as an explicit rule output
+and use that file label as py_binary.main. Pointing main at the producer rule
+without a .py suffix fails rules_python's analysis even when the action writes
+a Python file. Set compilation-on-import to disabled inside these
+wrappers as well as in test environments: direct subprocess execution does not
+apply a py_binary's Bazel run-environment metadata. A resource-only index avoids
+a cycle between Python entrypoints and the complete executable index.
+Place executable outputs under bin/ and preserve public command labels with
+aliases. The package directory and primary executable share a name. Emitting
+the executable at the module root conflicts with bytecode outputs and hides
+the Python package in a consumer's runfiles, causing ModuleNotFoundError.
+Disabling bytecode alone avoids the output conflict but leaves the import broken.
+Use existing RCR pyproj/PyYAML providers and the new client/hilspy providers.
+Root immediately pairs the unversioned local dependencies with their overrides;
+exclude standalone third-party roots from recursive package discovery.
+
+Put companions under bazel/tests/autoware_carla_interface_v2. original_test
+selects all nine simulator-free files. Import their real prerequisites before
+upstream conftest.py can silently omit files. The pytest adapter turns runtime
+and collection skips into failures. server_test selects the remaining original
+file, requires CARLA_HOST and runs all four checks against a real server.
+Keep it exclusive and opt-in through the existing expensive-target convention.
+runtime_test checks indexed sensor/launch/DBC resources, all four installed
+commands and bounded --help execution for the spectator and map tools.
+
+Preparation validation checks the imported Git tree, wheel hashes and Python
+syntax. The adapter self-check accepts a passing test and rejects both a skipped
+test and a module-level skip. Under runtime/no-agnocast GNU/Cyclone, the full
+interface index builds and runtime_test passes its three resource, executable
+index and command-help checks. The unchanged original_test and client_test
+results are reused: all 69 original simulator-free cases and four native client
+checks pass. The runtime test's Python import and actual child commands verify
+that the executable no longer hides the package in runfiles. server_test and
+closed-loop product acceptance remain pending. No Fast DDS gate is selected.
+
+The server input is still pending: the local Docker inventory contains no CARLA
+image. CARLA 1.0's release advertises CARLA_1.0.tar.gz and carlasim/carla:1.0;
+acquire and hash an immutable input before running it. Require ROS 2 support,
+explicit -rmw=cyclonedds, a shared ROS domain, compatible native schemas/QoS and
+adequate UDP buffers. A live-server pass does not yet establish closed-loop
+product behavior or camera recognition. Qualify the matched town, point-cloud
+map, lanelet map and sensor calibration before composing the drive.
+
+Inspect autoware_carla_scenario at 79d7235509c154043e69f8a55789c75a2e13889c.
+Its CommandAutowareLauncher already owns a process group and expands
+{scenario_bridge} for AD API initialization, routing and engagement. This can
+invoke a built product without its Docker/colcon installer. Its current closure
+also includes Codon checks, map bindings and a larger Python application; defer
+runner integration until the interface/server prerequisite passes. Keep the
+runner or interface as the sole tick owner in its selected mode. For product
+acceptance, use one initialization seed, computed NDT/EKF and perception,
+obstacle stop and arrival. Evaluator truth stays outside product inputs;
+continuous localization or object substitution does not satisfy the gate.

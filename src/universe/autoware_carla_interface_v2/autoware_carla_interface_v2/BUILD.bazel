@@ -1,0 +1,90 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+load(":entrypoints.bzl", "console_main")
+
+package(default_visibility = ["//visibility:public"])
+
+ament_index(
+    name = "resources",
+    data = glob([
+        "config/**",
+        "launch/**",
+    ]),
+    package_xml = "package.xml",
+)
+
+py_library(
+    name = "py",
+    srcs = glob(["autoware_carla_interface_v2/**/*.py"]),
+    data = [":resources"],
+    imports = ["."],
+    deps = [
+        "@ament_index_python",
+        "@autoware_adapi_v1_msgs//:py",
+        "@autoware_control_msgs//:py",
+        "@autoware_perception_msgs//:py",
+        "@autoware_vehicle_msgs//:py",
+        "@builtin_interfaces//:py",
+        "@geometry_msgs//:py",
+        "@hilspy",
+        "@rclpy",
+        "@typesafe_carla",
+        requirement("pyproj"),
+        requirement("pyyaml"),
+    ],
+)
+
+_COMMANDS = {
+    "autoware_carla_interface_v2": "node",
+    "spectator_follow": "spectator_follow",
+    "hils_vehicle_interface": "hils_vehicle_interface",
+    "hils_geo_map": "hils_geo_map",
+}
+
+[
+    console_main(
+        name = name + "_main",
+        module = "autoware_carla_interface_v2." + module,
+    )
+    for name, module in _COMMANDS.items()
+]
+
+[
+    py_binary(
+        name = "bin/" + name,
+        srcs = [":" + name + "_main"],
+        env = {
+            "TYPESAFE_CARLA_CARLA_REF": "1.0",
+            "TYPESAFE_CARLA_PYCARLA_BUILD": "0",
+        },
+        main = ":" + name + "_main.py",
+        precompile = "disabled",
+        deps = [":py"],
+    )
+    for name in _COMMANDS
+]
+
+# Keep executables out of the Python package's output and runfiles directory.
+[
+    alias(
+        name = name,
+        actual = ":bin/" + name,
+    )
+    for name in _COMMANDS
+]
+
+register_ament_files(
+    name = "executables",
+    files = [":" + name for name in _COMMANDS],
+    prefix = "lib/autoware_carla_interface_v2",
+    strip_prefix = "*",
+)
+
+ament_index(
+    data = [":executables"],
+    package_xml = "package.xml",
+    deps = [":resources"],
+)
+
+exports_files(glob(["test/*.py"]))

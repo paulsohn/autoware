@@ -1,0 +1,91 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_test")
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+
+_OFFLINE_TESTS = [
+    "test_carla_client",
+    "test_hils_geo_map",
+    "test_hils_vehicle_interface",
+    "test_node_helpers",
+    "test_sensor_kit",
+    "test_traffic_light_matcher",
+    "test_traffic_lights",
+    "test_transforms",
+    "test_vehicle_interface",
+]
+
+_ENV = {
+    "ENABLE_AGNOCAST": "0",
+    "LD_LIBRARY_PATH": "lib",
+    "ROS_DISTRO": "lyrical",
+    "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+    "ROS_DOMAIN_ID": "103",
+    "TYPESAFE_CARLA_CARLA_REF": "1.0",
+    "TYPESAFE_CARLA_PYCARLA_BUILD": "0",
+}
+
+py_test(
+    name = "runtime_test",
+    srcs = ["test_runtime.py"],
+    args = ["$(rootpath @autoware_carla_interface_v2//:" + name + ")" for name in [
+        "hils_geo_map",
+        "spectator_follow",
+    ]],
+    data = [
+        "@autoware_carla_interface_v2//:ament_index",
+        "@autoware_carla_interface_v2//:hils_geo_map",
+        "@autoware_carla_interface_v2//:spectator_follow",
+    ],
+    env = _ENV,
+    main = "test_runtime.py",
+    precompile = "disabled",
+    deps = [
+        "@autoware_carla_interface_v2//:py",
+        requirement("pyyaml"),
+    ],
+)
+
+py_test(
+    name = "original_test",
+    srcs = ["original_tests.py"],
+    args = ["$(rootpath @autoware_carla_interface_v2//:test/" + name + ".py)" for name in _OFFLINE_TESTS],
+    data = ["@autoware_carla_interface_v2//:test/" + name + ".py" for name in _OFFLINE_TESTS] + [
+        "@autoware_carla_interface_v2//:test/conftest.py",
+    ],
+    env = _ENV,
+    main = "original_tests.py",
+    precompile = "disabled",
+    deps = [
+        "@autoware_carla_interface_v2//:py",
+        requirement("pytest"),
+    ],
+)
+
+# A required module gate with a real CARLA 1.0 --ros2 server; never an offline skip.
+py_test(
+    name = "server_test",
+    size = "large",
+    srcs = ["original_tests.py"],
+    args = ["$(rootpath @autoware_carla_interface_v2//:test/test_carla_server.py)"],
+    data = [
+        "@autoware_carla_interface_v2//:test/conftest.py",
+        "@autoware_carla_interface_v2//:test/test_carla_server.py",
+    ],
+    env = dict(
+        _ENV,
+        CARLA_HOST = "127.0.0.1",
+        CARLA_PORT = "2000",
+    ),
+    main = "original_tests.py",
+    precompile = "disabled",
+    tags = [
+        "exclusive",
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [
+        "@autoware_carla_interface_v2//:py",
+        requirement("pytest"),
+    ],
+)

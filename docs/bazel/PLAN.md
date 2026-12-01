@@ -3286,12 +3286,41 @@ and system diagnostics. Keep the product/profile contract independent of the
 simulator backend; a single drive does not cover every alternative Universe
 package or establish vehicle qualification.
 
-Evaluate a squashed subtree import of
-[autoware_carla_interface_v2](https://github.com/autowarefoundation/autoware_carla_interface_v2)
-during Phase 9.21.2. Qualify its then-selected immutable revision, CARLA server,
-client, Cyclone DDS/message/QoS compatibility and Lyrical closure before choosing
-it for product acceptance. Do not import or patch it during unrelated package
-adoption. The existing Universe interface remains in the package census.
+Phase 9.21.2 imports
+[autoware_carla_interface_v2](https://github.com/autowarefoundation/autoware_carla_interface_v2/tree/f5fc3e6b02dbab0cb9e253e4b3ca3e8ed04724c8)
+as a squashed subtree under src/universe/autoware_carla_interface_v2.
+Its CARLA 1.0 native ROS 2 design needs a separate typesafe_carla client provider.
+Preserve the existing CARLA 0.9.15 provider and Universe interface in the census.
+The imported source is unchanged. The client gate, all nine simulator-free
+original test files and package runtime checks pass under GNU/Cyclone.
+Live-server compatibility and the closed-loop product remain unqualified.
+
+Complete the CARLA work in this order:
+
+1. Qualify typesafe-carla 0.8.7 with its matching 0.19.3 toolchain/runtime,
+   package resources, four console scripts and all original tests. Nine original
+   test files need no server; the tenth contains four live-server checks.
+   Supply pyproj and hilspy so optional-dependency guards cannot hide tests.
+   Reject skipped checks and disable compilation on Python import.
+2. Acquire and hash a CARLA 1.0 server built with ROS 2. Select Cyclone DDS
+   explicitly. Run the live-server suite and qualify actual message schemas,
+   QoS, clock, LiDAR/IMU/vehicle feedback and control delivery against Lyrical.
+   The release server and a matched town/point-cloud/lanelet map are pending
+   inputs. An offline native-client import is not this compatibility gate.
+3. Compose the modular product with the matched sensor kit and map asset.
+   Keep one world-tick owner. Initialize localization once; require computed
+   NDT/EKF and object detections, autonomous motion, obstacle stop and arrival.
+   Do not use continuously supplied simulator poses or object truth.
+   Keep evaluator truth outside the product's input topics.
+
+The existing scenario runner's command launcher can start a built product as a
+process group and invoke its AD API bridge. Prefer that integration point to a
+Docker/colcon installer. The inspected runner also depends on Codon checking,
+map bindings and a larger Python application. Qualify a pinned runner closure
+after the server/interface gate; do not add a replacement scenario framework
+or auto-download a nightly. Its external traffic-light input cannot qualify
+camera recognition. HILS, physical CAN devices and additional sensor profiles
+remain separate from this native ROS 2 closed-loop profile.
 
 | Step | Acceptance scope |
 | --- | --- |
