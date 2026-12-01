@@ -1,0 +1,67 @@
+<launch>
+  <!-- Run beside autoware_carla_scenario: attach to its ego, world and clock instead of providing them -->
+  <arg name="scenario_mode" default="false"/>
+  <arg name="ego_wait_timeout" default="60.0" description="scenario_mode: how long to wait for the scenario's ego [s]"/>
+  <arg name="vehicle_interface" default="auto" description="auto | native | client: who applies control_cmd and publishes /vehicle/status/*"/>
+  <!-- CARLA server -->
+  <arg name="use_sim_time" default="false" description="Stamp what this node publishes with CARLA's /clock"/>
+  <arg name="host" default="localhost"/>
+  <arg name="port" default="2000"/>
+  <arg name="timeout" default="20.0"/>
+  <arg name="map_path" default="" description="Autoware map directory; its name is the CARLA level unless carla_map is set"/>
+  <arg name="carla_map" default="" description="CARLA level to load; empty uses the name of map_path, and keeps the current level when both are empty"/>
+  <arg name="force_load_world" default="false"/>
+
+  <!-- Simulation clock -->
+  <arg name="sync_mode" default="true" description="Synchronous mode, ticked by this node (the only client allowed to tick)"/>
+  <arg name="fixed_delta_seconds" default="0.05" description="Simulation step [s]; CARLA's Autoware launcher validates 0.05 (20 Hz)"/>
+  <arg name="time_scale" default="1.0" description="Simulation speed relative to wall time"/>
+  <arg name="no_rendering_mode" default="false" description="Disable rendering; cameras are then not spawned (a -nullrhi server crashes on them)"/>
+
+  <!-- Ego and sensors -->
+  <arg name="ego_role_name" default="" description="Empty: Ego in scenario_mode (autoware_carla_scenario), ego otherwise"/>
+  <arg name="vehicle_blueprint" default="" description="Empty uses the vehicle of the sensor kit file"/>
+  <arg name="spawn_point" default="" description="x,y,z,roll,pitch,yaw in CARLA coordinates (m, deg); empty uses spawn_index"/>
+  <arg name="spawn_index" default="-1" description="Index into the level's ego spawn points; negative picks one at random"/>
+  <arg name="sensor_kit_file" default="$(find-pkg-share autoware_carla_interface_v2)/config/sensor_kit.yaml"/>
+  <arg name="map_origin_x" default="0.0" description="CARLA world origin in the Autoware map frame (x)"/>
+  <arg name="map_origin_y" default="0.0" description="CARLA world origin in the Autoware map frame (y)"/>
+
+  <!-- Traffic lights -->
+  <arg name="traffic_light.publish" default="false" description="Publish CARLA's traffic-light states on Autoware's external traffic-signal input"/>
+  <arg name="traffic_light.map_path" default="" description="lanelet2 map used to match CARLA lights to regulatory elements; empty uses the OpenDRIVE signal id"/>
+  <arg name="traffic_light.id_map" default="" description="'opendrive_id:group_id[|group_id...],...' overrides"/>
+
+  <let name="carla_map_resolved" value="$(var carla_map)" if="$(eval &quot;'$(var carla_map)'.strip() != ''&quot;)"/>
+  <let
+    name="carla_map_resolved"
+    value="$(eval &quot;__import__('os').path.basename('$(var map_path)'.strip().rstrip('/'))&quot;)"
+    unless="$(eval &quot;'$(var carla_map)'.strip() != ''&quot;)"
+  />
+
+  <node pkg="autoware_carla_interface_v2" exec="autoware_carla_interface_v2" name="autoware_carla_interface_v2" output="screen">
+    <param name="use_sim_time" value="$(var use_sim_time)"/>
+    <param name="host" value="$(var host)"/>
+    <param name="port" value="$(var port)"/>
+    <param name="timeout" value="$(var timeout)"/>
+    <param name="carla_map" value="$(var carla_map_resolved)"/>
+    <param name="force_load_world" value="$(var force_load_world)"/>
+    <param name="sync_mode" value="$(var sync_mode)"/>
+    <param name="fixed_delta_seconds" value="$(var fixed_delta_seconds)"/>
+    <param name="time_scale" value="$(var time_scale)"/>
+    <param name="no_rendering_mode" value="$(var no_rendering_mode)"/>
+    <param name="scenario_mode" value="$(var scenario_mode)"/>
+    <param name="ego_wait_timeout" value="$(var ego_wait_timeout)"/>
+    <param name="vehicle_interface" value="$(var vehicle_interface)"/>
+    <param name="ego_role_name" value="$(var ego_role_name)"/>
+    <param name="vehicle_blueprint" value="$(var vehicle_blueprint)"/>
+    <param name="spawn_point" value="$(var spawn_point)"/>
+    <param name="spawn_index" value="$(var spawn_index)"/>
+    <param name="sensor_kit_file" value="$(var sensor_kit_file)"/>
+    <param name="map_origin_x" value="$(var map_origin_x)"/>
+    <param name="map_origin_y" value="$(var map_origin_y)"/>
+    <param name="traffic_light.publish" value="$(var traffic_light.publish)"/>
+    <param name="traffic_light.map_path" value="$(var traffic_light.map_path)"/>
+    <param name="traffic_light.id_map" value="$(var traffic_light.id_map)"/>
+  </node>
+</launch>
