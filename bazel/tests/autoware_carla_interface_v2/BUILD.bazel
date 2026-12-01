@@ -27,11 +27,18 @@ _ENV = {
 py_test(
     name = "resources_test",
     srcs = ["test_resources.py"],
-    data = ["@autoware_carla_map_asset//:ament_index"],
+    args = ["$(rootpath //bazel/runtime:carla_sensor_kit.yaml)"],
+    data = [
+        "//bazel/runtime:carla_sensor_kit.yaml",
+        "@autoware_carla_map_asset//:ament_index",
+        "@awsim_sensor_kit_description//:ament_index",
+    ],
     main = "test_resources.py",
     precompile = "disabled",
     deps = [
         "@ament_index_python",
+        "@autoware_carla_interface_v2//:py",
+        "@xacro//:xacro_lib",
         requirement("pyyaml"),
     ],
 )

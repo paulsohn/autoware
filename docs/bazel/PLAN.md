@@ -3317,6 +3317,9 @@ The indexed Town10HD asset passes indexed lookup, Local projection, binary
 PCD and lanelet checks through resources_test. Its colcon symlink-install passes.
 Matched localization and driving remain separate acceptance gates.
 
+The AWSIM sensor description also passes generated xacro/TF comparisons
+against the root-owned LiDAR/IMU/GNSS profile, including the VLP-16 scan offset.
+
 The existing scenario runner's command launcher can start a built product as a
 process group and invoke its AD API bridge. Prefer that integration point to a
 Docker/colcon installer. The inspected runner also depends on Codon checking,

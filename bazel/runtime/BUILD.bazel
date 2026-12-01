@@ -11,7 +11,7 @@ load("//third_party/runtime:python.bzl", "runtime_python")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(["run"])
+exports_files(["run", "carla_sensor_kit.yaml"])
 
 # Native rosbag playback needs installed C++ typesupport bundles as well as Python interfaces.
 REPLAY_MESSAGE_PACKAGES = [

@@ -34774,3 +34774,24 @@ generated install/setup.bash, resolve the package with ament_index_python and
 require the installed three payloads to be symlinks with the same SHA-256 bytes.
 This passes. It qualifies package resource interoperability, not a Jazzy C++
 Autoware build. The immutable server fixture remains an operator responsibility.
+
+<a id="phase-9212-awsim-description"></a>
+
+## 2026-12-02: Phase 9.21.2 AWSIM sensor description resources
+
+CARLA v2's sensor kit uses the local autoware_launch AWSIM layout. Preserve the
+0.53.0 source snapshot and expose its original config/URDF tree through a
+package-local module and ament_index. Declare the sample sensor description,
+Velodyne and xacro resource indexes that its macros actually include. Select
+the local module at root, with sample description ordered before its consumer.
+The package has no original functional test runners.
+
+resources_test expands the real sensor_kit.xacro using indexed dependencies
+and its source calibration. Compare all three physical sensor transforms with
+the root-owned CARLA kit, using gnss_link for the GNSS sensor's physical mount.
+The original VLP-16 macro adds 0.0377 m between velodyne_top_base_link and the
+velodyne_top scan frame. Omitting that offset in a temporary kit makes the
+generated-transform test fail; the accepted profile passes. Keep this concrete
+profile under bazel/runtime and preserve the upstream interface's own defaults.
+No original implementation or test was changed. Native sensing/NDT behavior
+still requires the external server and composed product gate.
