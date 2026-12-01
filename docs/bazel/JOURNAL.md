@@ -34161,3 +34161,22 @@ original_rate_checker_test has two cases; original_pcd_io_test has five. No case
 are skipped and no original implementation/test changes are needed. These seven
 cases cover timing utilities and PCD reading/writing. Next, build transport and
 decoder helpers with the same explicit dependency/runtime ownership.
+
+<a id="phase-9211-nebula-core-hw"></a>
+
+## 2026-12-01: Phase 9.21.1 Nebula transport helpers
+
+Provide nebula_core_hw_interfaces, a header-only dependency of the Velodyne
+wrapper's hardware-interface library. Preserve its existing public header
+boundary and dependence on nebula_core_common. Export the logical compile alias,
+runtime dependency collection and package index using the
+[Nebula integration pattern](#phase-9211-nebula-pattern).
+Hardware-disabled replay still compiles the production wrapper that contains
+these interfaces; disabling live acquisition does not remove its link inputs.
+
+Verification: all five original runners pass under runtime/no-agnocast
+GNU/Cyclone, with no skips: CAN 11, HTTP client 14, socket utilities 14, TCP 13
+and UDP 14, totaling 66 cases. Tests exercise actual local sockets; the original
+CAN fixture supplies an AF_UNIX mock descriptor, so no physical CAN adapter or
+privileged kernel setup is required. Preserve the complete fixture and suite.
+No implementation changes are needed. Next, provide shared decoder helpers.
