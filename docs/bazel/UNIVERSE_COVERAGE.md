@@ -83,7 +83,7 @@ branch or missing test group as full package acceptance.
 | [autoware_planning_evaluator](../../src/universe/autoware_universe/evaluator/autoware_planning_evaluator/package.xml) | evaluator | Existing declarations; map prior evidence in 9.20 |
 | [autoware_map_tf_generator](../../src/universe/autoware_universe/map/autoware_map_tf_generator/package.xml) | map | Existing declarations; map prior evidence in 9.20 |
 | [autoware_map_based_prediction](../../src/universe/autoware_universe/perception/autoware_map_based_prediction/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
-| [autoware_multi_object_tracker](../../src/universe/autoware_universe/perception/autoware_multi_object_tracker/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
+| [autoware_multi_object_tracker](../../src/universe/autoware_universe/perception/autoware_multi_object_tracker/package.xml) | perception | Existing declarations; [epoch-window fix and full original-suite verification](JOURNAL.md#phase-9211-tracker-zero-clock) |
 | [autoware_probabilistic_occupancy_grid_map](../../src/universe/autoware_universe/perception/autoware_probabilistic_occupancy_grid_map/package.xml) | perception | CPU laser-scan, CUDA fixed/projective maps, both Bayes updaters and synchronized fusion qualified; wrapper transport passes both modes |
 | [autoware_tensorrt_classifier](../../src/universe/autoware_universe/perception/autoware_tensorrt_classifier/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |
 | [autoware_tensorrt_plugins](../../src/universe/autoware_universe/perception/autoware_tensorrt_plugins/package.xml) | perception | Existing declarations; map prior evidence in 9.20 |

@@ -34422,3 +34422,29 @@ without duplicate declarations and produces nonempty tracked and predicted
 objects. All 63 original tracker cases pass under runtime/no-agnocast GNU/Cyclone.
 The full-trace product check is recorded separately below. No tracker source,
 input fixtures or numerical assertion is changed by this launch fix.
+
+<a id="phase-9211-tracker-zero-clock"></a>
+
+## 2026-12-01: Phase 9.21.1 tracker startup before the first clock
+
+With use_sim_time=true, the actual tracker exits before playback starts because
+InputManager subtracts three seconds from ROS time zero. rclcpp::Time rejects a
+negative time point. Startup before the first /clock is a valid execution state;
+starting playback earlier would hide the implementation failure.
+
+First add a root-owned regression through InputManager's public API. Both cases
+fail on the original source with the negative-time exception. Bound all four
+window-cutoff subtractions to the epoch while preserving their clock type. Keep
+normal positive-time arithmetic unchanged. Compare measurement age as a signed
+duration rather than constructing a potentially negative timestamp. This also
+covers the first second and a later rewind to zero. Do not change original tests
+or place the new companion inside the source repository.
+
+Verification: zero_clock_test passes both cases, including export of a fresh
+100-ms batch, and the complete original test_autoware_multi_object_tracker suite
+passes all 63 cases with no skips under runtime/no-agnocast GNU/Cyclone. The real
+composed replay now starts the tracker before /clock and publishes tracks.
+This validates representable epoch windows; it does not qualify a complete
+application-state reset across bag looping. The independent
+[upstream finding](UPSTREAM_AWF.md#tracker-zero-ros-time) records the inspected
+revision and bounded search. Keep this source fix separate from launch providers.

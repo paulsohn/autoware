@@ -4050,3 +4050,30 @@ tracks/predictions after this change, and all 63 original tracker cases pass
 under the selected GNU/Lyrical/Cyclone profile. This is a specific launch fix,
 not a general Lyrical change. See the [experiment](JOURNAL.md#phase-9211-clustering-channel).
 The signed-off source-fix commit containing this entry identifies the local patch.
+
+<a id="tracker-zero-ros-time"></a>
+
+## Tracker time windows before the first simulated clock
+
+- [ ] Associate a specific upstream fix. Reviewed 2026-12-01: repository PR
+  searches for tracker/negative time and tracker/clock/zero found related timing
+  work, including PR13259, but no matching epoch-underflow fix.
+
+Local source is autoware_universe 0.53.2 at
+62a5739d4d5a34f27f6aa15702c8ff59fa4d862c. Starting the tracker with
+use_sim_time=true before /clock throws "cannot store a negative time point in
+rclcpp::Time" from InputManager's now-minus-three-seconds constructor. The
+first-second window and rewind cutoffs use the same invalid arithmetic.
+The inspected [upstream source](https://github.com/autowarefoundation/autoware_universe/blob/f207b0f9971a1b82bdfaf9b6d370d2128aab2929/perception/autoware_multi_object_tracker/src/processor/input_manager.cpp)
+still contains these subtractions. Related timing-window work is not this fix.
+
+Reproduce with //bazel/tests/autoware_multi_object_tracker:zero_clock_test against
+the original source, or the actual replay product started before its clock.
+Both regression cases initially throw. Bound timestamp cutoffs at zero while
+retaining the clock type, and compare age as a signed duration. Both regressions
+and all 63 original tracker cases pass with Clang 21.1.8/libstdc++ 13.3.0,
+Lyrical and Cyclone DDS. The full recorded-data product also emits real tracks
+and shuts down cleanly. No older-distribution CMake build or complete bag-loop
+state-reset qualification is claimed. See the
+[experiment](JOURNAL.md#phase-9211-tracker-zero-clock). This finding and patch
+share their signed-off source-fix commit.
