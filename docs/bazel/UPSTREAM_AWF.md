@@ -3985,3 +3985,27 @@ cold/warm command passes as well. See the
 [reproducer and full module evidence](JOURNAL.md#phase-9202-constructor-shutdown).
 The template is shared with CMake's switchable-main path; CMake builds are not
 part of this local verification.
+
+<a id="nebula-toolchain-portability"></a>
+
+## Nebula portable pi and direct Boost.Format include
+
+- [x] Associate with [tier4/nebula#545](https://github.com/tier4/nebula/pull/545),
+  merged 2026-11-13. Reviewed 2026-12-01. The matching implementation is
+  [2c5d2fb0](https://github.com/tier4/nebula/commit/2c5d2fb0c7b1b5602e2676445e928d9464da6401).
+
+Local input is Nebula 1.2.0 at c9721ebfb1ec929057f4371b309fc9bc759be80a.
+Clang 21.1.8/libstdc++ 13.3.0 against the glibc-2.34 SDK cannot compile the
+original M_PIf angle fixture. Boost 1.90 also exposes the hardware interface's
+missing boost/format.hpp include. Adopt the exact matching three-file upstream
+subset: pi_f, its test use and the explicit include. Leave other sensor changes
+outside this task. AWF's [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+is transition context; PR545 is the specific matching fix.
+
+Reproduce with the local nebula_core_decoders original_angles_test and
+nebula_velodyne_hw_interfaces original_velodyne_hw_interface_test targets under
+the GNU runtime/no-agnocast profile. All 52 decoder cases and four hardware-helper
+cases pass after the fix; all three golden-PCD cases and the actual three-node
+packet companion also pass. See the
+[experiment](JOURNAL.md#phase-9211-nebula-portability) for the source boundary.
+The same signed-off source-fix commit contains this finding and its local patch.

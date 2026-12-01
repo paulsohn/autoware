@@ -34180,3 +34180,27 @@ and UDP 14, totaling 66 cases. Tests exercise actual local sockets; the original
 CAN fixture supplies an AF_UNIX mock descriptor, so no physical CAN adapter or
 privileged kernel setup is required. Preserve the complete fixture and suite.
 No implementation changes are needed. Next, provide shared decoder helpers.
+
+<a id="phase-9211-nebula-portability"></a>
+
+## 2026-12-01: Phase 9.21.1 Nebula toolchain compatibility
+
+The original angle test fails because M_PIf is a recent glibc extension absent
+from the selected glibc-2.34 SDK. Velodyne's hardware interface also uses
+boost::format without including its header; Boost 1.90 no longer supplies it
+transitively. Both are source compatibility failures exposed by the real closure.
+
+Inspect AWF's Lyrical tracker and Nebula history. Adopt only the matching three-file
+subset of merged tier4/nebula#545, commit
+2c5d2fb0c7b1b5602e2676445e928d9464da6401: define the upstream float pi_f constant,
+use it in the angle test, and directly include boost/format.hpp. Do not apply
+unrelated sensor changes from that commit. Keep this source fix separate from
+the Bazel declarations. Association and reviewed revision are recorded in
+[UPSTREAM_AWF.md](UPSTREAM_AWF.md#nebula-toolchain-portability).
+
+Verification: all three core-decoder original runners pass, 52 cases, and the
+Velodyne hardware-interface runner passes all four cases under the GNU
+runtime/no-agnocast profile. The three wrapper golden-PCD cases and actual
+three-LiDAR decode companion also pass. No sensor calculation is changed.
+The fix matches the upstream implementation rather than inventing a new constant
+or relying on host glibc extensions.
