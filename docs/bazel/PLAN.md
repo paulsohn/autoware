@@ -12,8 +12,9 @@ not require a container. After the x86 experiment, target software build
 compatibility with JetPack 7.2.1, a release supporting Jetson Thor. Physical
 Thor hardware is not required to complete this experiment.
 
-Phase 9 expands x86 integration to the complete tracked autoware_universe
-package set and its required dependency closure. The dated
+Phase 9 inventories the complete tracked autoware_universe package set and
+integrates its selected x86 profiles and required dependency closure. BEVFormer
+is explicitly deferred; its module gate remains incomplete. The dated
 [coverage ledger](UNIVERSE_COVERAGE.md) accounts for all 244 current ROS packages;
 future snapshot changes require a refreshed inventory. Build declarations alone
 do not establish complete package or vehicle behavior qualification.
@@ -2803,10 +2804,11 @@ simulator or deployment export gate is selected.
 
 <a id="phase-915"></a>
 
-### Phase 9.15: BEV and multimodal perception fusion (in progress)
+### Phase 9.15: BEV and multimodal perception fusion (complete with BEVFormer deferred, 2026-12-01)
 
-Progress: 4/5 module gates complete; coverage is 206/244 with 38 remaining.
-The four available-model consumers are accepted; BEVFormer remains deferred.
+Phase-exit evidence: 4/5 module gates complete, with BEVFormer deferred.
+The four available-model consumers are accepted. BEVFormer is explicitly deferred
+under the [scope decision](JOURNAL.md#bevformer-scope-deferral); its gate remains incomplete.
 Image-projection/PointPainting passes all 15 original and 10 companion cases,
 plus the selected enabled Agnocast camera-association gate. See its
 [module experiment](JOURNAL.md#phase-915-projection-fusion).
@@ -3096,7 +3098,7 @@ Universe coverage advances to 243/244; the deferred BEVFormer model input remain
 unresolved. Phase 9.20's full contract/evidence audit is next.
 See the [complete gate and per-package adoption patterns](JOURNAL.md#phase-919-rviz-gate).
 
-### Phase 9.20: Existing declarations and full package-contract audit (in progress)
+### Phase 9.20: Existing declarations and full package-contract audit (complete with BEVFormer deferred, 2026-12-01)
 
 Before the package-contract inventory, consolidate build-support conventions.
 The interface descriptor regression now checks provider metadata during analysis;
@@ -3128,7 +3130,7 @@ The complete 19-runner consumer gate passes locally, reported 2026-12-01.
 LLVM qualification remains separate from this upgrade.
 See the [upstream release experiment](JOURNAL.md#rules-python-251).
 
-#### Phase 9.20.2: Package-contract inventory and evidence reconciliation (BEVFormer blocked)
+#### Phase 9.20.2: Package-contract inventory and evidence reconciliation (complete with BEVFormer deferred)
 
 Review the full 244-package inventory against declarations, public build/runtime
 roles, original tests, resources, supported configurations, and journal evidence.
@@ -3156,7 +3158,7 @@ The classifier now qualifies CPU HSV, default headless GPU and opt-in Qt/X11
 window profiles, including the independently corrected RGB contract. See
 [profile evidence](JOURNAL.md#phase-9202-classifier-profiles).
 The [244-row contract matrix](UNIVERSE_AUDIT.md) now records 243 accepted
-selected-profile module gates and the blocked BEVFormer prerequisite. All 173
+selected-profile module gates and the deferred BEVFormer prerequisite. All 173
 historical module gates have matching GNU evidence with their required enabled
 peers. The installed YOLOX command/window and both shape command profiles also
 pass; see [command evidence](JOURNAL.md#phase-9202-yolox-commands) and
@@ -3166,10 +3168,13 @@ wrapper and lifecycle gates pass, followed by all 75 affected Universe consumer
 gates; see [source correction](JOURNAL.md#phase-9202-constructor-shutdown) and
 [evidence reconciliation](JOURNAL.md#phase-9202-gnu-module-refresh).
 
-Phase 9.15 and Phase 9.20 remain open for BEVFormer's compatible ONNX/export
-prerequisite. Do not substitute synthetic model execution or declaration
-presence for that gate. Accuracy, other platforms and unselected debug/training
-profiles retain the matrix limitations. Full modular product/release acceptance
+Phase 9.15 and Phase 9.20 close with 243 accepted selected-profile module gates
+and one explicitly deferred package. BEVFormer's gate remains incomplete; retain
+its source and model/export prerequisites for a separate future task. The
+[scope decision](JOURNAL.md#bevformer-scope-deferral) does not waive any required
+test for the accepted packages. Do not substitute synthetic model execution or
+declaration presence for the deferred gate. Accuracy, other platforms and
+unselected debug/training profiles retain the matrix limitations. Full modular product/release acceptance
 remains Phase 9.21; module results do not imply that product gate has passed.
 
 ### Per-group adoption and acceptance
@@ -3222,13 +3227,15 @@ deployment-selectable resources under assets/ and product composition under baze
 
 ### Phase 9 completion gate
 
-Close 9.20 only when every ledger package has a documented build/resource role,
-its supported public targets/entrypoints/plugins/interfaces are represented and
+Close 9.20 only when every non-deferred ledger package has a documented
+build/resource role, its supported public targets/entrypoints/plugins/interfaces are represented and
 its complete required test/configuration evidence is accounted for. Audit baseline
 modules as well as new ones; reuse unchanged passing results and run only gates
 affected by uncovered gaps or changed closures. Correct platform constraints and
 Bazel declarations alone do not substitute for required runtime evidence. Track
 external prerequisites as incomplete rather than silently narrowing acceptance.
+The explicit BEVFormer deferral is the sole current package exception; keep it
+visible in the census and audit matrix without claiming 244/244 integration.
 
 In 9.21, compose affected representative sensing-to-perception, localization,
 planning/control and system flows with explicit models/maps/parameters; check

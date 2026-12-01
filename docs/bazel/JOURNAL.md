@@ -33939,3 +33939,38 @@ checks after waiting for complete publication. Documentation-only edits reuse
 this runtime evidence. Phase 9.20 remains open for the documented external model/export
 prerequisite; Phase 9.21's modular product, accuracy/load and deployment
 acceptance are separate work.
+
+<a id="bevformer-scope-deferral"></a>
+
+## 2026-12-01 — BEVFormer scope deferral and package-audit closure
+
+Purpose: close the package audit with an explicit scope exception while retaining
+the unqualified package and its prerequisites. The user defers BEVFormer rather
+than starting a checkpoint/export environment experiment now.
+
+Inspect the package's launch/bevformer.launch.xml and README, the root runtime
+composition, and autoware_launch detector selections. The only explicit launch
+path found is the package's standalone nuScenes workflow. The product detector
+selection includes BEVFusion but does not select BEVFormer; BEVFusion's module
+has no dependency on it. Selecting BEVFusion later does not require adopting
+BEVFormer.
+
+The official BEVFormer repository documents a small-model .pth checkpoint.
+The earlier inspection compared its configuration but did not execute the model
+or attempt export. The missing ready-to-use Autoware ONNX is not evidence that
+conversion is impossible. A future task must qualify checkpoint acquisition,
+the export environment, actual graph/operator contracts and numerical agreement,
+then pass the complete plugin/model/node gate described in the
+[prerequisite entry](#phase-9202-bevformer-prerequisite).
+
+Keep all 244 packages in the census and preserve BEVFormer's source and unchecked
+module item. Mark it D for explicitly deferred in UNIVERSE_AUDIT.md rather than
+passing. Phase 9.15 and Phase 9.20 close for the selected scope: 243 accepted
+selected-profile package gates and one deferral. This does not establish
+244/244 integration or waive required tests for any accepted module.
+
+Verification: documentation-only scope change. Reuse the unchanged module
+evidence in the [audit matrix](UNIVERSE_AUDIT.md); no runtime tests are rerun.
+Check the diff, census counts and deferral links. Next is Phase 9.21's
+software/resource separation and full modular replay, closed-loop, failure and
+load acceptance. Platform compatibility remains the separate Phase 8 gate.

@@ -21,8 +21,9 @@ may contain multiple package commits and smaller execution batches. Update the
 ledger when a package closes or the source snapshot changes; this is a planning
 record, not a new build-time completeness validator.
 
-Current adoption progress, 2026-11-30: **243/244** packages have both definitions
-and root local overrides; **1** remains without definitions. The census table
+Current adoption progress, 2026-12-01: **243/244** packages have both definitions
+and root local overrides; **1**, BEVFormer, is explicitly deferred without definitions.
+Its module gate remains incomplete. See the [scope decision](JOURNAL.md#bevformer-scope-deferral). The census table
 below preserves the initial 2026-11-23 baseline. Checked ledger items record
 completed module gates. See PLAN.md and the
 package journals for configuration and behavior evidence.
@@ -377,7 +378,7 @@ Consume CenterPoint/clustering/preprocessing from earlier groups when required. 
 - [x] [autoware_camera_streampetr](../../src/universe/autoware_universe/perception/autoware_camera_streampetr/package.xml)
 - [x] [autoware_image_projection_based_fusion](../../src/universe/autoware_universe/perception/autoware_image_projection_based_fusion/package.xml)
 - [x] [autoware_tensorrt_bevdet](../../src/universe/autoware_universe/perception/autoware_tensorrt_bevdet/package.xml)
-- [ ] [autoware_tensorrt_bevformer](../../src/universe/autoware_universe/perception/autoware_tensorrt_bevformer/package.xml) — Deferred pending a qualified ONNX provider. See [Phase 9.15](PLAN.md#phase-915).
+- [ ] [autoware_tensorrt_bevformer](../../src/universe/autoware_universe/perception/autoware_tensorrt_bevformer/package.xml) — Explicitly deferred; module gate remains incomplete. See the [scope decision](JOURNAL.md#bevformer-scope-deferral) and [Phase 9.15](PLAN.md#phase-915).
 
 ### Phase 9.16: Learned prediction, planning and control
 
@@ -438,7 +439,7 @@ Reuse the qualified Qt/RViz/native-runtime providers. Validate factories, plugin
 
 <a id="phase-9202-inventory"></a>
 
-## Phase 9.20.2: Contract inventory (BEVFormer blocked)
+## Phase 9.20.2: Contract inventory (complete with BEVFormer deferred)
 
 The 2026-11-30 source report contains 244 packages and 1,840 C++/CUDA/Python
 source and test files. All 243 declared modules load in an unconfigured Bazel
@@ -477,19 +478,20 @@ See the [reproducible inspection procedure](JOURNAL.md#phase-9202-inventory).
 The source/declaration query is an inspection input, not acceptance evidence.
 The [full contract matrix](UNIVERSE_AUDIT.md) now reconciles every package:
 243 available-package gates pass for their documented profiles, with BEVFormer
-blocked by its model/export prerequisite. Keep the phase open for that gate;
-product/runtime-load and deployment acceptance remain separate.
+explicitly deferred with its model/export gate incomplete. The
+[scope decision](JOURNAL.md#bevformer-scope-deferral) closes the audit with that
+exception; product/runtime-load and deployment acceptance remain separate.
 
 ## Closure work after package adoption
 
-- [ ] **9.20 — Full package/evidence audit.** Reconcile all 244 rows with public
+- [x] **9.20 — Full package/evidence audit, with BEVFormer deferred.** Reconcile all 244 rows with public
   libraries, components, standalone/Python tools, plugins, interfaces, installed
   configuration/data and complete original tests. Inventory optional compile
   branches and required backend/platform/model profiles. Reuse unchanged passing
   evidence; open concrete package tasks for gaps and run affected gates. The
   107 baseline declarations do not exempt their remaining contracts from this audit.
-  Current result: [243 qualified selected-profile gates and one blocked row](UNIVERSE_AUDIT.md).
-  BEVFormer's missing compatible model/export environment keeps this item open.
+  Current result: [243 qualified selected-profile gates and one explicitly deferred row](UNIVERSE_AUDIT.md).
+  BEVFormer's compatible model/export and module gate remain incomplete.
 - [ ] **9.21 — Product and distribution acceptance.** Follow the
   [full modular runtime steps](PLAN.md#phase-921-full-modular-runtime-acceptance-planned). Compose affected sensing,
   localization, perception, planning/control and system/diagnostic products under
@@ -501,5 +503,5 @@ product/runtime-load and deployment acceptance remain separate.
 Unavailable required models, SDKs, devices or services leave the associated gate
 incomplete. Explicit platform incompatibility is not a passing test. The separate
 Phase 8 JetPack scope and unqualified hardware behavior must remain visible; they
-do not silently waive required Phase 9 module acceptance. No new package exclusion
-is authorized by this roadmap.
+do not silently waive required Phase 9 module acceptance. BEVFormer is the sole
+explicit package deferral. Any further deferral requires a separate scope decision.
