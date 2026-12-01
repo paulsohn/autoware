@@ -86,5 +86,12 @@ class ResourcesTest(unittest.TestCase):
                     for component in ("x", "y", "z"):
                         self.assertAlmostEqual(getattr(a, component), getattr(b, component), places=8)
 
+    def test_indexed_sensing_launches(self):
+        share = Path(get_package_share_directory("awsim_sensor_kit_launch"))
+        for name in ("sensing", "imu", "lidar"):
+            self.assertEqual(ET.parse(share / "launch" / (name + ".launch.xml")).getroot().tag, "launch")
+        self.assertTrue((share / "config/crop_box_filter_self.param.yaml").is_file())
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]])

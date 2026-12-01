@@ -1,0 +1,6 @@
+module(
+    name = "awsim_sensor_kit_launch",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")

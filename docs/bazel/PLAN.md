@@ -3320,6 +3320,9 @@ Matched localization and driving remain separate acceptance gates.
 The AWSIM sensor description also passes generated xacro/TF comparisons
 against the root-owned LiDAR/IMU/GNSS profile, including the VLP-16 scan offset.
 
+The AWSIM sensing launch/config resources pass indexed lookup in the same
+three-case resources_test. Full native driving acceptance remains pending.
+
 The existing scenario runner's command launcher can start a built product as a
 process group and invoke its AD API bridge. Prefer that integration point to a
 Docker/colcon installer. The inspected runner also depends on Codon checking,

@@ -32,6 +32,7 @@ py_test(
         "//bazel/runtime:carla_sensor_kit.yaml",
         "@autoware_carla_map_asset//:ament_index",
         "@awsim_sensor_kit_description//:ament_index",
+        "@awsim_sensor_kit_launch//:ament_index",
     ],
     main = "test_resources.py",
     precompile = "disabled",

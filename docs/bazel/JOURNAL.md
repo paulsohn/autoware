@@ -34795,3 +34795,20 @@ generated-transform test fail; the accepted profile passes. Keep this concrete
 profile under bazel/runtime and preserve the upstream interface's own defaults.
 No original implementation or test was changed. Native sensing/NDT behavior
 still requires the external server and composed product gate.
+
+<a id="phase-9212-awsim-launch"></a>
+
+## 2026-12-02: Phase 9.21.2 AWSIM sensing launch resources
+
+Expose the existing launch/config/data directories in the local 0.53.0 package
+through one package-local resource module and a public ament_index. Preserve the
+source launchers: they consume already decoded point clouds, apply CPU pointcloud
+preprocessing and IMU correction, and relay into the common sensing topics.
+The product supplies implementation indexes, including the registry topic_tools
+provider already selected at root. Do not install physical sensor drivers or
+add a source-to-product dependency. There are no original functional runners.
+
+resources_test passes actual indexed sensing/IMU/LiDAR XML and crop configuration
+lookup. The generated description/pose and map checks pass in the same three-case
+gate. Full preprocessing, NDT and autonomous motion remain product acceptance;
+resource exposure alone does not qualify those behaviors.
