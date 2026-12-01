@@ -11,7 +11,7 @@ import unittest
 
 from bazel.deployments.resources import deployer
 
-SOFTWARE, RESOURCES, PROFILE, CLI, PEER = [Path(arg).absolute() for arg in sys.argv[1:]]
+SOFTWARE, RESOURCES, CLI, PEER = [Path(arg).absolute() for arg in sys.argv[1:]]
 del sys.argv[1:]
 
 
@@ -25,8 +25,7 @@ class CoreTest(unittest.TestCase):
             deployer.unpack(SOFTWARE, software)
             deployer.unpack(RESOURCES, resources)
             with deployer.locked(state):
-                deployment = deployer.install(state, software, resources, PROFILE, 'synthetic-core')
-                deployer.activate(state, deployment)
+                deployer.prepare(state, software, resources)
             selected, manifest = deployer.selected(state)
             self.assertEqual(Path(manifest['software_path']), software)
             self.assertFalse((state / 'software').exists())

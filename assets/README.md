@@ -10,8 +10,15 @@ deployment-resource-state branch contains an [executable local deployer example]
 for OCI and application-only OSTree. It is a parked experiment, not a production
 backend. The broader provisioning responsibilities below remain a sketch.
 It preserves the ordinary executable-tree layout: software runs in place, and
-only assets are copied into writable device state. Archives remain build or
+only the unified working resources are copied into writable device state. Archives remain build or
 native transport intermediates rather than files installed inside images.
+
+The current PoC uses one read-only injected baseline, one writable working set
+and separate runtime-generated outputs. It has one software-owned run entrypoint
+and no deployer launch profile or vehicle-assignment field. Maps are ODD-bound
+and calibration is vehicle-bound, but independent management of those lifecycles
+is deferred. The following richer deployment sketches are future deployer
+responsibilities, not product configuration that Bazel must understand.
 
 Arrows below mean "supplies inputs to":
 
@@ -60,6 +67,9 @@ product/validation/packaging consumer.
 
 ## Proposed software and deployment identities
 
+This independent selection/manifest design is deferred. The current deployer
+treats all injected resources as one opaque set.
+
 Select the software, domain assets, vehicle configuration and launch profile by
 separate immutable identities. A deployment manifest binds those identities to
 its platform requirements and credential-binding references:
@@ -106,12 +116,14 @@ working copy supplies the application's indexed asset prefix, including
 on-device calibration updates. Keep baseline identity and effective-state
 identity separate. Compare added/changed/deleted files against the baseline;
 capture reviewed checkpoints before changing deployment selections.
-Restarting the same deployment must not reset calibration. Retain each earlier
-working copy on rollback, and require an explicit decision before switching
-away from modified state. Do not automatically merge calibration across new
-baselines or write into immutable image layers/OSTree objects.
+Restarts and software updates must not reset calibration. Keep one persistent
+working set and compare it with its fixed read-only baseline. Only first
+preparation seeds the working copy. Resource redeployment and baseline replacement
+are outside the current example; a different baseline for existing state is
+rejected. Checkpoint restoration owns recovery of working contents. Do not write
+into immutable image layers/OSTree objects.
 
-The [example deployer](../bazel/deployments/resources/README.md#edit-calibration-and-inspect-its-difference)
+The [example deployer](../bazel/deployments/resources/README.md#working-changes-and-generated-outputs)
 implements this contract with persistent working prefixes, digest/text diffs and
 checkpoint archives. It does not validate physical calibration or keep a
 continuous audit history of every external write. Secrets remain outside it.
@@ -166,16 +178,15 @@ Neither approach permits hidden, unrecorded mutation of active asset contents.
 
 ## Current launcher gaps and proposed validation
 
-The registry's launch runner respects an explicit AMENT_PREFIX_PATH and ament
-resource lookup searches prefixes in order. Our current root
-[setup template](../bazel/runtime/setup.bash.in) instead forces one prefix.
-Both [run](../bazel/runtime/run) and
-[run_simulator.sh.in](../bazel/runtime/run_simulator.sh.in) then use that variable
-as a single launch-file directory. They need a separate SOFTWARE_PREFIX and an
-explicit deployment-profile interface. The core launcher also appends fixed
-sample vehicle/sensor arguments, which must become profile selections.
+The registry's launch runner respects explicit AMENT_PREFIX_PATH ordering.
+The software-owned [run](../bazel/runtime/run) and
+[run_simulator.sh.in](../bazel/runtime/run_simulator.sh.in) now retain their own
+software launch-file prefix while prepending the generic working-resource
+prefix for indexed lookup. They route logs to the generated-output directory.
+The deployer does not source setup, interpret launch files or select arguments
+from a profile. The product owns its complete run command and dependencies.
 
-A future implementation should validate these behaviors before claiming support:
+The broader independent-management design would require these additional gates:
 
 - Switch two complete map providers with the same software digest and verify
   actual package-share resolution and required resource contents.

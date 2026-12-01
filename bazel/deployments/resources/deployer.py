@@ -1,6 +1,6 @@
 # Copyright 2026 Taeseung Sohn
 # SPDX-License-Identifier: Apache-2.0
-"""Example local deployer for indexed, writable deployment resources."""
+"""Example local deployer for a software product and unified injected resources."""
 
 import argparse
 import contextlib
@@ -9,7 +9,7 @@ import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import shutil
 import tarfile
 import tempfile
@@ -37,13 +37,6 @@ def content_inventory(root, links=False):
     return files
 
 
-def relative(value):
-    path = PurePosixPath(value)
-    if not value or path.is_absolute() or '..' in path.parts or ':' in value or str(path) != value:
-        raise ValueError('Expected a normalized relative path: ' + value)
-    return value
-
-
 def inventory(root, links=False):
     result = {}
     for path in sorted(root.rglob('*')):
@@ -59,29 +52,19 @@ def inventory(root, links=False):
     return result
 
 
-def asset_packages(root):
+def resource_inventory(root):
     files = inventory(root)
-    marker = 'share/ament_index/resource_index/packages/'
-    packages = sorted(name[len(marker):] for name in files if name.startswith(marker))
-    if not packages or any(not name.endswith('_asset') or '/' in name for name in packages):
-        raise ValueError('Resources require complete indexed _asset packages')
-    for package in packages:
-        if not (root / 'share' / package / 'package.xml').is_file():
-            raise ValueError('Missing asset package.xml: ' + package)
     for name, metadata in files.items():
-        if not (name in [marker + package for package in packages] or
-                any(name.startswith('share/' + package + '/') for package in packages)):
-            raise ValueError('Non-asset file in resource prefix: ' + name)
         if metadata['mode'] & 0o111:
             raise ValueError('Executable files do not belong in resource prefixes: ' + name)
-    return packages
+    return files
 
 
 def pack(prefix, output):
     prefix = Path(prefix).resolve()
     if Path(output).resolve().is_relative_to(prefix):
         raise ValueError('Archive output must be outside its input prefix')
-    asset_packages(prefix)
+    resource_inventory(prefix)
     with tarfile.open(output, 'w') as archive:
         for name in inventory(prefix):
             info = archive.gettarinfo(str(prefix / name), arcname=name)
@@ -103,112 +86,82 @@ def unpack(archive, destination):
 @contextlib.contextmanager
 def locked(state):
     state.mkdir(parents=True, exist_ok=True)
-    if ':' in str(state):
-        raise ValueError('State path cannot contain the ament prefix delimiter')
     with (state / '.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
 
-def profile_from(path):
-    profile = json.loads(Path(path).read_text())
-    if profile.get('schema') != 1:
-        raise ValueError('Unsupported launch profile schema')
-    for key in ('setup', 'entrypoint', 'launch'):
-        relative(profile[key])
-    if not all(isinstance(arg, str) for arg in profile['arguments']):
-        raise ValueError('Launch arguments must be strings')
-    for argument in profile.get('asset_arguments', []):
-        relative(argument['path'])
-        if argument['package'] not in profile['asset_packages']:
-            raise ValueError('Argument uses an undeclared asset package')
-    return profile
-
-
-def install(state, software, resources, profile_path, vehicle):
+def prepare(state, software, resources):
     software, resources = Path(software).resolve(), Path(resources).resolve()
     if not software.is_dir() or not resources.is_dir():
         raise ValueError('Expected installed software and resource directories, not archives')
     if any(prefix.is_relative_to(state) or state.is_relative_to(prefix) for prefix in (software, resources)):
         raise ValueError('Installed input prefixes must be outside writable deployment state')
-    profile = profile_from(profile_path)
-    packages = asset_packages(resources)
-    if packages != sorted(profile['asset_packages']):
-        raise ValueError('Resource packages do not match the required profile')
+    resource_inventory(resources)
     baseline = content_inventory(resources)
-    selection = {'schema': 2, 'software_sha256': identity(content_inventory(software, links=True)),
-                 'resources_sha256': identity(baseline), 'profile': profile, 'vehicle': vehicle}
-    deployment = identity(selection)
-    vehicle_file = state / 'vehicle.json'
-    if vehicle_file.exists() and json.loads(vehicle_file.read_text()) != vehicle:
-        raise ValueError('State belongs to another vehicle')
-    if not vehicle_file.exists():
-        vehicle_file.write_bytes(encoded(vehicle))
-    software_prefix = software / (profile['entrypoint'] + '.runfiles/_main')
-    for path in (software / profile['setup'], software / profile['entrypoint'],
-                 software_prefix / profile['launch']):
-        if not path.is_file():
-            raise ValueError('Missing software entrypoint/setup/launch: ' + str(path))
-    resource_states = state / 'resources'
-    resource_states.mkdir(exist_ok=True)
-    resource_state = resource_states / selection['resources_sha256']
-    if not resource_state.exists():
-        with tempfile.TemporaryDirectory(dir=resource_states, prefix='.staging-') as temporary:
-            staged = Path(temporary) / 'resources'
-            staged.mkdir()
-            shutil.copytree(resources, staged / 'baseline')
-            for path in (staged / 'baseline').rglob('*'):
+    selection = {'schema': 3, 'software_sha256': identity(content_inventory(software, links=True)),
+                 'resources_sha256': identity(baseline)}
+    selection_id = identity(selection)
+    if not (software / 'run').is_file() or not os.access(software / 'run', os.X_OK):
+        raise ValueError('Software product requires an executable run entrypoint')
+    if any((state / name).exists() or (state / name).is_symlink()
+           for name in ('deployments', 'resources', 'active', 'vehicle.json', 'software')):
+        raise ValueError('Previous prototype state requires explicit migration; use fresh state')
+    working = state / 'working'
+    if working.is_symlink():
+        raise ValueError('Working set must be a real directory')
+    metadata = state / 'selection.json'
+    if metadata.exists():
+        previous = json.loads(metadata.read_text())
+        if previous.get('schema') != 3:
+            raise ValueError('Unsupported deployment state schema')
+        if previous['resources_sha256'] != selection['resources_sha256']:
+            raise ValueError('Resource baseline is fixed for existing state; resource redeployment is not implemented')
+        if not working.is_dir():
+            raise ValueError('Initialized working set is missing; explicit recovery is required')
+    elif working.exists():
+        raise ValueError('Working set exists without baseline metadata; explicit recovery is required')
+    if not working.exists():
+        with tempfile.TemporaryDirectory(dir=state, prefix='.staging-') as temporary:
+            staged = Path(temporary) / 'working'
+            shutil.copytree(resources, staged)
+            staged.chmod(0o755)
+            for path in staged.rglob('*'):
                 path.chmod(0o755 if path.is_dir() else 0o644)
-            if inventory(staged / 'baseline') != baseline:
-                raise ValueError('Resource baseline changed during installation')
-            shutil.copytree(staged / 'baseline', staged / 'working')
-            os.rename(staged, resource_state)
-    if baseline != inventory(resource_state / 'baseline'):
-        raise ValueError('Deployed baseline was modified')
-    if asset_packages(resource_state / 'baseline') != sorted(profile['asset_packages']):
-        raise ValueError('Resource packages do not match the required profile')
-    deployments = state / 'deployments'
-    deployments.mkdir(exist_ok=True)
-    destination = deployments / deployment
-    if not destination.exists():
-        with tempfile.TemporaryDirectory(dir=deployments, prefix='.staging-') as temporary:
-            staged = Path(temporary) / 'deployment'
-            staged.mkdir()
-            for name in ('baseline', 'working'):
-                (staged / name).symlink_to('../../resources/' + selection['resources_sha256'] + '/' + name)
-            os.rename(staged, destination)
+            if inventory(staged) != baseline:
+                raise ValueError('Resource baseline changed during preparation')
+            os.rename(staged, working)
+    if working.is_symlink() or not working.is_dir():
+        raise ValueError('Working set must be a real directory')
+    resource_inventory(working)
     # Location is a runtime binding, not part of the portable content identity.
-    selection.update(software_path=str(software), baseline=baseline)
-    temporary = destination / 'deployment.json.next'
+    selection.update(id=selection_id, software_path=str(software), baseline_path=str(resources), baseline=baseline)
+    temporary = state / 'selection.json.next'
     temporary.write_bytes(encoded(selection))
-    os.replace(temporary, destination / 'deployment.json')
-    return deployment
+    os.replace(temporary, metadata)
+    descriptor = os.open(state, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+    return selection_id
 
 
-def selected(state, deployment=None):
-    if deployment is not None:
-        if len(deployment) != 64 or any(c not in '0123456789abcdef' for c in deployment):
-            raise ValueError('Expected deployment SHA256')
-        root = state / 'deployments' / deployment
-    else:
-        root = (state / 'active').resolve(strict=True)
-        if root.parent != state / 'deployments':
-            raise ValueError('Active selection escapes deployment state')
-    manifest = json.loads((root / 'deployment.json').read_text())
-    if manifest.get('schema') != 2:
-        raise ValueError('Unsupported deployment state schema; archive-based state is not migrated automatically')
-    resource_state = state / 'resources' / manifest['resources_sha256']
-    for name in ('baseline', 'working'):
-        if (root / name).resolve() != resource_state / name:
-            raise ValueError('Resource selection escapes its baseline state')
-    if manifest['baseline'] != inventory(root / 'baseline'):
+def selected(state):
+    manifest = json.loads((state / 'selection.json').read_text())
+    if manifest.get('schema') != 3:
+        raise ValueError('Unsupported deployment state schema; previous prototype state is not migrated automatically')
+    if (state / 'working').is_symlink() or not (state / 'working').is_dir():
+        raise ValueError('Working set must be a real directory')
+    baseline = Path(manifest['baseline_path'])
+    if not baseline.is_dir() or manifest['baseline'] != content_inventory(baseline):
         raise ValueError('Deployed baseline was modified')
-    return root, manifest
+    return state, manifest
 
 
-def changes(state, deployment=None):
-    root, manifest = selected(state, deployment)
-    current = inventory(root / 'working')
+def changes(state):
+    root, manifest = selected(state)
+    current = resource_inventory(root / 'working')
     baseline = manifest['baseline']
     difference = {}
     for path in sorted(baseline.keys() | current.keys()):
@@ -216,7 +169,8 @@ def changes(state, deployment=None):
             continue
         record = {'deployed': baseline.get(path), 'current': current.get(path)}
         if path in baseline and path in current:
-            before, after = ((root / directory / path).read_bytes() for directory in ('baseline', 'working'))
+            before = (Path(manifest['baseline_path']) / path).read_bytes()
+            after = (root / 'working' / path).read_bytes()
             if len(before) + len(after) <= 1024 * 1024:
                 try:
                     record['patch'] = ''.join(difflib.unified_diff(
@@ -225,34 +179,9 @@ def changes(state, deployment=None):
                 except UnicodeDecodeError:
                     pass
         difference[path] = record
-    return {'deployment': root.name, 'software_sha256': manifest['software_sha256'],
-            'resources_sha256': manifest['resources_sha256'], 'vehicle': manifest['vehicle'],
+    return {'selection': manifest['id'], 'software_sha256': manifest['software_sha256'],
+            'resources_sha256': manifest['resources_sha256'],
             'working_sha256': identity(current), 'changes': difference}
-
-
-def validate_working(root, manifest):
-    if asset_packages(root / 'working') != sorted(manifest['profile']['asset_packages']):
-        raise ValueError('Working resource package selection changed')
-
-
-def activate(state, deployment, preserve_dirty=False):
-    root, manifest = selected(state, deployment)
-    validate_working(root, manifest)
-    active = state / 'active'
-    if active.is_symlink():
-        if active.resolve() == root:
-            return
-        if changes(state)['changes'] and not preserve_dirty:
-            raise ValueError('Active resources are modified; checkpoint them and use --preserve-dirty to switch')
-    temporary = state / 'active.next'
-    temporary.unlink(missing_ok=True)
-    temporary.symlink_to('deployments/' + deployment)
-    os.replace(temporary, active)
-    descriptor = os.open(state, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
 
 
 def checkpoint(state, output):
@@ -273,46 +202,29 @@ def checkpoint(state, output):
 
 def execute(state, extra):
     root, manifest = selected(state)
-    validate_working(root, manifest)
-    profile = manifest['profile']
+    resource_inventory(root / 'working')
     software = Path(manifest['software_path'])
     if identity(content_inventory(software, links=True)) != manifest['software_sha256']:
-        raise ValueError('Software content changed after installation')
-    prefix = software / (profile['entrypoint'] + '.runfiles/_main')
-    working = root / 'working'
-    arguments = list(profile['arguments'])
-    for argument in profile.get('asset_arguments', []):
-        path = working / 'share' / argument['package'] / argument['path']
-        if not path.is_file():
-            raise ValueError('Missing selected asset argument file: ' + str(path))
-        arguments.append(argument['argument'] + ':=' + str(path))
-    script = ('source "$1"; export PYTHONDONTWRITEBYTECODE=1; '
-              'export SOFTWARE_PREFIX="$2"; export AMENT_PREFIX_PATH="$3:$2"; '
-              'export LD_LIBRARY_PATH="$2/lib"; export RUNFILES_DIR="$4"; shift 4; exec "$@"')
-    os.execv('/bin/bash', ['/bin/bash', '-eu', '-c', script, 'deployment',
-                         str(software / profile['setup']), str(prefix), str(working),
-                         str(software / (profile['entrypoint'] + '.runfiles')),
-                         str(software / profile['entrypoint']), str(prefix / profile['launch']),
-                         *arguments, *extra])
+        raise ValueError('Software content changed after preparation')
+    generated = state / 'generated'
+    generated.mkdir(exist_ok=True)
+    environment = dict(os.environ, AUTOWARE_RESOURCE_PREFIX=str(root / 'working'),
+                       AUTOWARE_GENERATED_DIR=str(generated))
+    os.execve(software / 'run', [str(software / 'run'), *extra], environment)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    package = commands.add_parser('pack', help='Package an external indexed _asset prefix')
+    package = commands.add_parser('pack', help='Package a unified resource directory for transport')
     package.add_argument('--prefix', type=Path, required=True)
     package.add_argument('--output', type=Path, required=True)
-    for name in ('install', 'start', 'activate', 'status', 'checkpoint', 'run'):
+    for name in ('prepare', 'start', 'status', 'checkpoint', 'run'):
         command = commands.add_parser(name)
         command.add_argument('--state', type=Path, required=True)
-        if name in ('install', 'start'):
+        if name in ('prepare', 'start'):
             command.add_argument('--software', type=Path, required=True)
             command.add_argument('--resources', type=Path, required=True)
-            command.add_argument('--profile', type=Path, required=True)
-            command.add_argument('--vehicle', required=True)
-        if name == 'activate':
-            command.add_argument('--deployment', required=True)
-            command.add_argument('--preserve-dirty', action='store_true')
         if name == 'checkpoint':
             command.add_argument('--output', type=Path, required=True)
         if name in ('start', 'run'):
@@ -324,16 +236,10 @@ def main():
             return
         state = args.state.resolve()
         with locked(state):
-            if args.command in ('install', 'start'):
-                deployment = install(state, args.software, args.resources, args.profile, args.vehicle)
-                if args.command == 'install':
-                    print(deployment)
-                else:
-                    if (state / 'active').is_symlink() and (state / 'active').resolve().name != deployment:
-                        raise ValueError('Image selection changed; install and activate it explicitly')
-                    activate(state, deployment)
-            elif args.command == 'activate':
-                activate(state, args.deployment, args.preserve_dirty)
+            if args.command in ('prepare', 'start'):
+                selection = prepare(state, args.software, args.resources)
+                if args.command == 'prepare':
+                    print(selection)
             elif args.command == 'status':
                 print(encoded(changes(state)).decode(), end='')
             elif args.command == 'checkpoint':

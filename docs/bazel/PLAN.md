@@ -303,8 +303,9 @@ only when your current target demonstrates the need.
   [evidence: payload and image execution](JOURNAL.md#2026-11-20-phase-72--thin-oci-core-distribution);
   [full simulator distribution and loaded-library audit](JOURNAL.md#2026-11-23-phase-734--isolated-simulator-oci-distribution).
 - [ ] Use the [product-owned entrypoint directory contract](DEVELOPING.md#product-entrypoint-resource-contract) for injected resources and generated outputs.
-- [ ] Separate immutable release/domain resources from persistent vehicle records,
-  and define activation/state compatibility before updating them.
+- [ ] Keep immutable software/baseline resources, one persistent working set and
+  separate generated outputs. Leave independent ODD/vehicle management outside
+  the build graph and defer it in the example deployer.
   [Application update convention](DEVELOPING.md#ostree-application-distribution);
   [Writable indexed assets and deployed-baseline differences](../../bazel/deployments/resources/README.md);
   Preserve direct executable image/checkouts; archives remain build intermediates.
@@ -3267,6 +3268,13 @@ implements that boundary for native/OCI/application-only OSTree. It does not
 close the full modular runtime gate or change the mainline launchers.
 OCI/OSTree contain executable software directories and indexed asset baselines,
 not nested software archives. Only asset copies live in persistent writable state.
+The current example has one software-owned run entrypoint, a supplied read-only
+unified resource baseline, its writable working copy and separate generated
+outputs. It has no launch profile, vehicle assignment or per-ODD/per-vehicle
+resource management. Keep one initialized baseline and one persistent working
+set; restarts/software updates do not change either resource selection. Reject
+a different baseline for existing state. Resource redeployment/migration and
+separate ODD/vehicle management remain deferred deployer tasks.
 Centralized engine-output build actions remain deferred; target-device
 preparation retains its existing role. External model injection and its cache
 contract remain a separate possible future task.

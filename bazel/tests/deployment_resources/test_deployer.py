@@ -14,7 +14,7 @@ import unittest
 
 from bazel.deployments.resources import deployer
 
-SOFTWARE, RESOURCES, PROFILE, CLI = [Path(arg).absolute() for arg in sys.argv[1:]]
+SOFTWARE, RESOURCES, CLI = [Path(arg).absolute() for arg in sys.argv[1:]]
 del sys.argv[1:]
 MAP = 'share/autoware_demo_map_asset/value.txt'
 CALIBRATION = 'share/autoware_demo_calibration_asset/value.txt'
@@ -33,9 +33,9 @@ class DeployerTest(unittest.TestCase):
         deployer.unpack(SOFTWARE, self.software)
         deployer.unpack(RESOURCES, self.resources)
 
-    def install(self, resources=None, vehicle='vehicle-1'):
+    def prepare(self, resources=None):
         with deployer.locked(self.state):
-            return deployer.install(self.state, self.software, resources or self.resources, PROFILE, vehicle)
+            return deployer.prepare(self.state, self.software, resources or self.resources)
 
     def run_cli(self, *args, success=True):
         result = subprocess.run([str(CLI), *map(str, args)], cwd='/',
@@ -53,10 +53,9 @@ class DeployerTest(unittest.TestCase):
         (prefix / MAP).write_text('map-beta\n')
         return prefix
 
-    def test_two_deployments_same_software_and_edit_preservation(self):
+    def test_fixed_baseline_and_separate_initial_resource_injection(self):
         original_software = deployer.identity(deployer.content_inventory(self.software, links=True))
-        a = self.install()
-        deployer.activate(self.state, a)
+        a = self.prepare()
         root_a, manifest_a = deployer.selected(self.state)
         self.assertEqual(deployer.changes(self.state)['changes'], {})
         observed = json.loads(self.run_cli('run', '--state', self.state, '--', 'argument with spaces').stdout)
@@ -65,7 +64,10 @@ class DeployerTest(unittest.TestCase):
         self.assertEqual(observed['prefixes'][0], str(root_a / 'working'))
         self.assertNotIn(str(root_a / 'working'), observed['libraries'])
         self.assertEqual(observed['arguments'][-1], 'argument with spaces')
-        self.assertIn('calibration:=' + str(root_a / 'working' / CALIBRATION), observed['arguments'])
+        self.assertEqual(observed['arguments'], ['argument with spaces'])
+        self.assertEqual(Path(manifest_a['baseline_path']), self.resources)
+        self.assertFalse((root_a / 'baseline').exists())
+        self.assertFalse((self.state / 'resources').exists())
 
         calibration = root_a / 'working' / CALIBRATION
         calibration.write_text('wheelbase: 2.81\n')
@@ -81,33 +83,50 @@ class DeployerTest(unittest.TestCase):
         self.run_cli('checkpoint', '--state', self.state, '--output', checkpoint)
         with tarfile.open(checkpoint) as archive:
             self.assertEqual(archive.extractfile('working/' + CALIBRATION).read(), b'wheelbase: 2.81\n')
-            self.assertEqual(json.load(archive.extractfile('changes.json'))['deployment'], a)
-        self.assertEqual(self.install(), a)
+            self.assertEqual(json.load(archive.extractfile('changes.json'))['selection'], a)
+        self.assertEqual(self.prepare(), a)
         self.assertEqual(calibration.read_text(), 'wheelbase: 2.81\n')
         (root_a / 'working' / MAP).write_text('map-alpha\n')
+        deleted = 'share/autoware_demo_calibration_asset/package.xml'
+        (root_a / 'working' / deleted).unlink()
 
         beta = self.second_resources()
-        b = self.install(beta)
+        (beta / 'new-default.txt').write_text('new baseline default\n')
+        working_before = deployer.inventory(self.state / 'working')
+        with self.assertRaisesRegex(ValueError, 'baseline is fixed'):
+            self.prepare(beta)
+        self.assertEqual(deployer.inventory(self.state / 'working'), working_before)
+        self.assertEqual(Path(deployer.selected(self.state)[1]['baseline_path']), self.resources)
+        beta_state = self.root / 'separate-initial-deployment'
+        with deployer.locked(beta_state):
+            b = deployer.prepare(beta_state, self.software, beta)
         self.assertNotEqual(a, b)
-        with self.assertRaisesRegex(ValueError, 'modified'):
-            deployer.activate(self.state, b)
-        self.assertEqual(deployer.selected(self.state)[0], root_a)
-        deployer.activate(self.state, b, preserve_dirty=True)
+        _, beta_manifest = deployer.selected(beta_state)
+        self.assertEqual(manifest_a['software_sha256'], beta_manifest['software_sha256'])
+        beta_result = json.loads(self.run_cli('run', '--state', beta_state).stdout)
+        self.assertEqual(beta_result['resources']['map'], 'map-beta\n')
+        self.assertEqual(beta_result['resources']['calibration'], 'wheelbase: 2.79\n')
         root_b, manifest_b = deployer.selected(self.state)
+        self.assertEqual(deployer.inventory(self.state / 'working'), working_before)
+        self.assertEqual(Path(manifest_b['baseline_path']), self.resources)
+        difference = deployer.changes(self.state)['changes']
+        self.assertNotIn(MAP, difference)
+        self.assertNotIn('new-default.txt', difference)
+        self.assertIsNone(difference[deleted]['current'])
         self.assertEqual(manifest_a['software_sha256'], manifest_b['software_sha256'])
         self.assertEqual(manifest_b['software_sha256'], original_software)
         self.assertFalse((self.state / 'software').exists())
         self.assertEqual(Path(manifest_a['software_path']), self.software)
         self.assertEqual(Path(manifest_b['software_path']), self.software)
         observed = json.loads(self.run_cli('run', '--state', self.state).stdout)
-        self.assertEqual(observed['resources']['map'], 'map-beta\n')
-        self.assertEqual(observed['resources']['calibration'], 'wheelbase: 2.79\n')
-        deployer.activate(self.state, a)
+        self.assertEqual(observed['resources']['map'], 'map-alpha\n')
+        self.assertEqual(observed['resources']['calibration'], 'wheelbase: 2.81\n')
+        self.assertEqual(self.prepare(), a)
         self.assertEqual(deployer.selected(self.state)[0], root_a)
         self.assertEqual(calibration.read_text(), 'wheelbase: 2.81\n')
-        self.assertEqual((root_a / 'baseline' / CALIBRATION).read_text(), 'wheelbase: 2.79\n')
+        self.assertEqual((self.resources / CALIBRATION).read_text(), 'wheelbase: 2.79\n')
         self.assertEqual(deployer.identity(deployer.content_inventory(self.software, links=True)), original_software)
-        self.assertNotEqual(root_a, root_b)
+        self.assertEqual(root_a, root_b)
 
     def test_software_keeps_models_but_no_asset_payload_or_marker(self):
         prefix = self.software
@@ -117,28 +136,24 @@ class DeployerTest(unittest.TestCase):
         self.assertTrue(models)
         self.assertTrue(all(path.read_text() == 'software-owned-model-fixture\n' for path in models))
 
-    def test_missing_provider_and_vehicle_mismatch_rejected(self):
-        a = self.install()
-        deployer.activate(self.state, a)
-        with self.assertRaisesRegex(ValueError, 'another vehicle'):
-            self.install(vehicle='another-vehicle')
+    def test_product_rejects_missing_required_resource(self):
+        self.prepare()
         root, _ = deployer.selected(self.state)
         marker = root / 'working/share/ament_index/resource_index/packages/autoware_demo_map_asset'
         marker.unlink()
         self.run_cli('run', '--state', self.state, success=False)
 
     def test_software_and_baseline_modification_rejected(self):
-        a = self.install()
-        deployer.activate(self.state, a)
+        self.prepare()
         root, manifest = deployer.selected(self.state)
         software = Path(manifest['software_path']) / 'setup.bash'
         software.write_text(software.read_text() + '\n# changed\n')
         self.assertIn('Software content changed', self.run_cli('run', '--state', self.state, success=False).stderr)
-        (root / 'baseline' / CALIBRATION).write_text('tampered\n')
+        (self.resources / CALIBRATION).write_text('tampered\n')
         with self.assertRaisesRegex(ValueError, 'baseline was modified'):
             deployer.changes(self.state)
 
-    def test_symlink_and_unindexed_resource_rejected(self):
+    def test_symlink_and_executable_resource_rejected(self):
         prefix = self.root / 'resources'
         shutil.copytree(self.resources, prefix)
         (prefix / MAP).unlink()
@@ -147,8 +162,10 @@ class DeployerTest(unittest.TestCase):
             deployer.pack(prefix, self.root / 'bad.tar')
         (prefix / MAP).unlink()
         (prefix / MAP).write_text('map\n')
-        (prefix / 'arbitrary-file').write_text('outside indexed package\n')
-        with self.assertRaisesRegex(ValueError, 'Non-asset'):
+        executable = prefix / 'arbitrary-command'
+        executable.write_text('#!/bin/sh\n')
+        executable.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, 'Executable'):
             deployer.pack(prefix, self.root / 'bad.tar')
 
     def test_archives_are_transport_only_and_escape_is_rejected(self):
@@ -158,10 +175,10 @@ class DeployerTest(unittest.TestCase):
             member.size = 1
             output.addfile(member, io.BytesIO(b'x'))
         with self.assertRaisesRegex(ValueError, 'directories, not archives'):
-            self.install(archive)
+            self.prepare(archive)
         with self.assertRaises(tarfile.TarError):
             deployer.unpack(archive, self.root / 'unpacked')
-        self.assertFalse((self.state / 'active').exists())
+        self.assertFalse((self.state / 'selection.json').exists())
         self.assertFalse((self.root / 'escape').exists())
 
     def test_binary_and_permission_changes_are_trackable(self):
@@ -169,8 +186,7 @@ class DeployerTest(unittest.TestCase):
         shutil.copytree(self.resources, prefix)
         binary_name = 'share/autoware_demo_calibration_asset/calibration.bin'
         (prefix / binary_name).write_bytes(b'\x00\xff')
-        deployment = self.install(prefix)
-        deployer.activate(self.state, deployment)
+        self.prepare(prefix)
         root, _ = deployer.selected(self.state)
         (root / 'working' / binary_name).write_bytes(b'\x00\xfe')
         (root / 'working' / CALIBRATION).chmod(0o640)
@@ -179,9 +195,8 @@ class DeployerTest(unittest.TestCase):
         self.assertNotIn('patch', report[binary_name])
         self.assertEqual(report[CALIBRATION]['current']['mode'], 0o640)
 
-    def test_start_is_idempotent_and_new_image_needs_activation(self):
-        args = ['start', '--software', self.software, '--resources', self.resources,
-                '--profile', PROFILE, '--vehicle', 'vehicle-1', '--state', self.state]
+    def test_restart_preserves_working_set_and_rejects_another_baseline(self):
+        args = ['start', '--software', self.software, '--resources', self.resources, '--state', self.state]
         self.run_cli(*args)
         root, _ = deployer.selected(self.state)
         (root / 'working' / CALIBRATION).write_text('wheelbase: 2.85\n')
@@ -190,25 +205,25 @@ class DeployerTest(unittest.TestCase):
         beta = self.second_resources()
         args[args.index(self.resources)] = beta
         result = self.run_cli(*args, success=False)
-        self.assertIn('activate it explicitly', result.stderr)
+        self.assertIn('baseline is fixed', result.stderr)
+        self.assertEqual((root / 'working' / CALIBRATION).read_text(), 'wheelbase: 2.85\n')
         self.assertEqual(deployer.selected(self.state)[0], root)
 
     def test_software_update_reuses_calibration_for_unchanged_resource_baseline(self):
-        a = self.install()
-        deployer.activate(self.state, a)
+        a = self.prepare()
         old, _ = deployer.selected(self.state)
         (old / 'working' / CALIBRATION).write_text('wheelbase: 2.91\n')
         software_tree = self.root / 'updated-software'
         shutil.copytree(self.software, software_tree, symlinks=True)
         (software_tree / 'release-note.txt').write_text('software update\n')
         with deployer.locked(self.state):
-            b = deployer.install(self.state, software_tree, self.resources, PROFILE, 'vehicle-1')
-            deployer.activate(self.state, b, preserve_dirty=True)
+            b = deployer.prepare(self.state, software_tree, self.resources)
         updated, _ = deployer.selected(self.state)
-        self.assertNotEqual(old, updated)
+        self.assertNotEqual(a, b)
+        self.assertEqual(old, updated)
         self.assertEqual((old / 'working').resolve(), (updated / 'working').resolve())
         self.assertEqual((updated / 'working' / CALIBRATION).read_text(), 'wheelbase: 2.91\n')
-        deployer.activate(self.state, a, preserve_dirty=True)
+        self.assertEqual(self.prepare(), a)
         self.assertEqual((deployer.selected(self.state)[0] / 'working' / CALIBRATION).read_text(), 'wheelbase: 2.91\n')
 
     def test_readonly_software_runs_in_place_and_identity_survives_relocation(self):
@@ -219,19 +234,80 @@ class DeployerTest(unittest.TestCase):
         for path in self.resources.rglob('*'):
             if path.is_file():
                 path.chmod(0o444)
+        self.resources.chmod(0o555)
+        self.addCleanup(self.resources.chmod, 0o755)
         self.assertEqual(deployer.identity(deployer.content_inventory(self.software, links=True)), expected)
-        a = self.install()
-        deployer.activate(self.state, a)
+        a = self.prepare()
+        (self.state / 'working/new-calibration.txt').write_text('writable working root\n')
         observed = json.loads(self.run_cli('run', '--state', self.state).stdout)
         self.assertTrue(Path(observed['executable']).is_relative_to(self.software))
         self.assertFalse((self.state / 'software').exists())
         relocated = self.root / 'relocated-software'
         shutil.copytree(self.software, relocated, symlinks=True)
         with deployer.locked(self.state):
-            b = deployer.install(self.state, relocated, self.resources, PROFILE, 'vehicle-1')
+            b = deployer.prepare(self.state, relocated, self.resources)
         self.assertEqual(a, b)
         observed = json.loads(self.run_cli('run', '--state', self.state).stdout)
         self.assertTrue(Path(observed['executable']).is_relative_to(relocated))
+
+    def test_generated_outputs_are_separate_and_survive_restart(self):
+        args = ['start', '--software', self.software, '--resources', self.resources, '--state', self.state]
+        observed = json.loads(self.run_cli(*args).stdout)
+        generated = Path(observed['generated'])
+        self.assertEqual(generated, self.state / 'generated')
+        for name in ('rosbag/example.record', 'engines/example.engine'):
+            self.assertTrue((generated / name).is_file())
+        (generated / 'retained.record').write_text('recorded output\n')
+        self.run_cli(*args)
+        self.assertEqual((generated / 'retained.record').read_text(), 'recorded output\n')
+        self.assertEqual(deployer.changes(self.state)['changes'], {})
+        checkpoint = self.root / 'resources-only.tar'
+        deployer.checkpoint(self.state, checkpoint)
+        with tarfile.open(checkpoint) as archive:
+            self.assertFalse(any('generated' in name or 'example.engine' in name for name in archive.getnames()))
+
+    def test_non_ros_entrypoint_needs_no_launch_profile_or_vehicle_assignment(self):
+        self.state = self.root / 'non-ros:state'
+        software = self.root / 'native-product'
+        resources = self.root / 'plain-resources'
+        software.mkdir()
+        resources.mkdir()
+        (resources / 'configuration.txt').write_text('unified configuration\n')
+        entrypoint = software / 'run'
+        entrypoint.write_text('#!/bin/sh\nset -eu\ncat "$AUTOWARE_RESOURCE_PREFIX/configuration.txt"\n'
+                              'printf "%s\\n" "$@"\nprintf "generated\\n" > "$AUTOWARE_GENERATED_DIR/output.txt"\n')
+        entrypoint.chmod(0o755)
+        result = self.run_cli('start', '--software', software, '--resources', resources,
+                              '--state', self.state, '--', 'argument with spaces')
+        self.assertEqual(result.stdout.splitlines(), ['unified configuration', 'argument with spaces'])
+        self.assertTrue((self.state / 'generated/output.txt').is_file())
+        self.assertFalse((self.state / 'vehicle.json').exists())
+        _, manifest = deployer.selected(self.state)
+        self.assertNotIn('profile', manifest)
+        self.assertNotIn('vehicle', manifest)
+
+    def test_legacy_state_is_rejected_without_resetting_data(self):
+        (self.state / 'deployments').mkdir()
+        record = self.state / 'calibration-record.txt'
+        record.write_text('preserve me\n')
+        with self.assertRaisesRegex(ValueError, 'explicit migration'):
+            self.prepare()
+        self.assertEqual(record.read_text(), 'preserve me\n')
+        self.assertFalse((self.state / 'working').exists())
+
+    def test_missing_or_unbound_working_set_is_not_automatically_reseeded(self):
+        working = self.state / 'working'
+        working.mkdir()
+        (working / 'calibration.txt').write_text('preserve orphaned data\n')
+        with self.assertRaisesRegex(ValueError, 'without baseline metadata'):
+            self.prepare()
+        self.assertEqual((working / 'calibration.txt').read_text(), 'preserve orphaned data\n')
+        shutil.rmtree(working)
+        self.prepare()
+        shutil.rmtree(working)
+        with self.assertRaisesRegex(ValueError, 'explicit recovery'):
+            self.prepare()
+        self.assertFalse(working.exists())
 
 
 if __name__ == '__main__':

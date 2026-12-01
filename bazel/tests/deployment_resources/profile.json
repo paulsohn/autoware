@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "setup": "setup.bash",
-  "entrypoint": "software_probe",
-  "launch": "bazel/tests/deployment_resources/launch.xml",
-  "asset_packages": ["autoware_demo_map_asset", "autoware_demo_calibration_asset"],
-  "arguments": ["use_sim_time:=true"],
-  "asset_arguments": [{"argument": "calibration", "package": "autoware_demo_calibration_asset", "path": "value.txt"}]
-}

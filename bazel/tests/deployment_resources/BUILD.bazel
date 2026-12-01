@@ -26,7 +26,6 @@ py_binary(
     name = "software_probe",
     srcs = ["probe.py"],
     data = [
-        "launch.xml",
         ":calibration_index",
         ":map_index",
         ":ml_index",
@@ -58,6 +57,7 @@ software_runtime(
 pkg_tar(
     name = "software",
     srcs = [
+        "run",
         ":setup",
         ":software_without_assets",
     ],
@@ -99,7 +99,6 @@ pkg_tar(
 pkg_tar(
     name = "payload",
     files = {
-        "profile.json": "usr/lib/autoware-deployment/profile.json",
         "//bazel/deployments/resources:entrypoint": "usr/lib/autoware-deployment/start",
     },
     mode = "0644",
@@ -149,11 +148,9 @@ py_test(
     args = [
         "$(rootpath :software)",
         "$(rootpath :resources)",
-        "$(rootpath profile.json)",
         "$(rootpath //bazel/deployments/resources:deployer)",
     ],
     data = [
-        "profile.json",
         ":resources",
         ":software",
         "//bazel/deployments/resources:deployer",
@@ -191,12 +188,10 @@ py_test(
     args = [
         "$(rootpath //bazel/deployments/resources:core_software)",
         "$(rootpath //bazel/deployments/resources:map_resources)",
-        "$(rootpath //bazel/deployments/resources:core_profile.json)",
         "$(rootpath //bazel/deployments/resources:deployer)",
         "$(rootpath //bazel/tests:core_bundle_tests)",
     ],
     data = [
-        "//bazel/deployments/resources:core_profile.json",
         "//bazel/deployments/resources:core_software",
         "//bazel/deployments/resources:deployer",
         "//bazel/deployments/resources:map_resources",

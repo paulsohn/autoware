@@ -6,7 +6,5 @@ root=$(cd -- "$(dirname -- "$0")/../../.." && pwd -P)
 root=${root%/}
 exec "$root/opt/autoware-deployer/deployer" start \
   --software "$root/opt/autoware" \
-  --resources "${AUTOWARE_RESOURCE_PREFIX:-$root/usr/share/autoware/assets/baseline}" \
-  --profile "${AUTOWARE_PROFILE:-$root/usr/lib/autoware-deployment/profile.json}" \
-  --vehicle "${AUTOWARE_VEHICLE:?set a non-secret vehicle assignment}" \
+  --resources "${AUTOWARE_RESOURCE_BASELINE:-$root/usr/share/autoware/assets/baseline}" \
   --state "${AUTOWARE_STATE_DIR:-/var/lib/autoware}" -- "$@"

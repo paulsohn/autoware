@@ -56,8 +56,7 @@ class FormatsTest(unittest.TestCase):
             run(sdk, '--repo=' + str(distribution / 'repo'), 'checkout', '--user-mode', '--force-copy',
                 metadata['commit'], str(checkout))
             payload = 'usr/lib/autoware-deployment'
-            for name in ('profile.json', 'start'):
-                self.assertEqual(sha256(image_root / payload / name), sha256(checkout / payload / name))
+            self.assertEqual(sha256(image_root / payload / 'start'), sha256(checkout / payload / 'start'))
             for prefix in ('opt/autoware', 'usr/share/autoware/assets/baseline'):
                 self.assertEqual(content_inventory(image_root / prefix, links=True),
                                  content_inventory(checkout / prefix, links=True))
@@ -68,6 +67,7 @@ class FormatsTest(unittest.TestCase):
             for name, tree in [('oci', image_root), ('ostree', checkout)]:
                 self.assertFalse((tree / payload / 'software.tar.gz').exists())
                 self.assertFalse((tree / payload / 'resources.tar.gz').exists())
+                self.assertFalse((tree / payload / 'profile.json').exists())
                 self.assertTrue((tree / 'opt/autoware/software_probe').is_file())
                 for prefix in ('opt/autoware', 'usr/share/autoware/assets/baseline'):
                     for path in (tree / prefix).rglob('*'):
@@ -77,7 +77,7 @@ class FormatsTest(unittest.TestCase):
                 result = subprocess.run([str(tree / payload / 'start')], cwd='/', capture_output=True, text=True,
                                         timeout=40, env={
                                             'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1',
-                                            'AUTOWARE_STATE_DIR': str(state), 'AUTOWARE_VEHICLE': 'fixture',
+                                            'AUTOWARE_STATE_DIR': str(state),
                                         })
                 self.assertEqual(result.returncode, 0, result.stderr)
                 observed = json.loads(result.stdout)
@@ -86,7 +86,12 @@ class FormatsTest(unittest.TestCase):
                 self.assertIn(str(state), observed['prefixes'][0])
                 self.assertTrue(Path(observed['executable']).is_relative_to(tree / 'opt/autoware'))
                 self.assertFalse((state / 'software').exists())
-                selection = json.loads((state / 'active/deployment.json').read_text())
+                self.assertTrue((state / 'generated/engines/example.engine').is_file())
+                self.assertTrue((state / 'generated/rosbag/example.record').is_file())
+                self.assertFalse((state / 'vehicle.json').exists())
+                selection = json.loads((state / 'selection.json').read_text())
+                self.assertFalse((state / 'resources').exists())
+                self.assertTrue((state / 'working').is_dir())
                 selections.append((selection['software_sha256'], selection['resources_sha256']))
             self.assertEqual(selections[0], selections[1], 'Content identities must survive format/check-out differences')
 

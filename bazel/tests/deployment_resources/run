@@ -1,0 +1,10 @@
+#!/bin/bash
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+bundle=$(cd -- "$(dirname -- "$0")" && pwd -P)
+source "$bundle/setup.bash"
+export AMENT_PREFIX_PATH="${AUTOWARE_RESOURCE_PREFIX:?}:$AMENT_PREFIX_PATH"
+export RUNFILES_DIR="$bundle/software_probe.runfiles"
+export PYTHONDONTWRITEBYTECODE=1
+exec "$bundle/software_probe" "$@"

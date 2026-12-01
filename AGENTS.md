@@ -51,6 +51,13 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   and persistent writable working copy with inspectable differences;
   Assemble executable software trees directly into OCI/OSTree artifacts.
   Archives are transport/build intermediates, not runtime software installers.
+  Keep the example deployer simple: one software-owned run entrypoint, one
+  read-only unified injected-resource baseline and one writable working set.
+  Initialize that working set only once and keep its baseline fixed. Restarts
+  and software updates must not reset it; resource redeployment is deferred.
+  Store generated outputs separately. Defer independent ODD/vehicle resource
+  management; do not encode those assignments in the product graph. The product
+  owns its complete startup command, not a deployer launch-profile schema.
   do not introduce a backend or provisioning framework without a concrete task.
   `bazel/` owns product composition, standalone integration tests and interface
   collections; it may also consume third-party providers directly. `src/`

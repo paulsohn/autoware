@@ -1840,8 +1840,14 @@ and compare them against their deployed baseline. The example deployment targets
 do not change the ordinary launcher/bundle targets.
 Keep OCI/OSTree software directly executable in its installed tree. Archives
 are build/transport intermediates; do not extract software into device state
-on application startup. The deployer initializes only asset baseline/working
-copies and records the installed software prefix and content identity.
+on application startup. The supplied baseline stays read-only; the deployer
+creates one working copy and a separate generated-output directory. The product's
+run entrypoint owns environment/process setup and consumes AUTOWARE_RESOURCE_PREFIX
+and AUTOWARE_GENERATED_DIR. There is no deployer launch profile or vehicle field.
+Independent ODD/vehicle lifecycle management remains outside the graph and is deferred.
+The working set is initialized only once against a fixed baseline. Restarts and
+software updates preserve it. A different baseline for existing state is rejected;
+resource redeployment and migration are outside the example's current contract.
 
 ### Product entrypoint resource contract
 

@@ -34076,6 +34076,10 @@ selected for later product acceptance.
 
 ## 2026-12-01 — Direct executable trees for the parked deployer
 
+The executable-tree convention remains. Its profile/vehicle fields and
+version-keyed state below are superseded by the
+[single-entrypoint unified resource model](#deployment-unified-working-set).
+
 Purpose: preserve the ordinary bazel branch's deployment convention in the
 asset-state experiment. Inspect core_payload/core_layer and the existing
 OSTree commit tool: their archive inputs supply individual installed files.
@@ -34174,3 +34178,72 @@ and forwarded exit/arguments. Existing debug CLI/setup sources are unchanged;
 no full GUI simulator or export gate is selected for this wrapper-only commit.
 The owning deployment task separately qualifies the actual full core consumer.
 See the steady-state product entrypoint directory contract in DEVELOPING.md.
+
+<a id="deployment-unified-working-set"></a>
+
+## 2026-12-01 — Single entrypoint and fixed unified resource baseline
+
+Purpose: keep the parked deployment example limited to read-only software,
+one read-only injected baseline, one persistent writable working set and
+separate runtime-generated outputs. ODD-bound maps and vehicle-bound calibration
+have different real ownership, but independent management is deferred. Those
+assignments are deployer policy, not product build-graph configuration. Keep
+ML models in the software release and Bazel graph.
+
+Inspect the previous profile parser, vehicle binding and version-keyed working
+directories. Remove their JSON files, package-set validation and activation
+catalogue. The product supplies one executable run command; the deployer neither
+sources setup nor interprets ROS launch arguments or Bazel runfiles. The
+[entrypoint contract](#runtime-resource-entrypoint) owns that startup logic.
+Pass AUTOWARE_RESOURCE_PREFIX for the working resources and
+AUTOWARE_GENERATED_DIR for outputs. A non-ROS shell product exercises the same
+API without any launch/profile/vehicle metadata. Resource schema/package errors
+belong to the consuming product; the deployer handles opaque non-executable
+files and rejects unsupported links/types at its input boundary.
+
+Use prepare --software SOFTWARE --resources BASELINE --state STATE, followed
+by run --state STATE, or start with those same directory inputs. On first
+preparation, stage one copy of BASELINE as STATE/working and normalize directory/
+file permissions to make it writable, including the working root when the
+input root is read-only. Keep the input baseline in place; do not clone another
+baseline into state. Atomically record identities and installed path bindings
+in selection.json. STATE/generated holds outputs and is excluded from resource
+diffs/checkpoints. The storage fixture writes synthetic bag/engine files, not
+actual rosbag recordings or TensorRT engines. The real ROS entrypoint routes
+logs to generated storage; application-specific recording/preparation tools
+still own output filenames and valid engine-cache identity.
+
+The initialized baseline stays fixed. Restarts and software-only updates keep
+the same working set, including edits and deletions. A different resource
+snapshot for existing state is rejected without changing metadata or working
+contents. An identical relocated baseline is allowed. There is no automatic
+baseline switch, three-way merge, reseed or resource rollback implementation.
+Missing initialized working state, orphaned working data and previous prototype
+layouts require explicit recovery/migration rather than resetting data. New
+resource deployment remains a future backend/operator policy. A separate fresh
+state can demonstrate a different initial injection with the same software ID.
+
+Status compares the working inventory with the fixed baseline, including text
+patches, binary digests, modes and added/deleted files. Checkpoint captures only
+the working resources plus their baseline/selection identities. Keeping the
+read-only baseline available is the release/deployer's responsibility; the
+tool detects mutation. It does not authenticate artifacts, assign vehicles,
+validate physical calibration or manage independent ODD/vehicle revisions.
+
+Acceptance uses runtime/no-agnocast/expensive with local_test_jobs=1 and Cyclone
+DDS. The complete deployer gate contains fourteen cases, preserving input,
+checkpoint, software-identity and working-diff coverage while replacing obsolete
+per-baseline activation behavior with fixed-baseline/no-reset checks. The
+relocated launcher gate covers both ROS products with/without generic directory
+inputs. Actual OCI/OSTree fixture gates run the packaged startup commands and
+verify exactly one working set, no profile/vehicle metadata, retained software
+models and generated-output isolation. The unchanged complete headless core
+peer checks the real product entrypoint and injected map. All four runners pass;
+the full core_injected_oci and core_injected_ostree exports also build in the
+same combined invocation. Targeted Buildifier, Python syntax and whitespace
+checks pass. No required group is skipped or deferred within this module gate.
+
+See the [current adoption/developer guide](../../bazel/deployments/resources/README.md).
+No container/OS boot, full GUI simulator, GPU inference rerun, production state
+migration or continuous write history is claimed. The implementation remains
+parked on deployment-resource-state, outside the bazel branch's product code.

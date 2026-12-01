@@ -1,219 +1,165 @@
-# Injectable deployment resources
+# Unified injected resources
 
-This parked PoC separates deployment assets from an unchanged software artifact.
-ML models remain declared Bazel inputs and stay in the software release.
-Only explicitly selected `_asset` packages, such as maps and synthetic vehicle
-calibration, enter the deployment resource prefix. Source-owned configuration
-and libraries remain software-owned. No production provisioning backend or
-automatic vehicle calibration is implemented.
+This parked PoC uses one software product and one unified injected-resource set.
+ODD-bound and vehicle-bound resources are not managed separately. ML models
+remain in the Bazel graph and software release. The deployer has no launch
+profile, vehicle assignment or ROS/Bazel startup knowledge.
 
-## Artifact and state layout
+## Layout and contract
 
-Both OCI and application-only OSTree carry the same payload:
+The OCI image and application-only OSTree contain executable directories:
 
-```text
-/opt/autoware-deployer/deployer[.runfiles/]    pinned deployer/Python runtime
-/opt/autoware/                               executable software with ML models
-/usr/share/autoware/assets/baseline/          immutable indexed _asset baseline
-/usr/lib/autoware-deployment/profile.json     launch and required-provider contract
-/usr/lib/autoware-deployment/start            example entrypoint
-```
+~~~text
+/opt/autoware/run                         single product entrypoint
+/opt/autoware/...                         software, libraries and ML models
+/opt/autoware-deployer/deployer...        example deployer and pinned Python
+/usr/share/autoware/assets/baseline/      read-only unified injected resources
+/usr/lib/autoware-deployment/start       generic example startup command
+~~~
 
-Software executes directly from its installed tree. The deployer copies only
-asset baselines and working resources into writable persistent state, normally
-`/var/lib/autoware`. It never installs software into that state directory:
+The product owns everything behind its run command: environment setup,
+dependencies and process startup. It may use ROS launch, a native executable
+or another mechanism. The deployer invokes run directly, forwards arguments,
+and provides only these application-facing directories:
 
-```text
-vehicle.json                       non-secret vehicle assignment
-resources/<resource-content-sha>/
-  baseline/                        deployed indexed asset snapshot
-  working/                         writable indexed assets, including calibration
-deployments/<selection-sha>/
-  deployment.json                  identities and installed software path binding
-  baseline -> ../../resources/<resource-content-sha>/baseline
-  working -> ../../resources/<resource-content-sha>/working
-active -> deployments/<selection-sha>
-```
+- AUTOWARE_RESOURCE_PREFIX: the writable working set.
+- AUTOWARE_GENERATED_DIR: persistent generated outputs, such as bags and engines.
 
-The selection identity binds software/resource content digests, the canonical
-launch profile and vehicle assignment. Content identities cover relative paths,
-file bytes, internal software links and executable roles. Normalize ordinary
-read/write permission differences so read-only trees and OSTree's canonical
-permissions retain the same identity. Asset working-state differences still
-record actual permission changes. Installed absolute paths are bindings rather
-than identity inputs. Two asset selections reuse the same software tree while
-their deployment identities differ. No archives are nested inside either image.
-The model ownership fixture contains bytes labelled as a model resource to
-verify packaging and lookup; it does not perform model inference.
+The deployed resource directory is the read-only baseline. The deployer makes
+one working copy; it does not clone a second baseline into device state:
 
-`software_runtime` uses the ament provider's file mapping to exclude each
-explicit asset package's payload, marker and canonical runfiles paths.
-`asset_prefix` exposes those same complete packages to standard `pkg_tar`.
-It rejects model packages and non-resource install paths. The source target
-and its analysis dependencies remain intact; this partitions release outputs,
-not the component dependency declarations. It does not move models outside
-the build graph or scan filenames to guess which resources are deployable.
+~~~text
+STATE/
+  working/                               one persistent dirty working set
+  selection.json                         identities and installed path bindings
+  generated/                             outputs, separate from injected inputs
+~~~
 
-## Prepare and activate a deployment
+There are two resource payload copies: the supplied baseline and one persistent
+working set. Software and the baseline remain at their installed locations.
+Selection metadata records identities and baseline paths, not another payload.
+There are no per-baseline working directories or deployment activation catalogue.
 
-Build the example deployer with its bundled interpreter:
+Resource files are opaque to the deployer. The product owns any required ament
+package names, configuration schema and missing-resource errors. The example
+core consumes the indexed map, while the probe consumes map/calibration fixtures.
+There is no per-ODD/per-vehicle selection or compatibility framework.
 
-```sh
-bazel build --config=runtime //bazel/deployments/resources:deployer
-```
+## Build and run
 
-A backend can supply an already-indexed resource directory without supplying Bazel
-rules. Each `_asset` package must contain its package marker, `package.xml` and
-complete resources under `share/<package>/`. Executables, arbitrary top-level
-files and symlinks are rejected. For optional native transport, package it outside
-its input directory, then extract it before invoking the deployer:
+The core software target keeps its existing run entrypoint and runtime closure.
+software_runtime removes only explicitly selected asset-package files and
+aliases; asset_prefix packages those same complete indexed fixtures. Model
+packages remain software-owned. These are product/test declarations, not
+Starlark rules for assigning a deployment to an ODD or individual vehicle.
 
-```sh
-deployer pack --prefix /staging/vehicle-assets --output /staging/resources.tar
-mkdir /releases/vehicle-assets
-tar -xf /staging/resources.tar -C /releases/vehicle-assets
-```
+Archives remain build intermediates or native transport. OCI/OSTree assembly
+uses pkg_tar dependencies to install their contents as files, without nesting
+software archives inside the image. Build the example variants sequentially:
 
-Use the built deployer executable above, or its relocated packaged equivalent,
-for the commands below. The example `core_profile.json` selects the original
-headless core and requires `autoware_map_asset`. A profile's `asset_arguments`
-can supply indexed files to supported launch arguments. The calibration fixture
-demonstrates that mechanism; it does not add a new calibration argument to core.
-There is no automatic merge of arbitrary YAML or partial software-package overlay.
-
-```sh
-deployer install --software /opt/autoware \
-  --resources /releases/vehicle-assets --profile /releases/profile.json \
-  --vehicle vehicle-17 --state /var/lib/autoware
-# Save the printed deployment SHA as DEPLOYMENT_ID.
-deployer activate --state /var/lib/autoware --deployment "$DEPLOYMENT_ID"
-deployer run --state /var/lib/autoware
-```
-
-Stop the affected application and resource writers before activation or resource
-maintenance. Activation changes one selection pointer; it does not update running
-nodes. The launcher sources the selected software setup, then places the
-working resource prefix before the software prefix in `AMENT_PREFIX_PATH`.
-`SOFTWARE_PREFIX`, the launch file, executable and `LD_LIBRARY_PATH` remain
-software-owned. Missing required asset packages fail instead of falling back
-to sample resources. Software contents are checked before execution.
-
-## Edit calibration and inspect its difference
-
-A calibration tool writes to the indexed working share, not the image layer,
-OSTree checkout, baseline or engine cache. Keep this state on persistent storage.
-Use the same filesystem permissions or a dedicated service identity for the
-application and authorized resource writers.
-
-```sh
-# Example for a deployment containing a vehicle calibration asset package.
-readlink -f /var/lib/autoware/active
-deployer status --state /var/lib/autoware
-deployer checkpoint --state /var/lib/autoware \
-  --output /var/lib/autoware/calibration-before-update.tar
-```
-
-`status` reports added, modified and deleted files against that selection's
-deployed baseline. It includes file digests, permission changes and text patches
-for small UTF-8 files. Binary and large-file changes retain digest evidence.
-`checkpoint` saves the entire effective working prefix with `changes.json`,
-including baseline identities and deletions. It checks for concurrent changes
-while copying. Stop writers before checkpointing; the PoC does not coordinate
-arbitrary external calibration processes or record every intermediate edit.
-Store successive checkpoints if edit history is required.
-
-Repeated installation/start of the same selection preserves its working copy.
-A software-only update with the same resource baseline reuses that working copy,
-so it preserves calibration. A new resource baseline starts a separate working
-copy. Activation refuses to leave a
-dirty active selection unless `--preserve-dirty` is explicit. That option keeps
-the old working copy; it does not apply old calibration to the new baseline.
-Rollback selects the earlier working copy with its edits intact. Reviewing and
-reapplying compatible calibration changes is a deployer/operator task.
-There is no automatic cross-version merge or factory reset.
-
-## Inject into OCI or OSTree
-
-Build the affected core artifact with the costly-target opt-in:
-
-```sh
+~~~sh
 bazel build --config=runtime --config=expensive \
   //bazel/deployments/resources:core_injected_oci
 bazel build --config=runtime --config=expensive \
   //bazel/deployments/resources:core_injected_ostree
-```
+~~~
 
-For build-time injection, select another declared `asset_prefix`/resource archive
-and launch profile in the product assembly. Feed software and resource archives
-through `pkg_tar(deps=...)` to install their contents in the payload. Do not put
-the archive files themselves in `files`. These archives are build intermediates,
-as in the ordinary bazel branch. Keep the same software target: the image digest
-or OSTree commit changes, while the software content identity does not. Product
-assembly owns that choice; components do not reference it.
+For native delivery, extract transport archives once into installed software
+and baseline directories. Then use the shipped deployer:
 
-For deployment-time injection into the OCI product, bind-mount a complete
-indexed resource directory and optional profile read-only, then select them through
-`AUTOWARE_RESOURCE_PREFIX` and `AUTOWARE_PROFILE`. Set the non-secret
-`AUTOWARE_VEHICLE` assignment and mount persistent storage at
-`AUTOWARE_STATE_DIR`. Pre-create that directory writable by UID/GID 1000.
-The image root can remain read-only, with writable `/tmp` for ordinary runtime
-temporary files. Resource edits occur in the persistent state directory,
-not the immutable input prefix or disposable container writable layer. The
-software tree stays inside the immutable image and is never copied into state.
+~~~sh
+deployer start --software /opt/autoware \
+  --resources /releases/injected-resources --state /var/lib/autoware
+~~~
 
-The OSTree artifact is an application repository, not a bootable OS image.
-Check it out under a chosen release root and invoke its shipped `start` script
-with `AUTOWARE_STATE_DIR` pointing to external persistent state and
-`AUTOWARE_VEHICLE` set. The script resolves software/deployer/default-asset paths
-relative to its installed location, so it works in an image or relocated checkout.
-The same install/activate/run commands also accept installed directory prefixes.
-A host service manager owns stopping, starting and readiness checks.
+The image startup command resolves software relative to its installed release
+root. It also works from a relocated OSTree checkout. Set AUTOWARE_STATE_DIR
+to persistent writable storage. AUTOWARE_RESOURCE_BASELINE can select an external
+read-only unified resource directory instead of the example baseline. Pre-create
+container state storage writable by UID/GID 1000. The image root can remain
+read-only, with writable temporary storage as required by the application.
 
-Software rollback must restore the matching OCI image or OSTree/software tree
-before selecting its compatible saved asset state. The deployer retains asset
-working copies, not previous executable trees. Do not delete an installed
-software prefix still needed by a native application deployment.
+Only the first preparation initializes the working set from its baseline.
+That baseline stays fixed for this state directory. Restarts, software updates
+and calibration edits never replace it or reset the working set. An equivalent
+baseline at a relocated path is accepted; a different resource snapshot is
+rejected without changing state. Resource redeployment, migration/reset and
+independent ODD/vehicle update policies are deferred.
 
-Use software/state paths without whitespace for the real core profile, such as
-the default `/var/lib/autoware`. Its existing vehicle xacro launch command splits
-whitespace in resource paths. The deployer/probe checks support paths with spaces;
-this does not qualify every original component launch command for those paths.
+To prepare installed software and its resource baseline, stop the application:
 
-The `start` entrypoint initializes an empty state and restarts the same selection
-without discarding edits. An image with a different selection refuses automatic
-activation into existing state. Install it, checkpoint current edits, stop the
-application and explicitly activate the new selection.
+~~~sh
+deployer prepare --software /opt/autoware \
+  --resources /releases/injected-resources --state /var/lib/autoware
+deployer run --state /var/lib/autoware
+~~~
 
-Content hashes provide identity and corruption evidence, not authenticity or
-authorization. A production deployer must authenticate artifacts, enforce
-vehicle/profile compatibility and access control, manage state durability and
-coordinate readiness/rollback. Device secrets do not belong in resource artifacts
-or checkpoints. This example has no secret provisioning or OTA transport.
-The direct-tree state format is schema 2. The initial archive-installer schema 1
-is not migrated or reset automatically; preserve/export its asset edits before
-adopting a new state directory. No production state migration is implemented.
+Prepare records software/reference locations while preserving every working
+file and deletion. Start performs the same idempotent preparation before invoking
+the product. Missing or unbound working state is rejected rather than silently
+reseeded. The image/native release manager owns software availability and rollback;
+restoring older working contents requires a reviewed checkpoint. There is no
+baseline switching, activation catalogue or automatic resource migration command.
 
-## Verify the experiment
+The real core's existing xacro command requires software paths without
+whitespace. Use normal paths such as /opt/autoware. The generic deployer and
+non-ROS probe do not impose that application-specific restriction.
 
-Run these gates sequentially:
+## Working changes and generated outputs
 
-```sh
-bazel test --config=runtime --config=no-agnocast \
-  //bazel/tests/deployment_resources:deployer_test --test_output=errors
-bazel test --config=runtime --config=no-agnocast \
-  //bazel/tests/deployment_resources:formats_test --test_output=errors
+Edit injected configuration in the working set, leaving its baseline read-only.
+Stop resource writers before checkpointing or changing selections:
+
+~~~sh
+deployer status --state /var/lib/autoware
+deployer checkpoint --state /var/lib/autoware \
+  --output /var/lib/autoware/before-update.tar
+~~~
+
+Status reports added/deleted/changed files, permission changes, binary digests
+and small UTF-8 patches against the deployed baseline. Checkpoint captures the
+working set and changes.json. The baseline must remain available and match its
+recorded identity. Checkpoints are selected snapshots, not continuous write
+history. No baseline or working set is reset on an ordinary restart.
+
+Generated artifacts go under AUTOWARE_GENERATED_DIR, never into injected inputs,
+software or their resource checkpoints. The example ROS product routes its logs
+there. Bag recording and engine-preparation commands must select output/cache
+paths there through their normal interfaces. The product owns engine cache
+identity and compatibility; creating this directory does not validate or
+invalidate TensorRT engines automatically. See the engine compilation policy
+in docs/bazel/DEVELOPING.md.
+
+The storage probe writes synthetic bag/engine files to demonstrate separation
+and persistence. These are not actual rosbag recordings or inference engines.
+
+## Verification and limits
+
+Run the affected gates sequentially or with local_test_jobs=1:
+
+~~~sh
 bazel test --config=runtime --config=no-agnocast --config=expensive \
-  //bazel/tests/deployment_resources:core_native_test --test_output=errors
-```
+  --local_test_jobs=1 --test_output=errors \
+  //bazel/tests/deployment_resources:deployer_test \
+  //bazel/tests/deployment_resources:formats_test \
+  //bazel/tests/deployment_resources:core_native_test \
+  //bazel/tests/runtime_debug:launchers_test
+~~~
 
-The first gate checks actual ament lookup with two resource selections, direct
-execution/read-only software, relocation-stable identity, retained model content,
-writable calibration differences/checkpoints, dirty
-activation refusal, rollback, vehicle binding and invalid inputs. The format
-gate builds actual OCI blobs and an OSTree repository, verifies their matching
-unpacked payloads, verifies that no software/resource archives are embedded,
-then runs both relocated entrypoints against the probe. Software must execute
-from the installed artifact tree without a state-directory software copy. It does not boot
-a container or an OS. The core gate uses the unchanged complete headless core
-behavior peer with a separately injected map. These checks do not establish
-production calibration validity, power-loss durability or full vehicle acceptance.
+The deployer suite checks direct execution, unified baseline/working differences,
+working-set preservation across restarts/software updates, fixed-baseline
+enforcement, checkpoints,
+generated-output isolation, unsafe inputs and a non-ROS product
+with no profile or vehicle metadata. The format gate checks actual OCI/OSTree
+files, fsck/checkout and the relocated startup commands. The complete original
+headless core peer validates the real entrypoint and separately supplied map.
+The launcher gate covers both core/simulator wrappers with and without injected
+resources; it does not rerun the full GUI simulator.
+
+State schema 3 does not automatically migrate or reset earlier prototype state.
+Export needed edits with its previous tool before using fresh state. Artifact
+authentication, fleet/vehicle assignment, separate ODD/vehicle management,
+automatic calibration merge, engine lifecycle policy, state-schema migration
+and OTA transport are outside this example. No container/OS boot, power-loss
+durability, physical calibration validity or full modular driving acceptance is
+claimed. Keep secrets outside ordinary resource artifacts and checkpoints.

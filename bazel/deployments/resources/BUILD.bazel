@@ -30,6 +30,7 @@ pkg_tar(
     srcs = [
         ":core_software_runtime",
         "//bazel/runtime:core_setup",
+        "//bazel/runtime:run",
     ],
     allow_duplicates_with_different_content = False,
     compression_level = 1,
@@ -83,7 +84,6 @@ pkg_tar(
 pkg_tar(
     name = "core_injection_payload",
     files = {
-        "core_profile.json": "usr/lib/autoware-deployment/profile.json",
         "entrypoint": "usr/lib/autoware-deployment/start",
     },
     mode = "0644",
