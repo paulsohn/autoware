@@ -34005,3 +34005,41 @@ is executed in the format gate. Container/OS boot and production calibration val
 claimed. Mainline changes here only record that decision and branch pointer;
 documentation-only validation uses the unchanged branch evidence and static
 diff/link checks, with no runtime rerun. Full Phase 9.21 acceptance remains open.
+
+<a id="phase-9211-replay-map"></a>
+
+## 2026-12-01: Phase 9.21.1 matched replay map
+
+Provide the map paired with AWF's official sensor recording. Inspect the official
+rosbag tutorial and demo_artifacts URLs before selecting data. The checksum-pinned
+sample-map-rosbag.zip contains three files and uses MGRS 54SUE, WGS84. The existing
+planning map uses 54SVE; replacing one with the other would invalidate localization.
+The [asset README](../../assets/replay_map/README.md) records URL, archive and
+individual file hashes, geometry counts and resource ownership.
+
+Create an independent autoware_replay_map_asset module with a package.xml and
+ament_index. Download through its own http_archive, export the three payloads,
+then register them under share/autoware_replay_map_asset. Root selects the local
+override. Consumers resolve this package's indexed share; the asset has no product
+or recording dependency. Do not add map_config.yaml, which is absent upstream.
+Minimal ament_cmake installation fetches the identical archive for colcon users.
+
+Verification: //bazel/tests/modular_replay:map_test passes both cases under the
+runtime/no-agnocast GNU/Cyclone profile. It verifies all three hashes, 469 OSM
+nodes, 84 relations, 326867 PCD points, projection, coexistence with the planning
+map and relocated lookup. Resource-only colcon interoperability also passes:
+
+```sh
+source /opt/ros/jazzy/setup.bash
+colcon --log-base /tmp/autoware-replay-map-colcon/log build \
+  --base-paths assets/replay_map \
+  --build-base /tmp/autoware-replay-map-colcon/build \
+  --install-base /tmp/autoware-replay-map-colcon/install \
+  --packages-select autoware_replay_map_asset --symlink-install
+source /tmp/autoware-replay-map-colcon/install/setup.bash
+ros2 pkg prefix --share autoware_replay_map_asset
+```
+
+The share lookup succeeds and all three installed payloads are symlinks to
+materialized files with the recorded hashes. This qualifies resource installation,
+not a Jazzy Autoware C++ build. Next, inspect and qualify the paired recording.

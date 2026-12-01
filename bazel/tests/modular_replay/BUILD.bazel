@@ -1,0 +1,17 @@
+load("@pip_ros//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+
+py_test(
+    name = "map_test",
+    srcs = ["test_map.py"],
+    data = [
+        "@autoware_map_asset//:ament_index",
+        "@autoware_replay_map_asset//:ament_index",
+    ],
+    main = "test_map.py",
+    precompile = "disabled",
+    deps = [
+        "@ament_index_python",
+        requirement("pyyaml"),
+    ],
+)

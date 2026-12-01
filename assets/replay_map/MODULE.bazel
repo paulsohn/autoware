@@ -1,0 +1,16 @@
+module(
+    name = "autoware_replay_map_asset",
+    version = "1.0.0",
+)
+
+bazel_dep(name = "rosdistro", version = "0.0.0")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "map_data",
+    build_file = "//:archive.BUILD.bazel",
+    sha256 = "07e2da0b0bf12e2324f7083c2ce5556fb8044c50cef1da6428ab9084c3903bc8",
+    strip_prefix = "sample-map-rosbag",
+    urls = ["https://autoware-files.s3.us-west-2.amazonaws.com/maps/demos/sample-map-rosbag.zip"],
+)

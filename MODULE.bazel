@@ -344,6 +344,12 @@ local_path_override(
     path = "assets/map",
 )
 
+bazel_dep(name = "autoware_replay_map_asset")
+local_path_override(
+    module_name = "autoware_replay_map_asset",
+    path = "assets/replay_map",
+)
+
 bazel_dep(name = "autoware_tensorrt_yolox_models")
 local_path_override(
     module_name = "autoware_tensorrt_yolox_models",
