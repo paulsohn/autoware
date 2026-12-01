@@ -1838,6 +1838,10 @@ release and Bazel graph. Stop the application and resource writers before
 activation or checkpointing. Preserve modified working assets across restarts
 and compare them against their deployed baseline. The example deployment targets
 do not change the ordinary launcher/bundle targets.
+Keep OCI/OSTree software directly executable in its installed tree. Archives
+are build/transport intermediates; do not extract software into device state
+on application startup. The deployer initializes only asset baseline/working
+copies and records the installed software prefix and content identity.
 
 ### OSTree application distribution
 

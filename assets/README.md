@@ -9,6 +9,9 @@ this move does not vendor them into Git. The separate
 deployment-resource-state branch contains an [executable local deployer example](../bazel/deployments/resources/README.md)
 for OCI and application-only OSTree. It is a parked experiment, not a production
 backend. The broader provisioning responsibilities below remain a sketch.
+It preserves the ordinary executable-tree layout: software runs in place, and
+only assets are copied into writable device state. Archives remain build or
+native transport intermediates rather than files installed inside images.
 
 Arrows below mean "supplies inputs to":
 

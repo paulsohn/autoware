@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 import unittest
 
-from bazel.deployments.resources.deployer import sha256
+from bazel.deployments.resources.deployer import content_inventory, sha256
 from third_party.ostree.tool import extract_sdk, run
 
 OCI, OSTREE, SDK = [Path(arg).absolute() for arg in sys.argv[1:]]
@@ -56,24 +56,39 @@ class FormatsTest(unittest.TestCase):
             run(sdk, '--repo=' + str(distribution / 'repo'), 'checkout', '--user-mode', '--force-copy',
                 metadata['commit'], str(checkout))
             payload = 'usr/lib/autoware-deployment'
-            for name in ('software.tar.gz', 'resources.tar.gz', 'profile.json', 'start'):
+            for name in ('profile.json', 'start'):
                 self.assertEqual(sha256(image_root / payload / name), sha256(checkout / payload / name))
+            for prefix in ('opt/autoware', 'usr/share/autoware/assets/baseline'):
+                self.assertEqual(content_inventory(image_root / prefix, links=True),
+                                 content_inventory(checkout / prefix, links=True))
             tool = 'opt/autoware-deployer/deployer'
             self.assertEqual(sha256(image_root / tool), sha256(checkout / tool))
             # Use the shipped pinned interpreter/tool, outside the checkout and cache.
+            selections = []
             for name, tree in [('oci', image_root), ('ostree', checkout)]:
+                self.assertFalse((tree / payload / 'software.tar.gz').exists())
+                self.assertFalse((tree / payload / 'resources.tar.gz').exists())
+                self.assertTrue((tree / 'opt/autoware/software_probe').is_file())
+                for prefix in ('opt/autoware', 'usr/share/autoware/assets/baseline'):
+                    for path in (tree / prefix).rglob('*'):
+                        if path.is_file() and not path.is_symlink():
+                            path.chmod(0o555 if path.stat().st_mode & 0o111 else 0o444)
                 state = root / (name + '-state')
-                result = subprocess.run([str(tree / tool), 'start', '--software',
-                                         str(tree / payload / 'software.tar.gz'), '--resources',
-                                         str(tree / payload / 'resources.tar.gz'), '--profile',
-                                         str(tree / payload / 'profile.json'), '--vehicle', 'fixture',
-                                         '--state', str(state)], cwd='/', capture_output=True, text=True,
-                                        timeout=40, env={'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'})
+                result = subprocess.run([str(tree / payload / 'start')], cwd='/', capture_output=True, text=True,
+                                        timeout=40, env={
+                                            'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1',
+                                            'AUTOWARE_STATE_DIR': str(state), 'AUTOWARE_VEHICLE': 'fixture',
+                                        })
                 self.assertEqual(result.returncode, 0, result.stderr)
                 observed = json.loads(result.stdout)
                 self.assertEqual(observed['resources']['map'], 'map-alpha\n')
                 self.assertEqual(observed['resources']['ml'], 'software-owned-model-fixture\n')
                 self.assertIn(str(state), observed['prefixes'][0])
+                self.assertTrue(Path(observed['executable']).is_relative_to(tree / 'opt/autoware'))
+                self.assertFalse((state / 'software').exists())
+                selection = json.loads((state / 'active/deployment.json').read_text())
+                selections.append((selection['software_sha256'], selection['resources_sha256']))
+            self.assertEqual(selections[0], selections[1], 'Content identities must survive format/check-out differences')
 
 
 if __name__ == '__main__':

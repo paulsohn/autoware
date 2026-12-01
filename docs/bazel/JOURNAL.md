@@ -33979,6 +33979,10 @@ load acceptance. Platform compatibility remains the separate Phase 8 gate.
 
 ## 2026-12-01 — Parked deployment asset-state experiment
 
+This initial archive-installer layout is superseded by the
+[direct-tree revision](#deployment-resource-direct-trees). Its original acceptance
+evidence below describes that earlier implementation, not the current image layout.
+
 Purpose: separate deployment-selectable assets from software, permit on-device
 calibration edits and inspect their difference from the deployed baseline.
 Implement on deployment-resource-state, keeping the ordinary product targets
@@ -34067,3 +34071,74 @@ relocated payloads without a container daemon or booted OSTree OS. Existing
 s6/systemd products are unchanged. No Fast DDS or GPU-model inference gate is
 selected for this packaging/state change. Keep the implementation parked until
 selected for later product acceptance.
+
+<a id="deployment-resource-direct-trees"></a>
+
+## 2026-12-01 — Direct executable trees for the parked deployer
+
+Purpose: preserve the ordinary bazel branch's deployment convention in the
+asset-state experiment. Inspect core_payload/core_layer and the existing
+OSTree commit tool: their archive inputs supply individual installed files.
+They do not leave a software archive inside the image for startup extraction.
+The initial local deployer instead reused an archive installer in all formats.
+Replace that layout on deployment-resource-state; keep the implementation parked.
+
+Use pkg_tar(deps=...) to unpack the software and asset transport archives during
+assembly. Install software, including ML models, directly under opt/autoware;
+place the indexed asset baseline under usr/share/autoware/assets/baseline. The
+shared OCI/OSTree payload contains these executable/resource trees, the profile
+and the independently executable deployer. Archives remain build intermediates
+or native transport, extracted once before invoking the deployer.
+
+install/start now require software and resource directory prefixes. Remove
+runtime software extraction and the state/software cache. Run the selected
+executable in its installed immutable prefix. Keep only asset baselines,
+working copies and selection metadata under persistent state. Deployment schema
+2 records the software prefix as a binding, independently of its content ID.
+Compute IDs from relative paths, bytes, internal software links and executable
+roles; normalize ordinary read/write permission differences so a relocated
+OCI/OSTree checkout retains identity. Working asset diffs retain actual modes.
+Same-baseline restart, software update, dirty-state checks, checkpoint and
+rollback behavior remain required. Restoring software on rollback is the
+image/OSTree/native release manager's responsibility; the deployer preserves
+asset state and does not cache previous executable trees.
+
+The shared start script locates its release root relative to its installed
+location. An OCI image and a relocated application-only OSTree checkout can
+therefore execute the same script. External resources are complete read-only
+directory mounts selected through AUTOWARE_RESOURCE_PREFIX, with an optional
+AUTOWARE_PROFILE and external writable AUTOWARE_STATE_DIR. The launcher's
+software-owned prefix/library lookup and asset-first indexed lookup are unchanged.
+
+The stronger artifact test first failed with EACCES on the entrypoint. Its source
+lacked the executable bit, and pkg_tar preserve_mode=True overrides explicit
+modes. Changing source permissions alone also reused an already-built payload.
+Declare mode=0644 and a start-specific modes entry of 0755 on the final payload,
+without preserve_mode. Dependency tar contents retain their own modes. Commit
+the script's executable bit as well. Check the real installed script rather
+than invoking the deployer directly and missing this packaging defect.
+
+Verification: all three runners pass with runtime/no-agnocast/expensive,
+local_test_jobs=1 and Cyclone DDS. deployer_test passes ten cases, preserving
+the previous complete state gate and adding in-place read-only software-file
+execution, relocation-stable identity and no state/software directory.
+formats_test builds actual OCI/OSTree outputs, verifies direct software/model
+and asset contents plus absence of nested deployment archives, performs
+fsck/checkout, then executes both relocated start scripts. Observed interpreter
+paths remain inside the installed software trees; normalized software/resource
+IDs match across formats. core_native_test passes the unchanged complete real
+core peer against its separately supplied map, with no software copied to state.
+Unchanged matching passing results are reused. Targeted Buildifier, Python
+syntax and whitespace checks pass. See the [updated guide](../../bazel/deployments/resources/README.md).
+
+Both full core export targets, core_injected_oci and core_injected_ostree,
+also build in the same configuration. Their common payload contains the
+executable core tree and indexed baseline files directly. This verifies
+assembly; it does not add a container/OS boot acceptance claim.
+
+The schema-1 prototype state is not reset or migrated automatically. Export
+needed calibration edits with the previous tool before adopting fresh schema-2
+state. No production migration, continuous write history, calibration validity,
+power-loss guarantee, container/OS boot or full modular driving gate is claimed.
+ML model ownership remains inside Bazel/software, and existing s6/systemd
+products remain unchanged. No Fast DDS or GPU inference rerun is selected.

@@ -28,6 +28,15 @@ def identity(value):
     return hashlib.sha256(encoded(value)).hexdigest()
 
 
+def content_inventory(root, links=False):
+    """Ignore read-only mount permission differences, retaining executable roles."""
+    files = inventory(root, links=links)
+    for metadata in files.values():
+        if 'mode' in metadata:
+            metadata['mode'] = 0o755 if metadata['mode'] & 0o111 else 0o644
+    return files
+
+
 def relative(value):
     path = PurePosixPath(value)
     if not value or path.is_absolute() or '..' in path.parts or ':' in value or str(path) != value:
@@ -117,26 +126,26 @@ def profile_from(path):
 
 
 def install(state, software, resources, profile_path, vehicle):
+    software, resources = Path(software).resolve(), Path(resources).resolve()
+    if not software.is_dir() or not resources.is_dir():
+        raise ValueError('Expected installed software and resource directories, not archives')
+    if any(prefix.is_relative_to(state) or state.is_relative_to(prefix) for prefix in (software, resources)):
+        raise ValueError('Installed input prefixes must be outside writable deployment state')
     profile = profile_from(profile_path)
-    selection = {'schema': 1, 'software_sha256': sha256(software),
-                 'resources_sha256': sha256(resources), 'profile': profile, 'vehicle': vehicle}
+    packages = asset_packages(resources)
+    if packages != sorted(profile['asset_packages']):
+        raise ValueError('Resource packages do not match the required profile')
+    baseline = content_inventory(resources)
+    selection = {'schema': 2, 'software_sha256': identity(content_inventory(software, links=True)),
+                 'resources_sha256': identity(baseline), 'profile': profile, 'vehicle': vehicle}
     deployment = identity(selection)
     vehicle_file = state / 'vehicle.json'
     if vehicle_file.exists() and json.loads(vehicle_file.read_text()) != vehicle:
         raise ValueError('State belongs to another vehicle')
     if not vehicle_file.exists():
         vehicle_file.write_bytes(encoded(vehicle))
-    releases = state / 'software'
-    releases.mkdir(exist_ok=True)
-    software_dir = releases / selection['software_sha256']
-    if not software_dir.exists():
-        with tempfile.TemporaryDirectory(dir=releases, prefix='.staging-') as temporary:
-            staged = Path(temporary) / 'release'
-            unpack(software, staged)
-            inventory(staged, links=True)
-            os.rename(staged, software_dir)
-    software_prefix = software_dir / (profile['entrypoint'] + '.runfiles/_main')
-    for path in (software_dir / profile['setup'], software_dir / profile['entrypoint'],
+    software_prefix = software / (profile['entrypoint'] + '.runfiles/_main')
+    for path in (software / profile['setup'], software / profile['entrypoint'],
                  software_prefix / profile['launch']):
         if not path.is_file():
             raise ValueError('Missing software entrypoint/setup/launch: ' + str(path))
@@ -147,15 +156,13 @@ def install(state, software, resources, profile_path, vehicle):
         with tempfile.TemporaryDirectory(dir=resource_states, prefix='.staging-') as temporary:
             staged = Path(temporary) / 'resources'
             staged.mkdir()
-            unpack(resources, staged / 'baseline')
-            if asset_packages(staged / 'baseline') != sorted(profile['asset_packages']):
-                raise ValueError('Resource packages do not match the required profile')
+            shutil.copytree(resources, staged / 'baseline')
             for path in (staged / 'baseline').rglob('*'):
                 path.chmod(0o755 if path.is_dir() else 0o644)
-            (staged / 'baseline.json').write_bytes(encoded(inventory(staged / 'baseline')))
+            if inventory(staged / 'baseline') != baseline:
+                raise ValueError('Resource baseline changed during installation')
             shutil.copytree(staged / 'baseline', staged / 'working')
             os.rename(staged, resource_state)
-    baseline = json.loads((resource_state / 'baseline.json').read_text())
     if baseline != inventory(resource_state / 'baseline'):
         raise ValueError('Deployed baseline was modified')
     if asset_packages(resource_state / 'baseline') != sorted(profile['asset_packages']):
@@ -167,12 +174,14 @@ def install(state, software, resources, profile_path, vehicle):
         with tempfile.TemporaryDirectory(dir=deployments, prefix='.staging-') as temporary:
             staged = Path(temporary) / 'deployment'
             staged.mkdir()
-            selection['baseline'] = baseline
-            selection['software_inventory'] = identity(inventory(software_dir, links=True))
             for name in ('baseline', 'working'):
                 (staged / name).symlink_to('../../resources/' + selection['resources_sha256'] + '/' + name)
-            (staged / 'deployment.json').write_bytes(encoded(selection))
             os.rename(staged, destination)
+    # Location is a runtime binding, not part of the portable content identity.
+    selection.update(software_path=str(software), baseline=baseline)
+    temporary = destination / 'deployment.json.next'
+    temporary.write_bytes(encoded(selection))
+    os.replace(temporary, destination / 'deployment.json')
     return deployment
 
 
@@ -186,6 +195,8 @@ def selected(state, deployment=None):
         if root.parent != state / 'deployments':
             raise ValueError('Active selection escapes deployment state')
     manifest = json.loads((root / 'deployment.json').read_text())
+    if manifest.get('schema') != 2:
+        raise ValueError('Unsupported deployment state schema; archive-based state is not migrated automatically')
     resource_state = state / 'resources' / manifest['resources_sha256']
     for name in ('baseline', 'working'):
         if (root / name).resolve() != resource_state / name:
@@ -264,8 +275,8 @@ def execute(state, extra):
     root, manifest = selected(state)
     validate_working(root, manifest)
     profile = manifest['profile']
-    software = state / 'software' / manifest['software_sha256']
-    if identity(inventory(software, links=True)) != manifest['software_inventory']:
+    software = Path(manifest['software_path'])
+    if identity(content_inventory(software, links=True)) != manifest['software_sha256']:
         raise ValueError('Software content changed after installation')
     prefix = software / (profile['entrypoint'] + '.runfiles/_main')
     working = root / 'working'

@@ -66,17 +66,34 @@ pkg_tar(
 )
 
 pkg_tar(
+    name = "core_software_payload",
+    package_dir = "opt/autoware",
+    preserve_mode = True,
+    stamp = 0,
+    deps = [":core_software"],
+)
+
+pkg_tar(
+    name = "core_asset_payload",
+    package_dir = "usr/share/autoware/assets/baseline",
+    stamp = 0,
+    deps = [":map_resources"],
+)
+
+pkg_tar(
     name = "core_injection_payload",
     files = {
-        ":core_software": "usr/lib/autoware-deployment/software.tar.gz",
-        ":map_resources": "usr/lib/autoware-deployment/resources.tar.gz",
         "core_profile.json": "usr/lib/autoware-deployment/profile.json",
         "entrypoint": "usr/lib/autoware-deployment/start",
     },
+    mode = "0644",
     modes = {"usr/lib/autoware-deployment/start": "0755"},
-    preserve_mode = True,
     stamp = 0,
-    deps = [":tool_payload"],
+    deps = [
+        ":core_asset_payload",
+        ":core_software_payload",
+        ":tool_payload",
+    ],
 )
 
 layer_from_tar(

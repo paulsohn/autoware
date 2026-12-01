@@ -306,6 +306,7 @@ only when your current target demonstrates the need.
   and define activation/state compatibility before updating them.
   [Application update convention](DEVELOPING.md#ostree-application-distribution);
   [Writable indexed assets and deployed-baseline differences](../../bazel/deployments/resources/README.md);
+  Preserve direct executable image/checkouts; archives remain build intermediates.
   [evidence: local update/rollback](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
 - [ ] Define editable model modules and portable runtime resource paths together.
   [Model repository/path convention](#model-repository-and-runtime-path-convention);
@@ -3263,6 +3264,8 @@ missing providers and preserve modified state through restart and rollback.
 The [parked branch experiment](../../bazel/deployments/resources/README.md)
 implements that boundary for native/OCI/application-only OSTree. It does not
 close the full modular runtime gate or change the mainline launchers.
+OCI/OSTree contain executable software directories and indexed asset baselines,
+not nested software archives. Only asset copies live in persistent writable state.
 Centralized engine-output build actions remain deferred; target-device
 preparation retains its existing role. External model injection and its cache
 contract remain a separate possible future task.

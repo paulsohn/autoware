@@ -14,4 +14,5 @@ print(json.dumps({
     'arguments': sys.argv[1:],
     'prefixes': os.environ['AMENT_PREFIX_PATH'].split(':'),
     'libraries': os.environ['LD_LIBRARY_PATH'],
+    'executable': sys.executable,
 }))

@@ -2,9 +2,11 @@
 # Copyright 2026 Taeseung Sohn
 # SPDX-License-Identifier: Apache-2.0
 set -eu
-exec /opt/autoware-deployer/deployer start \
-  --software /usr/lib/autoware-deployment/software.tar.gz \
-  --resources "${AUTOWARE_RESOURCES_ARCHIVE:-/usr/lib/autoware-deployment/resources.tar.gz}" \
-  --profile "${AUTOWARE_PROFILE:-/usr/lib/autoware-deployment/profile.json}" \
+root=$(cd -- "$(dirname -- "$0")/../../.." && pwd -P)
+root=${root%/}
+exec "$root/opt/autoware-deployer/deployer" start \
+  --software "$root/opt/autoware" \
+  --resources "${AUTOWARE_RESOURCE_PREFIX:-$root/usr/share/autoware/assets/baseline}" \
+  --profile "${AUTOWARE_PROFILE:-$root/usr/lib/autoware-deployment/profile.json}" \
   --vehicle "${AUTOWARE_VEHICLE:?set a non-secret vehicle assignment}" \
   --state "${AUTOWARE_STATE_DIR:-/var/lib/autoware}" -- "$@"

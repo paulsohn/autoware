@@ -49,6 +49,8 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   Keep ML models in the Bazel graph and software release. Separate only selected
   `_asset` packages and deployment configuration, preserving a deployed baseline
   and persistent writable working copy with inspectable differences;
+  Assemble executable software trees directly into OCI/OSTree artifacts.
+  Archives are transport/build intermediates, not runtime software installers.
   do not introduce a backend or provisioning framework without a concrete task.
   `bazel/` owns product composition, standalone integration tests and interface
   collections; it may also consume third-party providers directly. `src/`

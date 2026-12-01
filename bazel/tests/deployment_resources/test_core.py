@@ -20,11 +20,16 @@ class CoreTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='injected-core-') as temporary:
             root = Path(temporary)
             state = root / 'state'
+            software = root / 'software'
+            resources = root / 'baseline'
+            deployer.unpack(SOFTWARE, software)
+            deployer.unpack(RESOURCES, resources)
             with deployer.locked(state):
-                deployment = deployer.install(state, SOFTWARE, RESOURCES, PROFILE, 'synthetic-core')
+                deployment = deployer.install(state, software, resources, PROFILE, 'synthetic-core')
                 deployer.activate(state, deployment)
             selected, manifest = deployer.selected(state)
-            software = state / 'software' / manifest['software_sha256']
+            self.assertEqual(Path(manifest['software_path']), software)
+            self.assertFalse((state / 'software').exists())
             self.assertFalse((software / 'core_headless.runfiles/_main/share/autoware_map_asset').exists())
             self.assertTrue((selected / 'working/share/autoware_map_asset/pointcloud_map.pcd').is_file())
             launcher = root / 'launch'
