@@ -34653,3 +34653,21 @@ acceptance. @typesafe_carla//:client_test passes all four checks, including
 declared native-library paths and a bounded RPC failure. Reuse its unchanged
 passing result with the affected interface gate. This qualifies the native
 client provider; live-server interoperability remains a separate prerequisite.
+
+<a id="phase-9212-hilspy"></a>
+
+## 2026-12-01: Phase 9.21.2 original DBC test dependency
+
+CARLA v2's original HILS helper tests use hilspy's in-memory transport to
+round-trip the shipped vehicle and IMU DBC messages. Their importorskip guards
+would otherwise omit those checks. Inspect hilspy 0.17.1's PyPI metadata and
+native extension. Add a separate generic third_party/hilspy provider over its
+SHA-256-pinned Linux x86-64 abi3 wheel, preserving package data and metadata.
+The wheel declares no Python dependencies. Its extension names only the base
+GNU/glibc runtime libraries; it does not require a CAN device for these tests.
+
+The downloaded wheel digest matches the pinned value. All 69 cases in the
+consuming simulator-free original suite pass without skips, including the
+vehicle/IMU DBC round trips. This qualifies the in-memory test dependency.
+Physical CAN setup, Ansible provisioning and HILS runtime acceptance remain
+outside the selected native ROS 2 profile.

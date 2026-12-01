@@ -329,6 +329,12 @@ local_path_override(
     path = "third_party/typesafe_carla",
 )
 
+bazel_dep(name = "hilspy")
+local_path_override(
+    module_name = "hilspy",
+    path = "third_party/hilspy",
+)
+
 bazel_dep(name = "transforms3d")
 local_path_override(
     module_name = "transforms3d",

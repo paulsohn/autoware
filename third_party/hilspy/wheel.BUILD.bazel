@@ -1,0 +1,11 @@
+"""Expose the pinned hilspy abi3 wheel without host installation."""
+
+load("@rules_python//python:defs.bzl", "py_library")
+
+py_library(
+    name = "wheel",
+    srcs = glob(["hilspy/**/*.py"]),
+    data = glob(["hilspy/**", "hilspy-*.dist-info/**"], exclude = ["**/*.py"]),
+    imports = ["."],
+    visibility = ["//visibility:public"],
+)

@@ -17,3 +17,4 @@ third_party/matplotlibcpp17
 third_party/onnxruntime
 third_party/pngpp
 third_party/typesafe_carla
+third_party/hilspy

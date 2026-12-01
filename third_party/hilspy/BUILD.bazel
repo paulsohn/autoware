@@ -1,0 +1,12 @@
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["wheel.BUILD.bazel"])
+
+alias(
+    name = "hilspy",
+    actual = "@hilspy_wheel//:wheel",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
