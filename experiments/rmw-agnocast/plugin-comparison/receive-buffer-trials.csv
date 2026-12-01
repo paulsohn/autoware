@@ -1,0 +1,13 @@
+trial,arm,bag,network,late_over_100ms,worst_lane_p95_us,max_us,udp_receive_buffer_errors,throttled_us,udp4_reader_drops,udp4_recorder_drops
+1,direct-default,180,180,7,206392.513,404998.583,4236,0,1195,2297
+1,direct-larger,180,180,0,4606.625,8125.827,0,0,0,0
+1,hybrid-trace-default,180,180,6,209653.684,407259.195,3018,0,966,1522
+1,hybrid-trace-larger,180,180,0,7396.094,7954.246,0,0,0,0
+2,direct-default,180,180,0,6633.66,8126.137,3893,0,949,2298
+2,direct-larger,180,180,0,5550.818,7970.116,0,0,0,0
+2,hybrid-trace-default,180,180,6,109459.024,307984.483,3694,0,1779,734
+2,hybrid-trace-larger,180,180,0,8278.682,9013.345,0,0,0,0
+3,direct-default,180,180,7,114991.308,304693.928,3187,0,1272,1234
+3,direct-larger,180,180,0,4806.688,5149.768,0,0,0,0
+3,hybrid-trace-default,180,180,5,111594.492,307944.288,3378,0,1538,880
+3,hybrid-trace-larger,180,180,0,8041.34,8777.665,0,0,0,0

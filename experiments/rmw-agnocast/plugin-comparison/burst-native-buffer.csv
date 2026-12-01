@@ -1,0 +1,9 @@
+backend,lanes,points,trial,arm,local_count,network_count,bag_count,local_worst_p50_us,local_worst_p95_us,network_worst_p50_us,network_worst_p95_us,burst_skew_p95_us,source_overwrites,source_full,source_partial,source_eagain,source_max_attempt_us,network_over_100ms
+rmw_cyclonedds_cpp,3,131072,1,hybrid,180,180,180,1036.35,2079.28,6124.62,7931.72,21.02,0,29,151,0,716.04,0
+rmw_cyclonedds_cpp,3,131072,1,native_cpu,180,180,180,463.82,1361.8,6185.95,7412.03,37.74,,,,,,0
+rmw_cyclonedds_cpp,3,131072,2,hybrid,180,180,180,933.25,2194.03,6314.73,7812.64,18.01,0,38,142,0,694.94,0
+rmw_cyclonedds_cpp,3,131072,2,native_cpu,180,180,180,470.19,1616.87,6324.51,8180.8,23.28,,,,,,0
+rmw_cyclonedds_cpp,3,131072,3,hybrid,180,180,180,1116.64,2339.43,6374.38,8737.2,109.06,0,40,140,0,1063.09,0
+rmw_cyclonedds_cpp,3,131072,3,native_cpu,180,180,180,434.23,1663.46,6026.13,7680.93,38.02,,,,,,0
+rmw_cyclonedds_cpp,3,131072,4,hybrid,180,180,180,984.06,2206.74,6084.72,7701.1,20.31,0,48,132,0,834.92,0
+rmw_cyclonedds_cpp,3,131072,4,native_cpu,180,180,180,524.12,1728.44,6251.83,9946.65,37.71,,,,,,0

@@ -1,0 +1,7 @@
+size,trial,arm,total_p50,total_p95,writer_to_callback,thread_pickup,pickup_to_receive,publish_call,receive_to_reader,socket_send_call
+65536,1,original,866.4455,1059.983,,,,,,
+65536,1,bulk,599.6365,896.437,,,,,,
+65536,2,original,885.1005,1161.383,,,,,,
+65536,2,bulk,620.44,786.18,,,,,,
+65536,3,original,833.865,1155.712,,,,,,
+65536,3,bulk,606.4445,753.289,,,,,,

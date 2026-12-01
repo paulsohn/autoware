@@ -1,0 +1,17 @@
+trial,fault,arm,local,network,first_bag,second_bag,full,partial,would_block,replaced,largest_attempt_us,largest_send_ms,source_cpu_s
+1,recorder,queued,200,200,97,40,,,,0,,0.31,0.268693
+1,recorder,hybrid,200,200,97,40,185,15,0,0,125.44,0.409,0.140666
+1,destination,queued,200,147,87,40,,,,53,,1097.39,0.231384
+1,destination,hybrid,200,147,87,40,117,29,0,53,125.67,1098.619,0.134990
+2,recorder,queued,200,200,97,40,,,,0,,0.591,0.285972
+2,recorder,hybrid,200,200,97,40,185,15,0,0,283.01,0.422,0.166777
+2,destination,queued,200,147,87,40,,,,53,,1098.869,0.260305
+2,destination,hybrid,200,147,87,40,122,24,0,53,426.8,1098.07,0.154898
+3,recorder,queued,200,200,97,40,,,,0,,0.372,0.299723
+3,recorder,hybrid,200,200,97,40,164,36,0,0,431.65,0.491,0.177731
+3,destination,queued,200,147,87,40,,,,53,,1097.201,0.255714
+3,destination,hybrid,200,147,87,40,136,10,0,53,175.07,1098.206,0.144916
+4,recorder,queued,200,200,97,40,,,,0,,0.356,0.295435
+4,recorder,hybrid,200,200,97,40,165,35,0,0,161.24,0.442,0.172881
+4,destination,queued,200,147,87,40,,,,53,,1098.111,0.244788
+4,destination,hybrid,200,147,87,40,107,39,0,53,131.26,1098.996,0.142517

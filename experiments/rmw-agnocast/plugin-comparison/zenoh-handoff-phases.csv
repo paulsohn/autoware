@@ -1,0 +1,33 @@
+trial,arm,fault,phase,bag_expected,bag_received,bag_missing,local_received,local_p50_us,local_p95_us,network_received,network_p50_us,network_p95_us,network_over_100ms,replayed_before_reconnect,socket_max_ms_trial,overwritten_trial
+zenoh-handoff-1,hybrid,destination,healthy,60,60,,60,147.25,440.13,60,962.42,1331.73,0,,1097.967,53
+zenoh-handoff-1,hybrid,destination,stall_and_recovery,80,27,61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113,80,108.69,169.73,27,620.71,12755.42,1,,1097.967,53
+zenoh-handoff-1,hybrid,destination,disconnected,0,0,,20,106.79,119.72,20,675.58,836.3,0,,1097.967,53
+zenoh-handoff-1,hybrid,destination,reconnected,40,40,,40,120.72,154.75,40,792.37,959.18,0,,1097.967,53
+zenoh-handoff-1,hybrid,recorder,healthy,60,60,,60,135.59,470.53,60,785.44,1100.04,0,,31.232,0
+zenoh-handoff-1,hybrid,recorder,stall_and_recovery,80,32,67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114,80,109.11,157.94,80,628.33,1075.84,0,,31.232,0
+zenoh-handoff-1,hybrid,recorder,disconnected,0,0,,20,105.74,154.61,20,694.64,1492.62,0,,31.232,0
+zenoh-handoff-1,hybrid,recorder,reconnected,40,40,,40,96.85,143.76,40,607.73,786.38,0,,31.232,0
+zenoh-handoff-1,queued,destination,healthy,60,60,,60,147.41,407.08,60,1578.47,2302.0,0,,1098.805,53
+zenoh-handoff-1,queued,destination,stall_and_recovery,80,27,61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113,80,150.32,229.13,27,1474.03,13025.53,1,,1098.805,53
+zenoh-handoff-1,queued,destination,disconnected,0,0,,20,137.5,185.75,20,1377.76,1552.01,0,,1098.805,53
+zenoh-handoff-1,queued,destination,reconnected,40,40,,40,96.82,137.78,40,1274.76,1633.6,0,,1098.805,53
+zenoh-handoff-1,queued,recorder,healthy,60,60,,60,122.92,368.59,60,1465.86,1686.85,0,,11.386,0
+zenoh-handoff-1,queued,recorder,stall_and_recovery,80,35,67 68 69 70 71 72 73 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114,80,126.28,173.03,80,1570.94,1839.77,0,,11.386,0
+zenoh-handoff-1,queued,recorder,disconnected,0,0,,20,124.4,220.16,20,1446.16,1851.0,0,,11.386,0
+zenoh-handoff-1,queued,recorder,reconnected,40,40,,40,137.39,196.32,40,1469.81,1824.87,0,,11.386,0
+zenoh-handoff-2,hybrid,recorder,healthy,60,60,,60,122.09,460.79,60,813.63,1398.58,0,,31.29,0
+zenoh-handoff-2,hybrid,recorder,stall_and_recovery,80,37,69 70 71 72 73 74 75 76 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114,80,113.55,163.25,80,1158.55,1951.77,0,,31.29,0
+zenoh-handoff-2,hybrid,recorder,disconnected,0,0,,20,132.81,176.69,20,1323.43,1517.05,0,,31.29,0
+zenoh-handoff-2,hybrid,recorder,reconnected,40,40,,40,137.32,164.01,40,1341.85,1706.78,0,,31.29,0
+zenoh-handoff-2,queued,recorder,healthy,60,60,,60,104.26,400.51,60,1352.03,1757.69,0,,0.255,0
+zenoh-handoff-2,queued,recorder,stall_and_recovery,80,34,66 67 68 69 70 71 72 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114,80,103.81,155.53,80,1476.71,1735.17,0,,0.255,0
+zenoh-handoff-2,queued,recorder,disconnected,0,0,,20,150.53,225.36,20,1546.2,1766.25,0,,0.255,0
+zenoh-handoff-2,queued,recorder,reconnected,40,40,,40,113.41,180.07,40,1507.95,1834.55,0,,0.255,0
+zenoh-handoff-3,hybrid,recorder,healthy,60,60,,60,133.33,453.72,60,706.68,1137.11,0,,0.471,0
+zenoh-handoff-3,hybrid,recorder,stall_and_recovery,80,35,67 68 69 70 71 72 73 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114,80,141.73,174.12,80,769.4,1209.7,0,,0.471,0
+zenoh-handoff-3,hybrid,recorder,disconnected,0,0,,20,134.61,209.81,20,920.68,1438.11,0,,0.471,0
+zenoh-handoff-3,hybrid,recorder,reconnected,40,40,,40,112.17,150.17,40,757.85,1068.75,0,,0.471,0
+zenoh-handoff-3,queued,recorder,healthy,60,60,,60,123.99,369.86,60,1356.34,1714.05,0,,0.657,0
+zenoh-handoff-3,queued,recorder,stall_and_recovery,80,35,67 68 69 70 71 72 73 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114,80,115.58,163.15,80,1388.55,1839.78,0,,0.657,0
+zenoh-handoff-3,queued,recorder,disconnected,0,0,,20,128.15,170.51,20,1390.43,1696.04,0,,0.657,0
+zenoh-handoff-3,queued,recorder,reconnected,40,40,,40,96.04,139.48,40,1259.94,1484.06,0,,0.657,0

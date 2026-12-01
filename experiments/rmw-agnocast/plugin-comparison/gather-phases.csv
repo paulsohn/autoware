@@ -1,0 +1,41 @@
+trial,arm,fault,phase,bag_expected,bag_received,bag_missing,local_received,local_p50_us,local_p95_us,network_received,network_p50_us,network_p95_us,network_over_100ms,replayed_before_reconnect,socket_max_ms_trial,overwritten_trial
+gather-v1-1,gather,destination,healthy,60,60,,60,129.82,455.34,60,1706.35,2109.5,0,,1098.093,53
+gather-v1-1,gather,destination,stall_and_recovery,80,27,61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113,80,130.73,192.5,27,1694.53,13437.74,1,,1098.093,53
+gather-v1-1,gather,destination,disconnected,0,0,,20,138.68,202.39,20,1512.6,1666.51,0,,1098.093,53
+gather-v1-1,gather,destination,reconnected,40,40,,40,139.74,177.89,40,1650.0,1938.67,0,,1098.093,53
+gather-v1-1,gather,recorder,healthy,60,60,,60,110.03,429.11,60,1509.3,2002.66,0,,0.419,0
+gather-v1-1,gather,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,92.86,133.64,80,1400.48,1865.48,0,,0.419,0
+gather-v1-1,gather,recorder,disconnected,0,0,,20,101.99,148.49,20,1587.62,1794.23,0,,0.419,0
+gather-v1-1,gather,recorder,reconnected,40,40,,40,104.29,143.06,40,1554.79,1806.36,0,,0.419,0
+gather-v1-1,hybrid,recorder,healthy,60,60,,60,144.63,460.19,60,866.4,1430.31,0,,0.492,0
+gather-v1-1,hybrid,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,143.66,177.59,80,1373.88,1646.94,0,,0.492,0
+gather-v1-1,hybrid,recorder,disconnected,0,0,,20,109.39,175.64,20,1266.49,1536.84,0,,0.492,0
+gather-v1-1,hybrid,recorder,reconnected,40,40,,40,91.97,129.58,40,814.55,1457.0,0,,0.492,0
+gather-v1-1,native_cpu,recorder,healthy,60,60,,60,66.55,338.15,60,782.71,1027.51,0,,,
+gather-v1-1,native_cpu,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,73.23,122.53,80,772.78,1126.55,0,,,
+gather-v1-1,native_cpu,recorder,disconnected,0,0,,20,69.71,91.54,20,530.17,684.56,0,,,
+gather-v1-1,native_cpu,recorder,reconnected,40,40,,40,51.41,65.41,40,678.02,895.38,0,150 151 152 153 154 155 156 157 158 159,,
+gather-v1-2,gather,recorder,healthy,60,60,,60,102.28,439.96,60,1570.12,2191.64,0,,0.502,0
+gather-v1-2,gather,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,121.07,201.03,80,1752.27,2192.74,0,,0.502,0
+gather-v1-2,gather,recorder,disconnected,0,0,,20,127.87,186.96,20,1670.71,1890.78,0,,0.502,0
+gather-v1-2,gather,recorder,reconnected,40,40,,40,116.08,161.91,40,1644.19,1968.75,0,,0.502,0
+gather-v1-2,hybrid,recorder,healthy,60,60,,60,114.02,400.24,60,851.3,1323.81,0,,0.496,0
+gather-v1-2,hybrid,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,109.77,170.13,80,1426.67,1815.6,0,,0.496,0
+gather-v1-2,hybrid,recorder,disconnected,0,0,,20,103.38,172.08,20,883.96,1537.55,0,,0.496,0
+gather-v1-2,hybrid,recorder,reconnected,40,40,,40,106.78,152.19,40,1235.01,1875.64,0,,0.496,0
+gather-v1-2,native_cpu,recorder,healthy,60,60,,60,84.19,321.66,60,847.86,1180.07,0,,,
+gather-v1-2,native_cpu,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,75.52,127.24,80,796.28,1092.58,0,,,
+gather-v1-2,native_cpu,recorder,disconnected,0,0,,20,72.64,98.22,20,566.25,768.58,0,,,
+gather-v1-2,native_cpu,recorder,reconnected,40,40,,40,70.98,107.71,40,857.2,1024.14,0,150 151 152 153 154 155 156 157 158 159,,
+gather-v1-3,gather,recorder,healthy,60,60,,60,136.06,439.13,60,1610.21,1969.66,0,,1.503,0
+gather-v1-3,gather,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,138.31,221.45,80,1627.84,2190.07,0,,1.503,0
+gather-v1-3,gather,recorder,disconnected,0,0,,20,111.38,157.23,20,1418.63,1657.42,0,,1.503,0
+gather-v1-3,gather,recorder,reconnected,40,40,,40,152.44,231.86,40,1755.36,2188.14,0,,1.503,0
+gather-v1-3,hybrid,recorder,healthy,60,60,,60,142.41,424.54,60,1064.91,1470.15,0,,0.626,0
+gather-v1-3,hybrid,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,158.38,234.76,80,1479.62,1967.07,0,,0.626,0
+gather-v1-3,hybrid,recorder,disconnected,0,0,,20,142.29,192.09,20,1451.43,1890.4,0,,0.626,0
+gather-v1-3,hybrid,recorder,reconnected,40,40,,40,121.16,182.47,40,1304.67,1602.29,0,,0.626,0
+gather-v1-3,native_cpu,recorder,healthy,60,60,,60,94.15,331.72,60,829.75,1340.43,0,,,
+gather-v1-3,native_cpu,recorder,stall_and_recovery,80,37,63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105,80,100.9,121.33,80,882.74,1151.41,0,,,
+gather-v1-3,native_cpu,recorder,disconnected,0,0,,20,77.32,128.11,20,664.02,994.91,0,,,
+gather-v1-3,native_cpu,recorder,reconnected,40,40,,40,70.23,111.22,40,787.05,936.65,0,150 151 152 153 154 155 156 157 158 159,,

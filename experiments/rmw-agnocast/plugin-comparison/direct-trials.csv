@@ -1,0 +1,9 @@
+trial,arm,bag,network,late_over_100ms,worst_lane_p95_us,max_us,udp_receive_buffer_errors,throttled_us,udp4_reader_drops,udp4_recorder_drops
+1,direct,180,180,6,107144.972,206109.615,3969,0,,
+1,hybrid-trace,180,180,0,7461.216,8695.04,3875,0,,
+2,direct,176,180,7,310885.843,507793.3,4287,0,,
+2,hybrid-trace,180,180,4,8253.806,111780.47,4555,0,,
+3,direct,180,180,9,306159.696,405200.0,5579,0,,
+3,hybrid-trace,180,180,1,8519.663,106749.263,3117,0,,
+4,direct,180,180,9,308184.016,506223.758,4615,0,1835,1792
+4,hybrid-trace,180,180,3,8735.446,107930.029,2577,0,,
