@@ -1,5 +1,8 @@
 load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+
+exports_files(["archive.BUILD.bazel"])
 
 py_test(
     name = "map_test",
@@ -13,5 +16,70 @@ py_test(
     deps = [
         "@ament_index_python",
         requirement("pyyaml"),
+    ],
+)
+
+py_library(
+    name = "inspection",
+    srcs = ["inspect_bag.py"],
+    deps = [
+        "@autoware_vehicle_msgs//:py",
+        "@geometry_msgs//:py",
+        "@rclpy",
+        "@rosgraph_msgs//:py",
+        "@rosidl_runtime_py",
+        "@sensor_msgs//:py",
+        "@ublox_msgs//:py",
+        "@velodyne_msgs//:py",
+        requirement("pyyaml"),
+    ],
+)
+
+py_binary(
+    name = "inspect_bag",
+    srcs = ["inspect_bag.py"],
+    args = ["$(rootpath @official_sensor_replay//:metadata.yaml)"],
+    data = [
+        "@official_sensor_replay//:bag",
+        "@official_sensor_replay//:metadata.yaml",
+    ],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    main = "inspect_bag.py",
+    precompile = "disabled",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [":inspection"],
+)
+
+py_test(
+    name = "inputs_test",
+    size = "medium",
+    srcs = ["test_inputs.py"],
+    args = [
+        "$(rootpath @official_sensor_replay//:metadata.yaml)",
+        "$(rootpath inventory.json)",
+        "$(rootpath //bazel/runtime:replay_cli)",
+    ],
+    data = [
+        "inventory.json",
+        "//bazel/runtime:replay_cli",
+        "@official_sensor_replay//:bag",
+        "@official_sensor_replay//:metadata.yaml",
+        "@rosbag2_cpp//:ament_index",
+        "@rosbag2_storage_sqlite3//:ament_index",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "92",
+    },
+    main = "test_inputs.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [
+        ":inspection",
+        "@rosbag2_py",
     ],
 )

@@ -12,6 +12,31 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files(["run"])
 
+# Native rosbag playback needs installed C++ typesupport bundles as well as Python interfaces.
+REPLAY_MESSAGE_PACKAGES = [
+    "autoware_vehicle_msgs",
+    "geometry_msgs",
+    "rosgraph_msgs",
+    "sensor_msgs",
+    "ublox_msgs",
+    "velodyne_msgs",
+]
+
+py_binary(
+    name = "replay_cli",
+    srcs = ["debug/cli.py"],
+    data = ["@" + name + "//:ament_index" for name in REPLAY_MESSAGE_PACKAGES] + [
+        "@" + name + "//:rosidl_libraries"
+        for name in REPLAY_MESSAGE_PACKAGES
+    ],
+    main = "debug/cli.py",
+    precompile = "disabled",
+    deps = [
+        "@ros2bag",
+        "@ros2cli",
+    ] + ["@" + name + "//:py" for name in REPLAY_MESSAGE_PACKAGES],
+)
+
 runtime_libraries(
     name = "native_runtime",
     libraries = [

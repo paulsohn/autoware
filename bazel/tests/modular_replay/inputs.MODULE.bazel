@@ -1,0 +1,11 @@
+"""Checksum-pinned recorded inputs for the modular replay gate."""
+
+replay_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+replay_archive(
+    name = "official_sensor_replay",
+    build_file = "//bazel/tests/modular_replay:archive.BUILD.bazel",
+    sha256 = "5f9d36353393b3d249212153c19049822b1298db56512aa045b4f7f6fc37cf88",
+    strip_prefix = "sample-rosbag",
+    urls = ["https://autoware-files.s3.us-west-2.amazonaws.com/recordings/bags/demos/sample-rosbag.zip"],
+)

@@ -1931,6 +1931,10 @@
     "https://bazel.ros.org/modules/trajectory_msgs/5.9.3-1.rcr.0/source.json": "490ef1e1538d26264ead4833f8a81d2154396abd69e9fa182ff9cc1c3a286725",
     "https://bazel.ros.org/modules/type_description_interfaces/2.4.5-1.rcr.2/MODULE.bazel": "a6c6cf544a29f2cf22874412d3f21ab59d745ecfea152c0b1544e94ee3477b1a",
     "https://bazel.ros.org/modules/type_description_interfaces/2.4.5-1.rcr.2/source.json": "c8b71cfdeb92a873c894ccd98085f49ac9434538eca3b2e81a59dd0b7f8c1d0a",
+    "https://bazel.ros.org/modules/ublox_msgs/3.0.0-3.rcr.2/MODULE.bazel": "a37d811089e69e6f1d67bba645d27b3480a9025eb8b3036aacced86f1bd6c0a5",
+    "https://bazel.ros.org/modules/ublox_msgs/3.0.0-3.rcr.2/source.json": "bbaa9791b49c2f9a067494f41cdebb9aaaf665cdd151c09ef9a183a81293c9de",
+    "https://bazel.ros.org/modules/ublox_serialization/3.0.0-3.rcr.2/MODULE.bazel": "0c9e90996eb131535c6f21cbfabb801e2d4b2bd5417f94966b3073b74358ed8f",
+    "https://bazel.ros.org/modules/ublox_serialization/3.0.0-3.rcr.2/source.json": "31c444b2d0367beb1c2ae7dceb08abe99c9e9cca7a80e95d94f222389813dfaf",
     "https://bazel.ros.org/modules/uncrustify/0.82.0.rcr.0/MODULE.bazel": "a6fb0d0d742aac895d702b8cc928c3d9f8314bce08091920fe1606fd5e7b54fe",
     "https://bazel.ros.org/modules/uncrustify/0.82.0.rcr.0/source.json": "4ebc8af94a8b99a53b35899d4cd60428a4709761d7136e642b3746d6c2f52f98",
     "https://bazel.ros.org/modules/uncrustify_vendor/3.2.0-3.rcr.2/MODULE.bazel": "8ccbd8745c0e5f2b9f656ddff92e89e998009d7f323a7b9f9701cbf2ba20ffef",
@@ -1952,6 +1956,9 @@
     "https://bazel.ros.org/modules/urdfdom_headers/3.0.0-3.rcr.2/source.json": "4b7559913d7f3bf82b170482e38c921b7fd2c34c50e460bb80234c2eb4fa33f3",
     "https://bazel.ros.org/modules/userspace_rcu/0.15.4/MODULE.bazel": "not found",
     "https://bazel.ros.org/modules/utf8proc/2.12.0/MODULE.bazel": "not found",
+    "https://bazel.ros.org/modules/velodyne_msgs/0.0.0/MODULE.bazel": "10981cc264a1bc3ba205a4829c0c76154a1fe5546eea57b5360e870715a77199",
+    "https://bazel.ros.org/modules/velodyne_msgs/2.5.1-3.rcr.2/MODULE.bazel": "572d0a673cc834415d2040e6c418463c1ddbb40c422598db42849173d8b1a54b",
+    "https://bazel.ros.org/modules/velodyne_msgs/2.5.1-3.rcr.2/source.json": "a460f203ed107be022d105845fadd9045adb68474620e59e6dbfe3e8bd083efe",
     "https://bazel.ros.org/modules/visualization_msgs/0.0.0/MODULE.bazel": "c706b5388f73f9d69c93fa3b0faa8a44c68eaa3c1d8004c2cd84c115c8e621ac",
     "https://bazel.ros.org/modules/visualization_msgs/5.9.3-1.rcr.0/MODULE.bazel": "5cefb335bd4cc9d2c2644d4a1da78d3a8ec21c91a30c63a734bc14b0c39e4e2f",
     "https://bazel.ros.org/modules/visualization_msgs/5.9.3-1.rcr.0/source.json": "6e6f9aaca36213b14bc83c6cb439a2565f14f35067f05d88cfdcbab718f64927",
@@ -3678,7 +3685,7 @@
     "@@rosdistro+//python:defs.bzl%pip_ros": {
       "general": {
         "bzlTransitiveDigest": "9Lo4vffzojkJFl8F7izU13Eu993Njp8l2kLZiHz7mD0=",
-        "usagesDigest": "BwQu6Kt7qeHRcGnH9T4rQ116nL9xpIOwn8MkEiiteqU=",
+        "usagesDigest": "l3Kp8CNKztL6u6eOB5aaDS4bKw8BiogYcY+RmUFzkjg=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
           "REPO_MAPPING:bazel_features+,bazel_features_version bazel_features++version_extension+bazel_features_version",

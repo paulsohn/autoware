@@ -34043,3 +34043,44 @@ ros2 pkg prefix --share autoware_replay_map_asset
 The share lookup succeeds and all three installed payloads are symlinks to
 materialized files with the recorded hashes. This qualifies resource installation,
 not a Jazzy Autoware C++ build. Next, inspect and qualify the paired recording.
+
+<a id="phase-9211-replay-inputs"></a>
+
+## 2026-12-01: Phase 9.21.1 recorded input contract
+
+Qualify AWF's official sample-rosbag.zip before composing the modular pipeline.
+Pin its URL and SHA-256 in inputs.MODULE.bazel; keep data acquisition at the root
+test boundary. The archive is 202493259 bytes with SHA-256
+5f9d36353393b3d249212153c19049822b1298db56512aa045b4f7f6fc37cf88.
+Its original metadata-v5/SQLite3 recording has 8262 messages across twelve topics,
+covering about 29.87 seconds. Generate the checked-in inventory with:
+
+```sh
+bazel run --config=runtime --config=no-agnocast --config=expensive \
+  //bazel/tests/modular_replay:inspect_bag > /tmp/replay-inventory.json
+diff -u bazel/tests/modular_replay/inventory.json /tmp/replay-inventory.json
+```
+
+Inspect SQLite integrity, metadata counts, first/last deserialization, sensor
+frames and packet structure. The recording supplies left/right VLP16 and top
+VLS128 packets, IMU, GNSS, vehicle feedback and /clock. It has no decoded clouds,
+TF, camera, radar or downstream Autoware results. Headers and recorded /clock use
+the 2020 sensor epoch; SQLite envelope times use a 2021 epoch. Replay the recorded
+/clock. Generating another clock from envelope timestamps would separate sensor
+timestamps from simulated time. Lyrical's normal message-name handling accepts the
+recorded two-part SteeringReport name; no bag rewrite is necessary.
+
+Add registry providers for velodyne_msgs and ublox_msgs, which have no local
+sources. Build replay_cli from the existing ROS CLI bootstrap and ros2bag. Declare
+both interface Python bindings and each package's :rosidl_libraries/:ament_index.
+The native player loads conventional C++ typesupport bundles; Python bindings
+alone caused missing-typesupport failures. The storage reader also needs the
+rosbag2_cpp and SQLite plugin indexes. Keep these dependencies explicit.
+
+Verification: inputs_test passes all four cases under runtime/no-agnocast/expensive
+with Cyclone DDS. Lyrical reads all 8262 records; the inventory matches; clock and
+packet assertions pass. A native player at 5x publishes all twelve recorded topics
+to real subscribers without ignored-topic warnings. This accelerated test checks
+playback compatibility, not throughput. The matched map's two tests also pass.
+The recording is unchanged. Next is real packet decoding and modular composition;
+the absence of cameras/radar limits this product profile's coverage.
