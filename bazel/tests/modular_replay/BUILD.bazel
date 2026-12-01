@@ -89,3 +89,33 @@ interface_serialization_test(
     name = "nebula_interfaces_test",
     package = "nebula_msgs",
 )
+
+py_test(
+    name = "decoders_test",
+    size = "medium",
+    srcs = ["test_decoders.py"],
+    args = ["$(rootpath @official_sensor_replay//:sample-rosbag_0.db3)"],
+    data = [
+        "@nebula_velodyne//:ament_index",
+        "@official_sensor_replay//:sample-rosbag_0.db3",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "94",
+    },
+    main = "test_decoders.py",
+    precompile = "disabled",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = [
+        "@ament_index_python",
+        "@rclpy",
+        "@rosgraph_msgs//:py",
+        "@sensor_msgs//:py",
+        "@velodyne_msgs//:py",
+        requirement("pyyaml"),
+    ],
+)

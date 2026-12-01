@@ -118,6 +118,10 @@ Historical entries describe the conventions used at the time. Apply current
 conventions from the outset, but introduce technical dependencies and patches
 only when your current target demonstrates the need.
 
+- [ ] Inspect recorded schemas, packet/cloud level, calibration/map pairing and
+  sensor-clock versus storage-envelope epochs before composing a replay product.
+  See [LiDAR replay](DEVELOPING.md#lidar-sensor-replay) and its
+  [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
 - [ ] Separate build metadata/action declarations from executable processing.
@@ -3251,7 +3255,7 @@ physical-vehicle qualification require their own evidence. Publish the exact
 platform/backend/model profile matrix and unresolved scope before claiming full
 Universe support. Phase 8 retains its separate JetPack compatibility definition.
 
-### Phase 9.21: Full modular runtime acceptance (planned)
+### Phase 9.21: Full modular runtime acceptance (in progress)
 
 Keep ML models in the Bazel graph and software release. Separate only selected
 deployment `_asset` packages and configuration, preserving repository-owned
@@ -3293,6 +3297,19 @@ adoption. The existing Universe interface remains in the package census.
 | 9.21.2 | CARLA closed loop: initialize/localize, route, engage, detect obstacles, drive, stop and arrive. Disable ground-truth object and continuous localization substitution; evaluator truth stays separate. |
 | 9.21.3 | Selected stale/missing sensor and process failures: diagnostics, expected state and command response, cleanup and recovery. Separate simulator-unimplemented vehicle functions into explicit interface checks. |
 | 9.21.4 | Declared-rate runtime load: throughput, drops/backlog, latency distributions, CPU/RAM and GPU utilization/memory on stated hardware with budgets selected before acceptance. |
+
+
+Phase 9.21.1 input/decoder foundations pass on 2026-12-01: the pinned official
+recording is readable and all twelve input topics publish; its matched 54SUE map
+is indexed; local Nebula's complete original native suites and real three-LiDAR
+packet decoding pass. The recording contains IMU/GNSS and raw VLP16/VLS128 packets,
+with no camera/radar/TF or computed Autoware outputs. Preserve its recorded clock
+rather than deriving time from the database envelope. Use the matched sample
+vehicle/sensor calibration when composing sensing. These gates do not complete
+9.21.1. Next compose actual localization/perception/planning/control and verify
+meaningful intermediate outputs; open-loop replay cannot establish arrival or
+vehicle actuation. See the [input experiment](JOURNAL.md#phase-9211-replay-inputs)
+and [decoder evidence](JOURNAL.md#phase-9211-nebula-wrapper).
 
 Replay separates Autoware load from simulator rendering competition; synchronous
 simulation can slow its clock and hide a real-time throughput shortfall. Record

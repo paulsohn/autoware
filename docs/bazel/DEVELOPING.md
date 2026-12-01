@@ -3140,3 +3140,54 @@ calibrations/images, stages a writable engine cache and checks cold/warm reuse.
 Indexed model files stay immutable. The current adapter provides calibration
 without per-frame odometry updates; its initialized stationary sample does not
 qualify moving-vehicle temporal accuracy.
+
+## LiDAR sensor replay
+
+The checksum-pinned official recording is @official_sensor_replay//:bag.
+Its matching indexed map is @autoware_replay_map_asset//:ament_index. These
+resources coexist with the planning simulator's map. Resolve map/calibration
+resources through their owning indexes; use no HOME or workspace fallback.
+
+Inspect the actual packet types, calibration/frame contract and timebase before
+selecting a replay launcher. This recording contains three raw Velodyne streams,
+IMU, GNSS and vehicle feedback. Its recorded /clock agrees with sensor headers;
+database envelope timestamps use another epoch. Preserve recorded /clock and
+omit ros2 bag play --clock, which would create a competing timebase. The native
+replay CLI declares C++ :rosidl_libraries and package indexes in addition to
+Python interface bindings; Python imports alone do not supply native typesupport.
+
+Regenerate the input inventory with the declared inspector:
+
+```sh
+bazel run --config=runtime --config=no-agnocast --config=expensive \
+  //bazel/tests/modular_replay:inspect_bag > /tmp/replay-inventory.json
+diff -u bazel/tests/modular_replay/inventory.json /tmp/replay-inventory.json
+```
+
+The following sequential batch checks the complete current input/decoder scope.
+It does not establish full modular Autoware acceptance. The original Nebula
+suites use their original fixtures; the root companion additionally runs three
+production nodes with live acquisition disabled.
+
+```sh
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --local_test_jobs=1 --test_output=errors \
+  //bazel/tests/modular_replay:map_test \
+  //bazel/tests/modular_replay:inputs_test \
+  //bazel/tests/modular_replay:nebula_interfaces_test \
+  //bazel/tests/modular_replay:decoders_test \
+  @pngpp//:original_test @pngpp//:comparator_test \
+  @nebula_core_common//:all @nebula_core_hw_interfaces//:all \
+  @nebula_core_decoders//:all @nebula_core_ros//:all \
+  @nebula_velodyne_common//:all @nebula_velodyne_decoders//:all \
+  @nebula_velodyne_hw_interfaces//:all @nebula_velodyne//:all
+```
+
+The native command is //bazel/runtime:replay_cli, using the existing ROS CLI
+bootstrap and ros2bag. For manual playback pass bag play and a materialized bag
+directory. Recorded input compatibility includes twelve published topics and
+all 8262 readable records. The decoder companion uses calibrated VLP16/VLS128
+nodes and canonical velodyne_points outputs. Newly added verification lives
+under bazel/tests/modular_replay; component build targets preserve repository
+boundaries. PNG++'s [test adapter](../../third_party/pngpp/README.md) explicitly
+defines codec compatibility for its original golden vectors.

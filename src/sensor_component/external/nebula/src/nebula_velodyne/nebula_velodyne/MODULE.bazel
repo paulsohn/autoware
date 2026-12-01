@@ -1,0 +1,19 @@
+module(
+    name = "nebula_velodyne",
+    version = "1.2.0",
+)
+
+bazel_dep(name = "diagnostic_updater", version = "0.0.0")
+bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
+bazel_dep(name = "nebula_core_common", version = "0.0.0")
+bazel_dep(name = "nebula_core_ros", version = "0.0.0")
+bazel_dep(name = "nebula_msgs", version = "0.0.0")
+bazel_dep(name = "nebula_velodyne_common", version = "0.0.0")
+bazel_dep(name = "nebula_velodyne_decoders", version = "0.0.0")
+bazel_dep(name = "nebula_velodyne_hw_interfaces", version = "0.0.0")
+bazel_dep(name = "rclcpp_components", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "velodyne_msgs", version = "0.0.0")
+bazel_dep(name = "rosbag2_cpp", version = "0.0.0")
+bazel_dep(name = "rosbag2_storage_sqlite3", version = "0.0.0")

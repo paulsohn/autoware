@@ -34319,3 +34319,38 @@ under runtime/no-agnocast GNU/Cyclone, without skipped records or changed golden
 data. The complete Nebula batch and real three-node decode companion also pass.
 This fix qualifies the selected Lyrical toolchain; older-distribution CMake
 builds have not been rerun.
+
+<a id="phase-9211-nebula-wrapper"></a>
+
+## 2026-12-01: Phase 9.21.1 production Velodyne wrapper
+
+Build the four original wrapper sources and register VelodyneRosWrapper with
+rclcpp_components. Export its component record, shared library, executable,
+configs, launch files and schemas through the package-owned ament index. Its
+decoder dependency supplies calibration resources. Keep production implementation
+unchanged; the two narrowly scoped source/test compatibility fixes are separate.
+
+Expose all three original bag-to-golden-PCD runners and their fixtures. Use
+portable test-only indexed resource paths. The first runtime attempt could not
+resolve the reader's storage plugin because only the SQLite package index was
+present. Declare both rosbag2_cpp and rosbag2_storage_sqlite3 indexes; all three
+original cases then pass without changing bags, references or assertions.
+
+Add a root companion that starts three real velodyne_ros_wrapper_node processes,
+with launch_hw=false and setup_sensor=false. Use original model configs and
+indexed calibrations, and publish the first fifteen recorded packet scans plus
+sensor-time clock ticks. Both VLP16 nodes and the VLS128 node publish canonical
+velodyne_points with correct frames and epoch, more than 1000 points, consistent
+row/data sizes, finite XYZ and the expected intensity/return/channel/time fields.
+Assert clean process exits. Do not mistake the legacy aw_points_ex layout for
+the canonical PointCloud2 used by downstream sensing.
+
+Verification: all fifteen original Nebula runners pass, 141 C++ cases, no skips,
+under runtime/no-agnocast GNU/Cyclone. The three-node decoders_test passes; both
+packet types pass nebula_interfaces_test. Together with the input/map and PNG++
+gates, 21 distinct runners pass. Reuse unchanged cached results. The complete
+commands and target sets are in
+[DEVELOPING.md](DEVELOPING.md#lidar-sensor-replay). No physical sensor, camera,
+radar, GPU inference, enabled Nebula transport, GUI or image-export acceptance is
+claimed. Packet acquisition and decoding are ready; Phase 9.21.1 remains open
+until the actual localization/perception/planning/control product passes.

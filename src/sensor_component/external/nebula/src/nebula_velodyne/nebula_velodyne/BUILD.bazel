@@ -1,0 +1,192 @@
+load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "nebula_velodyne_library",
+    srcs = [
+        "src/decoder_wrapper.cpp",
+        "src/hw_interface_wrapper.cpp",
+        "src/hw_monitor_wrapper.cpp",
+        "src/velodyne_ros_wrapper.cpp",
+    ],
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@nebula_core_common//:nebula_core_common_library",
+        "@nebula_core_ros//:nebula_core_ros_library",
+        "@nebula_msgs//:cc",
+        "@nebula_velodyne_common//:nebula_velodyne_common_library",
+        "@nebula_velodyne_decoders//:nebula_velodyne_decoders_library",
+        "@nebula_velodyne_hw_interfaces//:nebula_velodyne_hw_interfaces_library",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:boost.algorithm",
+        "@rosdistro//cc:boost.asio_library",
+        "@rosdistro//cc:boost.lexical_cast",
+        "@velodyne_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "dependency_dynamic_deps",
+    dynamic_deps = [
+        "@nebula_core_ros//:runtime_dynamic_deps",
+        "@nebula_velodyne_decoders//:runtime_dynamic_deps",
+        "@nebula_velodyne_hw_interfaces//:runtime_dynamic_deps",
+        "@rclcpp_components",
+        "@diagnostic_updater",
+        "@nebula_msgs//:cc_shared",
+        "@velodyne_msgs//:cc_shared",
+        "@rosdistro//cc:boost.asio_shared",
+    ],
+)
+
+cc_shared_library(
+    name = "nebula_velodyne",
+    dynamic_deps = [":dependency_dynamic_deps"],
+    shared_lib_name = "libnebula_velodyne.so",
+    deps = [":nebula_velodyne_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [":nebula_velodyne"],
+)
+
+rclcpp_components_register_node(
+    name = "velodyne_ros_wrapper_node",
+    component = ":nebula_velodyne",
+    node_name = "velodyne_ros_wrapper_node",
+    plugin = "VelodyneRosWrapper",
+)
+
+ament_index(
+    components = [":velodyne_ros_wrapper_node_record"],
+    data = glob([
+        "config/**",
+        "launch/**",
+        "schema/**",
+    ]),
+    executables = [":velodyne_ros_wrapper_node"],
+    libraries = [":nebula_velodyne"],
+    package_xml = "package.xml",
+    deps = ["@nebula_velodyne_decoders//:ament_index"],
+)
+
+ament_index(
+    name = "test_index",
+    data = glob(["test_resources/**"]),
+    export_name = "nebula_velodyne_testdata",
+)
+
+cc_test(
+    name = "original_vlp16_test",
+    srcs = [
+        "tests/velodyne_ros_decoder_test_main_vlp16.cpp",
+        "tests/velodyne_ros_decoder_test_vlp16.cpp",
+    ] + glob(["tests/*.hpp"]),
+    data = [
+        ":test_index",
+        "@nebula_velodyne_decoders//:ament_index",
+        "@rosbag2_cpp//:ament_index",
+        "@rosbag2_storage_sqlite3//:ament_index",
+    ],
+    defines = [
+        "_SRC_RESOURCES_DIR_PATH=\\\"share/nebula_velodyne_testdata/test_resources/\\\"",
+        "_SRC_CALIBRATION_DIR_PATH=\\\"share/nebula_velodyne_decoders/calibration/\\\"",
+    ],
+    dynamic_deps = [
+        ":runtime_dynamic_deps",
+        "@rosbag2_cpp",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "93",
+    },
+    includes = ["tests"],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        ":nebula_velodyne_library",
+        "@googletest//:gtest",
+        "@rosbag2_cpp//:rosbag2_cpp_library",
+    ],
+)
+
+cc_test(
+    name = "original_vlp32_test",
+    srcs = [
+        "tests/velodyne_ros_decoder_test_main_vlp32.cpp",
+        "tests/velodyne_ros_decoder_test_vlp32.cpp",
+    ] + glob(["tests/*.hpp"]),
+    data = [
+        ":test_index",
+        "@nebula_velodyne_decoders//:ament_index",
+        "@rosbag2_cpp//:ament_index",
+        "@rosbag2_storage_sqlite3//:ament_index",
+    ],
+    defines = [
+        "_SRC_RESOURCES_DIR_PATH=\\\"share/nebula_velodyne_testdata/test_resources/\\\"",
+        "_SRC_CALIBRATION_DIR_PATH=\\\"share/nebula_velodyne_decoders/calibration/\\\"",
+    ],
+    dynamic_deps = [
+        ":runtime_dynamic_deps",
+        "@rosbag2_cpp",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "93",
+    },
+    includes = ["tests"],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        ":nebula_velodyne_library",
+        "@googletest//:gtest",
+        "@rosbag2_cpp//:rosbag2_cpp_library",
+    ],
+)
+
+cc_test(
+    name = "original_vls128_test",
+    srcs = [
+        "tests/velodyne_ros_decoder_test_main_vls128.cpp",
+        "tests/velodyne_ros_decoder_test_vls128.cpp",
+    ] + glob(["tests/*.hpp"]),
+    data = [
+        ":test_index",
+        "@nebula_velodyne_decoders//:ament_index",
+        "@rosbag2_cpp//:ament_index",
+        "@rosbag2_storage_sqlite3//:ament_index",
+    ],
+    defines = [
+        "_SRC_RESOURCES_DIR_PATH=\\\"share/nebula_velodyne_testdata/test_resources/\\\"",
+        "_SRC_CALIBRATION_DIR_PATH=\\\"share/nebula_velodyne_decoders/calibration/\\\"",
+    ],
+    dynamic_deps = [
+        ":runtime_dynamic_deps",
+        "@rosbag2_cpp",
+    ],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "93",
+    },
+    includes = ["tests"],
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    deps = [
+        ":nebula_velodyne_library",
+        "@googletest//:gtest",
+        "@rosbag2_cpp//:rosbag2_cpp_library",
+    ],
+)
