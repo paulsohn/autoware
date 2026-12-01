@@ -72,6 +72,98 @@ not combine independent package changes into one commit or turn partial passing
 results into package acceptance. Keep heavy invocations sequential and reuse
 unchanged passing evidence.
 
+## External simulator fixtures
+
+Keep a simulator's installation, process and host/GPU provisioning outside the
+Autoware product dependency closure. The repository owns the client, tests,
+scenarios and fixture contract. The operator supplies and reserves the server.
+A native installation is sufficient; an OCI image is an optional fixture format.
+Keep server archives and installations outside the checkout.
+
+Live checks observe state that Bazel cannot hash. Give these tests the external
+tag to require execution on every invocation, and no-cache/no-remote/no-sandbox
+for local external-service access without action-cache reuse. Keep ordinary
+client/unit tests cacheable. The exclusive tag serializes tests within one
+Bazel invocation; the operator must reserve the instance against other users
+and runners. See [Bazel's test-tag semantics](https://bazel.build/reference/be/common-definitions#common.tags).
+
+### CARLA live-test contract
+
+The selected profile uses a CARLA 1.0 release server built with ROS 2 and started
+with --ros2 and -rmw=cyclonedds. The client is typesafe-carla 0.8.7/LibCarla 1.0.
+Use the same ROS domain for the server and test; the test defaults to 103.
+Check the server's UDP buffers and DDS network configuration before starting
+its ROS sockets. The live suite changes world settings, advances time, spawns
+and destroys actors. Reserve a dedicated instance with no other tick owner.
+
+The gate takes these external inputs:
+
+| Variable | Meaning |
+| --- | --- |
+| CARLA_HOST | Required explicit host of the reserved server; there is no implicit localhost selection. |
+| CARLA_PORT | RPC port, default 2000. |
+| CARLA_SERVER_ARTIFACT | Required sha256:<64 lowercase hex digits>, identifying the selected native release archive or OCI manifest. |
+| ROS_DOMAIN_ID | Test domain, default 103; override with --test_env when the reserved server uses another domain. |
+
+Verify the native archive or OCI manifest against the selected digest before
+starting it. Keep the source URL/image reference, digest, startup command and
+installed maps with the experiment result. The test records the supplied digest
+as operator-declared provenance; CARLA RPC cannot attest the running binary's
+checksum or middleware. A digest string alone does not prove artifact identity.
+
+For the initial LiDAR-only profile, a candidate native server invocation is:
+
+```sh
+"${CARLA_ROOT:?Set CARLA_ROOT to the external installation}"/CarlaUnreal.sh \
+  --ros2 -rmw=cyclonedds -ros-domain-id=103 -nullrhi -nosound
+```
+
+Export CARLA_HOST, CARLA_PORT and CARLA_SERVER_ARTIFACT for that installation, then
+request the live gate explicitly:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --test_output=errors //bazel/tests/autoware_carla_interface_v2:server_test
+```
+
+The driver first validates the inputs, contacts the server with a five-second
+RPC timeout and reads its version, current map and required blueprints. This
+probe does not spawn actors or tick/change the world. It requires the release
+version 1.0 on both sides and the native Autoware vehicle attribute. It then
+runs all four unchanged original live checks and the native transport companion,
+retaining the no-skips gate.
+It never starts, downloads or stops the server.
+
+The test emits carla_server.json in its Bazel undeclared outputs with the
+declared artifact, observed versions/map, endpoint, test RMW/domain and UTC
+start time. Retain that file alongside test.log and the operator's startup
+record. Missing prerequisites fail the gate. Neither a preflight pass nor the
+original actor-lifecycle tests alone qualify actual DDS sensor/control delivery,
+closed-loop behavior or camera recognition. See the qualification scope in
+[Phase 9.21.2](PLAN.md#phase-921-full-modular-runtime-acceptance-in-progress).
+
+The transport companion uses bazel/runtime/carla_sensor_kit.yaml. This root-owned
+LiDAR/IMU/GNSS profile matches the generated AWSIM sensor frames, including the
+VLP-16 scan frame's 0.0377 m mounting offset. Original upstream tests keep their
+own default kit. The companion checks actual message delivery, advancing stamps,
+XYZIRCAEDT field offsets, native vehicle status and acceleration/braking with both
+volatile and transient-local control publishers. It writes counts, timestamps
+and measured vehicle motion to carla_native_transport.json. Run these checks
+against the reserved external instance; offline passes do not replace them.
+
+The map/sensor resource gate is independent of the external server:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --test_output=errors \
+  //bazel/tests/autoware_carla_interface_v2:resources_test
+```
+
+autoware_carla_map_asset exposes the pinned Town10HD data through its own index.
+The AWSIM description and launch packages expose their original resources.
+This gate checks the map's Local projection and binary PCD, expands the actual
+xacro with indexed dependencies, and compares the product's sensor poses to
+the generated TF joints. Resource acceptance does not qualify NDT or driving.
+
 ## Middleware configurations
 
 Cyclone DDS is the default development middleware. No custom Cyclone DDS XML is

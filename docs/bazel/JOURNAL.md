@@ -34674,7 +34674,7 @@ outside the selected native ROS 2 profile.
 
 <a id="phase-9212-carla-interface"></a>
 
-## 2026-12-01: Phase 9.21.2 CARLA v2 source and module preparation, incomplete
+## 2026-12-01: Phase 9.21.2 CARLA v2 source, module and native interface qualification
 
 Import autowarefoundation/autoware_carla_interface_v2 at
 f5fc3e6b02dbab0cb9e253e4b3ca3e8ed04724c8 with git subtree add --squash into
@@ -34714,6 +34714,27 @@ upstream conftest.py can silently omit files. The pytest adapter turns runtime
 and collection skips into failures. server_test selects the remaining original
 file, requires CARLA_HOST and runs all four checks against a real server.
 Keep it exclusive and opt-in through the existing expensive-target convention.
+Treat the server installation/process as an operator-provided runtime fixture,
+outside the checkout and Autoware product dependencies. Remove the implicit
+localhost endpoint. Inherit CARLA_HOST, CARLA_PORT and CARLA_SERVER_ARTIFACT for
+the selected instance. Require an archive/OCI SHA-256 identity and record it as
+operator-declared provenance, alongside observed RPC versions and the current
+map in carla_server.json under Bazel's undeclared test outputs. RPC cannot
+verify the external binary's digest or RMW; the operator verifies the artifact
+and records its startup command. Keep the runtime contract and routine command
+in [the developer guide](DEVELOPING.md#external-simulator-fixtures).
+
+Use a root-owned server_tests.py driver for a read-only preflight with
+five-second RPC timeouts before delegating to original_tests.py. Validate endpoint/identity/Cyclone
+selection, exact client/server release 1.0, the native vehicle attribute and
+required LiDAR/IMU/GNSS/status blueprints. The probe neither ticks nor mutates
+the world. It does not launch or download a server. Add external and no-cache
+tags to server_test, retaining no-remote/no-sandbox/exclusive. The external tag
+prevents cached test success when the untracked server state changes;
+exclusive is only a scheduler constraint within one Bazel invocation. Reserve
+the external instance separately. Add fixture_test for the probe's local error
+paths without importing ROS/CARLA or contacting a server.
+
 runtime_test checks indexed sensor/launch/DBC resources, all four installed
 commands and bounded --help execution for the spectator and map tools.
 
@@ -34724,16 +34745,57 @@ interface index builds and runtime_test passes its three resource, executable
 index and command-help checks. The unchanged original_test and client_test
 results are reused: all 69 original simulator-free cases and four native client
 checks pass. The runtime test's Python import and actual child commands verify
-that the executable no longer hides the package in runfiles. server_test and
-closed-loop product acceptance remain pending. No Fast DDS gate is selected.
+that the executable no longer hides the package in runfiles. The live server
+results are recorded below;
+closed-loop product acceptance remains pending. No Fast DDS gate is selected.
 
-The server input is still pending: the local Docker inventory contains no CARLA
-image. CARLA 1.0's release advertises CARLA_1.0.tar.gz and carlasim/carla:1.0;
-acquire and hash an immutable input before running it. Require ROS 2 support,
-explicit -rmw=cyclonedds, a shared ROS domain, compatible native schemas/QoS and
-adequate UDP buffers. A live-server pass does not yet establish closed-loop
-product behavior or camera recognition. Qualify the matched town, point-cloud
-map, lanelet map and sensor calibration before composing the drive.
+For the external-fixture driver, python3 -m unittest discover -s
+bazel/tests/autoware_carla_interface_v2 -p test_server_fixture.py -v passes ten
+offline cases. They cover explicit/alternate endpoints, invalid ports/digests,
+middleware/version mismatch, connection failure, missing native support/sensor
+blueprints and observed report fields. A restricted fake world exposes only
+read operations. This is helper-level evidence. The changed server driver now
+builds under runtime/no-agnocast with expensive enabled for the live target.
+The complete offline batch passes: fixture_test runs ten cases, with unchanged
+69 original, three runtime and four client cases reused from cache. Starting the
+built live driver without CARLA_HOST fails with the explicit prerequisite
+message before any connection. Actual
+message/QoS, clock and sensor/control delivery require the separately
+provisioned server; the live results below qualify that selected profile.
+
+Add test_native_transport.py under the root test package to the same live target.
+Keep the four original live cases unchanged. The companion starts the real v2
+node with the root-owned LiDAR-only kit, forces the native vehicle interface,
+and subscribes to clock, XYZIRCAEDT clouds, IMU, GNSS and vehicle reports using
+declared ROS Python providers. Require advancing timestamps and the exact
+32-byte point layout. Use reliable volatile and transient-local Control
+publishers in turn; require velocity response, actual CARLA ego motion and a
+subsequent stop. Truth is observed only for evaluator motion evidence. Write
+counts, stamps and motion to carla_native_transport.json. All five live cases
+pass, including an uncached repeat against the same selected fixture.
+Do not count lifecycle, schema-only or
+mock checks as native DDS or closed-loop acceptance.
+
+The direct release archive endpoint returns HTTP 403 in this environment.
+The published Docker manifest resolves to carlasim/carla@sha256:
+39681ed1eff895b6a813587285c51b687d7739ef8eeabcf51e38771d7b5b0263 for Linux amd64.
+It advertises 14,278,130,919 compressed layer bytes. Fetch this external fixture
+into Docker's cache by digest. Its declared working directory is /workspace,
+user is carla and command is /bin/bash CarlaUnreal.sh. Image acquisition alone
+does not qualify its reported protocol, native ROS support or Cyclone delivery.
+
+Run the pinned image as a dedicated external instance with host networking,
+--shm-size=2g, ROS_DOMAIN_ID=103 and SDL_VIDEODRIVER=dummy. Its server command is
+/bin/bash CarlaUnreal.sh --ros2 -rmw=cyclonedds -ros-domain-id=103
+-carla-rpc-port=2010 -nullrhi -nosound. Select CARLA_HOST=127.0.0.1,
+CARLA_PORT=2010 and CARLA_SERVER_ARTIFACT=sha256:39681ed1eff895b6a813587285c51b687d7739ef8eeabcf51e38771d7b5b0263
+for server_test under runtime/no-agnocast/expensive with test_output=errors.
+The server and client report 1.0 and the map is Carla/Maps/Town10HD_Opt.
+Both live runs execute all five cases, rather than reusing a cached test result.
+The repeated transport report records 59 clock, 27 cloud and 53 IMU messages;
+volatile and transient-local controls each move the ego more than 0.13 m and
+then stop it. This qualifies native delivery and actuation, not autonomous
+navigation or camera recognition.
 
 Inspect autoware_carla_scenario at 79d7235509c154043e69f8a55789c75a2e13889c.
 Its CommandAutowareLauncher already owns a process group and expands

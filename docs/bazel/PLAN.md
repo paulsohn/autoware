@@ -124,6 +124,9 @@ only when your current target demonstrates the need.
   [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
+- [ ] Separate external runtime fixtures from product dependencies. Require a
+  dedicated instance, explicit endpoint and fresh live-test execution. See
+  [external simulator fixtures](DEVELOPING.md#external-simulator-fixtures).
 - [ ] Separate build metadata/action declarations from executable processing.
   See [build-support languages](DEVELOPING.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
@@ -3293,7 +3296,8 @@ Its CARLA 1.0 native ROS 2 design needs a separate typesafe_carla client provide
 Preserve the existing CARLA 0.9.15 provider and Universe interface in the census.
 The imported source is unchanged. The client gate, all nine simulator-free
 original test files and package runtime checks pass under GNU/Cyclone.
-Live-server compatibility and the closed-loop product remain unqualified.
+The five live-server cases pass with the selected native Cyclone profile.
+The closed-loop product remains unqualified.
 
 Complete the CARLA work in this order:
 
@@ -3302,26 +3306,31 @@ Complete the CARLA work in this order:
    test files need no server; the tenth contains four live-server checks.
    Supply pyproj and hilspy so optional-dependency guards cannot hide tests.
    Reject skipped checks and disable compilation on Python import.
-2. Acquire and hash a CARLA 1.0 server built with ROS 2. Select Cyclone DDS
-   explicitly. Run the live-server suite and qualify actual message schemas,
+2. Use an operator-provided CARLA 1.0 installation outside the checkout and
+   product dependency closure. Record its archive checksum or OCI digest and
+   startup settings. Select Cyclone DDS explicitly. Run the live-server suite
+   against a dedicated instance and qualify actual message schemas,
    QoS, clock, LiDAR/IMU/vehicle feedback and control delivery against Lyrical.
-   The release server and a matched town/point-cloud/lanelet map are pending
-   inputs. An offline native-client import is not this compatibility gate.
+   The pinned release server and matched Town10HD resources are available.
+   An offline native-client import is not this compatibility gate.
 3. Compose the modular product with the matched sensor kit and map asset.
    Keep one world-tick owner. Initialize localization once; require computed
    NDT/EKF and object detections, autonomous motion, obstacle stop and arrival.
    Do not use continuously supplied simulator poses or object truth.
    Keep evaluator truth outside the product's input topics.
 
-The indexed Town10HD asset passes indexed lookup, Local projection, binary
-PCD and lanelet checks through resources_test. Its colcon symlink-install passes.
-Matched localization and driving remain separate acceptance gates.
+The external-fixture driver and all four offline targets pass their GNU/Cyclone
+gate, including ten new fixture checks. The live target builds with the original
+four server cases plus a native sensor/clock/status/control companion. All five
+cases pass against the pinned 1.0 image, including an uncached repeat. Keep that
+external fixture outside the Autoware product graph.
 
-The AWSIM sensor description also passes generated xacro/TF comparisons
-against the root-owned LiDAR/IMU/GNSS profile, including the VLP-16 scan offset.
-
-The AWSIM sensing launch/config resources pass indexed lookup in the same
-three-case resources_test. Full native driving acceptance remains pending.
+The indexed Town10HD asset and AWSIM description/launch resource providers pass
+the three-case resources_test. The map's colcon symlink-install also passes.
+Root's LiDAR-only sensor profile accounts for the VLP-16 scan frame offset and
+matches generated xacro transforms. The composed CARLA product and full driving
+acceptance remain the next task. Keep the simulator client/spawner in the test
+fixture, outside the software product's closure.
 
 The existing scenario runner's command launcher can start a built product as a
 process group and invoke its AD API bridge. Prefer that integration point to a

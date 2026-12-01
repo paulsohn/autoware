@@ -1,5 +1,5 @@
 load("@pip_ros//:requirements.bzl", "requirement")
-load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
 
 _OFFLINE_TESTS = [
@@ -44,6 +44,21 @@ py_test(
     ],
 )
 
+py_library(
+    name = "server_fixture",
+    testonly = True,
+    srcs = ["server_fixture.py"],
+    imports = ["."],
+)
+
+py_test(
+    name = "fixture_test",
+    srcs = ["test_server_fixture.py"],
+    main = "test_server_fixture.py",
+    precompile = "disabled",
+    deps = [":server_fixture"],
+)
+
 py_test(
     name = "runtime_test",
     srcs = ["test_runtime.py"],
@@ -85,27 +100,48 @@ py_test(
 py_test(
     name = "server_test",
     size = "large",
-    srcs = ["original_tests.py"],
-    args = ["$(rootpath @autoware_carla_interface_v2//:test/test_carla_server.py)"],
+    srcs = [
+        "original_tests.py",
+        "server_tests.py",
+    ],
+    args = [
+        "$(rootpath @autoware_carla_interface_v2//:test/test_carla_server.py)",
+        "$(rootpath test_native_transport.py)",
+    ],
     data = [
+        "test_native_transport.py",
+        "//bazel/runtime:carla_sensor_kit.yaml",
         "@autoware_carla_interface_v2//:test/conftest.py",
         "@autoware_carla_interface_v2//:test/test_carla_server.py",
     ],
     env = dict(
         _ENV,
-        CARLA_HOST = "127.0.0.1",
-        CARLA_PORT = "2000",
+        CARLA_SENSOR_KIT = "$(rootpath //bazel/runtime:carla_sensor_kit.yaml)",
     ),
-    main = "original_tests.py",
+    env_inherit = [
+        "CARLA_HOST",
+        "CARLA_PORT",
+        "CARLA_SERVER_ARTIFACT",
+    ],
+    main = "server_tests.py",
     precompile = "disabled",
     tags = [
         "exclusive",
+        "external",
+        "no-cache",
         "no-remote",
         "no-sandbox",
     ],
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
     deps = [
+        ":server_fixture",
         "@autoware_carla_interface_v2//:py",
+        "@autoware_control_msgs//:py",
+        "@autoware_vehicle_msgs//:py",
+        "@geometry_msgs//:py",
+        "@rclpy",
+        "@rosgraph_msgs//:py",
+        "@sensor_msgs//:py",
         requirement("pytest"),
     ],
 )
