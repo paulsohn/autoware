@@ -23,6 +23,13 @@ void copy_message(const MessageMembers & members, const void * from, void * to)
     if (f.is_array_) {
       size_t n = f.size_function(src);
       if (f.resize_function) f.resize_function(dst, n);
+      // Generated C++ float32 arrays, including bounded sequences, have contiguous storage.
+      if (f.type_id_ == ROS_TYPE_FLOAT && f.get_function && f.get_const_function) {
+        if (n != 0) {
+          std::memcpy(f.get_function(dst, 0), f.get_const_function(src, 0), n * sizeof(float));
+        }
+        continue;
+      }
       for (size_t j = 0; j < n; ++j) {
         if (f.type_id_ == ROS_TYPE_BOOLEAN) {
           bool v;
