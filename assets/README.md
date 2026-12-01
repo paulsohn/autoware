@@ -5,8 +5,10 @@ under [map/](map/README.md) stays git-tracked as its own Bazel module. It owns
 the resource index, archive pin and BUILD overlay; the root selects it with
 `bazel_dep` and `local_path_override`. Its provenance identifies the existing
 checksum-pinned archive. Map payloads are fetched by Bazel;
-this move does not vendor them into Git. No deployer backend or injection
-mechanism is implemented here.
+this move does not vendor them into Git. The separate
+deployment-resource-state branch contains an [executable local deployer example](../bazel/deployments/resources/README.md)
+for OCI and application-only OSTree. It is a parked experiment, not a production
+backend. The broader provisioning responsibilities below remain a sketch.
 
 Arrows below mean "supplies inputs to":
 
@@ -87,14 +89,29 @@ policy vehicle-owned. The manifest records the selected revisions and actual
 credential bindings without containing private key or secret values. Writable
 logs and derived engine caches remain outside immutable release artifacts.
 
-Production model selection will use this same deployment binding for both
-fixed and ODD-specific models. A fixed choice is a locked artifact digest; an
-ODD profile selects a different qualified provider. Keep concrete production
-weights outside the central software build closure, preserving repository-owned
-packaging/index targets and pinned development/test fixtures. Implementation is
-deferred to [Phase 9.21](../docs/bazel/PLAN.md#phase-921-full-modular-runtime-acceptance-planned),
-including launcher-prefix separation, required-provider checks and model/profile
-cache identity. Current PoC bundles retain their defaults until that gate.
+ML models stay inside the Bazel graph and the software release, with their
+repository-owned packaging/index targets. The parked implementation separates
+only explicitly selected `_asset` packages and deployment configuration.
+It does not remove model bytes from the software artifact or enable external
+model injection. Revisit a broader model-selection boundary only through a
+separate task with the required consumer/cache acceptance.
+
+## Writable asset state
+
+An image/OSTree commit carries the deployed baseline. A persistent, writable
+working copy supplies the application's indexed asset prefix, including
+on-device calibration updates. Keep baseline identity and effective-state
+identity separate. Compare added/changed/deleted files against the baseline;
+capture reviewed checkpoints before changing deployment selections.
+Restarting the same deployment must not reset calibration. Retain each earlier
+working copy on rollback, and require an explicit decision before switching
+away from modified state. Do not automatically merge calibration across new
+baselines or write into immutable image layers/OSTree objects.
+
+The [example deployer](../bazel/deployments/resources/README.md#edit-calibration-and-inspect-its-difference)
+implements this contract with persistent working prefixes, digest/text diffs and
+checkpoint archives. It does not validate physical calibration or keep a
+continuous audit history of every external write. Secrets remain outside it.
 
 ## Proposed indexed switching mechanism
 
@@ -104,8 +121,10 @@ This is a future interface, not an implemented command or manifest schema.
    and supported launch profile. Bind those identities in the deployment
    manifest. An optional Bazel assembly consumes them as declared inputs;
    staging already-published indexed packages does not require Bazel.
-2. Stage software and asset artifacts read-only at versioned locations. Each
-   asset repository keeps its own package index. A replacement supplies the
+2. Stage software and asset baselines read-only at versioned locations. Seed
+   separate persistent writable asset prefixes from those baselines; retain
+   their identities and track working differences. Each asset repository keeps
+   its own package index. A replacement supplies the
    complete indexed resource package under its logical name, such as
    autoware_map_asset; it does not overlay arbitrary individual files.
 3. Resolve the manifest once at startup and keep its versioned paths fixed for
@@ -113,7 +132,7 @@ This is a future interface, not an implemented command or manifest schema.
    and libraries, independently of the ordered resource search prefixes:
 
    ```sh
-   export AMENT_PREFIX_PATH="$VEHICLE_PREFIX:$DOMAIN_PREFIX:$SOFTWARE_PREFIX"
+   export AMENT_PREFIX_PATH="$VEHICLE_WORKING_PREFIX:$DOMAIN_WORKING_PREFIX:$SOFTWARE_PREFIX"
    export LD_LIBRARY_PATH="$SOFTWARE_PREFIX/lib"
    ```
 
@@ -168,6 +187,9 @@ A future implementation should validate these behaviors before claiming support:
 
 ## Injected model and engine preparation
 
+This remains a possible future model-injection profile. The parked asset-state
+implementation keeps ML models in Bazel and the software release.
+
 An ONNX model supplied with a deployment is an asset input; it does not become
 an input of an earlier engine-producing software build. For this proposed
 injection profile, generate the engine from the selected ONNX and external
@@ -204,6 +226,7 @@ rollback must preserve vehicle records and apply explicit configuration/state
 compatibility policy.
 
 This sketch does not add backend services, production asset profiles, credential
-handling, deployment tooling or an OTA implementation. Revisit it after Universe
+handling or an OTA implementation. The linked local deployer demonstrates a
+limited asset-state contract. Revisit broader integration after Universe
 coverage, within the existing
 [deployment requirements](../docs/bazel/PLAN.md#runtime-packaging-and-deployment-requirements).

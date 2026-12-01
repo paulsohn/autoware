@@ -305,6 +305,7 @@ only when your current target demonstrates the need.
 - [ ] Separate immutable release/domain resources from persistent vehicle records,
   and define activation/state compatibility before updating them.
   [Application update convention](DEVELOPING.md#ostree-application-distribution);
+  [Writable indexed assets and deployed-baseline differences](../../bazel/deployments/resources/README.md);
   [evidence: local update/rollback](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
 - [ ] Define editable model modules and portable runtime resource paths together.
   [Model repository/path convention](#model-repository-and-runtime-path-convention);
@@ -336,7 +337,9 @@ only when your current target demonstrates the need.
   the current git-tracked map module owns its index, archive pin and overlay.
   The root selects that module with an adjacent bazel_dep/local_path_override
   pair and retains registry version selection. The external-injection/deployer
-  design is only a [sketch](../../assets/README.md), not a new deployment milestone.
+  responsibilities remain a [sketch](../../assets/README.md), with a parked
+  [local implementation](../../bazel/deployments/resources/README.md) on
+  deployment-resource-state. It does not close product acceptance.
   Product composition, standalone integration tests and interface collection
   belong to bazel/; component definitions remain in src/; reusable dependency/SDK support and
   patches belong to third_party/. Direct product-to-third-party dependencies
@@ -3250,18 +3253,19 @@ Universe support. Phase 8 retains its separate JetPack compatibility definition.
 
 ### Phase 9.21: Full modular runtime acceptance (planned)
 
-Production model/resource separation is deferred to this phase, before qualifying
-deployment artifacts. Unify perception/planning model selection in the deployment
-manifest: a fixed model is a locked selection, while an ODD-specific model varies
-by profile. Keep concrete production model bytes outside the central software
-build closure. Preserve repository-owned model packaging/index targets and
-pinned development/test fixtures in Bazel. A deployer may consume those resource
-artifacts and run the released preparation tool without Bazel. Centralized
-engine-output build actions remain deferred; target-device preparation retains
-its existing role. Implement explicit software/resource prefixes, required
-provider resolution and model/profile-specific cache selection, then prove two
-model selections with the same software digest. Current adoption bundles retain
-default models until this gate; do not expand deployment plumbing during 9.16.
+Deployment asset/software separation precedes qualifying deployment artifacts.
+ML models stay in the Bazel graph and the software release. Separate only
+deployment-selectable `_asset` packages and configuration, preserving source-owned
+defaults and model indexes. An example deployer may stage indexed resources
+without Bazel and retain writable vehicle calibration with a diff against the
+deployed baseline. Prove two asset selections with one software digest, reject
+missing providers and preserve modified state through restart and rollback.
+The [parked branch experiment](../../bazel/deployments/resources/README.md)
+implements that boundary for native/OCI/application-only OSTree. It does not
+close the full modular runtime gate or change the mainline launchers.
+Centralized engine-output build actions remain deferred; target-device
+preparation retains its existing role. External model injection and its cache
+contract remain a separate possible future task.
 
 Goal: a Bazel-built modular Autoware product consumes sensor inputs and drives a
 simulated vehicle through sensing, localization, perception, planning, control

@@ -44,7 +44,11 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   Components may depend on public asset-module targets and indexed resources,
   using logical module names rather than metarepository paths; root selects
   the concrete asset repository/revision. External asset injection and deployer
-  responsibilities remain a sketch in `assets/README.md`;
+  responsibilities are described in `assets/README.md`; the parked
+  deployment-resource-state experiment lives under `bazel/deployments/resources/`.
+  Keep ML models in the Bazel graph and software release. Separate only selected
+  `_asset` packages and deployment configuration, preserving a deployed baseline
+  and persistent writable working copy with inspectable differences;
   do not introduce a backend or provisioning framework without a concrete task.
   `bazel/` owns product composition, standalone integration tests and interface
   collections; it may also consume third-party providers directly. `src/`

@@ -1830,6 +1830,15 @@ wait for all jobs:
 Stopping the target alone can return before its members finish. See the
 [complete gate](JOURNAL.md#2026-11-21-phase-723--systemd-core-service-supervision).
 
+### Deployment asset state
+
+Use the separate [indexed asset-state workflow](../../bazel/deployments/resources/README.md)
+for deployment-selectable maps and calibration. Keep ML models in the software
+release and Bazel graph. Stop the application and resource writers before
+activation or checkpointing. Preserve modified working assets across restarts
+and compare them against their deployed baseline. The example deployment targets
+do not change the ordinary launcher/bundle targets.
+
 ### OSTree application distribution
 
 //bazel/deployments/ostree:core_repository produces core_ostree.tar.gz (an archive-mode

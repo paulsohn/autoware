@@ -1,0 +1,195 @@
+load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rules_img//img:image.bzl", "image_manifest")
+load("@rules_img//img:layer.bzl", "layer_from_tar")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+load("//bazel/deployments/resources:defs.bzl", "asset_prefix", "software_runtime")
+
+[
+    ament_index(
+        name = kind + "_index",
+        data = ["fixtures/" + kind + "/value.txt"],
+        data_strip_prefix = "bazel/tests/deployment_resources/fixtures/" + kind,
+        export_name = "autoware_demo_" + kind + ("_models" if kind == "ml" else "_asset"),
+        package_xml = "fixtures/" + kind + "/package.xml",
+    )
+    for kind in [
+        "map",
+        "calibration",
+        "ml",
+    ]
+]
+
+py_binary(
+    name = "software_probe",
+    srcs = ["probe.py"],
+    data = [
+        "launch.xml",
+        ":calibration_index",
+        ":map_index",
+        ":ml_index",
+    ],
+    main = "probe.py",
+    precompile = "disabled",
+    deps = ["@ament_index_python"],
+)
+
+expand_template(
+    name = "setup",
+    out = "setup.bash",
+    substitutions = {
+        "@ENTRYPOINT@": "software_probe",
+        "@DISCOVERY_ENV@": "",
+    },
+    template = "//bazel/runtime:setup.bash.in",
+)
+
+software_runtime(
+    name = "software_without_assets",
+    assets = [
+        ":map_index",
+        ":calibration_index",
+    ],
+    product = ":software_probe",
+)
+
+pkg_tar(
+    name = "software",
+    srcs = [
+        ":setup",
+        ":software_without_assets",
+    ],
+    include_runfiles = True,
+    preserve_mode = True,
+    stamp = 0,
+    strip_prefix = "/bazel/tests/deployment_resources",
+)
+
+asset_prefix(
+    name = "assets",
+    assets = [
+        ":map_index",
+        ":calibration_index",
+    ],
+)
+
+pkg_tar(
+    name = "resources",
+    srcs = [":assets"],
+    stamp = 0,
+)
+
+pkg_tar(
+    name = "payload",
+    files = {
+        ":software": "usr/lib/autoware-deployment/software.tar.gz",
+        ":resources": "usr/lib/autoware-deployment/resources.tar.gz",
+        "profile.json": "usr/lib/autoware-deployment/profile.json",
+        "//bazel/deployments/resources:entrypoint": "usr/lib/autoware-deployment/start",
+    },
+    modes = {"usr/lib/autoware-deployment/start": "0755"},
+    preserve_mode = True,
+    stamp = 0,
+    deps = ["//bazel/deployments/resources:tool_payload"],
+)
+
+layer_from_tar(
+    name = "payload_layer",
+    src = ":payload",
+    estargz = "disabled",
+)
+
+image_manifest(
+    name = "image",
+    entrypoint = ["/usr/lib/autoware-deployment/start"],
+    env = {"AUTOWARE_STATE_DIR": "/var/lib/autoware"},
+    layers = [":payload_layer"],
+    user = "1000:1000",
+)
+
+filegroup(
+    name = "oci",
+    srcs = [":image"],
+    output_group = "oci_tarball",
+)
+
+genrule(
+    name = "ostree",
+    srcs = [
+        ":payload",
+        "//third_party/ostree:runtime",
+    ],
+    outs = ["deployment_ostree.tar.gz"],
+    cmd = "$(execpath //bazel/deployments/resources:make_ostree) --sdk $(location //third_party/ostree:runtime) --payload $(location :payload) --output $@",
+    tools = ["//bazel/deployments/resources:make_ostree"],
+)
+
+py_test(
+    name = "deployer_test",
+    srcs = ["test_deployer.py"],
+    args = [
+        "$(rootpath :software)",
+        "$(rootpath :resources)",
+        "$(rootpath profile.json)",
+        "$(rootpath //bazel/deployments/resources:deployer)",
+    ],
+    data = [
+        "profile.json",
+        ":resources",
+        ":software",
+        "//bazel/deployments/resources:deployer",
+    ],
+    main = "test_deployer.py",
+    deps = ["//bazel/deployments/resources:library"],
+)
+
+py_test(
+    name = "formats_test",
+    size = "medium",
+    srcs = ["test_formats.py"],
+    args = [
+        "$(rootpath :oci)",
+        "$(rootpath :ostree)",
+        "$(rootpath //third_party/ostree:runtime)",
+    ],
+    data = [
+        ":oci",
+        ":ostree",
+        "//third_party/ostree:runtime",
+    ],
+    main = "test_formats.py",
+    deps = [
+        "//bazel/deployments/resources:library",
+        "//third_party/ostree:tool",
+    ],
+)
+
+py_test(
+    name = "core_native_test",
+    size = "large",
+    timeout = "long",
+    srcs = ["test_core.py"],
+    args = [
+        "$(rootpath //bazel/deployments/resources:core_software)",
+        "$(rootpath //bazel/deployments/resources:map_resources)",
+        "$(rootpath //bazel/deployments/resources:core_profile.json)",
+        "$(rootpath //bazel/deployments/resources:deployer)",
+        "$(rootpath //bazel/tests:core_bundle_tests)",
+    ],
+    data = [
+        "//bazel/deployments/resources:core_profile.json",
+        "//bazel/deployments/resources:core_software",
+        "//bazel/deployments/resources:deployer",
+        "//bazel/deployments/resources:map_resources",
+        "//bazel/tests:core_bundle_tests",
+    ],
+    main = "test_core.py",
+    tags = [
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = ["//bazel/deployments/resources:library"],
+)

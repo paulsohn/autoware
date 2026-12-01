@@ -33974,3 +33974,96 @@ evidence in the [audit matrix](UNIVERSE_AUDIT.md); no runtime tests are rerun.
 Check the diff, census counts and deferral links. Next is Phase 9.21's
 software/resource separation and full modular replay, closed-loop, failure and
 load acceptance. Platform compatibility remains the separate Phase 8 gate.
+
+<a id="deployment-resource-state-experiment"></a>
+
+## 2026-12-01 — Parked deployment asset-state experiment
+
+Purpose: separate deployment-selectable assets from software, permit on-device
+calibration edits and inspect their difference from the deployed baseline.
+Implement on deployment-resource-state, keeping the ordinary product targets
+unchanged. ML models remain declared Bazel inputs and stay in the software
+release. This is a local deployer example, not an OTA backend or completion of
+Phase 9.21's full modular product gate.
+
+Inspect the RCR AmentIndexInfo installed-file mapping, original core launch
+binary/setup, assets/map and existing native/OCI/OSTree packaging. Product-owned
+software_runtime accepts a product and explicit asset providers. Exclude their
+installed aliases and canonical runfiles, preserving other runtime files and
+repository mapping. asset_prefix exposes the same complete packages to standard
+pkg_tar. Both helpers reject non-_asset packages and non-resource install paths.
+Model packages cannot be removed through this interface. Component definitions
+and analysis dependencies stay intact; the new software archive action excludes
+the selected asset bytes while retaining models and source-owned resources.
+
+Compose software/resource archives and a launch-profile JSON. Install through
+staging directories, binding archive digests, profile and non-secret vehicle
+assignment in the selection ID. Keep software per software digest and baseline/
+working asset prefixes per resource digest in vehicle-bound persistent state.
+Software-only updates with the same baseline reuse calibrated state. Different
+baselines retain independent working copies, without automatic calibration
+merges. Activation changes one pointer and requires explicit preserve-dirty
+acknowledgement before leaving modified state. Keep old working copies for
+rollback. Stop the application/resource writers before activation or checkpoints.
+
+The profile selects setup, executable, launch file, required asset packages and
+supported arguments. Source software setup, then prepend the working asset
+prefix to AMENT_PREFIX_PATH. Keep SOFTWARE_PREFIX, launch/executable selection
+and LD_LIBRARY_PATH software-owned. The standalone probe performs real ament
+lookup. Its synthetic model resource checks ownership, not inference. The
+calibration argument demonstrates a consumer interface without adding an
+unsupported argument to the original core launcher.
+
+For external resources, run deployer pack --prefix PREFIX --output TAR. Then
+install with --software SOFTWARE --resources TAR --profile PROFILE --vehicle
+VEHICLE --state STATE, activate its printed --deployment ID and run. Edit the
+working share for calibration. status reports added/changed/deleted files, modes,
+binary digests and small UTF-8 patches against the baseline. checkpoint --state
+STATE --output CHECKPOINT saves the effective tree and changes.json with those
+identities. Repeated starts preserve edits. Changed image selections require
+explicit activation. Checkpoints capture selected revisions, not every external
+write or authenticated history. See the [commands and layout](../../bazel/deployments/resources/README.md).
+
+OCI and application-only OSTree carry the same archives, profile, start script
+and deployer with pinned Python runfiles. Build assembly selects declared
+resources; external OCI injection mounts a complete archive/profile read-only
+using AUTOWARE_RESOURCES_ARCHIVE/AUTOWARE_PROFILE, with AUTOWARE_STATE_DIR on
+writable persistent storage. Native/OSTree checkouts use the same commands with
+explicit checkout paths. A service manager/backend owns stop/start, readiness,
+artifact authentication and compatibility checks.
+
+Diagnosed failures: fixture registration retained its metarepository subdirectory,
+breaking value.txt lookup. Use explicit ament export_name/data_strip_prefix for
+the root-owned fixture. OSTree initially reported an empty tree for the payload;
+its declared SDK's --tar-autocreate-parents option imports the same OCI payload
+and passes fsck/checkout. A whitespace-containing real-core state path makes
+the original xacro Command split paths and reject multiple inputs. Use ordinary
+core paths without whitespace, such as /var/lib/autoware, and preserve this
+source-launch limitation. The deployer probe still qualifies paths and forwarded
+arguments containing spaces. No source implementation is changed here.
+
+Verification: the three root runners pass sequentially with runtime,
+no-agnocast, expensive and Cyclone DDS. deployer_test passes nine cases covering
+same-software/different-resource selection, actual lookup/model retention,
+text/binary/mode differences and additions/deletions, checkpoint bytes, dirty
+activation refusal, restart/update/rollback persistence, vehicle binding and
+missing/modified/unsafe inputs. formats_test builds actual OCI blobs and OSTree,
+checks digest/payload equivalence and fsck/checkout, then runs both relocated
+deployer payloads. core_native_test extracts separated real core and map assets,
+asserts map absence from software and passes the unchanged complete core peer:
+original groups, map delivery, parameters, vehicle relay, ADAPI, planning/control
+links, loaded-library closure and shutdown. Targeted Buildifier, Python syntax
+and whitespace checks pass.
+
+Both full core export targets also build: core_injected_oci and
+core_injected_ostree under bazel/deployments/resources, using the same runtime,
+no-agnocast and expensive configuration. This qualifies assembly separately
+from the fixture artifact execution and real native-core behavior above.
+
+Limitations: no production calibration validity, power-loss durability,
+continuous audit history, automatic state-schema migration, container/OS boot
+or full modular driving acceptance is established. The format test executes
+relocated payloads without a container daemon or booted OSTree OS. Existing
+s6/systemd products are unchanged. No Fast DDS or GPU-model inference gate is
+selected for this packaging/state change. Keep the implementation parked until
+selected for later product acceptance.

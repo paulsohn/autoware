@@ -1,0 +1,80 @@
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+"""Inspect actual OCI blobs and check out the matching application OSTree."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+
+from bazel.deployments.resources.deployer import sha256
+from third_party.ostree.tool import extract_sdk, run
+
+OCI, OSTREE, SDK = [Path(arg).absolute() for arg in sys.argv[1:]]
+del sys.argv[1:]
+
+
+class FormatsTest(unittest.TestCase):
+    def test_same_injectable_payload_in_oci_and_ostree(self):
+        with tempfile.TemporaryDirectory(prefix='resource formats ') as temporary:
+            root = Path(temporary)
+            oci = root / 'oci'
+            oci.mkdir()
+            with tarfile.open(OCI) as archive:
+                archive.extractall(oci, filter='data')
+
+            def blob(digest):
+                kind, value = digest.split(':')
+                self.assertEqual(kind, 'sha256')
+                path = oci / 'blobs/sha256' / value
+                self.assertEqual(sha256(path), value)
+                return path
+
+            descriptor = json.loads((oci / 'index.json').read_text())['manifests'][0]
+            manifest = json.loads(blob(descriptor['digest']).read_text())
+            # rules_img can wrap a single-platform manifest in an index.
+            if 'manifests' in manifest:
+                manifest = json.loads(blob(manifest['manifests'][0]['digest']).read_text())
+            config = json.loads(blob(manifest['config']['digest']).read_text())
+            self.assertEqual(config['config']['Entrypoint'], ['/usr/lib/autoware-deployment/start'])
+            image_root = root / 'image'
+            image_root.mkdir()
+            for layer in manifest['layers']:
+                with tarfile.open(blob(layer['digest'])) as archive:
+                    archive.extractall(image_root, filter='data')
+
+            sdk = extract_sdk(SDK, root / 'sdk')
+            distribution = root / 'ostree'
+            distribution.mkdir()
+            with tarfile.open(OSTREE) as archive:
+                archive.extractall(distribution, filter='data')
+            metadata = json.loads((distribution / 'deployment.json').read_text())
+            run(sdk, '--repo=' + str(distribution / 'repo'), 'fsck')
+            checkout = root / 'checkout'
+            run(sdk, '--repo=' + str(distribution / 'repo'), 'checkout', '--user-mode', '--force-copy',
+                metadata['commit'], str(checkout))
+            payload = 'usr/lib/autoware-deployment'
+            for name in ('software.tar.gz', 'resources.tar.gz', 'profile.json', 'start'):
+                self.assertEqual(sha256(image_root / payload / name), sha256(checkout / payload / name))
+            tool = 'opt/autoware-deployer/deployer'
+            self.assertEqual(sha256(image_root / tool), sha256(checkout / tool))
+            # Use the shipped pinned interpreter/tool, outside the checkout and cache.
+            for name, tree in [('oci', image_root), ('ostree', checkout)]:
+                state = root / (name + '-state')
+                result = subprocess.run([str(tree / tool), 'start', '--software',
+                                         str(tree / payload / 'software.tar.gz'), '--resources',
+                                         str(tree / payload / 'resources.tar.gz'), '--profile',
+                                         str(tree / payload / 'profile.json'), '--vehicle', 'fixture',
+                                         '--state', str(state)], cwd='/', capture_output=True, text=True,
+                                        timeout=40, env={'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                observed = json.loads(result.stdout)
+                self.assertEqual(observed['resources']['map'], 'map-alpha\n')
+                self.assertEqual(observed['resources']['ml'], 'software-owned-model-fixture\n')
+                self.assertIn(str(state), observed['prefixes'][0])
+
+
+if __name__ == '__main__':
+    unittest.main()

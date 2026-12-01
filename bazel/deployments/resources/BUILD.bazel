@@ -1,0 +1,129 @@
+load("@rules_img//img:image.bzl", "image_manifest")
+load("@rules_img//img:layer.bzl", "layer_from_tar")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+load(":defs.bzl", "asset_prefix", "software_runtime")
+
+package(default_visibility = ["//visibility:public"])
+
+py_library(
+    name = "library",
+    srcs = ["deployer.py"],
+)
+
+py_binary(
+    name = "deployer",
+    srcs = ["deployer.py"],
+    main = "deployer.py",
+    precompile = "disabled",
+)
+
+software_runtime(
+    name = "core_software_runtime",
+    assets = ["@autoware_map_asset//:ament_index"],
+    product = "//bazel/runtime:core_headless",
+)
+
+pkg_tar(
+    name = "core_software",
+    srcs = [
+        ":core_software_runtime",
+        "//bazel/runtime:core_setup",
+    ],
+    allow_duplicates_with_different_content = False,
+    compression_level = 1,
+    extension = "tar.gz",
+    include_runfiles = True,
+    preserve_mode = True,
+    stamp = 0,
+    strip_prefix = "/bazel/runtime",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+)
+
+asset_prefix(
+    name = "map_prefix",
+    assets = ["@autoware_map_asset//:ament_index"],
+)
+
+pkg_tar(
+    name = "map_resources",
+    srcs = [":map_prefix"],
+    compression_level = 1,
+    extension = "tar.gz",
+    stamp = 0,
+)
+
+# The deployer is shipped with its pinned Python runtime, not a host interpreter.
+pkg_tar(
+    name = "tool_payload",
+    srcs = [":deployer"],
+    include_runfiles = True,
+    package_dir = "opt/autoware-deployer",
+    preserve_mode = True,
+    stamp = 0,
+    strip_prefix = "/bazel/deployments/resources",
+)
+
+pkg_tar(
+    name = "core_injection_payload",
+    files = {
+        ":core_software": "usr/lib/autoware-deployment/software.tar.gz",
+        ":map_resources": "usr/lib/autoware-deployment/resources.tar.gz",
+        "core_profile.json": "usr/lib/autoware-deployment/profile.json",
+        "entrypoint": "usr/lib/autoware-deployment/start",
+    },
+    modes = {"usr/lib/autoware-deployment/start": "0755"},
+    preserve_mode = True,
+    stamp = 0,
+    deps = [":tool_payload"],
+)
+
+layer_from_tar(
+    name = "core_injection_layer",
+    src = ":core_injection_payload",
+    estargz = "disabled",
+)
+
+image_manifest(
+    name = "core_injected",
+    base = "@ubuntu_runtime",
+    cmd = [],
+    entrypoint = ["/usr/lib/autoware-deployment/start"],
+    env = {
+        "HOME": "/tmp",
+        "LOGNAME": "autoware",
+        "AUTOWARE_STATE_DIR": "/var/lib/autoware",
+    },
+    layers = [":core_injection_layer"],
+    stop_signal = "SIGINT",
+    user = "1000:1000",
+    working_dir = "/",
+)
+
+filegroup(
+    name = "core_injected_oci",
+    srcs = [":core_injected"],
+    output_group = "oci_tarball",
+)
+
+py_binary(
+    name = "make_ostree",
+    srcs = ["make_ostree.py"],
+    deps = [
+        ":library",
+        "//third_party/ostree:tool",
+    ],
+)
+
+genrule(
+    name = "core_injected_ostree",
+    srcs = [
+        ":core_injection_payload",
+        "//third_party/ostree:runtime",
+    ],
+    outs = ["core_injected_ostree.tar.gz"],
+    cmd = "$(execpath :make_ostree) --sdk $(location //third_party/ostree:runtime) --payload $(location :core_injection_payload) --output $@",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    tools = [":make_ostree"],
+)
