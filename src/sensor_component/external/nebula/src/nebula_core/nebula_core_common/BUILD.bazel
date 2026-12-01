@@ -1,0 +1,77 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "nebula_core_common_library",
+    srcs = ["src/nebula_common.cpp"],
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@rosdistro//cc:boost.crc",
+        "@rosdistro//cc:boost.tokenizer",
+        "@rosdistro//cc:nlohmann_json",
+    ],
+)
+
+cc_shared_library(
+    name = "nebula_core_common",
+    shared_lib_name = "libnebula_core_common.so",
+    deps = [":nebula_core_common_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [":nebula_core_common"],
+)
+
+ament_index(
+    libraries = [":nebula_core_common"],
+    package_xml = "package.xml",
+)
+
+ament_index(
+    name = "test_index",
+    data = glob(["test_resources/**"]),
+    export_name = "nebula_core_common_testdata",
+)
+
+cc_test(
+    name = "original_rate_checker_test",
+    srcs = ["test/test_rate_checker.cpp"],
+    data = [
+        ":ament_index",
+        ":test_index",
+    ],
+    defines = ["NEBULA_CORE_COMMON_TEST_RESOURCES_DIR=\\\"share/nebula_core_common_testdata/test_resources\\\""],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    includes = [
+        "test",
+        "tests",
+    ],
+    deps = [
+        ":nebula_core_common_library",
+        "@googletest//:gtest",
+    ],
+)
+
+cc_test(
+    name = "original_pcd_io_test",
+    srcs = ["test/test_pcd_io.cpp"],
+    data = [
+        ":ament_index",
+        ":test_index",
+    ],
+    defines = ["NEBULA_CORE_COMMON_TEST_RESOURCES_DIR=\\\"share/nebula_core_common_testdata/test_resources\\\""],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    includes = [
+        "test",
+        "tests",
+    ],
+    deps = [
+        ":nebula_core_common_library",
+        "@googletest//:gtest",
+    ],
+)

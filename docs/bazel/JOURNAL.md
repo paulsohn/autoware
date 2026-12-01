@@ -34135,3 +34135,29 @@ runtime/no-agnocast profile. The generic serialization companion lives at the
 root; the component contains only build definitions and its original interfaces.
 Both types also build in the real Velodyne wrapper closure. Next, provide the
 shared core libraries required by that wrapper.
+
+<a id="phase-9211-nebula-pattern"></a>
+
+## 2026-12-01: Phase 9.21.1 Nebula common utilities
+
+Expose the local nebula_core_common implementation before its sensor consumers.
+For this and the following Nebula packages, inspect the original CMake sources,
+public headers, compile definitions, installed resources and complete native
+test lists. Keep one module per existing package, root local overrides and
+logical dependency labels. Use a *_library compile target, a shared owner where
+there is an implementation, runtime_dynamic_deps and an owned ament_index.
+Header-only packages need no empty implementation library. Keep generic ROS and
+Boost provider ownership consistent with RCR.
+
+Compile nebula_common.cpp with its JSON, CRC and tokenizer dependencies. Preserve
+all original tests. Put existing fixtures in a test-only indexed share and pass
+quoted relative share paths through the original test macros. Compile-time
+resource macros need literal quote escaping; unquoted paths are C++ token
+expressions. Production components never refer to root test labels. Reuse this
+pattern for the following packages rather than copying fixtures into src tests.
+
+Verification: both original runners pass under runtime/no-agnocast GNU/Cyclone:
+original_rate_checker_test has two cases; original_pcd_io_test has five. No cases
+are skipped and no original implementation/test changes are needed. These seven
+cases cover timing utilities and PCD reading/writing. Next, build transport and
+decoder helpers with the same explicit dependency/runtime ownership.
