@@ -37,6 +37,10 @@ def follow_parent(pid, signum):
 
 def run_endpoint(args, role):
     follow_parent(args.parent_pid, signal.SIGKILL)
+    if role == "destination" and args.direction == "export" and args.type != "?":
+        worker = Path(__file__).with_name("export_destination")
+        os.execv(worker, [worker, args.type, args.destination, str(args.depth),
+                          args.output_reliability, "always" if args.always_on else "lazy"])
     import rclpy
     from rclpy.executors import ExternalShutdownException
     from rclpy.qos import QoSProfile, ReliabilityPolicy
@@ -66,9 +70,10 @@ def run_endpoint(args, role):
     errors = []
     stopping = threading.Event()
 
-    pending = None
-    changed = threading.Condition()
-    dropped = taken = 0
+    from export_sender import ExportSender
+
+    sender = ExportSender(channel, HEADER) if exporting else None
+    taken = 0
 
     def transmit(data):
         nonlocal count, byte_count
@@ -78,30 +83,18 @@ def run_endpoint(args, role):
         byte_count += len(data)
 
     def forward(data):
-        nonlocal pending, dropped, taken
+        nonlocal taken
         if not 0 < len(data) <= MAX_BYTES:
             raise ValueError("serialized message outside gateway frame limit")
         taken += 1
         if not exporting:
             transmit(data)
             return
-        # Keep the most recent waiting cloud while a DDS write is blocked.
-        with changed:
-            dropped += int(pending is not None)
-            pending = data
-            changed.notify()
+        sender.submit(data)
 
     def send_pending():
-        nonlocal pending
         try:
-            while True:
-                with changed:
-                    changed.wait_for(lambda: stopping.is_set() or pending is not None)
-                    if stopping.is_set():
-                        return
-                    data, pending = pending, None
-                transmit(data)
-                del data
+            sender.run()
         except OSError as exc:
             if not stopping.is_set():
                 errors.append(exc)
@@ -230,16 +223,18 @@ def run_endpoint(args, role):
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        with changed:
-            stopping.set()
-            changed.notify()
+        stopping.set()
+        if sender:
+            sender.stop()
         channel.shutdown(socket.SHUT_RDWR)
         if thread:
             thread.join()
         channel.close()
+        if sender:
+            count, byte_count = sender.count, sender.byte_count
         print(f"stats role={role} samples={count} bytes={byte_count} cpu_s={time.process_time()-cpu_start:.6f}", flush=True)
         if exporting:
-            print(f"export overwritten={dropped}", flush=True)
+            print(f"export overwritten={sender.overwritten}", flush=True)
         node.destroy_node()
         rclpy.try_shutdown()
 
@@ -449,8 +444,11 @@ def supervise(routes, address, automatic, discovery=None):
                 try:
                     child.wait(timeout=4)
                 except subprocess.TimeoutExpired:
+                    print(f"gateway child {child.pid} exceeded its shutdown timeout", file=sys.stderr)
                     child.kill()
                     child.wait()
+                if child.returncode != 0:
+                    print(f"gateway child {child.pid} exited {child.returncode}", file=sys.stderr)
 
 
 if __name__ == "__main__":
