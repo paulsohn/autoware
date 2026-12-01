@@ -34295,3 +34295,27 @@ Verification: original_velodyne_hw_interface_test passes all four original cases
 under runtime/no-agnocast GNU/Cyclone, and the full production wrapper links.
 The hardware-disabled three-node replay companion passes. No physical sensor
 acquisition is claimed. Next, preserve the wrapper's original bag-to-PCD tests.
+
+<a id="phase-9211-nebula-filesystem"></a>
+
+## 2026-12-01: Phase 9.21.1 decoder-test filesystem compatibility
+
+All three original wrapper fixtures fail to compile against selected Lyrical
+rcpputils 2.14.5 because its legacy filesystem path API was removed. Each source
+already includes standard filesystem. Remove the unused filesystem_helper.hpp
+include, use std::filesystem::path and replace path.exists() with
+std::filesystem::exists(path). Preserve bag playback, timestamps, PCD references
+and numerical assertions. Keep this source-test compatibility fix separate from
+the package's Bazel declarations.
+
+Review AWF's Lyrical tracker and tier4/nebula main on 2026-12-01. Revision
+6d05e9ccd663d4ae5e57aac9d9250126d1c5b636 still uses the old calls. A bounded
+repository PR search found related PCL-removal work but no matching filesystem
+fix. Record that unchecked association separately in
+[UPSTREAM_AWF.md](UPSTREAM_AWF.md#nebula-filesystem-compatibility).
+
+Verification: all three original VLP16/VLP32/VLS128 runners pass their PCD case
+under runtime/no-agnocast GNU/Cyclone, without skipped records or changed golden
+data. The complete Nebula batch and real three-node decode companion also pass.
+This fix qualifies the selected Lyrical toolchain; older-distribution CMake
+builds have not been rerun.

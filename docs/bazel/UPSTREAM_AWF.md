@@ -4009,3 +4009,26 @@ cases pass after the fix; all three golden-PCD cases and the actual three-node
 packet companion also pass. See the
 [experiment](JOURNAL.md#phase-9211-nebula-portability) for the source boundary.
 The same signed-off source-fix commit contains this finding and its local patch.
+
+<a id="nebula-filesystem-compatibility"></a>
+
+## Nebula original decoder fixtures and removed rcpputils paths
+
+- [ ] Associate a specific upstream fix. Reviewed 2026-12-01: the Lyrical tracker,
+  tier4/nebula PR searches for filesystem/Lyrical and current main showed no
+  matching fix. Related PCL-removal PR401 does not establish filesystem support.
+
+The local Nebula 1.2.0 snapshot uses rcpputils::fs::path and path.exists() in all
+three Velodyne decoder fixtures. Lyrical's selected rcpputils 2.14.5-1.rcr.2
+removes that API, causing original tests to fail compilation. Use the already
+included standard filesystem API and remove the unused legacy helper include.
+The three sources still contain the old calls at inspected upstream main
+[6d05e9cc](https://github.com/tier4/nebula/blob/6d05e9ccd663d4ae5e57aac9d9250126d1c5b636/src/nebula_velodyne/nebula_velodyne/tests/velodyne_ros_decoder_test_vlp16.cpp).
+The search result is bounded, not proof that no other upstream work exists.
+
+Reproduce through @nebula_velodyne//:original_vlp16_test,
+original_vlp32_test and original_vls128_test with the selected Lyrical/GNU
+runtime/no-agnocast profile. All three original bag-to-PCD cases pass after the
+fix, preserving reference data and assertions. No Humble/Jazzy CMake build was
+performed. The [experiment](JOURNAL.md#phase-9211-nebula-filesystem) explains the
+minimal adaptation. This finding and patch share their signed-off source-fix commit.
