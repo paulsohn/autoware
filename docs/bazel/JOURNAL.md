@@ -34874,3 +34874,36 @@ resources_test passes actual indexed sensing/IMU/LiDAR XML and crop configuratio
 lookup. The generated description/pose and map checks pass in the same three-case
 gate. Full preprocessing, NDT and autonomous motion remain product acceptance;
 resource exposure alone does not qualify those behaviors.
+
+<a id="phase-9212-carla-sdk"></a>
+
+## 2026-12-02: Phase 9.21.2 CARLA client for the fixed sensor server
+
+The clockwise LiDAR profile needs a server newer than CARLA 1.0. The release
+LibCarla payload in typesafe-carla 0.8.7 aborts with std::bad_array_new_length
+when decoding that server's world. Check protocol compatibility before calling
+get_world, rather than treating a shared 1.0 version prefix as sufficient.
+
+Pin typesafe-carla 0.8.15 from PyPI with SHA-256
+4d048c913c02ee6d41c872522bbbf7a6e45b044c19d3dc98c36039a09ddb6878.
+Retain its matching typesafe-carla-toolchain 0.19.3. The checksum-pinned wheel
+contains release and ue58-dev native payloads. These names select embedded
+files, without fetching branches or compiling on import. Preserve release
+selection for component defaults. Product composition selects the development
+backend explicitly. Copy the declared GNU standard library beside both native
+payloads, preserving their relative RUNPATH and the existing Codon runtime.
+The independent CARLA 0.9.15 provider remains unchanged.
+
+Expose client_test and development_client_test over the same four-case suite.
+Check each payload's BUILD_INFO.json source revision, client version, matching
+prebuilt stamp, geometry, loaded native-library paths and closed-endpoint failure.
+Both complete gates pass under runtime/no-agnocast. Release reports
+1.0-3ea166118, source 3ea166118d2c3c094b13b15c5b7a66a9a279998d.
+Development reports 1.0-f522b4626, source
+f522b4626c4f94c0bf9e59d42d4d1e6cb2d0fd99.
+The interface's 69 original offline cases, three runtime checks and five native
+live checks also pass with the new provider. The live fixture reports
+1.0-d795c0dc1, source d795c0dc1fd63818aaaadf442114ab36114bcc72.
+This qualifies this specific client/server pair, without claiming arbitrary
+revision compatibility or full autonomous driving. The selected fixture and
+product acceptance are recorded in the following module task.

@@ -16,14 +16,20 @@ alias(
     ],
 )
 
-py_test(
-    name = "client_test",
-    srcs = ["test_client.py"],
-    env = {
-        "TYPESAFE_CARLA_CARLA_REF": "1.0",
-        "TYPESAFE_CARLA_PYCARLA_BUILD": "0",
-    },
-    main = "test_client.py",
-    precompile = "disabled",
-    deps = [":typesafe_carla"],
-)
+[
+    py_test(
+        name = name,
+        srcs = ["test_client.py"],
+        env = {
+            "TYPESAFE_CARLA_CARLA_REF": ref,
+            "TYPESAFE_CARLA_PYCARLA_BUILD": "0",
+        },
+        main = "test_client.py",
+        precompile = "disabled",
+        deps = [":typesafe_carla"],
+    )
+    for name, ref in [
+        ("client_test", "1.0"),
+        ("development_client_test", "ue58-dev"),
+    ]
+]

@@ -1,6 +1,6 @@
 module(
     name = "typesafe_carla",
-    version = "0.8.7",
+    version = "0.8.15",
 )
 
 bazel_dep(name = "llvm", version = "0.8.25.rcr.0")
@@ -20,7 +20,7 @@ http_archive(
 http_archive(
     name = "typesafe_carla_wheel",
     build_file = "//:wheel.BUILD.bazel",
-    sha256 = "ffd4fdb334bdda3429821412213f6d174ffcc708e84cd0576fbf30929263e5e7",
+    sha256 = "4d048c913c02ee6d41c872522bbbf7a6e45b044c19d3dc98c36039a09ddb6878",
     type = "zip",
-    urls = ["https://files.pythonhosted.org/packages/79/43/fc8faa6358bdb98eba9fa8c7687f4d3478712076f907c8cdcc4b7a57ce9d/typesafe_carla-0.8.7-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"],
+    urls = ["https://files.pythonhosted.org/packages/82/42/79403a973e2b13f7088964c44269f4be7adcc4a65fa1ca55a9e4ca72b118/typesafe_carla-0.8.15-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"],
 )
