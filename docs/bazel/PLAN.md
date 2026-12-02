@@ -3297,11 +3297,11 @@ Preserve the existing CARLA 0.9.15 provider and Universe interface in the census
 The imported source is unchanged. The client gate, all nine simulator-free
 original test files and package runtime checks pass under GNU/Cyclone.
 The five live-server cases pass with the selected native Cyclone profile.
-The closed-loop product remains unqualified.
+The bounded LiDAR-only closed-loop product passes; fault and load gates remain.
 
 Complete the CARLA work in this order:
 
-1. Qualify typesafe-carla 0.8.7 with its matching 0.19.3 toolchain/runtime,
+1. Qualify typesafe-carla 0.8.15 with its matching 0.19.3 toolchain/runtime,
    package resources, four console scripts and all original tests. Nine original
    test files need no server; the tenth contains four live-server checks.
    Supply pyproj and hilspy so optional-dependency guards cannot hide tests.
@@ -3311,7 +3311,7 @@ Complete the CARLA work in this order:
    startup settings. Select Cyclone DDS explicitly. Run the live-server suite
    against a dedicated instance and qualify actual message schemas,
    QoS, clock, LiDAR/IMU/vehicle feedback and control delivery against Lyrical.
-   The pinned release server and matched Town10HD resources are available.
+   The identified fixed native server and indexed Town10HD resources are available.
    An offline native-client import is not this compatibility gate.
 3. Compose the modular product with the matched sensor kit and map asset.
    Keep one world-tick owner. Initialize localization once; require computed
@@ -3319,18 +3319,30 @@ Complete the CARLA work in this order:
    Do not use continuously supplied simulator poses or object truth.
    Keep evaluator truth outside the product's input topics.
 
-The external-fixture driver and all four offline targets pass their GNU/Cyclone
-gate, including ten new fixture checks. The live target builds with the original
-four server cases plus a native sensor/clock/status/control companion. All five
-cases pass against the pinned 1.0 image, including an uncached repeat. Keep that
-external fixture outside the Autoware product graph.
+The external-fixture driver and interface pass their GNU/Cyclone gate with
+sixteen fixture checks, 69 original offline cases, three runtime checks,
+three resource checks and five live cases. typesafe-carla's release and
+development backends each pass their four-case gate. Root selects client
+1.0-f522b4626 and server 1.0-d795c0dc1 from explicitly identified artifacts.
+See the [fixed fixture result](JOURNAL.md#phase-9212-carla-fixed-fixture).
+Keep that server outside the Autoware product graph.
 
-The indexed Town10HD asset and AWSIM description/launch resource providers pass
-the three-case resources_test. The map's colcon symlink-install also passes.
-Root's LiDAR-only sensor profile accounts for the VLP-16 scan frame offset and
-matches generated xacro transforms. The composed CARLA product and full driving
-acceptance remain the next task. Keep the simulator client/spawner in the test
-fixture, outside the software product's closure.
+The indexed Town10HD asset and AWSIM description/launch resources pass lookup,
+PCD and generated-transform checks. The map's colcon symlink-install also passes.
+The root sensor profile accounts for the VLP-16 scan-frame offset and selects
+clockwise [0, 360) degree azimuth. Release 1.0 lacks those attributes and produces
+clouds that Autoware's ring filter discards. The fixed server's native gate now
+checks angle semantics as well as delivery and control QoS.
+
+//bazel/runtime:modular_carla builds with the replay implementation set, CARLA
+map and AWSIM kit. Computed NDT/EKF, routing, perception, trajectory generation
+and autonomous engagement pass. Product-owned diagnostic cadence avoids the
+one-second publication/timeout race. The bounded straight-road product gate
+passes physical obstacle stopping, continuation and arrival with a 1.354 m
+physical goal error and zero final speed. See the
+[product result](JOURNAL.md#phase-9212-carla-product).
+The optional newer driving-mode graph warning remains outside this selected
+operation-mode API profile. Keep the simulator client/spawner in the fixture.
 
 The existing scenario runner's command launcher can start a built product as a
 process group and invoke its AD API bridge. Prefer that integration point to a
@@ -3344,7 +3356,7 @@ remain separate from this native ROS 2 closed-loop profile.
 | Step | Acceptance scope |
 | --- | --- |
 | 9.21.1 | Complete for the selected LiDAR-only profile, 2026-12-01: pinned raw-sensor replay through sensing, NDT/EKF, clustering/tracking/prediction, route planning, controllers and diagnostics. Camera/traffic-light and radar input profiles remain unqualified. |
-| 9.21.2 | CARLA closed loop: initialize/localize, route, engage, detect obstacles, drive, stop and arrive. Disable ground-truth object and continuous localization substitution; evaluator truth stays separate. |
+| 9.21.2 | Complete for the selected LiDAR-only straight-road profile, 2026-12-02: computed localization/perception, routing, engagement, physical obstacle stop, continuation and arrival. No continuous pose or object-truth substitution. Arbitrary junctions and camera/radar remain unqualified. |
 | 9.21.3 | Selected stale/missing sensor and process failures: diagnostics, expected state and command response, cleanup and recovery. Separate simulator-unimplemented vehicle functions into explicit interface checks. |
 | 9.21.4 | Declared-rate runtime load: throughput, drops/backlog, latency distributions, CPU/RAM and GPU utilization/memory on stated hardware with budgets selected before acceptance. |
 

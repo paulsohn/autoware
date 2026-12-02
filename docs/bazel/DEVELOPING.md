@@ -185,6 +185,35 @@ This gate checks the map's Local projection and binary PCD, expands the actual
 xacro with indexed dependencies, and compares the product's sensor poses to
 the generated TF joints. Resource acceptance does not qualify NDT or driving.
 
+### Modular CARLA driving gate
+
+Reserve the qualified server described above, then export CARLA_HOST,
+CARLA_PORT and CARLA_SERVER_ARTIFACT. Run the bounded driving test explicitly:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --test_output=errors //bazel/tests/autoware_carla_interface_v2:product_test
+```
+
+The test starts //bazel/runtime:modular_carla and owns the simulator ticks.
+It selects Town10HD spawn index 10, a straight-road goal 30 m ahead and a
+physical obstacle 18 m ahead. It seeds localization once, waits for computed
+NDT/EKF and perception, sets a route and engages through AD API. It requires
+motion, a stop with body clearance, continuation after obstacle removal and
+arrival near the goal. Do not run another bridge or tick owner concurrently.
+The test cleans up the product and its actors. The operator owns server shutdown.
+Retain product.log and carla_product.json from Bazel's test undeclared outputs.
+The report includes milestones, sensor-stage counts, diagnostic graph levels
+and sampled physical/computed positions and speed.
+
+The root product uses carla_adapi.param.yaml, which preserves the source defaults
+with a half-second diagnostic period. Publishing at the graph's one-second
+stale threshold causes periodic availability loss. Keep the faster publication
+and the health checks together. The simulator supplies traffic-light states
+directly for this LiDAR-only profile. This gate does not qualify image-based
+traffic-light recognition, arbitrary junctions, additional maps or real-time
+performance.
+
 ## Middleware configurations
 
 Cyclone DDS is the default development middleware. No custom Cyclone DDS XML is

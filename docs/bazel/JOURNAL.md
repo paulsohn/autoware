@@ -34952,3 +34952,87 @@ control respectively. Both controls stop the vehicle. carla_server.json
 records the observed pair and operator-declared artifact identity. No cases
 are skipped. The archive's VERSION and local checksum establish provenance;
 RPC alone cannot attest the running binary. Full driving remains a product gate.
+
+<a id="phase-9212-carla-product"></a>
+
+## 2026-12-02: Phase 9.21.2 modular CARLA product
+
+Add root modular_carla over the accepted replay implementation set. Keep
+computed NDT/gyro/EKF, CPU clustering, tracking/prediction, planning, controllers,
+system diagnostics and AD API. Select the indexed Town10HD map and AWSIM kit.
+Reuse source-owned launchers with online system mode and GNSS initialization
+disabled. Supply one initialization seed. Keep evaluator poses and objects out
+of product input topics after initialization. The external fixture owns
+spawning and ticks. The software product contains no simulator server or client.
+Camera and radar remain outside this profile.
+
+Factor the shared labels into _MODULAR_IMPLEMENTATIONS without an aggregate
+target. The replay product's effective dependency set is unchanged. Reuse its
+passing evidence. modular_carla and product_test build under runtime/no-agnocast/
+expensive with GNU and Cyclone DDS. The test observes sensor preprocessing,
+NDT, odometry, objects, trajectory, control, diagnostics and AD API state.
+Require localization, routing, engagement, motion, detection and a stop before
+a physical obstacle. Remove the obstacle, then require arrival and a stopped
+vehicle near the goal. Shutdown must terminate Autoware and all fixture actors.
+
+The initial server delivers 25,425 points in raw, cropped and rectified clouds,
+but zero after the ring filter and localization downsampling. NDT reports
+"Sensor points is empty" while map-update and initial-pose reception are healthy.
+A probe finds decreasing azimuth within each ring. The imported interface README
+and [CARLA's azimuth fix](https://github.com/carla-simulator/carla/pull/10206)
+identify the convention mismatch. Setting clockwise blueprint attributes on the
+release server only emits unsupported-attribute warnings. Use the identified
+fixed server and client from the [native fixture task](#phase-9212-carla-fixed-fixture).
+The product asserts those capabilities before starting Autoware. No point-cloud
+implementation patch or filter bypass is required. The fixed pair produces
+nonempty filtered clouds and computed NDT/EKF localization.
+
+Use autoware-main.yaml for the diagnostic graph. Its optional driving-mode
+mapping warns about a missing /autoware/modes/autonomous/available path. The
+selected product uses operation-mode AD API. Preserve the warning rather than
+claiming the newer API was qualified. Record both graph levels and individual
+diagnostic values in carla_product.json. Convert ROS byte-valued levels to
+integers for JSON output.
+
+The first engagement request races a brief loss of diagnostic availability.
+The API's one-second diagnostic publication period equals the graph's default
+one-second stale threshold. Observed localization/routing/MRM statuses become
+STALE periodically and trigger emergency stops. Supply a product-owned copy of
+the AD API parameters with a half-second diagnostic period, keeping all source
+settings otherwise intact. Keep the graph checks and emergency behavior enabled.
+Require two seconds of continuous autonomous availability before engagement.
+The corrected profile engages and moves with healthy required diagnostics.
+
+Spawn point 0 sits before a junction. CARLA's next waypoint chooses a turn, while
+Autoware routes differently to that goal. A perceived obstacle on the former
+route cannot establish stopping behavior on the latter. Inspect spawn transforms
+and road waypoints before selecting the scenario. Use Town10HD spawn index 10,
+a 30 m straight-road destination and an obstacle 18 m ahead. Assert the endpoint
+is outside a junction and has less than two degrees of heading change. Require
+the planned trajectory to cross the obstacle location before engagement.
+Observe physical vehicle motion separately from the rear-axle localization pose.
+Require body clearance at the obstacle stop. Retain sampled physical and computed
+positions, speed, goal/obstacle distances and graph health in the test report.
+Native server traffic-light states feed the selected signal topic directly;
+this does not qualify camera recognition.
+
+The complete product_test passes under runtime/no-agnocast/expensive with
+Cyclone DDS against the identified server/client pair. Bazel reports 129.6 s.
+The report contains all sixteen milestones, 220 NDT poses, 448 odometry messages,
+222 predicted-object messages, 219 trajectories and 439 control commands.
+The vehicle stops before the physical obstacle with body clearance, resumes
+following obstacle removal, and reaches RouteState.ARRIVED. Final measured
+speed is 0.0 m/s and physical goal error is 1.354 m. Sampled peak speed is
+4.235 m/s. The final downsampled localization cloud has 852 points. Required
+mode diagnostics remain healthy after the publication-cadence correction.
+The product exits with code 0 and the fixture destroys its actors.
+carla_product.json and product.log are retained through TEST_UNDECLARED_OUTPUTS_DIR.
+
+This completes 9.21.2 for the bounded LiDAR-only straight-road profile, with the
+interface's complete offline/native suite and the SDK gates above. Reuse the
+unchanged replay result after checking that its 45 direct data labels are
+preserved by the shared list. Targeted Starlark parsing, Python/XML parsing and
+diff-whitespace checks pass. No original implementation or test is changed.
+The selected profile does not qualify camera/radar, arbitrary junction routes,
+fault recovery or real-time load. Continue with 9.21.3 failure acceptance and
+9.21.4 declared-rate measurement before closing Phase 9.21 as a whole.
