@@ -124,6 +124,10 @@ only when your current target demonstrates the need.
   [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
+- [ ] For product recovery gates, require fresh output stamps, explicit state
+  transitions and owned-process/actor cleanup. See
+  [runtime failure gates](DEVELOPING.md#carla-failure-and-recovery-gate) and
+  [their evidence](JOURNAL.md#phase-9213-carla-failures).
 - [ ] Separate external runtime fixtures from product dependencies. Require a
   dedicated instance, explicit endpoint and fresh live-test execution. See
   [external simulator fixtures](DEVELOPING.md#external-simulator-fixtures).
@@ -3357,9 +3361,19 @@ remain separate from this native ROS 2 closed-loop profile.
 | --- | --- |
 | 9.21.1 | Complete for the selected LiDAR-only profile, 2026-12-01: pinned raw-sensor replay through sensing, NDT/EKF, clustering/tracking/prediction, route planning, controllers and diagnostics. Camera/traffic-light and radar input profiles remain unqualified. |
 | 9.21.2 | Complete for the selected LiDAR-only straight-road profile, 2026-12-02: computed localization/perception, routing, engagement, physical obstacle stop, continuation and arrival. No continuous pose or object-truth substitution. Arbitrary junctions and camera/radar remain unqualified. |
-| 9.21.3 | Selected stale/missing sensor and process failures: diagnostics, expected state and command response, cleanup and recovery. Separate simulator-unimplemented vehicle functions into explicit interface checks. |
+| 9.21.3 | Complete for selected LiDAR/NDT faults, 2026-12-03: missing/frozen sensor data and process termination produce diagnostic failure, rejected engagement, braking and physical stops. Fresh-input recovery and product restart restore driving; owned processes and actors are cleaned up. Other fault classes remain unqualified. |
 | 9.21.4 | Declared-rate runtime load: throughput, drops/backlog, latency distributions, CPU/RAM and GPU utilization/memory on stated hardware with budgets selected before acceptance. |
 
+
+For 9.21.3, retain the bounded 9.21.2 product and external fixture. The selected
+missing/frozen-stamp LiDAR and NDT termination gates pass with Cyclone DDS.
+Input recovery holds STOP until explicit engagement and renewed physical motion.
+Process recovery uses complete product restart, fresh initialization and routing;
+automatic node respawning is not selected. Require owned-process cleanup before
+restart and live-actor cleanup afterward. Keep the bounded 45 s response waits
+at 0.2x simulation speed separate from real-time safety-performance requirements.
+Reuse unchanged module evidence. See the [failure and recovery result](JOURNAL.md#phase-9213-carla-failures).
+Physical actuator faults and other sensor failures remain outside this gate.
 
 Phase 9.21.1's selected profile passes the complete official recording at the
 tutorial's 0.2x rate, preserving its recorded clock and matched 54SUE map. The

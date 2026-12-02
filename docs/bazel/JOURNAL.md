@@ -35036,3 +35036,85 @@ diff-whitespace checks pass. No original implementation or test is changed.
 The selected profile does not qualify camera/radar, arbitrary junction routes,
 fault recovery or real-time load. Continue with 9.21.3 failure acceptance and
 9.21.4 declared-rate measurement before closing Phase 9.21 as a whole.
+
+<a id="phase-9213-carla-failures"></a>
+
+## 2026-12-03: Phase 9.21.3 modular CARLA failure and recovery
+
+Test fault handling in the accepted LiDAR-only product rather than adding a
+separate scenario framework. Reuse the identified native server/client pair,
+Town10HD map, AWSIM kit, straight-road route and physical obstacle from 9.21.2.
+Keep the independent bridge as the sole tick owner. Product code and parameters
+remain unchanged. Add failure_test beside product_test, selecting explicit
+pytest cases over one shared lifecycle and driving procedure. Retain both
+complete gates under runtime/no-agnocast/expensive with Cyclone DDS.
+
+Before implementation, inspect the sensor client's enable_for_ros and
+disable_for_ros operations, NDT's source-owned standalone launcher, the graph's
+localization inputs, AD API rejection codes and emergency-stop state. Set
+bounded 45 s response waits at the existing 0.2x clock rate. These waits are
+experiment bounds, not real-time safety requirements.
+
+Disable native LiDAR after motion begins, without stopping world ticks, IMU or
+vehicle feedback. Drain in-flight delivery and prove raw-cloud silence while
+the clock advances. Require unhealthy localization, unavailable autonomy,
+ERROR_NOT_AVAILABLE from the autonomous request, emergency braking and a
+physical stop. Select STOP before input restoration. With native delivery still
+disabled, publish the captured cloud with its original timestamp. Require raw
+arrival counts to increase while autonomy remains unavailable. NDT's source
+warns about delayed input but continues matching; EKF has its own delayed-pose
+rejection. Do not equate increasing pose-message counts with fresh localization.
+Restore native delivery, require a new stamped NDT result and healthy graph,
+and verify STOP persists until an explicit engagement request.
+
+At the physical obstacle stop, identify the one NDT executable belonging to
+the owned product process group. Terminate it with SIGTERM. Require its exit,
+continuing raw sensing, diagnostic failure, rejected engagement, emergency
+braking and a physical stop. Recover through complete product shutdown/restart.
+Verify the previous process group is empty, initialize the new product once at
+the physical stopped pose, and require a fresh NDT result, route and explicit
+engagement. Remove the obstacle and require arrival. The report retains fault
+snapshots, clock/message counts, graph/status details, commands, physical speed,
+initialization seeds and product exit codes. Match graph structure/status IDs
+before interpreting indices after restart. Keep diagnostic header stamps so
+older raw diagnostics can be distinguished from the current composed graph.
+Graph nodes can convert a STALE diagnostic leaf into ERROR; assert the input
+leaf's STALE value separately when testing publisher/process death.
+Require renewed physical motion after input recovery before counting another
+obstacle stop. A retained zero-speed observation from the fault stop must not
+satisfy the later positive behavior gate. Verify physical speed as well as
+estimated speed at the obstacle and final goal. The shared fixture records
+owned actor IDs and requires none to remain after shutdown.
+The new cleanup assertions initially report surviving actor IDs even after
+successful destroy calls. The SDK's get_actor(id) retains a destroyed handle,
+and get_actors() reflects the last world snapshot. The original live suite's
+_alive_ids helper waits for the next frame before inspecting the complete actor
+list. Follow that pattern: wait passively while the bridge owns ticks; after
+bridge shutdown, advance or await one frame according to the restored world
+settings. Compare the full actor list against only the fixture-owned IDs.
+Do not treat a cached handle as proof of a leaked actor or weaken the zero-leak
+assertion.
+
+The complete GNU/Cyclone runtime/no-agnocast/expensive gate passes with no skips:
+failure_test in 191.0 s, product_test in 131.2 s and all five server_test cases
+in 10.3 s. The missing-LiDAR snapshot has physical speed 0.056437 m/s, below the
+0.1 m/s stopped threshold. Replayed frozen data raises the raw-cloud count from
+74 to 104 without restoring autonomy. Its physical speed is zero. The NDT
+termination snapshot has a STALE scan diagnostic input and zero physical speed,
+while raw sensing continues. Explicit input recovery restores motion. A complete
+product restart restores fresh NDT, healthy diagnostics and autonomous control.
+The failure sequence reaches arrival with zero physical and estimated speed
+and a 1.354 m physical goal error. Its two product instances exit with [0, 0]
+and use one initialization seed each. The positive control also arrives stopped,
+with a 1.349 m goal error and exit [0]. Both evaluated obstacles are absent from
+the live actor list. Each of the three targets reports six owned bridge actors
+and zero remaining actors in carla_cleanup.json. The native companion retains
+its increasing-azimuth and both control-QoS checks.
+
+Reuse the unchanged 69-case offline, three-case package runtime, three-case
+resource, sixteen-case fixture and both SDK gates from 9.21.2. Targeted Starlark
+formatting/parsing, Python parsing and diff-whitespace checks pass. No original
+implementation or test is changed. This closes 9.21.3 for the selected LiDAR/NDT
+faults, without qualifying other sensor/actuator failures, automatic process
+respawning, hardware safety or real-time response. Continue with 9.21.4's
+separately selected load budgets before closing Phase 9.21.

@@ -52,11 +52,27 @@ def nodes():
     try:
         yield bridge, peer, executor
     finally:
+        world = bridge._world
+        owned = {actor.id for actor in bridge._spawned}
+        if bridge._ego is not None and bridge._spawned_ego:
+            owned.add(bridge._ego.id)
         bridge.shutdown()
+        if world is not None:
+            # shutdown() has stopped the bridge tick thread and restored the world.
+            if world.get_settings().synchronous_mode:
+                world.tick()
+            else:
+                world.wait_for_tick()
+        remaining = sorted(owned.intersection(actor.id for actor in world.get_actors())) if world else []
+        output = Path(os.environ["TEST_UNDECLARED_OUTPUTS_DIR"])
+        (output / "carla_cleanup.json").write_text(json.dumps({
+            "owned_actor_ids": sorted(owned), "remaining_actor_ids": remaining,
+        }, indent=2) + "\n")
         executor.shutdown()
         peer.destroy_node()
         bridge.destroy_node()
         rclpy.shutdown()
+        assert not remaining, f"Owned CARLA actors survived fixture shutdown: {remaining}"
 
 
 def test_native_sensors_clock_and_control(nodes):

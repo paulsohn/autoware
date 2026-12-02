@@ -214,6 +214,39 @@ directly for this LiDAR-only profile. This gate does not qualify image-based
 traffic-light recognition, arbitrary junctions, additional maps or real-time
 performance.
 
+### CARLA failure and recovery gate
+
+Use the same reserved fixture and exported endpoint/artifact variables. Run the
+fault sequence with the positive driving control and native interface suite:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --local_test_jobs=1 --test_output=errors \
+  //bazel/tests/autoware_carla_interface_v2:failure_test \
+  //bazel/tests/autoware_carla_interface_v2:product_test \
+  //bazel/tests/autoware_carla_interface_v2:server_test
+```
+
+failure_test interrupts LiDAR delivery, replays frozen-stamp data, restores
+native sensing, and terminates the owned NDT process. It requires diagnostic
+failure, blocked engagement, braking and physical stopping. Input recovery
+holds STOP until explicit engagement and renewed motion. Process recovery uses
+a complete product restart, fresh localization, routing, engagement and arrival.
+The test does not install a supervisor or enable automatic node respawning.
+
+For runtime recovery tests, match diagnostic structure/status IDs across
+restarts. Require output stamps newer than the restart boundary and renewed
+physical motion, so retained messages or an earlier stop cannot satisfy recovery.
+Check both diagnostic leaf freshness and the composed mode graph. Record the
+rejected API response and command/physical response, rather than treating a
+warning alone as successful fault handling. Keep faults confined to owned
+processes and actors. Assert process cleanup before restarting and actor cleanup
+afterward. carla_cleanup.json records owned and remaining actor IDs.
+carla_product.json records the fault snapshots, initialization seeds, product
+exit codes and sampled physical/computed state. These gates cover the selected
+LiDAR/NDT failures at 0.2x simulation speed. They establish no real-time deadline,
+physical actuator-fault coverage or general recovery guarantee.
+
 ## Middleware configurations
 
 Cyclone DDS is the default development middleware. No custom Cyclone DDS XML is
