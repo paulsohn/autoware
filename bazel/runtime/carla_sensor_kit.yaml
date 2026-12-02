@@ -20,6 +20,10 @@ sensors:
     topic: /sensing/lidar/top/pointcloud_raw_ex
     attributes:
       channels: 16
+      # Autoware's ring filter expects increasing rotation angles in [0, 2*pi).
+      azimuth_direction: clockwise
+      azimuth_range_start: 0.0
+      azimuth_range_end: 360.0
       range: 100.0
       upper_fov: 10.0
       lower_fov: -20.0

@@ -34907,3 +34907,48 @@ live checks also pass with the new provider. The live fixture reports
 This qualifies this specific client/server pair, without claiming arbitrary
 revision compatibility or full autonomous driving. The selected fixture and
 product acceptance are recorded in the following module task.
+
+<a id="phase-9212-carla-fixed-fixture"></a>
+
+## 2026-12-02: Phase 9.21.2 fixed native CARLA sensor profile
+
+Qualify an external server that implements the clockwise LiDAR attributes
+needed by Autoware's ring filter. Obtain CARLA_UE5_Latest.tar.gz from
+https://downloads.carlasim.com/Linux/Dev/CARLA_UE5_Latest.tar.gz.
+The observed archive is 14,079,538,958 bytes, with SHA-256
+37a91d06600453b8509b2613c77a008994946c752d283077b7275722f7a11b40.
+Verify that checksum before extraction. VERSION reports source
+d795c0dc1fd63818aaaadf442114ab36114bcc72 and UnrealEngine 5.8.0.
+Retain the verified artifact outside the checkout because the upstream URL is
+mutable. HEAD returns 403 while a bounded range GET succeeds with 206. HEAD
+failure alone does not establish download unavailability.
+
+Start CarlaUnreal.sh with --ros2 -rmw=cyclonedds -ros-domain-id=103
+-carla-rpc-port=2010 -nullrhi -nosound. Reserve that server as the fixture's
+sole tick target. The observed RPC version is 1.0-d795c0dc1 and its map is
+Carla/Maps/Town10HD_Opt. Keep the simulator outside the product closure.
+The SDK task above identifies the selected client payload. Extend the read-only
+preflight with exact CARLA_CLIENT_VERSION and CARLA_SERVER_VERSION checks before
+world decoding. Root owns this pair through the live tests' environment.
+All sixteen fixture cases pass, including wrong and dirty revision rejection.
+A shared version prefix is insufficient for accepting a new client/server pair.
+
+Set azimuth_direction=clockwise, azimuth_range_start=0.0 and
+azimuth_range_end=360.0 in the root sensor kit. The fixed server exposes these
+attributes. Extend the existing native transport case to check angle range
+and wrapped neighboring angles separately per ring. Require at least 100 pairs
+and an increasing fraction above 0.95, alongside the original schema/stamp,
+IMU/status and control checks. This prevents delivery of unusable clouds from
+passing on topic frequency alone. The map/kit resource test remains unchanged.
+
+The complete interface gate passes under runtime/no-agnocast/expensive with
+Cyclone DDS: 69 original offline cases, three package runtime checks, three
+map/kit resource checks, sixteen fixture cases and five live server cases.
+The live invocation supplies CARLA_HOST=127.0.0.1, CARLA_PORT=2010 and
+CARLA_SERVER_ARTIFACT=sha256:37a91d06600453b8509b2613c77a008994946c752d283077b7275722f7a11b40.
+carla_native_transport.json records 25,376 in-ring pairs, increasing fraction
+1.0, and motion of 0.131452 m and 0.130387 m with volatile and transient-local
+control respectively. Both controls stop the vehicle. carla_server.json
+records the observed pair and operator-declared artifact identity. No cases
+are skipped. The archive's VERSION and local checksum establish provenance;
+RPC alone cannot attest the running binary. Full driving remains a product gate.

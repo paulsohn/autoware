@@ -63,7 +63,7 @@ def test_native_sensors_clock_and_control(nodes):
     bridge, peer, executor = nodes
     latest, stamps = {}, {}
     counts = Counter()
-    motion = []
+    motion, azimuth = [], {}
 
     def receive(key, message):
         latest[key] = message
@@ -140,6 +140,21 @@ def test_native_sensors_clock_and_control(nodes):
             assert 0 <= point[5] < 16
             assert point[8] > 0 and point[9] == 0
 
+        previous, steps = {}, []
+        for offset in range(0, len(cloud.data), cloud.point_step):
+            channel = struct.unpack_from("<H", cloud.data, offset + 14)[0]
+            angle = struct.unpack_from("<f", cloud.data, offset + 16)[0]
+            assert 0.0 <= angle < 2 * math.pi, (channel, angle)
+            if channel in previous:
+                steps.append(math.remainder(angle - previous[channel], 2 * math.pi))
+            previous[channel] = angle
+        assert len(steps) > 100
+        azimuth = {
+            "pairs": len(steps),
+            "increasing_fraction": sum(step > 0 for step in steps) / len(steps),
+        }
+        assert azimuth["increasing_fraction"] > 0.95, azimuth
+
         for durability in (DurabilityPolicy.VOLATILE, DurabilityPolicy.TRANSIENT_LOCAL):
             publisher = peer.create_publisher(Control, "/control/command/control_cmd", QoSProfile(
                 depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=durability,
@@ -168,7 +183,7 @@ def test_native_sensors_clock_and_control(nodes):
         report = {
             "received": dict(counts),
             "last_stamps_ns": {key: values[-1] for key, values in stamps.items()},
-            "motion": motion,
+            "motion": motion, "azimuth": azimuth,
         }
         output = Path(os.environ["TEST_UNDECLARED_OUTPUTS_DIR"])
         (output / "carla_native_transport.json").write_text(json.dumps(report, indent=2) + "\n")

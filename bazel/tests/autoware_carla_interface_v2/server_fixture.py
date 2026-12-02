@@ -17,6 +17,11 @@ def probe_server(environment, client_factory):
     artifact = environment.get("CARLA_SERVER_ARTIFACT", "")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", artifact):
         raise ValueError("Set CARLA_SERVER_ARTIFACT to sha256:<archive checksum or OCI digest>")
+    expected_server = environment.get("CARLA_SERVER_VERSION", "1.0")
+    expected_client = environment.get("CARLA_CLIENT_VERSION", "1.0")
+    for name, version in (("CARLA_SERVER_VERSION", expected_server), ("CARLA_CLIENT_VERSION", expected_client)):
+        if not re.fullmatch(r"1\.0(?:-[0-9a-f]{7,40})?", version):
+            raise ValueError(f"{name} must identify release 1.0 or an exact clean 1.0 commit")
     rmw = environment.get("RMW_IMPLEMENTATION")
     if rmw != "rmw_cyclonedds_cpp":
         raise ValueError("This live gate requires RMW_IMPLEMENTATION=rmw_cyclonedds_cpp")
@@ -26,9 +31,10 @@ def probe_server(environment, client_factory):
     try:
         server_version = client.get_server_version()
         client_version = client.get_client_version()
-        if server_version != "1.0" or client_version != "1.0":
+        if server_version != expected_server or client_version != expected_client:
             raise ValueError(
-                f"CARLA 1.0 required; server={server_version!r}, client={client_version!r}"
+                f"CARLA 1.0 required; expected server={expected_server!r}, "
+                f"expected client={expected_client!r}, server={server_version!r}, client={client_version!r}"
             )
         world = client.get_world()
         blueprints = world.get_blueprint_library()

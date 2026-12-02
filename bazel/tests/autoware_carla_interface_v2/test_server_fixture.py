@@ -83,6 +83,46 @@ class ServerFixtureTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "CARLA 1.0 required"):
                     probe_server(self.environment, self.factory)
 
+    def test_accepts_the_explicitly_selected_server_commit(self):
+        self.environment["CARLA_SERVER_VERSION"] = "1.0-1234abcde"
+        self.client.get_server_version.return_value = "1.0-1234abcde"
+        report = probe_server(self.environment, self.factory)
+        self.assertEqual(report["server_version"], "1.0-1234abcde")
+        self.assertEqual(report["client_version"], "1.0")
+
+    def test_rejects_an_unselected_server_commit(self):
+        self.environment["CARLA_SERVER_VERSION"] = "1.0-1234abcde"
+        self.client.get_server_version.return_value = "1.0-7654abcde"
+        with self.assertRaisesRegex(ValueError, "expected server"):
+            probe_server(self.environment, self.factory)
+
+    def test_rejects_mutable_or_dirty_server_version_selection(self):
+        for version in ("latest", "1.0-dirty", "1.0-1234abcde-dirty", "1.1", ""):
+            with self.subTest(version=version):
+                self.environment["CARLA_SERVER_VERSION"] = version
+                with self.assertRaisesRegex(ValueError, "CARLA_SERVER_VERSION"):
+                    probe_server(self.environment, self.factory)
+        self.factory.assert_not_called()
+
+    def test_accepts_the_explicitly_selected_client_server_pair(self):
+        self.environment.update(CARLA_CLIENT_VERSION="1.0-f522b4626", CARLA_SERVER_VERSION="1.0-d795c0dc1")
+        self.client.get_server_version.return_value = "1.0-d795c0dc1"
+        self.client.get_client_version.return_value = "1.0-f522b4626"
+        report = probe_server(self.environment, self.factory)
+        self.assertEqual(report["client_version"], "1.0-f522b4626")
+        self.assertEqual(report["server_version"], "1.0-d795c0dc1")
+
+    def test_rejects_an_unselected_client_revision(self):
+        self.environment["CARLA_CLIENT_VERSION"] = "1.0-f522b4626"
+        with self.assertRaisesRegex(ValueError, "expected client"):
+            probe_server(self.environment, self.factory)
+
+    def test_rejects_a_dirty_client_selection_before_connecting(self):
+        self.environment["CARLA_CLIENT_VERSION"] = "1.0-dirty"
+        with self.assertRaisesRegex(ValueError, "CARLA_CLIENT_VERSION"):
+            probe_server(self.environment, self.factory)
+        self.factory.assert_not_called()
+
     def test_reports_an_unreachable_server(self):
         self.client.get_server_version.side_effect = RuntimeError("connection timed out")
         with self.assertRaisesRegex(RuntimeError, "127.0.0.1:2000.*connection timed out"):

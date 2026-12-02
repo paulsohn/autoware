@@ -89,8 +89,10 @@ and runners. See [Bazel's test-tag semantics](https://bazel.build/reference/be/c
 
 ### CARLA live-test contract
 
-The selected profile uses a CARLA 1.0 release server built with ROS 2 and started
-with --ros2 and -rmw=cyclonedds. The client is typesafe-carla 0.8.7/LibCarla 1.0.
+The selected profile uses a specifically identified CARLA 1.0-family server built with ROS 2 and started
+with --ros2 and -rmw=cyclonedds. The pinned client is typesafe-carla 0.8.15.
+The root live profile selects its embedded ue58-dev backend, with client
+1.0-f522b4626 and server 1.0-d795c0dc1.
 Use the same ROS domain for the server and test; the test defaults to 103.
 Check the server's UDP buffers and DDS network configuration before starting
 its ROS sockets. The live suite changes world settings, advances time, spawns
@@ -102,7 +104,8 @@ The gate takes these external inputs:
 | --- | --- |
 | CARLA_HOST | Required explicit host of the reserved server; there is no implicit localhost selection. |
 | CARLA_PORT | RPC port, default 2000. |
-| CARLA_SERVER_ARTIFACT | Required sha256:<64 lowercase hex digits>, identifying the selected native release archive or OCI manifest. |
+| CARLA_SERVER_ARTIFACT | Required sha256:<64 lowercase hex digits>, identifying the selected native archive or OCI manifest. |
+| CARLA_SERVER_VERSION, CARLA_CLIENT_VERSION | Exact clean 1.0-family versions selected in the root live-test profile. The generic preflight defaults both to 1.0. Dirty revisions and mutable names are rejected. |
 | ROS_DOMAIN_ID | Test domain, default 103; override with --test_env when the reserved server uses another domain. |
 
 Verify the native archive or OCI manifest against the selected digest before
@@ -111,11 +114,11 @@ installed maps with the experiment result. The test records the supplied digest
 as operator-declared provenance; CARLA RPC cannot attest the running binary's
 checksum or middleware. A digest string alone does not prove artifact identity.
 
-For the initial LiDAR-only profile, a candidate native server invocation is:
+Start the qualified native server from its external installation:
 
 ```sh
 "${CARLA_ROOT:?Set CARLA_ROOT to the external installation}"/CarlaUnreal.sh \
-  --ros2 -rmw=cyclonedds -ros-domain-id=103 -nullrhi -nosound
+  --ros2 -rmw=cyclonedds -ros-domain-id=103 -carla-rpc-port=2010 -nullrhi -nosound
 ```
 
 Export CARLA_HOST, CARLA_PORT and CARLA_SERVER_ARTIFACT for that installation, then
@@ -128,8 +131,10 @@ bazel test --config=runtime --config=no-agnocast --config=expensive \
 
 The driver first validates the inputs, contacts the server with a five-second
 RPC timeout and reads its version, current map and required blueprints. This
-probe does not spawn actors or tick/change the world. It requires the release
-version 1.0 on both sides and the native Autoware vehicle attribute. It then
+probe does not spawn actors or change the world. It requires the exact selected
+client/server versions and the native Autoware vehicle attribute.
+An explicitly selected revision still needs the full live gate; matching its
+version string alone does not establish protocol compatibility. It then
 runs all four unchanged original live checks and the native transport companion,
 retaining the no-skips gate.
 It never starts, downloads or stops the server.
@@ -147,9 +152,25 @@ LiDAR/IMU/GNSS profile matches the generated AWSIM sensor frames, including the
 VLP-16 scan frame's 0.0377 m mounting offset. Original upstream tests keep their
 own default kit. The companion checks actual message delivery, advancing stamps,
 XYZIRCAEDT field offsets, native vehicle status and acceleration/braking with both
-volatile and transient-local control publishers. It writes counts, timestamps
+volatile and transient-local control publishers. It checks increasing in-ring
+azimuth and the [0, 2*pi) range, so schema and frequency alone cannot qualify
+incompatible point data. It writes counts, timestamps
 and measured vehicle motion to carla_native_transport.json. Run these checks
 against the reserved external instance; offline passes do not replace them.
+
+The selected native sensor profile requires CARLA's LiDAR azimuth attributes from
+[carla-simulator/carla#10206](https://github.com/carla-simulator/carla/pull/10206):
+clockwise direction with a 0–360 degree range. The 1.0 release lacks them; its
+default decreasing azimuth causes Autoware's ring filter to discard every point.
+Use a specifically identified fixed server for that profile and qualify its
+client/server pair in the root live-test profile. The qualified archive has SHA-256
+37a91d06600453b8509b2613c77a008994946c752d283077b7275722f7a11b40
+and reports source d795c0dc1fd63818aaaadf442114ab36114bcc72.
+Keep an already verified copy outside the checkout. The official
+https://downloads.carlasim.com/Linux/Dev/CARLA_UE5_Latest.tar.gz URL is mutable;
+a later download must be verified and qualified separately. Do not infer
+useful point data from topic frequency alone. Native transport acceptance
+still does not establish computed localization or full driving.
 
 The map/sensor resource gate is independent of the external server:
 
