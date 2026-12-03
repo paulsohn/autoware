@@ -1,0 +1,19 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "unload_test",
+    srcs = ["test_unload.py"],
+    args = [
+        "$(rootpath @autoware_costmap_generator//:autoware_costmap_generator_component)",
+        "$(rootpath @autoware_freespace_planner//:autoware_freespace_planner_component)",
+    ],
+    data = [
+        "@autoware_costmap_generator//:ament_index",
+        "@autoware_costmap_generator//:autoware_costmap_generator_component",
+        "@autoware_freespace_planner//:ament_index",
+        "@autoware_freespace_planner//:autoware_freespace_planner_component",
+    ],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    main = "test_unload.py",
+    precompile = "disabled",
+)

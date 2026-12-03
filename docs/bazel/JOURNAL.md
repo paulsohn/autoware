@@ -35118,3 +35118,33 @@ implementation or test is changed. This closes 9.21.3 for the selected LiDAR/NDT
 faults, without qualifying other sensor/actuator failures, automatic process
 respawning, hardware safety or real-time response. Continue with 9.21.4's
 separately selected load budgets before closing Phase 9.21.
+
+<a id="phase-9214-freespace-runtime"></a>
+
+## 2026-12-03: Phase 9.21.4 prerequisite, freespace planner SDK ownership
+
+The first declared-rate replay completes its functional work, then parking_container
+aborts during shutdown with double free or corruption. Run the parking component
+under GDB outside acceptance timing. Its backtrace reaches __cxa_finalize for
+libgui_shared.so through class_loader library unloading. Reduce the failure to
+loading the existing costmap/freespace DSOs with ctypes.RTLD_GLOBAL and explicitly
+closing them in reverse order. Each DSO alone succeeds; both load orders fail
+when combined, with SIGABRT or SIGSEGV. No sensor replay or node instance is needed.
+
+Inspect the actual ELF definitions. The freespace DSO exports 1,112 matching
+QtGui symbols, while the costmap DSO uses the shared Qt owner. The planner's
+cc_library consumes the broad autoware_utils facade, but its runtime_dynamic_deps
+omits that facade's existing shared-runtime provider. Add
+@autoware_utils//:runtime_dynamic_deps to that aggregate. Keep SDK globals in the
+same shared owners across independently loaded components. The rebuilt planner
+exports none of the matching QImage/QGuiApplication/QColor/QPixmap definitions.
+Only Bazel support changes; retain the original implementation and tests.
+
+Add bazel/tests/autoware_freespace_planner:unload_test with two individual loads
+and both combined load orders. Execute each in a child process so a native abort
+is an ordinary failed assertion. The declared test fails before the fix with
+return codes -6 and -11, then passes all four combinations afterward. The
+complete original test_autoware_freespace_planner suite passes ten active cases
+under runtime/no-agnocast with Cyclone DDS; preserve its two original disabled
+cases. The focused suite and the runtime ownership checks pass. This validates
+the package boundary independently of the remaining 9.21.4 load acceptance.

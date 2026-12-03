@@ -1195,9 +1195,11 @@ unloading uses the module name (stop_line). Run
 When a native component uses the broad `@autoware_utils` facade, include
 `@autoware_utils//:runtime_dynamic_deps` in its dynamic-dependency aggregate.
 Header-facing dependencies can still pull static SDK objects into a DSO;
-PCL/conversions/VTK globals must remain in their existing shared owners.
+PCL, VTK and Qt globals must remain in their existing shared owners.
 Check actual ELF exports/dependencies and unload multiple components together;
 a standalone process exiting once does not exercise cross-DSO ownership.
+The parking-component ownership regression is
+//bazel/tests/autoware_freespace_planner:unload_test.
 
 Give independent components separate runtime dependency providers. Image transport
 constructs pluginlib loaders during library initialization, so image consumers
