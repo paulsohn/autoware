@@ -131,7 +131,8 @@ only when your current target demonstrates the need.
 - [ ] For product recovery gates, require fresh output stamps, explicit state
   transitions and owned-process/actor cleanup. See
   [runtime failure gates](DEVELOPING.md#carla-failure-and-recovery-gate) and
-  [their evidence](JOURNAL.md#phase-9213-carla-failures).
+  [their evidence](JOURNAL.md#phase-9213-carla-failures), including
+  [actual interrupt-delivery grace](JOURNAL.md#phase-9214-launch-shutdown).
 - [ ] Separate external runtime fixtures from product dependencies. Require a
   dedicated instance, explicit endpoint and fresh live-test execution. See
   [external simulator fixtures](DEVELOPING.md#external-simulator-fixtures).
@@ -3384,6 +3385,10 @@ count of one (explicit NDT registration count remains four) and an explicit
 8 MiB Cyclone receive-buffer request. That OS socket request is a runtime
 prerequisite; launchers do not modify host sysctls. These settings do not by
 themselves establish that the load budgets pass.
+The pinned ROS launch correction starts each shutdown grace period after
+queued interrupt delivery. It preserves the existing timeout values and direct
+signal API. An isolated original-test loop fixture supports Python 3.14.
+See the [dependency diagnosis](JOURNAL.md#phase-9214-launch-shutdown).
 Record hardware, input identity, process counters and GPU telemetry. This CPU
 profile contains no neural/GPU workload; global GPU use is context, not product
 GPU throughput. Output age is clock-relative freshness, not a causal

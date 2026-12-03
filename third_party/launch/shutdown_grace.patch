@@ -1,0 +1,69 @@
+# Module: launch 3.9.8-1.rcr.0, launch/actions/execute_local.py.
+# Failure: shutdown timers start before queued SIGINT delivery. In the real
+# replay the pointcloud container received only 138 ms of its five-second grace.
+# A public-API real-process regression reproduces SIGTERM killing a child before
+# its 200 ms interrupt cleanup, and a 2.7 ms effective grace for an ignoring child.
+# Scope: start escalation timers after sending a shutdown-requested interrupt.
+# Preserve interactive external-SIGINT timing, direct SignalProcess semantics,
+# Windows conversion to SIGTERM, and both escalation deadlines.
+# Verification: the three-case shutdown_test fails two cases before this patch.
+# Patched regression: all three cases pass. All 74 original launch test targets
+# pass (284 cases, including five lint gates), Linux x86_64/Python 3.14.10.
+# Upstream: ROS 2 launch rolling 879edbd825d0095400134b82390b0f28b5d76f62
+# still has the early timer ordering, checked 2026-12-04. No matching fix found.
+# https://github.com/ros2/launch/blob/879edbd825d0095400134b82390b0f28b5d76f62/launch/launch/actions/execute_local.py
+# Local regression: //third_party/launch:shutdown_test. Not submitted upstream.
+
+--- a/launch/actions/execute_local.py
++++ b/launch/actions/execute_local.py
+@@ -60,7 +60,6 @@
+ from ..events.process import ShutdownProcess
+ from ..events.process import SignalProcess
+ from ..launch_context import LaunchContext
+-from ..launch_description import LaunchDescription
+ from ..launch_description_entity import LaunchDescriptionEntity
+ from ..some_entities_type import SomeEntitiesType
+ from ..some_substitutions_type import SomeSubstitutionsType
+@@ -293,10 +292,9 @@
+ 
+         # Otherwise process is still running, start the shutdown procedures.
+         context.extend_locals({'process_name': self.process_details['name']})
+-        actions_to_return = self.__get_shutdown_timer_actions()
+         if send_sigint:
+-            actions_to_return.append(self.__get_sigint_event())
+-        return actions_to_return
++            return [self.__get_sigint_event()]
++        return self.__get_shutdown_timer_actions()
+ 
+     def __on_shutdown_process_event(
+         self,
+@@ -311,7 +309,7 @@
+     def __on_signal_process_event(
+         self,
+         context: LaunchContext
+-    ) -> Optional[LaunchDescription]:
++    ) -> Optional[List[Action]]:
+         typed_event = cast(SignalProcess, context.locals.event)
+         if not typed_event.process_matcher(self):
+             # this event was not intended for this process
+@@ -327,6 +325,10 @@
+                     typed_event.signal_name, self.process_details['name']),
+             )
+             return None
++        is_shutdown_interrupt = (
++            typed_event.signal_name == 'SIGINT' and
++            self.__shutdown_future is not None and self.__shutdown_future.done() and
++            self.__sigterm_timer is None)
+         if platform.system() == 'Windows' and typed_event.signal_name == 'SIGINT':
+             # TODO(wjwwood): remove this when/if SIGINT is fixed on Windows
+             self.__logger.warning(
+@@ -344,6 +346,9 @@
+                 self._subprocess_transport.kill()  # works on both Windows and POSIX
+                 return None
+             self._subprocess_transport.send_signal(typed_event.signal)
++            if is_shutdown_interrupt:
++                context.extend_locals({'process_name': self.process_details['name']})
++                return self.__get_shutdown_timer_actions()
+             return None
+         except ProcessLookupError:
+             self.__logger.debug(

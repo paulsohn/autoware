@@ -1,0 +1,13 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+exports_files(["shutdown_grace.patch", "python314_test_loop.patch"])
+
+py_test(
+    name = "shutdown_test",
+    size = "small",
+    srcs = ["test_shutdown.py"],
+    main = "test_shutdown.py",
+    precompile = "disabled",
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = ["@launch"],
+)

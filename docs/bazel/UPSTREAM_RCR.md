@@ -547,3 +547,32 @@ alongside real six-camera JPEG/ROS-Image decoding. No required case is skipped
 or rewritten. See the [exact selection and diagnosis](JOURNAL.md#phase-9182-cv-bridge).
 Qualification uses Bazel 9.3.2, Clang 21.1.8/libstdc++, Python 3.14.4 and Linux
 x86_64; no broader middleware or GPU claim is made. No RCR submission is recorded.
+
+## 2026-12-04: ROS launch starts shutdown grace before interrupt delivery
+
+- [ ] Associate the shutdown-grace correction with a ROS 2 launch upstream fix.
+- [ ] Associate the isolated Future-test loop fixture with upstream Python 3.14 support.
+
+The launch 3.9.8-1.rcr.0 runtime starts escalation timers before dispatching its
+queued SIGINT event. A large replay's pointcloud container receives only 138 ms
+before the five-second timeout warning, then is killed by SIGTERM. A standalone
+public-event subprocess regression reproduces premature termination without
+Autoware, ROS nodes or sensor data. The proposed
+[shutdown patch](../../third_party/launch/shutdown_grace.patch) starts the timer
+after signal delivery and preserves direct SignalProcess semantics. Keep this
+finding associated with ROS launch source, rather than treating it as a registry
+build-rule defect.
+
+The complete original package suite additionally exposes two tests that create
+asyncio.Future without an explicit loop. The
+[test fixture patch](../../third_party/launch/python314_test_loop.patch) supplies
+and closes one loop per test, retaining the original checks on Python 3.14.10.
+The checked [rolling source](https://github.com/ros2/launch/blob/879edbd825d0095400134b82390b0f28b5d76f62/launch/launch/actions/execute_local.py)
+and [Future tests](https://github.com/ros2/launch/blob/879edbd825d0095400134b82390b0f28b5d76f62/launch/test/launch/utilities/test_visit_all_entities_and_collect_futures.py)
+still contain these patterns as of 2026-12-04. No matching fix or submission is
+claimed. See the [reproduction and validation](JOURNAL.md#phase-9214-launch-shutdown).
+The complete original gate passes all 284 cases across 74 targets, including
+five lint gates, with no skips. All three added process cases pass on Linux
+x86_64/Python 3.14.10. The affected sensing, perception and full replay behavior
+gates pass afterward with clean process exits. Declared-rate qualification
+remains a separate product gate.

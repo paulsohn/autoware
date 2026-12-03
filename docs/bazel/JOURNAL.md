@@ -35318,3 +35318,59 @@ Starlark parsing and diff-whitespace checks pass. Reuse unchanged
 input/decoder/interface, CARLA and deployment evidence; those are not changed
 by this replay observer and transport profile. These passing functional checks
 do not waive the failed declared-rate acceptance gate.
+
+<a id="phase-9214-launch-shutdown"></a>
+
+## 2026-12-04: Phase 9.21.4 prerequisite, ROS launch interrupt grace
+
+Investigate the stressed replay shutdown independently of the load-budget
+failures. Recover the timestamped launch.log from the failed trial, not only its
+combined stdout. The pointcloud container receives SIGINT at 1796260095.4655604;
+the five-second timeout warning appears at 1796260095.6039703. SIGTERM follows at
+1796260095.9951649 and the child exits with -15. Its effective grace before the
+warning is 138 ms. Forty-five timeout warnings appear, but 67 of the 68 children
+finish cleanly. These messages do not prove that every child spent five seconds
+cleaning up. The earlier Qt ownership failure remains a separate, fixed issue.
+
+Inspect launch 3.9.8-1.rcr.0's ExecuteLocal. Shutdown creates escalation timers
+before placing SignalProcess(SIGINT) on the event queue. A busy queue can consume
+the timer while interrupt delivery is pending. Add a generic real-process test
+under third_party/launch. Queue a slow ordinary event ahead of the interrupt,
+letting the timers start first. The child installs its signal handler before
+announcing readiness and needs 200 ms to exit. The unpatched implementation kills
+that child with SIGTERM; a child ignoring SIGINT receives only about 2.7 ms of
+its 400 ms grace. A direct SignalProcess case verifies that sending a signal
+alone must not start automatic shutdown escalation. Require LaunchService itself
+to finish successfully as well as checking child exit status and elapsed time.
+
+Select the same registry version with an adjacent root single_version_override.
+Apply shutdown_grace.patch to return the interrupt event first and start timers
+after its transport send succeeds. Preserve the already-delivered interactive
+SIGINT path, direct-signal behavior and the existing Windows conversion path.
+Return the expected list of actions from the signal callback and capture the
+process name for the deferred timer context. Do not enlarge timeout values or
+suppress failed exits. The regression uses public launch events and an actual
+subprocess; it does not replace production functions with mocks.
+
+The complete original suite also exposes two Future-traversal cases that rely
+on implicit asyncio loop creation. Python 3.14.10 raises RuntimeError instead.
+The package's conftest files do not provide a loop. Add an explicit per-test
+fixture in python314_test_loop.patch: create/set the loop, retain every original
+assertion, then unset/close it. This affects the original test only, not the
+production event-loop policy.
+
+Check ROS 2 launch rolling revision
+879edbd825d0095400134b82390b0f28b5d76f62 on 2026-12-04. It retains both the early
+timer ordering and the implicit Future calls. No matching upstream fix is
+identified; no issue or PR is submitted. Keep the source patches with their
+registry dependency and expose the original suite through its existing targets.
+The required gate is //third_party/launch:shutdown_test plus all @launch//...
+tests, including the original lint targets, in the GNU/Cyclone runtime profile.
+The three-case regression fails two cases before the shutdown patch. The final
+package-wide gate passes all 74 original targets: 284 cases, including five lint
+gates, with no skips. All three new process cases pass, as do the nine collector
+cases selected alongside them. Qualification uses Linux x86_64 and Python
+3.14.10. With the builder stopped, the affected sensing, perception and full
+replay gates also pass in 17.9 s, 18.8 s and 166.6 s, respectively. All children
+exit cleanly. This completes the launch dependency correction independently of
+the declared-rate capacity gate.

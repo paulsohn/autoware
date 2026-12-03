@@ -78,6 +78,15 @@ bazel_dep(name = "diagnostic_msgs", version = "5.9.3-1.rcr.0")
 bazel_dep(name = "launch_xml", version = "0.0.0")
 bazel_dep(name = "launch_yaml", version = "0.0.0")
 bazel_dep(name = "launch", version = "0.0.0")
+single_version_override(
+    module_name = "launch",
+    patch_strip = 1,
+    patches = [
+        "//third_party/launch:shutdown_grace.patch",
+        "//third_party/launch:python314_test_loop.patch",
+    ],
+    version = "3.9.8-1.rcr.0",
+)
 bazel_dep(name = "launch_testing", version = "0.0.0")
 bazel_dep(name = "composition_interfaces", version = "0.0.0")
 bazel_dep(name = "rcl_interfaces", version = "0.0.0")

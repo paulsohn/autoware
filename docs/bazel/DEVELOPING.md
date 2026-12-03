@@ -3438,6 +3438,11 @@ single-host configuration and test environment; do not hide failed node loads
 behind outputs from other components. Preserve simulated-clock startup at zero
 and verify shutdown after the complete selected trace.
 
+When changing process shutdown support, run //third_party/launch:shutdown_test
+and the complete original @launch//... suite. The regression checks actual
+interrupt-delivery grace, escalation and direct-signal behavior. Launch's timeout
+warning alone does not establish how long the child received to clean up.
+
 ## Declared-rate replay load
 
 Use //bazel/tests/modular_replay:load_test for the fixed LiDAR/CPU-algorithm
