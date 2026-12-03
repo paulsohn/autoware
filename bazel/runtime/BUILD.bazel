@@ -1,7 +1,7 @@
 load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
 load("@tensorrt//:pins.bzl", "TENSORRT_VERSION")
 load(":defs.bzl", "executable_template")
-load(":cyclonedds.bzl", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
+load(":cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@launch_ros//:defs.bzl", "launch_ros_binary")
 load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
@@ -261,7 +261,7 @@ launch_ros_binary(
     ],
     env = {
         "ENABLE_AGNOCAST": "0",
-        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+        "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
     },
     precompile = "disabled",
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,

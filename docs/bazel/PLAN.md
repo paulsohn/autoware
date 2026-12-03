@@ -122,6 +122,10 @@ only when your current target demonstrates the need.
   sensor-clock versus storage-envelope epochs before composing a replay product.
   See [LiDAR replay](DEVELOPING.md#lidar-sensor-replay) and its
   [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
+- [ ] Fix workload/budgets before runtime-load acceptance; verify input pace,
+  observer overhead and delivery, then retain every fresh trial. See
+  [declared-rate load](DEVELOPING.md#declared-rate-replay-load) and its
+  [measurement evidence](JOURNAL.md#phase-9214-replay-load).
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
 - [ ] For product recovery gates, require fresh output stamps, explicit state
@@ -3362,8 +3366,31 @@ remain separate from this native ROS 2 closed-loop profile.
 | 9.21.1 | Complete for the selected LiDAR-only profile, 2026-12-01: pinned raw-sensor replay through sensing, NDT/EKF, clustering/tracking/prediction, route planning, controllers and diagnostics. Camera/traffic-light and radar input profiles remain unqualified. |
 | 9.21.2 | Complete for the selected LiDAR-only straight-road profile, 2026-12-02: computed localization/perception, routing, engagement, physical obstacle stop, continuation and arrival. No continuous pose or object-truth substitution. Arbitrary junctions and camera/radar remain unqualified. |
 | 9.21.3 | Complete for selected LiDAR/NDT faults, 2026-12-03: missing/frozen sensor data and process termination produce diagnostic failure, rejected engagement, braking and physical stops. Fresh-input recovery and product restart restore driving; owned processes and actors are cleaned up. Other fault classes remain unqualified. |
-| 9.21.4 | Declared-rate runtime load: throughput, drops/backlog, latency distributions, CPU/RAM and GPU utilization/memory on stated hardware with budgets selected before acceptance. |
+| 9.21.4 | In progress: declared-rate load collector and fixed-budget gate implemented. The final five-trial LiDAR/CPU replay cohort passes three trials; cloud age, NDT processing coverage/rate, observer overhead and stressed shutdown still prevent qualification. See the [load result](JOURNAL.md#phase-9214-replay-load). |
 
+For 9.21.4, qualify the existing O1/GNU/Cyclone LiDAR/CPU replay product at
+1.0x recorded time. Keep CARLA stopped. Select load_profile.json before
+acceptance: discard eight sensor seconds of warm-up and the final second, require
+95% observed raw delivery and 90% NDT/input stamp coverage, and apply declared
+per-stream rates, gaps and p95/p99 age budgets. Use a 300 ms concatenated-cloud
+p95 total-age budget for the existing kit's acquisition/synchronization semantics.
+Require playback pace within
+5%, bounded backlog drain, product PSS below 8 GiB, mean CPU below 16 logical
+cores and p95 below 24 on the stated 32-thread host. Bound observer CPU below
+half a logical core. Use unreported profiling/measurement probes, then five
+fresh sequential trials. Keep all functional replay checks and clean shutdown.
+The candidate replay profile uses passive OpenMP waiting, a fallback thread
+count of one (explicit NDT registration count remains four) and an explicit
+8 MiB Cyclone receive-buffer request. That OS socket request is a runtime
+prerequisite; launchers do not modify host sysctls. These settings do not by
+themselves establish that the load budgets pass.
+Record hardware, input identity, process counters and GPU telemetry. This CPU
+profile contains no neural/GPU workload; global GPU use is context, not product
+GPU throughput. Output age is clock-relative freshness, not a causal
+sensor-to-actuator latency measurement. Report observed loss/coverage without
+claiming attribution of every internal DDS drop. Do not lower these budgets
+merely to accept a failing run. Other profiles and production optimization
+comparisons require separate measurements.
 
 For 9.21.3, retain the bounded 9.21.2 product and external fixture. The selected
 missing/frozen-stamp LiDAR and NDT termination gates pass with Cyclone DDS.

@@ -35148,3 +35148,173 @@ complete original test_autoware_freespace_planner suite passes ten active cases
 under runtime/no-agnocast with Cyclone DDS; preserve its two original disabled
 cases. The focused suite and the runtime ownership checks pass. This validates
 the package boundary independently of the remaining 9.21.4 load acceptance.
+
+<a id="phase-9214-replay-load"></a>
+
+## 2026-12-03: Phase 9.21.4 declared-rate replay load, incomplete
+
+The final declared-profile cohort passes three of five trials. Keep the 300 ms
+cloud-age budget and all processing/rate checks. This result does not qualify
+sustained 1.0x operation; Phase 9.21.4 remains open.
+
+Qualify the existing LiDAR/CPU product at the recording's 1.0x rate, independently
+of CARLA rendering or a synchronous simulator slowing its clock. Keep the
+checksum-pinned official sensor bag, 54SUE replay map, sample kit, one GNSS/heading
+seed and route from 9.21.1. Keep computed NDT/EKF, clustering/tracking/prediction,
+planning, controller commands, original vehicle feedback and clean shutdown.
+No camera/radar/neural workload is selected. The experiment uses the current
+Clang/GNU fastbuild O1 profile with OMP_NUM_THREADS=1, not a comparison of
+production optimization settings or build systems.
+
+Select load_profile.json before acceptance. It declares 1.0x pace, an eight-second
+warm-up, one-second end margin, input-delivery and NDT stamp-coverage floors,
+per-stream rates/gaps/p95/p99 age budgets and CPU/PSS/observer limits. Keep the accepted budgets fixed across five fresh acceptance trials. A separate load_probe binary
+runs the complete functional path and writes measurements without claiming
+budget acceptance. Use it to inspect load generation, host contention, monitoring
+overhead and process costs before reporting capacity. The machine has a Ryzen 9
+8940HX with 32 logical CPUs; record kernel, memory and GPU/driver context per run.
+The GPU monitor initially identifies RTX 5070 Laptop GPU with driver 595.99.02.
+CARLA remains stopped throughout the replay experiment.
+
+Extend the existing replay peer only in the load modes. Deserialize the bag's
+VelodyneScan headers before playback to obtain exact expected input stamps in
+the measurement window. Count observed unique stamps rather than accepting
+repeated messages as new frames. Observe /clock wall progress to detect a slow
+player or observer. Match downsampled cloud/NDT stamps for frame coverage.
+Keep clock-relative output age separate from causal sensor-to-control latency:
+planning/control timers can stamp fresh outputs without a new sensor frame.
+Retain original nonempty-object/trajectory, epoch, map-frame and tail checks.
+Require final outputs near the recording's end and record backlog drain after
+player completion. Internal DDS loss is not individually attributed by these
+observer counts.
+
+Sample the separately owned product and playback process groups through Linux
+/proc. Sum proportional-set size to avoid counting shared mappings once per
+process. Derive CPU cores from accumulated user/system ticks and actual elapsed
+time. Record per-process node names for the unreported probe, and NDT's existing
+execution-time debug output. Bound observer CPU in the measurement window.
+Collect host GPU utilization/memory separately from the product's terminal
+compute-process memory snapshot. Global display/browser use is not product GPU
+throughput. New eight-case metric tests reject a slow clock, repeated stamps,
+delayed output and missing resource observations. The phase remains incomplete
+until the probe establishes trustworthy measurements and five declared-budget
+runs pass without dropping the original functional acceptance scope.
+
+The initial probe observes complete raw delivery and NDT stamp coverage at 1.0x,
+but the fully typed Python observer exceeds its half-core budget. Observe CDR1
+headers and sequence sizes without constructing every prediction path/packet
+object. Retain typed checks at first/final samples outside the timed window,
+with runtime assertions that CDR headers/counts agree with generated message
+bindings. Sample process ticks each second and proportional memory every five
+seconds, recording that sampling interval and sampler CPU separately. Sampled
+peak PSS does not establish an instantaneous hard memory limit.
+
+The initial 200 ms concatenated-cloud age budget conflates acquisition,
+synchronization and processing. The existing kit permits a 200 ms synchronization
+wait; the top pre-sync cloud itself has about 236 ms p95 header age in the probe.
+The selected existing-kit qualification uses a 300 ms p95 total cloud age budget.
+Retain the remaining processing/rate/gap/coverage budgets. This is a declared
+profile decision before acceptance, not evidence of synchronization tuning.
+The CPU-algorithm profile also creates an observed 184 MiB CUDA context in a
+pointcloud container. Record that allocation separately from global GPU use;
+no neural/GPU algorithm throughput is qualified by these runs.
+
+The final observer keeps typed semantic checks outside the steady-state window
+and samples peer diagnostics only before/after it. The product's diagnostic
+graph and all strict measured streams remain active throughout. Every observed
+CDR stamp/count is checked against the generated binding at typed samples.
+Use eight collector tests, including both CDR byte orders and rejection of an
+unfinished functional report. Include the persistent GPU monitor's CPU in the
+observer budget. Preserve five independent fresh-process acceptance trials;
+probes do not count as acceptance. Source owners and measurement profiles remain
+separate from this experiment's product composition.
+
+
+A five-trial cohort with the first collector does not pass. Delayed /proc reads
+expose a measurement bug: using one loop-start timestamp for counters read later
+can produce a physically impossible CPU peak. Timestamp each process counter at
+its actual read, weight mean CPU by elapsed intervals, and reject observations
+above the available logical CPUs. Keep input checksums, hardware and profile
+identical when summarizing a cohort; reject unfinished functional reports.
+
+Select passive OpenMP waiting in the replay product, exposed through launch
+arguments. Retain explicitly configured node parallelism; NDT still requests
+four registration threads. Input-paced idle workers need not spin between
+scans. This is a runtime policy, not a measured speedup claim. Generate the
+standalone test launcher in batch mode so the builder exits before measurement.
+A subsequent fixed five-trial cohort passes three trials and fails two. One
+failure has a 301.104 ms observed concatenated-cloud gap, while both omitted
+stamps are present in downsampled clouds and computed NDT poses. That is observer
+transport loss, not proof of missing computation. Another trial has 85.0% NDT
+stamp coverage and 360.8 ms cloud p95 age. Preserve both failed cohorts and
+investigate input delivery versus scan-matching rejection before declaring
+capacity. A passing subset cannot close the gate. The profiling mode retains
+NDT scan diagnostics separately, without enabling that extra observer in
+acceptance trials. Stop waiting after the declared drain budget if final outputs
+are missing; a silent end-of-trace failure must not wait out the general startup
+timeout.
+
+Inspect the pinned Cyclone DDS configuration schema: its default socket receive
+request is 1 MiB. Live owned-process UDP sockets show receive drops. A temporary
+8 MiB profiling configuration produces full NDT stamp coverage and 209 OK scan
+diagnostics in the timed window. This is profiling evidence, not an accepted
+performance comparison. Add a replay-specific Cyclone configuration in the root
+runtime support, shared by the product and its test peers. Require the OS to
+permit the 8 MiB request and fail explicitly otherwise; do not change sysctls
+from the launcher. Live socket inspection confirms the corresponding 16 MiB
+Linux accounting limit and no drops on that observer at the inspection point.
+Live NDT mappings also confirm Cyclone DDS and the pinned GCC 13.3.0 libstdc++.
+Retain the smaller discovery-only configuration for other products.
+
+Implement the collector as a standard-library py_library with unit tests and a
+report CLI. The load py_test and profiling py_binary reuse the real product,
+player and existing functional peer. Declare bag, inventory, scenario and budget
+files as runfiles data; pass logical paths as target arguments. Keep the
+acceptance peer's extra NDT diagnostic subscription disabled. The profiling peer
+stores only matching serialized arrays and decodes them after measurement.
+Record native DiagnosticStatus byte levels as numbers in JSON. Check semantic
+tail output and clean shutdown before attesting functional completion, then
+assert load budgets separately.
+
+Run the five-trial procedure in
+[Declared-rate replay load](DEVELOPING.md#declared-rate-replay-load), using fresh
+processes and the same warm input cache. All five final reports have the same
+profile and database SHA256
+0b7ff388c84585af6918d765284d36f32e9c22c9747693213c44c82ff92a5c21.
+The selected profile is lyrical-cyclone-gnu-O1-lidar-cpu-rx8MiB-passive.
+The hardware is Ryzen 9 8940HX, 32 logical CPUs, kernel 7.0.0-44-generic and
+RTX 5070 Laptop GPU with driver 595.99.02. The measurement window contains
+20.864650032 sensor seconds. All three raw streams have 100% observed stamp
+delivery in every trial; clock pace ranges from 0.99908 to 1.00001.
+
+| Trial | Cloud p95 age, ms | NDT stamp coverage | NDT rate, Hz | Observer cores | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 264.40 | 100% | 10.02 | 0.432 | Pass, clean shutdown |
+| 2 | 378.79 | 55.61% | 5.46 | 0.812 | Load limits fail; functional checks pass |
+| 3 | 254.11 | 100% | 10.02 | 0.396 | Pass, clean shutdown |
+| 4 | 373.54 | 78.26% | 7.76 | 0.531 | Load limits fail; shutdown escalates to SIGTERM |
+| 5 | 254.78 | 100% | 10.02 | 0.387 | Pass, clean shutdown |
+
+Mean product CPU and sampled peak PSS remain inside their limits in all five
+trials. Failed trials also contain multi-second resource-sampling stalls; trial
+2 reaches 5.36 s. Do not attribute every failure to host activity or infer
+intrinsic product capacity from these observations. The strict report tool
+rejects the cohort instead of summarizing only its passing subset. Preserve
+load/events/resources reports, GPU telemetry, product/player logs and the source
+profile with checksums, including failed trials.
+
+The remaining acceptance action is a complete same-profile five-trial gate with
+controlled host activity and bounded observation overhead. If failures persist
+without sampling stalls, correlate NDT scan diagnostics, input stamps and owned
+socket counters to distinguish transport loss from rejected computation. Do not
+change the agreed budgets or claim a real-time, neural/GPU, or closed-loop safety
+result from this open-loop recording.
+
+The complete affected existing GNU/Cyclone runtime/no-agnocast/expensive replay
+gates pass using the same built launchers after the builder exits: sensing_test
+in 18.2 s, perception_test in 19.0 s and modular_test in 166.8 s. The complete
+collector load_metrics_test passes all eight cases. Python/XML parsing,
+Starlark parsing and diff-whitespace checks pass. Reuse unchanged
+input/decoder/interface, CARLA and deployment evidence; those are not changed
+by this replay observer and transport profile. These passing functional checks
+do not waive the failed declared-rate acceptance gate.

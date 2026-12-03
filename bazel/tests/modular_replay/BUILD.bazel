@@ -1,7 +1,7 @@
 load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
-load("//bazel/runtime:cyclonedds.bzl", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
+load("//bazel/runtime:cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI")
 load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
 
 exports_files(["archive.BUILD.bazel"])
@@ -142,7 +142,7 @@ py_test(
     env = {
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "95",
-        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+        "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
     },
     main = "test_replay.py",
     precompile = "disabled",
@@ -180,7 +180,7 @@ py_test(
     env = {
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "96",
-        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+        "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
     },
     main = "test_replay.py",
     precompile = "disabled",
@@ -226,7 +226,7 @@ py_test(
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "97",
         "OMP_NUM_THREADS": "1",
-        "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
+        "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
     },
     main = "test_replay.py",
     precompile = "disabled",
@@ -251,4 +251,118 @@ py_test(
         "@tf2_msgs//:py",
         "@ublox_msgs//:py",
     ],
+)
+
+py_library(
+    name = "load_metrics",
+    srcs = ["load_metrics.py"],
+    imports = ["."],
+)
+
+py_test(
+    name = "load_metrics_test",
+    srcs = ["test_load_metrics.py"],
+    args = ["$(rootpath load_profile.json)"],
+    data = ["load_profile.json"],
+    main = "test_load_metrics.py",
+    precompile = "disabled",
+    deps = [":load_metrics"],
+)
+
+py_binary(
+    name = "load_report",
+    srcs = ["load_metrics.py"],
+    main = "load_metrics.py",
+    precompile = "disabled",
+)
+
+_LOAD_ARGS = [
+    "$(rootpath //bazel/runtime:modular_replay)",
+    "$(rootpath //bazel/runtime:replay_cli)",
+    "$(rootpath @official_sensor_replay//:metadata.yaml)",
+    "$(rootpath //bazel/runtime:modular_replay.launch.xml)",
+]
+
+_LOAD_DATA = [
+    "inventory.json",
+    "load_profile.json",
+    "scenario.yaml",
+    "//bazel/runtime:modular_replay",
+    "//bazel/runtime:modular_replay.launch.xml",
+    "//bazel/runtime:replay_cli",
+    "@official_sensor_replay//:bag",
+    "@official_sensor_replay//:metadata.yaml",
+]
+
+_LOAD_DEPS = [
+    ":load_metrics",
+    "@ament_index_python",
+    "@autoware_adapi_v1_msgs//:py",
+    "@autoware_control_msgs//:py",
+    "@autoware_internal_debug_msgs//:py",
+    "@autoware_lanelet2_extension_python//:py",
+    "@autoware_perception_msgs//:py",
+    "@autoware_planning_msgs//:py",
+    "@diagnostic_msgs//:py",
+    "@geometry_msgs//:py",
+    "@nav_msgs//:py",
+    "@rclpy",
+    "@rosgraph_msgs//:py",
+    "@sensor_msgs//:py",
+    "@tf2_msgs//:py",
+    "@ublox_msgs//:py",
+    "@velodyne_msgs//:py",
+    requirement("pyyaml"),
+]
+
+_LOAD_ENV = {
+    "OMP_WAIT_POLICY": "PASSIVE",
+    "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+    "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
+    "ENABLE_AGNOCAST": "0",
+    "LD_LIBRARY_PATH": "lib",
+    "OMP_NUM_THREADS": "1",
+    "ROS_DOMAIN_ID": "98",
+}
+
+py_binary(
+    name = "load_probe",
+    srcs = ["test_replay.py"],
+    args = _LOAD_ARGS + [
+        "load_probe",
+        "$(rootpath scenario.yaml)",
+        "$(rootpath load_profile.json)",
+        "$(rootpath inventory.json)",
+    ],
+    data = _LOAD_DATA,
+    env = _LOAD_ENV,
+    main = "test_replay.py",
+    precompile = "disabled",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = _LOAD_DEPS,
+)
+
+py_test(
+    name = "load_test",
+    size = "large",
+    srcs = ["test_replay.py"],
+    args = _LOAD_ARGS + [
+        "load",
+        "$(rootpath scenario.yaml)",
+        "$(rootpath load_profile.json)",
+        "$(rootpath inventory.json)",
+    ],
+    data = _LOAD_DATA,
+    env = _LOAD_ENV,
+    main = "test_replay.py",
+    precompile = "disabled",
+    tags = [
+        "exclusive",
+        "external",
+        "no-cache",
+        "no-remote",
+        "no-sandbox",
+    ],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    deps = _LOAD_DEPS,
 )

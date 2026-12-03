@@ -3,6 +3,8 @@
 """Replay original inputs through selected real Autoware module boundaries."""
 from collections import Counter
 from contextlib import closing
+import hashlib
+import json
 import math
 import os
 from pathlib import Path
@@ -24,8 +26,12 @@ PRODUCT = Path(sys.argv.pop(1)).resolve()
 CLI = Path(sys.argv.pop(1)).resolve()
 BAG = Path(sys.argv.pop(1)).resolve().parent
 ENTRY = Path(sys.argv.pop(1)).resolve()
-MODE = sys.argv.pop(1)
+REQUESTED_MODE = sys.argv.pop(1)
+LOAD = REQUESTED_MODE in ('load', 'load_probe')
+MODE = 'modular' if LOAD else REQUESTED_MODE
 SCENARIO = Path(sys.argv.pop(1)).resolve() if MODE == 'modular' else None
+LOAD_PROFILE = Path(sys.argv.pop(1)).resolve() if LOAD else None
+INVENTORY = Path(sys.argv.pop(1)).resolve() if LOAD else None
 
 
 def stop(process):
@@ -75,12 +81,71 @@ class SensorReplay(unittest.TestCase):
         route_states = []
         route_client, route_future = None, None
         processes = []
+        load, resources, load_report = None, None, None
+        ndt_diagnostics = []
+        destination = Path(os.environ.get('TEST_UNDECLARED_OUTPUTS_DIR', tempfile.gettempdir()))
+        if LOAD:
+            from load_metrics import Delivery, Resources, violations, cdr_stamp, cdr_header_end, cdr_count, cdr_cloud_size, stamp_ns
+            from rosgraph_msgs.msg import Clock
+            from velodyne_msgs.msg import VelodyneScan
+            from rclpy.serialization import deserialize_message
+            from autoware_internal_debug_msgs.msg import Float32Stamped
+            profile = json.loads(LOAD_PROFILE.read_text())
+            inventory = json.loads(INVENTORY.read_text())
+            load = Delivery(profile, inventory)
+            raw_topics = [name for name in inventory['topics'] if name.endswith('/velodyne_packets')]
+            expected_inputs = {}
+            with (BAG / "sample-rosbag_0.db3").open("rb") as stream:
+                input_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            with closing(sqlite3.connect((BAG / 'sample-rosbag_0.db3').as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
+                for topic in raw_topics:
+                    stamps = set()
+                    for raw, in db.execute('SELECT m.data FROM messages m JOIN topics t ON t.id=m.topic_id WHERE t.name=?', (topic,)):
+                        message = deserialize_message(raw, VelodyneScan)
+                        stamp = message.header.stamp.sec * 1_000_000_000 + message.header.stamp.nanosec
+                        if load.window[0] <= stamp <= load.window[1]:
+                            stamps.add(stamp)
+                    expected_inputs[topic] = stamps
+            monitors = [('/clock', Clock), ('/localization/util/downsample/pointcloud', PointCloud2)]
+            monitors += [(name, VelodyneScan) for name in raw_topics]
+            for topic, kind in monitors:
+                peer.create_subscription(kind, topic, lambda data, name=topic: load.observe_stamp(name, cdr_stamp(data)),
+                                         QoSProfile(depth=100, reliability=qos_profile_sensor_data.reliability), raw=True)
+            peer.create_subscription(Float32Stamped, '/localization/pose_estimator/exe_time_ms',
+                                     lambda msg: load.observe('/localization/pose_estimator/exe_time_ms', msg),
+                                     qos_profile_sensor_data)
+
+            def save_raw(name, kind, data):
+                stamp = cdr_stamp(data)
+                valid = cdr_count(data) >= 2 if name == '/planning/trajectory' else True
+                if kind is PointCloud2:
+                    valid = cdr_cloud_size(data) > 100
+                if 'object_recognition/' in name:
+                    max_objects[name] = max(max_objects[name], cdr_count(data))
+                load.observe_stamp(name, stamp, valid)
+                counts[name] += 1
+                if valid:
+                    last_valid[name] = stamp / 1e9
+                # Validate typed bodies outside the steady-state timing window.
+                if name not in received or stamp >= load.end - 500_000_000:
+                    message = deserialize_message(data, kind)
+                    assert stamp_ns(message) == stamp
+                    if 'object_recognition/' in name:
+                        assert len(message.objects) == cdr_count(data)
+                    if kind is PointCloud2:
+                        assert message.width * message.height == cdr_cloud_size(data)
+                    if name == '/planning/trajectory':
+                        assert len(message.points) == cdr_count(data)
+                    received[name] = message
         streams = [
             ('/sensing/lidar/concatenated/pointcloud', PointCloud2),
             ('/sensing/imu/imu_data', Imu),
             ('/sensing/vehicle_velocity_converter/twist_with_covariance', TwistWithCovarianceStamped),
         ]
         command = [str(PRODUCT), str(ENTRY)]
+        if LOAD:
+            command += ["openmp_wait_policy:=" + profile["openmp_wait_policy"],
+                        "openmp_threads:=" + str(profile["openmp_threads"])]
         if MODE != 'modular':
             command += ['planning:=false', 'control:=false', 'system:=false', 'api:=false']
         if MODE == 'sensing':
@@ -122,6 +187,10 @@ class SensorReplay(unittest.TestCase):
         else:
             raise ValueError('Unknown replay gate: ' + MODE)
         def save(name, message):
+            if load is not None:
+                valid = (not isinstance(message, PointCloud2) or message.width * message.height > 100)
+                valid = valid and (not hasattr(message, 'points') or len(message.points) >= 2)
+                load.observe(name, message, valid=valid)
             received[name] = message
             counts[name] += 1
             if hasattr(message, 'objects'):
@@ -131,11 +200,27 @@ class SensorReplay(unittest.TestCase):
                 last_valid[name] = stamp.sec + stamp.nanosec * 1e-9
 
         playback_rate = str(scenario['playback_rate']) if MODE == 'modular' else '0.5'
+        if LOAD:
+            playback_rate = str(profile['playback_rate'])
+            if REQUESTED_MODE == 'load_probe':
+                # Retain failure reasons without constructing every diagnostic array in callbacks.
+                peer.create_subscription(
+                    DiagnosticArray, '/diagnostics',
+                    lambda data: ndt_diagnostics.append(data) if b'scan_matching_status' in data else None,
+                    QoSProfile(depth=100, reliability=qos_profile_sensor_data.reliability), raw=True)
         read_ahead = '1000' if MODE == 'modular' else '50'
+        diagnostic_subscription = None
+        diagnostic_paused = False
         try:
             for topic, kind in streams:
-                peer.create_subscription(kind, topic, lambda msg, name=topic: save(name, msg),
-                                         qos_profile_sensor_data)
+                if LOAD:
+                    subscription = peer.create_subscription(kind, topic, lambda data, name=topic, kind=kind: save_raw(name, kind, data),
+                                                            qos_profile_sensor_data, raw=True)
+                    if topic == '/diagnostics':
+                        diagnostic_subscription = subscription
+                else:
+                    peer.create_subscription(kind, topic, lambda msg, name=topic: save(name, msg),
+                                             qos_profile_sensor_data)
             peer.create_subscription(TFMessage, '/tf_static',
                                      lambda msg: frames.update(t.child_frame_id for t in msg.transforms),
                                      QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -154,6 +239,10 @@ class SensorReplay(unittest.TestCase):
                         processes.append(subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                                           start_new_session=True))
 
+                    player_exit_at = None
+                    if LOAD:
+                        resources = Resources(processes[0], processes[1], destination, load)
+
                     def output():
                         result = []
                         for log in logs:
@@ -166,6 +255,22 @@ class SensorReplay(unittest.TestCase):
                         if processes[0].poll() is not None:
                             self.fail(output())
                         rclpy.spin_once(peer, timeout_sec=0.05)
+                        if LOAD and load.clock is not None:
+                            if load.window[0] <= load.clock <= load.window[1] and not diagnostic_paused:
+                                # The product's diagnostic graph still receives every update.
+                                peer.destroy_subscription(diagnostic_subscription)
+                                diagnostic_subscription = None
+                                diagnostic_paused = True
+                            elif load.clock > load.window[1] and diagnostic_paused:
+                                diagnostic_subscription = peer.create_subscription(
+                                    DiagnosticArray, '/diagnostics',
+                                    lambda data: save_raw('/diagnostics', DiagnosticArray, data),
+                                    qos_profile_sensor_data, raw=True)
+                                diagnostic_paused = False
+                        if LOAD and processes[1].poll() is not None and player_exit_at is None:
+                            player_exit_at = time.monotonic()
+                        if LOAD and player_exit_at is not None and time.monotonic() - player_exit_at > profile['maximum_drain_seconds']:
+                            break
                         if MODE == 'modular':
                             if (route_future is None and route_client.service_is_ready() and route_states and
                                 route_states[-1].state == RouteState.UNSET and
@@ -191,7 +296,37 @@ class SensorReplay(unittest.TestCase):
                                     for topic in expected if topic != '/diagnostics'
                                 ):
                                     continue
+                            if LOAD and not all(last_valid.get(topic, 0) * 1e9 >= load.end - 500_000_000
+                                                    for topic in profile['streams']):
+                                continue
                             break
+                    if LOAD:
+                        drain = max(0.0, time.monotonic() - player_exit_at) if player_exit_at is not None else float('inf')
+                        resource_report = resources.finish()
+                        resources = None
+                        load_report = load.report(expected_inputs)
+                        load_report.update({
+                            'profile': profile, 'probe': REQUESTED_MODE == 'load_probe',
+                            'functional_passed': False, 'input_sha256': input_digest,
+                            'cache_mode': 'warm file cache, fresh product processes',
+                            'resources': resource_report, 'drain_seconds': drain,
+                            'observer_cpu_cores': resource_report['observer_cpu_cores'],
+                        })
+                        load_report['violations'] = violations(load_report, profile)
+                        (destination / 'load.json').write_text(json.dumps(load_report, indent=2) + '\n')
+                        (destination / 'events.json').write_text(json.dumps(load.events) + '\n')
+                        if REQUESTED_MODE == 'load_probe':
+                            diagnostics = []
+                            for raw in ndt_diagnostics:
+                                message = deserialize_message(raw, DiagnosticArray)
+                                for status in message.status:
+                                    if 'scan_matching_status' in status.name:
+                                        diagnostics.append({'stamp_ns': stamp_ns(message), 'name': status.name,
+                                                            'level': ord(status.level) if isinstance(status.level, bytes) else status.level,
+                                                            'message': status.message,
+                                                            'values': {pair.key: pair.value for pair in status.values}})
+                            (destination / 'ndt_diagnostics.json').write_text(json.dumps(diagnostics, indent=2) + '\n')
+                        print('Load result:', json.dumps(load_report), flush=True)
                     print('Output counts:', dict(counts), flush=True)
                     print('Last valid stamps:', last_valid, flush=True)
                     print('Maximum objects:', dict(max_objects), flush=True)
@@ -226,13 +361,23 @@ class SensorReplay(unittest.TestCase):
                         self.assertTrue(math.isfinite(control.lateral.steering_tire_angle))
                         self.assertTrue(math.isfinite(control.longitudinal.acceleration))
                         self.assertNotIn('Ignoring a topic', output())
+                    if LOAD:
+                        for topic in profile['streams']:
+                            self.assertGreaterEqual(last_valid.get(topic, 0) * 1e9, load.end - 500_000_000, topic)
                     self.assertNotIn('Failed to load node', output())
                     self.assertNotIn('process has died', output())
                     self.assertNotIn('Caught exception in launch', output())
                     stop(processes[0])
                     self.assertEqual(processes[0].returncode, 0, output())
                     self.assertNotIn('process has died', output())
+                    if LOAD:
+                        load_report['functional_passed'] = True
+                        (destination / 'load.json').write_text(json.dumps(load_report, indent=2) + '\n')
+                        if REQUESTED_MODE != 'load_probe':
+                            self.assertEqual(load_report['violations'], [], json.dumps(load_report, indent=2))
                 finally:
+                    if resources is not None:
+                        resources.finish()
                     for process in reversed(processes):
                         stop(process)
                     destination = Path(os.environ.get('TEST_UNDECLARED_OUTPUTS_DIR', temporary))

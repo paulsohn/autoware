@@ -1,5 +1,9 @@
 <?xml version="1.0"?>
 <launch>
+  <arg name="openmp_threads" default="1"/>
+  <arg name="openmp_wait_policy" default="PASSIVE"/>
+  <set_env name="OMP_NUM_THREADS" value="$(var openmp_threads)"/>
+  <set_env name="OMP_WAIT_POLICY" value="$(var openmp_wait_policy)"/>
   <arg name="map_path" default="$(find-pkg-share autoware_replay_map_asset)"/>
   <arg name="vehicle_model" default="sample_vehicle"/>
   <arg name="sensor_model" default="sample_sensor_kit"/>

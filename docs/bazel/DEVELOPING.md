@@ -3437,3 +3437,84 @@ when another program directly starts its executable. Reuse the existing
 single-host configuration and test environment; do not hide failed node loads
 behind outputs from other components. Preserve simulated-clock startup at zero
 and verify shutdown after the complete selected trace.
+
+## Declared-rate replay load
+
+Use //bazel/tests/modular_replay:load_test for the fixed LiDAR/CPU-algorithm
+profile in [load_profile.json](../../bazel/tests/modular_replay/load_profile.json).
+It uses the same complete recording and functional checks as modular_test at
+1.0x playback. Keep the clock, map, sensor kit, compiler/runtime flags and node
+thread settings fixed. This is a warm-file-cache test with fresh product
+processes, not a cold-start or maximum-throughput benchmark. The selected NVIDIA
+host also needs nvidia-smi for resource telemetry. CPU algorithm selection does
+not promise zero CUDA context allocation.
+
+The replay product defaults to OMP_WAIT_POLICY=PASSIVE and OMP_NUM_THREADS=1,
+exposed as openmp_wait_policy and openmp_threads launch arguments. Explicit
+node settings still take precedence: NDT requests four registration threads.
+Passive waiting lets idle OpenMP workers sleep between recorded inputs; this
+profile does not measure maximum OpenMP throughput.
+
+The replay Cyclone profile requests an 8 MiB UDP receive buffer, including for
+test peers and subprocesses. Large best-effort pointcloud bursts can otherwise
+lose fragments before the callback sees a sample. The runtime OS must permit
+that socket-buffer request; Cyclone fails explicitly if the minimum is
+unavailable. The launcher does not modify host sysctls. Check downstream stamps
+as well as observer delivery when diagnosing missing frames.
+
+Validate the collector, then run five fresh trials sequentially:
+
+```sh
+bazel test --config=runtime --config=no-agnocast \
+  //bazel/tests/modular_replay:load_metrics_test
+bazel test --config=runtime --config=no-agnocast --config=expensive \
+  --local_test_jobs=1 --runs_per_test=5 --runs_per_test_detects_flakes=false \
+  --test_output=errors //bazel/tests/modular_replay:load_test
+```
+
+Every trial must pass. Keep budget failures and functional failures separate;
+load.json marks functional completion only after the complete trace and clean
+shutdown. Summarize the five reports with their median and range:
+
+```sh
+bazel run --config=runtime --config=no-agnocast --config=expensive \
+  //bazel/tests/modular_replay:load_report -- \
+  "$PWD"/bazel-testlogs/bazel/tests/modular_replay/load_test/run_*/test.outputs/load.json
+```
+
+For measurement without a resident builder, use the generated-launcher method
+in [Composed LiDAR replay](#composed-lidar-replay), selecting load_test and a
+different script path. Stop an existing idle Bazel server before the batch
+invocation. Run that launcher five times sequentially. It uses the same
+test.outputs directory each time, so copy the complete directory into a distinct
+trial directory after every run, including failed runs. Pass those five
+load.json paths to load_report. Compare only trials with the same input checksum,
+profile and hardware. Retain the complete cohort; a passing subset does not
+qualify a failed cohort. Record other host activity that limits interpretation.
+
+Retain load.json, events.json, resources.json, gpu.csv and the product/player
+logs. The report records the database checksum, hardware, fixed profile, raw
+input delivery, NDT/cloud stamp coverage, stream rates/gaps, clock-relative
+p50/p95/p99 output age, drain time and resource samples. Header age includes
+sensor acquisition and synchronization. Control/planning publishers can stamp
+outputs with their current clock, so this is not causal sensor-to-actuator
+latency. Negative ages record asynchronous clock-delivery ordering; inspect them
+instead of clamping them into a zero-latency claim. Observed frame coverage does
+not attribute every internal DDS drop.
+
+The collector reads CDR1 stamps/counts for every measured frame and checks those
+fields against typed messages at first/final samples outside the timed window.
+The peer samples diagnostics before and after that window; the product's own
+diagnostic graph remains subscribed throughout. Product/playback CPU ticks are
+sampled each second, PSS every five seconds, and global GPU telemetry each second.
+CPU deltas use each process counter's actual read time; delayed sampling must
+not inflate a counter interval into impossible CPU usage.
+The observer budget includes its sampler and GPU monitoring process. Sampled
+peak PSS can miss shorter memory spikes. Global GPU utilization includes desktop
+and other applications; the product's terminal compute-memory snapshot is
+reported separately. No neural/GPU throughput is established by this profile.
+
+Use load_probe only for unreported measurement/profiling checks. It reports
+budget violations without treating them as acceptance. Change workload or
+budgets before acceptance, with an explicit reason, then rerun all five trials.
+Do not infer a speedup or real-time safety guarantee from one successful run.

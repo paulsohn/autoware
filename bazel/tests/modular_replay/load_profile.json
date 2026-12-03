@@ -1,0 +1,57 @@
+{
+  "profile": "lyrical-cyclone-gnu-O1-lidar-cpu-rx8MiB-passive",
+  "playback_rate": 1.0,
+  "warmup_seconds": 8.0,
+  "end_margin_seconds": 1.0,
+  "clock_pace_range": [
+    0.95,
+    1.05
+  ],
+  "minimum_input_delivery": 0.95,
+  "minimum_ndt_stamp_coverage": 0.9,
+  "maximum_drain_seconds": 1.0,
+  "maximum_product_pss_gib": 8.0,
+  "maximum_mean_cpu_cores": 16.0,
+  "maximum_p95_cpu_cores": 24.0,
+  "maximum_observer_cpu_cores": 0.5,
+  "streams": {
+    "/sensing/lidar/concatenated/pointcloud": {
+      "minimum_hz": 9.0,
+      "p95_age_ms": 300.0,
+      "p99_age_ms": 500.0,
+      "maximum_gap_ms": 300.0
+    },
+    "/localization/pose_estimator/pose_with_covariance": {
+      "minimum_hz": 9.0,
+      "p95_age_ms": 300.0,
+      "p99_age_ms": 1000.0,
+      "maximum_gap_ms": 300.0
+    },
+    "/perception/object_recognition/objects": {
+      "minimum_hz": 9.0,
+      "p95_age_ms": 500.0,
+      "p99_age_ms": 1000.0,
+      "maximum_gap_ms": 300.0
+    },
+    "/planning/trajectory": {
+      "minimum_hz": 8.0,
+      "p95_age_ms": 300.0,
+      "p99_age_ms": 1000.0,
+      "maximum_gap_ms": 500.0
+    },
+    "/control/trajectory_follower/control_cmd": {
+      "minimum_hz": 25.0,
+      "p95_age_ms": 150.0,
+      "p99_age_ms": 300.0,
+      "maximum_gap_ms": 150.0
+    },
+    "/control/command/control_cmd": {
+      "minimum_hz": 25.0,
+      "p95_age_ms": 150.0,
+      "p99_age_ms": 300.0,
+      "maximum_gap_ms": 150.0
+    }
+  },
+  "openmp_wait_policy": "PASSIVE",
+  "openmp_threads": 1
+}
