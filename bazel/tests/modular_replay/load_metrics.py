@@ -147,6 +147,7 @@ def violations(report, profile):
     require(resources.get('gpu_monitor_available', False), 'GPU telemetry unavailable')
     require(not resources['errors'], 'resource observation errors')
     require(resources['samples'] >= 10, 'resource sample coverage')
+    require(resources.get('pss_observed', False), 'product PSS unavailable')
     require(resources['peak_pss_gib'] <= profile['maximum_product_pss_gib'], 'product PSS')
     require(resources['mean_cpu_cores'] <= profile['maximum_mean_cpu_cores'], 'product mean CPU')
     require(resources['maximum_cpu_cores'] <= resources['hardware']['logical_cpus'] * 1.05, 'physically impossible CPU observation')
@@ -155,11 +156,12 @@ def violations(report, profile):
 
 
 class Resources:
-    def __init__(self, product, player, output, delivery):
+    def __init__(self, product, player, output, delivery, *, sample_pss=True):
         self.groups = {'product': product.pid, 'player': player.pid}
         self.output, self.delivery = output, delivery
         self.rows, self.errors, self.previous = [], [], {}
         self.pss_cache = {}
+        self.sample_pss = sample_pss
         self.observer_threads = {}
         self.finished = threading.Event()
         self.gpu = None
@@ -199,13 +201,13 @@ class Resources:
                         cores = (ticks - before[1]) / hz / (captured_at - before[0]) if captured_at > before[0] else 0
                         self.previous[entry.name] = (captured_at, ticks)
                         cached = self.pss_cache.get(entry.name)
-                        if cached is None or now - cached[0] >= 5.0:
+                        if self.sample_pss and (cached is None or now - cached[0] >= 5.0):
                             pss = next(int(line.split()[1]) for line in (entry / 'smaps_rollup').read_text().splitlines()
                                        if line.startswith('Pss:'))
                             self.pss_cache[entry.name] = (now, pss)
                             groups[group]['memory_refreshed'] = True
                         else:
-                            pss = cached[1]
+                            pss = cached[1] if cached else 0
                         label = raw.split('(', 1)[1].rsplit(')', 1)[0]
                         node = [arg.decode(errors='replace') for arg in (entry / 'cmdline').read_bytes().split(b'\0')
                                 if arg.startswith((b'__node:=', b'__ns:='))]
@@ -221,9 +223,10 @@ class Resources:
                         text = (task / 'stat').read_text()
                         fields = text.rsplit(') ', 1)[1].split()
                         ticks = int(fields[11]) + int(fields[12])
-                        before = self.observer_threads.get(task.name, (now, ticks))
-                        cores = (ticks - before[1]) / hz / (now - before[0]) if now > before[0] else 0
-                        self.observer_threads[task.name] = (now, ticks)
+                        captured_at = time.monotonic()
+                        before = self.observer_threads.get(task.name, (captured_at, ticks))
+                        cores = (ticks - before[1]) / hz / (captured_at - before[0]) if captured_at > before[0] else 0
+                        self.observer_threads[task.name] = (captured_at, ticks)
                         thread_rows.append({'tid': int(task.name), 'name': text.split('(', 1)[1].rsplit(')', 1)[0], 'cpu_cores': cores})
                     except (FileNotFoundError, ProcessLookupError):
                         continue
@@ -261,7 +264,8 @@ class Resources:
             'gpu_monitor_cpu_cores': gpu_cpu,
             'gpu_monitor_available': bool(self.gpu_executable and gpu_rows),
             'samples': len(selected), 'errors': self.errors,
-            'pss_sample_interval_seconds': 5.0,
+            'pss_observed': self.sample_pss,
+            'pss_sample_interval_seconds': 5.0 if self.sample_pss else None,
             'pss_refresh_rows': sum(row['product']['memory_refreshed'] for row in selected),
             'sampler_cpu_cores': ((selected[-1]['sampler_cpu_seconds'] - selected[0]['sampler_cpu_seconds']) /
                                   (selected[-1]['wall'] - selected[0]['wall'])) if len(selected) > 1 else 0,

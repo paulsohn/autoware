@@ -3367,7 +3367,7 @@ remain separate from this native ROS 2 closed-loop profile.
 | 9.21.1 | Complete for the selected LiDAR-only profile, 2026-12-01: pinned raw-sensor replay through sensing, NDT/EKF, clustering/tracking/prediction, route planning, controllers and diagnostics. Camera/traffic-light and radar input profiles remain unqualified. |
 | 9.21.2 | Complete for the selected LiDAR-only straight-road profile, 2026-12-02: computed localization/perception, routing, engagement, physical obstacle stop, continuation and arrival. No continuous pose or object-truth substitution. Arbitrary junctions and camera/radar remain unqualified. |
 | 9.21.3 | Complete for selected LiDAR/NDT faults, 2026-12-03: missing/frozen sensor data and process termination produce diagnostic failure, rejected engagement, braking and physical stops. Fresh-input recovery and product restart restore driving; owned processes and actors are cleaned up. Other fault classes remain unqualified. |
-| 9.21.4 | In progress: declared-rate load collector and fixed-budget gate implemented. The final five-trial LiDAR/CPU replay cohort passes three trials; cloud age, NDT processing coverage/rate, observer overhead and stressed shutdown still prevent qualification. See the [load result](JOURNAL.md#phase-9214-replay-load). |
+| 9.21.4 | In progress: the launch shutdown race is fixed and complete functional replay passes. The 2026-12-04 five-trial LiDAR/CPU load cohort passes three trials; cloud age, NDT processing coverage/rate and observer overhead still prevent qualification. Keep the 300 ms budget and all rate/coverage gates. See the [load result](JOURNAL.md#phase-9214-replay-load). |
 
 For 9.21.4, qualify the existing O1/GNU/Cyclone LiDAR/CPU replay product at
 1.0x recorded time. Keep CARLA stopped. Select load_profile.json before
@@ -3396,6 +3396,12 @@ sensor-to-actuator latency measurement. Report observed loss/coverage without
 claiming attribution of every internal DDS drop. Do not lower these budgets
 merely to accept a failing run. Other profiles and production optimization
 comparisons require separate measurements.
+
+The 2026-12-04 diagnostic comparison reproduces low observed NDT coverage even
+without PSS reads, with acceptance-matched subscriptions. PSS sampling is not a
+necessary cause. Profile message-taking/copying and the remaining /proc reads,
+and distinguish observer delivery loss from actual NDT rejection before another
+runtime-policy change. The observer must meet its own budget for qualification.
 
 For 9.21.3, retain the bounded 9.21.2 product and external fixture. The selected
 missing/frozen-stamp LiDAR and NDT termination gates pass with Cyclone DDS.

@@ -3523,3 +3523,25 @@ Use load_probe only for unreported measurement/profiling checks. It reports
 budget violations without treating them as acceptance. Change workload or
 budgets before acceptance, with an explicit reason, then rerun all five trials.
 Do not infer a speedup or real-time safety guarantee from one successful run.
+
+For collector diagnosis, load_probe accepts AUTOWARE_REPLAY_PROBE_SAMPLING=cpu
+to retain process ticks and GPU telemetry while disabling PSS reads. Its default
+is full. Missing PSS is recorded explicitly and cannot satisfy the memory gate.
+The acceptance test always uses full sampling, regardless of this probe setting.
+
+Profiling normally retains an additional NDT diagnostic subscription to explain
+rejected scans. Set AUTOWARE_REPLAY_PROBE_DIAGNOSTICS=0 when matching the
+acceptance observer's subscriptions. Otherwise the additional reader changes
+the observed workload. Both probe settings are recorded in load.json.
+
+Generate a load_probe launcher using the builder-free procedure above, then
+compare fresh processes with matched diagnostics. For example:
+
+```sh
+mkdir -p /tmp/replay-probe-cpu
+AUTOWARE_REPLAY_PROBE_SAMPLING=cpu AUTOWARE_REPLAY_PROBE_DIAGNOSTICS=0 \
+  TEST_UNDECLARED_OUTPUTS_DIR=/tmp/replay-probe-cpu /tmp/replay-load-probe
+```
+
+Keep separate output directories for each profiling run. Retain every result;
+these diagnostic variants do not replace the complete acceptance gate.

@@ -35153,9 +35153,11 @@ the package boundary independently of the remaining 9.21.4 load acceptance.
 
 ## 2026-12-03: Phase 9.21.4 declared-rate replay load, incomplete
 
-The final declared-profile cohort passes three of five trials. Keep the 300 ms
-cloud-age budget and all processing/rate checks. This result does not qualify
-sustained 1.0x operation; Phase 9.21.4 remains open.
+Updated 2026-12-04: the latest declared-profile cohort passes three of five
+trials. The launch shutdown correction is independently validated, and all five
+replays now complete their functional checks and exit cleanly. Keep the 300 ms
+cloud-age budget and all processing/rate checks. Sustained 1.0x operation remains
+unqualified; Phase 9.21.4 stays open.
 
 Qualify the existing LiDAR/CPU product at the recording's 1.0x rate, independently
 of CARLA rendering or a synchronous simulator slowing its clock. Keep the
@@ -35195,7 +35197,7 @@ time. Record per-process node names for the unreported probe, and NDT's existing
 execution-time debug output. Bound observer CPU in the measurement window.
 Collect host GPU utilization/memory separately from the product's terminal
 compute-process memory snapshot. Global display/browser use is not product GPU
-throughput. New eight-case metric tests reject a slow clock, repeated stamps,
+throughput. Metric tests reject a slow clock, repeated stamps,
 delayed output and missing resource observations. The phase remains incomplete
 until the probe establishes trustworthy measurements and five declared-budget
 runs pass without dropping the original functional acceptance scope.
@@ -35223,8 +35225,8 @@ The final observer keeps typed semantic checks outside the steady-state window
 and samples peer diagnostics only before/after it. The product's diagnostic
 graph and all strict measured streams remain active throughout. Every observed
 CDR stamp/count is checked against the generated binding at typed samples.
-Use eight collector tests, including both CDR byte orders and rejection of an
-unfinished functional report. Include the persistent GPU monitor's CPU in the
+Collector tests cover both CDR byte orders and rejection of unfinished
+functional reports. Include the persistent GPU monitor's CPU in the
 observer budget. Preserve five independent fresh-process acceptance trials;
 probes do not count as acceptance. Source owners and measurement profiles remain
 separate from this experiment's product composition.
@@ -35232,7 +35234,7 @@ separate from this experiment's product composition.
 
 A five-trial cohort with the first collector does not pass. Delayed /proc reads
 expose a measurement bug: using one loop-start timestamp for counters read later
-can produce a physically impossible CPU peak. Timestamp each process counter at
+can produce a physically impossible CPU peak. Timestamp each process and observer-thread counter at
 its actual read, weight mean CPU by elapsed intervals, and reject observations
 above the available logical CPUs. Keep input checksums, hardware and profile
 identical when summarizing a cohort; reject unfinished functional reports.
@@ -35278,7 +35280,7 @@ assert load budgets separately.
 
 Run the five-trial procedure in
 [Declared-rate replay load](DEVELOPING.md#declared-rate-replay-load), using fresh
-processes and the same warm input cache. All five final reports have the same
+processes and the same warm input cache. All five 2026-12-03 reports have the same
 profile and database SHA256
 0b7ff388c84585af6918d765284d36f32e9c22c9747693213c44c82ff92a5c21.
 The selected profile is lyrical-cyclone-gnu-O1-lidar-cpu-rx8MiB-passive.
@@ -35311,13 +35313,80 @@ change the agreed budgets or claim a real-time, neural/GPU, or closed-loop safet
 result from this open-loop recording.
 
 The complete affected existing GNU/Cyclone runtime/no-agnocast/expensive replay
-gates pass using the same built launchers after the builder exits: sensing_test
-in 18.2 s, perception_test in 19.0 s and modular_test in 166.8 s. The complete
-collector load_metrics_test passes all eight cases. Python/XML parsing,
+gates pass after the launch correction and builder exit: sensing_test in 17.9 s,
+perception_test in 18.8 s and modular_test in 166.6 s. The complete collector
+load_metrics_test passes all nine cases. Python/XML parsing,
 Starlark parsing and diff-whitespace checks pass. Reuse unchanged
 input/decoder/interface, CARLA and deployment evidence; those are not changed
 by this replay observer and transport profile. These passing functional checks
 do not waive the failed declared-rate acceptance gate.
+
+On 2026-12-04, test the premise that PSS reads cause the failed delivery gate.
+Add two profiling-only controls. AUTOWARE_REPLAY_PROBE_SAMPLING=cpu retains process
+ticks, GPU monitoring and all message observations while omitting PSS reads.
+Record pss_observed=false and an unavailable-memory violation; zero is not a
+passing memory result. The acceptance mode always selects full sampling.
+AUTOWARE_REPLAY_PROBE_DIAGNOSTICS=0 disables the extra NDT diagnostic reader;
+leave it enabled when investigating rejection reasons. Record both choices in
+load.json and keep every profiling report marked probe=true. The ninth metric
+case proves that an otherwise passing report fails when PSS is unobserved.
+Synthetic fixture stamps round to integer nanoseconds to avoid inventing loss
+through floating-point truncation.
+
+Generate a profiling launcher using the developer procedure and retain a fresh
+output directory per run. Run five alternating full/cpu pairs with diagnostics
+enabled. All ten functional replays and all 680 launched children exit cleanly.
+Observer CPU median and range are 0.550 [0.535, 0.693] cores with full sampling
+and 0.558 [0.507, 0.625] without PSS. Sampler-only CPU medians are 0.073 and
+0.030 cores, respectively. The overall observer ranges overlap; this does not
+establish an end-to-end improvement from omitting PSS. These diagnostic readers
+are additional workload and the runs are not acceptance evidence.
+
+Correlate scan diagnostics with exact downsampled-cloud and NDT pose stamps.
+Nine profiling runs have complete observed NDT coverage. One has 208 OK scan
+diagnostics and one explicit rejection: a cloud with 18 points reaches only
+5.134 m, below NDT's configured 10 m distance requirement. Its stamp is present
+at the downsampler and absent from the NDT pose output. Preserve that validation;
+do not lower the distance requirement to turn short input into accepted poses.
+This explains that observed rejection, not every omission in earlier trials.
+
+Rebuild the existing replay launchers with the validated launch correction and
+stop the builder. Run the three functional gates, then a fixed five-trial full
+acceptance cohort at the same 1.0x rate and unchanged budgets:
+
+| Trial | Cloud p95 age, ms | NDT stamp coverage | NDT rate, Hz | Observer cores | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 271.34 | 100% | 10.02 | 0.444 | Pass, clean shutdown |
+| 2 | 366.76 | 77.67% | 7.67 | 0.598 | Load limits fail; functional checks pass |
+| 3 | 270.01 | 100% | 10.02 | 0.450 | Pass, clean shutdown |
+| 4 | 372.98 | 65.69% | 6.42 | 0.591 | Load limits fail; functional checks pass |
+| 5 | 271.07 | 100% | 10.02 | 0.471 | Pass, clean shutdown |
+
+All five have complete observed raw-scan delivery and clean process exits.
+The two failed runs contain resource-sampling stalls reaching 2.76 s and 5.38 s.
+The source and input profiles remain fixed; do not retain only the three passes.
+The runtime scope has all 32 CPUs available, an unlimited cgroup CPU quota and
+no recorded cgroup CPU throttling at inspection. That check does not exclude
+other host interference. Qualification remains incomplete.
+
+The profiling reader differs from acceptance, so follow with a matched-topology
+check. Reuse the generated load_test launcher, changing only its mode argument
+from load to load_probe to preserve the test environment. Set
+AUTOWARE_REPLAY_PROBE_DIAGNOSTICS=0 and use the full/cpu/cpu/full order. The first,
+second and fourth runs have 100% observed NDT coverage. The third run, with no PSS
+reads, reproduces 43.56% observed coverage and 0.840 observer cores. Its sampler
+still stalls for 3.19 s and consumes 0.122 cores. Thus PSS reads are not necessary
+for the failure. This is a counterexample to that premise, not a four-run
+performance comparison or a passing qualification cohort. All four finish their
+functional checks and exit cleanly.
+
+The remaining task is to profile message-taking/copying and the remaining /proc
+reads with bounded overhead, while obtaining independent delivery evidence.
+An over-budget observer cannot establish how much computation NDT itself missed.
+Do not apply a further NDT or build-policy patch without that distinction.
+Keep the full five-trial gate and its existing limits. The low-overhead raw
+subscriber, clock, typed semantic checks, complete input trace and clean shutdown
+remain required; neither reduced sampling nor a passing subset closes the gate.
 
 <a id="phase-9214-launch-shutdown"></a>
 

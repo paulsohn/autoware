@@ -17,7 +17,7 @@ PROFILE = json.loads(Path(sys.argv.pop(1)).read_text())
 
 
 def message(seconds, clock=False):
-    stamp = SimpleNamespace(sec=int(seconds), nanosec=int((seconds % 1) * 1e9))
+    stamp = SimpleNamespace(sec=int(seconds), nanosec=round((seconds % 1) * 1e9))
     return SimpleNamespace(clock=stamp) if clock else SimpleNamespace(header=SimpleNamespace(stamp=stamp))
 
 
@@ -95,7 +95,7 @@ class LoadMetricsTest(unittest.TestCase):
                       resources={'samples': 20, 'errors': [], 'peak_pss_gib': 1,
                                  'mean_cpu_cores': 10, 'p95_cpu_cores': 20,
                                  'maximum_cpu_cores': 58, 'hardware': {'logical_cpus': 32},
-                                 'gpu_monitor_available': True})
+                                 'gpu_monitor_available': True, 'pss_observed': True})
         self.assertIn('physically impossible CPU observation', violations(report, dict(PROFILE, streams={})))
 
     def test_missing_resource_observation_cannot_pass(self):
@@ -106,6 +106,19 @@ class LoadMetricsTest(unittest.TestCase):
         failed = violations(report, dict(PROFILE, streams={}))
         self.assertIn('resource sample coverage', failed)
         self.assertIn('resource observation errors', failed)
+        self.assertIn('product PSS unavailable', failed)
+
+    def test_missing_pss_is_not_zero_memory(self):
+        report = self.capture()
+        report.update(ndt_stamp_coverage=1, drain_seconds=0, observer_cpu_cores=0,
+                      resources={'samples': 20, 'errors': [], 'peak_pss_gib': 1,
+                                 'mean_cpu_cores': 1, 'p95_cpu_cores': 1,
+                                 'maximum_cpu_cores': 1, 'hardware': {'logical_cpus': 32},
+                                 'gpu_monitor_available': True, 'pss_observed': True})
+        profile = dict(PROFILE, streams={})
+        self.assertEqual(violations(report, profile), [])
+        report['resources'].update(pss_observed=False, peak_pss_gib=0)
+        self.assertEqual(violations(report, profile), ['product PSS unavailable'])
 
 
 if __name__ == '__main__':

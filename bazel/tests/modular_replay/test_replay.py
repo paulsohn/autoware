@@ -91,6 +91,12 @@ class SensorReplay(unittest.TestCase):
             from rclpy.serialization import deserialize_message
             from autoware_internal_debug_msgs.msg import Float32Stamped
             profile = json.loads(LOAD_PROFILE.read_text())
+            sampling = os.environ.get('AUTOWARE_REPLAY_PROBE_SAMPLING', 'full') if REQUESTED_MODE == 'load_probe' else 'full'
+            if sampling not in ('full', 'cpu'):
+                raise ValueError('AUTOWARE_REPLAY_PROBE_SAMPLING must be full or cpu')
+            diagnostics = os.environ.get('AUTOWARE_REPLAY_PROBE_DIAGNOSTICS', '1') if REQUESTED_MODE == 'load_probe' else '0'
+            if diagnostics not in ('0', '1'):
+                raise ValueError('AUTOWARE_REPLAY_PROBE_DIAGNOSTICS must be 0 or 1')
             inventory = json.loads(INVENTORY.read_text())
             load = Delivery(profile, inventory)
             raw_topics = [name for name in inventory['topics'] if name.endswith('/velodyne_packets')]
@@ -202,7 +208,7 @@ class SensorReplay(unittest.TestCase):
         playback_rate = str(scenario['playback_rate']) if MODE == 'modular' else '0.5'
         if LOAD:
             playback_rate = str(profile['playback_rate'])
-            if REQUESTED_MODE == 'load_probe':
+            if diagnostics == '1':
                 # Retain failure reasons without constructing every diagnostic array in callbacks.
                 peer.create_subscription(
                     DiagnosticArray, '/diagnostics',
@@ -241,7 +247,7 @@ class SensorReplay(unittest.TestCase):
 
                     player_exit_at = None
                     if LOAD:
-                        resources = Resources(processes[0], processes[1], destination, load)
+                        resources = Resources(processes[0], processes[1], destination, load, sample_pss=sampling == 'full')
 
                     def output():
                         result = []
@@ -307,6 +313,8 @@ class SensorReplay(unittest.TestCase):
                         load_report = load.report(expected_inputs)
                         load_report.update({
                             'profile': profile, 'probe': REQUESTED_MODE == 'load_probe',
+                            'resource_sampling': sampling,
+                            'ndt_diagnostic_probe': diagnostics == '1',
                             'functional_passed': False, 'input_sha256': input_digest,
                             'cache_mode': 'warm file cache, fresh product processes',
                             'resources': resource_report, 'drain_seconds': drain,
