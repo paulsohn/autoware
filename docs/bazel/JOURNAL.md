@@ -35151,13 +35151,14 @@ the package boundary independently of the remaining 9.21.4 load acceptance.
 
 <a id="phase-9214-replay-load"></a>
 
-## 2026-12-03: Phase 9.21.4 declared-rate replay load, incomplete
+## 2026-12-03: Phase 9.21.4 declared-rate replay load
 
-Updated 2026-12-04: the latest declared-profile cohort passes three of five
-trials. The launch shutdown correction is independently validated, and all five
-replays now complete their functional checks and exit cleanly. Keep the 300 ms
-cloud-age budget and all processing/rate checks. Sustained 1.0x operation remains
-unqualified; Phase 9.21.4 stays open.
+Updated 2026-12-04: all five final declared-profile trials pass after bounding
+the observer's wait-set work. The complete sensing, perception and modular
+functional gates also pass. Phase 9.21.4 is complete for this selected LiDAR/CPU
+profile at 1.0x replay, with the 300 ms cloud-age budget and every processing/rate
+check preserved. Earlier failed cohorts and their diagnoses remain below.
+This is not production real-time or unselected-profile qualification.
 
 Qualify the existing LiDAR/CPU product at the recording's 1.0x rate, independently
 of CARLA rendering or a synchronous simulator slowing its clock. Keep the
@@ -35305,7 +35306,7 @@ rejects the cohort instead of summarizing only its passing subset. Preserve
 load/events/resources reports, GPU telemetry, product/player logs and the source
 profile with checksums, including failed trials.
 
-The remaining acceptance action is a complete same-profile five-trial gate with
+The next acceptance action at that point was a complete same-profile five-trial gate with
 controlled host activity and bounded observation overhead. If failures persist
 without sampling stalls, correlate NDT scan diagnostics, input stamps and owned
 socket counters to distinguish transport loss from rejected computation. Do not
@@ -35367,7 +35368,7 @@ The two failed runs contain resource-sampling stalls reaching 2.76 s and 5.38 s.
 The source and input profiles remain fixed; do not retain only the three passes.
 The runtime scope has all 32 CPUs available, an unlimited cgroup CPU quota and
 no recorded cgroup CPU throttling at inspection. That check does not exclude
-other host interference. Qualification remains incomplete.
+other host interference. That cohort leaves qualification incomplete.
 
 The profiling reader differs from acceptance, so follow with a matched-topology
 check. Reuse the generated load_test launcher, changing only its mode argument
@@ -35380,13 +35381,103 @@ for the failure. This is a counterexample to that premise, not a four-run
 performance comparison or a passing qualification cohort. All four finish their
 functional checks and exit cleanly.
 
-The remaining task is to profile message-taking/copying and the remaining /proc
-reads with bounded overhead, while obtaining independent delivery evidence.
+The next task is to profile message-taking/copying and the remaining /proc
+reads with bounded overhead, adding independent counters only if the profile
+cannot explain unreliable observation.
 An over-budget observer cannot establish how much computation NDT itself missed.
 Do not apply a further NDT or build-policy patch without that distinction.
 Keep the full five-trial gate and its existing limits. The low-overhead raw
 subscriber, clock, typed semantic checks, complete input trace and clean shutdown
 remain required; neither reduced sampling nor a passing subset closes the gate.
+
+The observer follow-up profiles the measured window before changing the
+product. Add standard-library cProfile output to load_probe and scoped /proc
+read counters to Resources. Record each read's wall and thread CPU time,
+including exceptions, without changing its returned data or error behavior.
+Disable both instruments for acceptance. An initial custom thread-CPU-clock
+profile produces impossible cumulative durations; reject those timings and
+use the standard clock instead. The scoped per-read counters remain separate.
+Function profiles include waiting and are not CPU attribution by themselves.
+
+With diagnostics disabled to match acceptance, the standard-clock baseline
+records about 22.81 million calls in 20.858 seconds. Its 11,282 rclpy waits
+perform 496,408 event-handler additions: 44 subscription QoS events per wait.
+Inspect SubscriptionEventCallbacks in the pinned rclpy provider: these are
+unused default warning callbacks, not incoming message callbacks. In load modes
+only, pass SubscriptionEventCallbacks(use_default_callbacks=False) to the
+observer's subscriptions. Preserve actual QoS settings, subscriptions, raw
+stamp counters, typed boundary checks and every required-output assertion.
+Ordinary functional modes retain their default callbacks. Record the observer
+choice in load.json and reject cohorts mixing that configuration.
+
+A diagnostic profile with those warning callbacks disabled records about
+11.98 million calls in the same window; the default event-handler loops are
+absent. Observer CPU is 0.377 cores in that probe. Scoped stat/cmdline/PSS reads
+consume about 0.467/0.041/0.756 CPU seconds over the window; the slowest PSS read
+is 26.4 ms. This does not justify another sampling or product-policy change.
+Neither diagnostic run counts as acceptance or establishes a comparative
+speedup. The concrete wait-set mechanism and the fresh qualification below
+justify this bounded observer change; independent native counters are not
+needed for this task. Earlier rejected NDT scans remain real rejections, and
+these profiles do not retrospectively attribute every historical omission.
+
+Rebuild the same four replay launchers and stop the builder, then run five
+fresh, unprofiled load_test processes sequentially with full sampling and the
+unchanged selected profile. All five pass their functional and load gates:
+
+| Trial | Cloud p95 age, ms | NDT stamp coverage | NDT rate, Hz | Observer cores | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 248.28 | 100% | 10.02 | 0.263 | Pass, clean shutdown |
+| 2 | 249.64 | 100% | 10.02 | 0.265 | Pass, clean shutdown |
+| 3 | 249.78 | 100% | 10.02 | 0.263 | Pass, clean shutdown |
+| 4 | 248.28 | 100% | 10.02 | 0.267 | Pass, clean shutdown |
+| 5 | 249.15 | 100% | 10.02 | 0.263 | Pass, clean shutdown |
+
+All three raw streams have 100% observed expected stamps in each run. Clock
+pace spans 0.999989–1.000001; every report is probe=false with functional_passed=true,
+no violations, full PSS sampling and empty profiled_read_costs. Product mean CPU
+median is 3.471 cores [3.456, 3.512]; sampled peak PSS median is 5.507 GiB
+[5.495, 5.532]. Observer CPU median is 0.263 cores [0.263, 0.267]. Product p95 CPU
+stays below 3.85 cores and backlog drain below 0.001 seconds. Preserve the
+same input checksum, hardware and measurement window listed above.
+
+The report CLI accepts the complete five-report cohort. Its per-stream medians
+and ranges are:
+
+| Stream | Unique rate, Hz, median [range] | p95 age, ms, median [range] | Worst p99 age, ms | Worst stamp gap, ms |
+| --- | --- | --- | ---: | ---: |
+| Concatenated cloud | 10.02 [10.02, 10.02] | 249.15 [248.28, 249.78] | 257.94 | 106.04 |
+| NDT pose | 10.02 [10.02, 10.02] | 260.99 [260.99, 261.22] | 273.73 | 106.04 |
+| Predicted objects | 9.92 [9.87, 10.02] | 0 [0, 0] | 10.12 | 112.98 |
+| Trajectory | 9.97 [9.97, 9.97] | 40.35 [30.63, 40.45] | 50.56 | 122.24 |
+| Follower command | 33.36 [33.36, 33.36] | 0 [0, 0] | 10.12 | 32.09 |
+| Gated command | 33.36 [33.36, 33.36] | 0 [0, 0] | 10.13 | 32.09 |
+
+Zero clock-relative age reflects messages sharing the latest observed /clock
+stamp; it is not zero causal latency. All 340 product children from the five
+load trials finish cleanly. Retain every earlier failed cohort alongside this
+accepted cohort rather than replacing its evidence.
+
+The complete load_metrics_test passes twelve cases, including preserved read
+contents/errors, rejection of mixed observer configurations and failure when a
+required stream is absent without default warning callbacks. Existing
+sensing_test, perception_test and modular_test pass in 18.1, 19.0 and 166.9 seconds,
+respectively, with their ordinary default callbacks retained. Their 113 product
+children also exit cleanly; all 453 children across these eight runs are accounted
+for. Python parsing and diff-whitespace checks pass. Reuse the unchanged CARLA,
+ROS launch dependency and deployment evidence; this change affects only the
+replay observer. No Autoware implementation, compiler flag, profile budget or
+middleware QoS policy changes.
+
+Repeat profiling and the full five-trial procedure through
+[declared-rate replay load](DEVELOPING.md#declared-rate-replay-load). Preserve the
+profile outputs separately from unprofiled acceptance. The local evidence cache
+phase9.21.4-observer-2026-12-04 contains all eight final run outputs, the diagnostic
+profiles, unit/build logs and a checksum manifest; the custom CPU-clock profiles
+are explicitly labeled invalid. A transferred experiment must generate its own
+reports on its stated platform. The selected profile passes; camera/radar,
+neural/GPU capacity, other optimization/platform profiles and causal latency or
+real-time safety guarantees remain outside this result.
 
 <a id="phase-9214-launch-shutdown"></a>
 

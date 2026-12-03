@@ -19,6 +19,7 @@ import unittest
 from geometry_msgs.msg import TwistWithCovarianceStamped
 import rclpy
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from rclpy.event_handler import SubscriptionEventCallbacks
 from sensor_msgs.msg import Imu, PointCloud2
 from tf2_msgs.msg import TFMessage
 
@@ -82,6 +83,8 @@ class SensorReplay(unittest.TestCase):
         route_client, route_future = None, None
         processes = []
         load, resources, load_report = None, None, None
+        profiler = None
+        measurement_events = None
         ndt_diagnostics = []
         destination = Path(os.environ.get('TEST_UNDECLARED_OUTPUTS_DIR', tempfile.gettempdir()))
         if LOAD:
@@ -99,6 +102,12 @@ class SensorReplay(unittest.TestCase):
                 raise ValueError('AUTOWARE_REPLAY_PROBE_DIAGNOSTICS must be 0 or 1')
             inventory = json.loads(INVENTORY.read_text())
             load = Delivery(profile, inventory)
+            # Delivery/type checks already fail closed; avoid unused per-subscription waitables.
+            measurement_events = SubscriptionEventCallbacks(use_default_callbacks=False)
+            if REQUESTED_MODE == 'load_probe':
+                import cProfile
+                import pstats
+                profiler = cProfile.Profile()
             raw_topics = [name for name in inventory['topics'] if name.endswith('/velodyne_packets')]
             expected_inputs = {}
             with (BAG / "sample-rosbag_0.db3").open("rb") as stream:
@@ -116,10 +125,11 @@ class SensorReplay(unittest.TestCase):
             monitors += [(name, VelodyneScan) for name in raw_topics]
             for topic, kind in monitors:
                 peer.create_subscription(kind, topic, lambda data, name=topic: load.observe_stamp(name, cdr_stamp(data)),
-                                         QoSProfile(depth=100, reliability=qos_profile_sensor_data.reliability), raw=True)
+                                         QoSProfile(depth=100, reliability=qos_profile_sensor_data.reliability), raw=True,
+                                         event_callbacks=measurement_events)
             peer.create_subscription(Float32Stamped, '/localization/pose_estimator/exe_time_ms',
                                      lambda msg: load.observe('/localization/pose_estimator/exe_time_ms', msg),
-                                     qos_profile_sensor_data)
+                                     qos_profile_sensor_data, event_callbacks=measurement_events)
 
             def save_raw(name, kind, data):
                 stamp = cdr_stamp(data)
@@ -189,7 +199,8 @@ class SensorReplay(unittest.TestCase):
                 ]
                 route_client = peer.create_client(SetRoutePoints, '/api/routing/set_route_points')
                 peer.create_subscription(RouteState, '/api/routing/state', route_states.append,
-                                         QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+                                         QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+                                         event_callbacks=measurement_events)
         else:
             raise ValueError('Unknown replay gate: ' + MODE)
         def save(name, message):
@@ -213,7 +224,8 @@ class SensorReplay(unittest.TestCase):
                 peer.create_subscription(
                     DiagnosticArray, '/diagnostics',
                     lambda data: ndt_diagnostics.append(data) if b'scan_matching_status' in data else None,
-                    QoSProfile(depth=100, reliability=qos_profile_sensor_data.reliability), raw=True)
+                    QoSProfile(depth=100, reliability=qos_profile_sensor_data.reliability), raw=True,
+                    event_callbacks=measurement_events)
         read_ahead = '1000' if MODE == 'modular' else '50'
         diagnostic_subscription = None
         diagnostic_paused = False
@@ -221,7 +233,7 @@ class SensorReplay(unittest.TestCase):
             for topic, kind in streams:
                 if LOAD:
                     subscription = peer.create_subscription(kind, topic, lambda data, name=topic, kind=kind: save_raw(name, kind, data),
-                                                            qos_profile_sensor_data, raw=True)
+                                                            qos_profile_sensor_data, raw=True, event_callbacks=measurement_events)
                     if topic == '/diagnostics':
                         diagnostic_subscription = subscription
                 else:
@@ -229,7 +241,8 @@ class SensorReplay(unittest.TestCase):
                                              qos_profile_sensor_data)
             peer.create_subscription(TFMessage, '/tf_static',
                                      lambda msg: frames.update(t.child_frame_id for t in msg.transforms),
-                                     QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+                                     QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+                                     event_callbacks=measurement_events)
             with tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 logs = []
@@ -247,7 +260,8 @@ class SensorReplay(unittest.TestCase):
 
                     player_exit_at = None
                     if LOAD:
-                        resources = Resources(processes[0], processes[1], destination, load, sample_pss=sampling == 'full')
+                        resources = Resources(processes[0], processes[1], destination, load,
+                                              sample_pss=sampling == 'full', profile=profiler is not None)
 
                     def output():
                         result = []
@@ -263,15 +277,19 @@ class SensorReplay(unittest.TestCase):
                         rclpy.spin_once(peer, timeout_sec=0.05)
                         if LOAD and load.clock is not None:
                             if load.window[0] <= load.clock <= load.window[1] and not diagnostic_paused:
+                                if profiler is not None:
+                                    profiler.enable()
                                 # The product's diagnostic graph still receives every update.
                                 peer.destroy_subscription(diagnostic_subscription)
                                 diagnostic_subscription = None
                                 diagnostic_paused = True
                             elif load.clock > load.window[1] and diagnostic_paused:
+                                if profiler is not None:
+                                    profiler.disable()
                                 diagnostic_subscription = peer.create_subscription(
                                     DiagnosticArray, '/diagnostics',
                                     lambda data: save_raw('/diagnostics', DiagnosticArray, data),
-                                    qos_profile_sensor_data, raw=True)
+                                    qos_profile_sensor_data, raw=True, event_callbacks=measurement_events)
                                 diagnostic_paused = False
                         if LOAD and processes[1].poll() is not None and player_exit_at is None:
                             player_exit_at = time.monotonic()
@@ -307,6 +325,11 @@ class SensorReplay(unittest.TestCase):
                                 continue
                             break
                     if LOAD:
+                        if profiler is not None:
+                            profiler.disable()
+                            profiler.dump_stats(str(destination / 'observer_profile.prof'))
+                            with (destination / 'observer_profile.txt').open('w') as stream:
+                                pstats.Stats(profiler, stream=stream).strip_dirs().sort_stats('tottime').print_stats(40)
                         drain = max(0.0, time.monotonic() - player_exit_at) if player_exit_at is not None else float('inf')
                         resource_report = resources.finish()
                         resources = None
@@ -315,6 +338,7 @@ class SensorReplay(unittest.TestCase):
                             'profile': profile, 'probe': REQUESTED_MODE == 'load_probe',
                             'resource_sampling': sampling,
                             'ndt_diagnostic_probe': diagnostics == '1',
+                            'observer_default_qos_events': measurement_events.use_default_callbacks,
                             'functional_passed': False, 'input_sha256': input_digest,
                             'cache_mode': 'warm file cache, fresh product processes',
                             'resources': resource_report, 'drain_seconds': drain,
@@ -384,6 +408,8 @@ class SensorReplay(unittest.TestCase):
                         if REQUESTED_MODE != 'load_probe':
                             self.assertEqual(load_report['violations'], [], json.dumps(load_report, indent=2))
                 finally:
+                    if profiler is not None:
+                        profiler.disable()
                     if resources is not None:
                         resources.finish()
                     for process in reversed(processes):

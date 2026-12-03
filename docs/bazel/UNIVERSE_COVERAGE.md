@@ -492,8 +492,10 @@ exception; product/runtime-load and deployment acceptance remain separate.
   107 baseline declarations do not exempt their remaining contracts from this audit.
   Current result: [243 qualified selected-profile gates and one explicitly deferred row](UNIVERSE_AUDIT.md).
   BEVFormer's compatible model/export and module gate remain incomplete.
-- [ ] **9.21 — Product and distribution acceptance.** Follow the
-  [full modular runtime steps](PLAN.md#phase-921-full-modular-runtime-acceptance-planned). Compose affected sensing,
+- [x] **9.21 — Selected product/runtime acceptance.** The declared LiDAR replay,
+  bounded closed-loop and selected fault/load profiles pass; other profiles
+  remain unqualified. Follow the
+  [full modular runtime steps](PLAN.md#phase-921-full-modular-runtime-acceptance-complete-for-selected-profiles). Compose affected sensing,
   localization, perception, planning/control and system/diagnostic products under
   bazel/. Validate representative end-to-end flows, model/map/config selection,
   plugin coexistence and startup/shutdown. Run affected native/OCI/simulator gates

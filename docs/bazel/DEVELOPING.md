@@ -145,7 +145,7 @@ start time. Retain that file alongside test.log and the operator's startup
 record. Missing prerequisites fail the gate. Neither a preflight pass nor the
 original actor-lifecycle tests alone qualify actual DDS sensor/control delivery,
 closed-loop behavior or camera recognition. See the qualification scope in
-[Phase 9.21.2](PLAN.md#phase-921-full-modular-runtime-acceptance-in-progress).
+[Phase 9.21.2](PLAN.md#phase-921-full-modular-runtime-acceptance-complete-for-selected-profiles).
 
 The transport companion uses bazel/runtime/carla_sensor_kit.yaml. This root-owned
 LiDAR/IMU/GNSS profile matches the generated AWSIM sensor frames, including the
@@ -3514,6 +3514,10 @@ diagnostic graph remains subscribed throughout. Product/playback CPU ticks are
 sampled each second, PSS every five seconds, and global GPU telemetry each second.
 CPU deltas use each process counter's actual read time; delayed sampling must
 not inflate a counter interval into impossible CPU usage.
+The load observer disables rclpy's unused default subscription QoS warning
+callbacks to bound wait-set work. It keeps the explicit QoS policies and all
+required-delivery/type checks; missing or incompatible streams still fail the
+gate. Ordinary functional peers retain their default callbacks.
 The observer budget includes its sampler and GPU monitoring process. Sampled
 peak PSS can miss shorter memory spikes. Global GPU utilization includes desktop
 and other applications; the product's terminal compute-memory snapshot is
@@ -3545,3 +3549,11 @@ AUTOWARE_REPLAY_PROBE_SAMPLING=cpu AUTOWARE_REPLAY_PROBE_DIAGNOSTICS=0 \
 
 Keep separate output directories for each profiling run. Retain every result;
 these diagnostic variants do not replace the complete acceptance gate.
+
+Profiling runs also write observer_profile.prof and observer_profile.txt for
+standard-clock function timing and call counts. The resources report includes
+profiled_read_costs for reads started inside the measurement window: counts,
+total wall/thread CPU time, maximum wall time and its path. These distinguish
+blocked observation from CPU work. Function profiles include waiting; use their
+call counts and scoped resource counters before attributing CPU cost. Acceptance
+runs disable this instrumentation and retain the complete resource sampler.

@@ -123,7 +123,8 @@ only when your current target demonstrates the need.
   See [LiDAR replay](DEVELOPING.md#lidar-sensor-replay) and its
   [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
 - [ ] Fix workload/budgets before runtime-load acceptance; verify input pace,
-  observer overhead and delivery, then retain every fresh trial. See
+  observer overhead and delivery, inspecting wait-set work when needed, then
+  retain every fresh trial. See
   [declared-rate load](DEVELOPING.md#declared-rate-replay-load) and its
   [measurement evidence](JOURNAL.md#phase-9214-replay-load).
 - [ ] Prepare related packages in batches while retaining complete module gates
@@ -3269,7 +3270,7 @@ physical-vehicle qualification require their own evidence. Publish the exact
 platform/backend/model profile matrix and unresolved scope before claiming full
 Universe support. Phase 8 retains its separate JetPack compatibility definition.
 
-### Phase 9.21: Full modular runtime acceptance (in progress)
+### Phase 9.21: Full modular runtime acceptance (complete for selected profiles)
 
 Keep ML models in the Bazel graph and software release. Separate only selected
 deployment `_asset` packages and configuration, preserving repository-owned
@@ -3367,7 +3368,7 @@ remain separate from this native ROS 2 closed-loop profile.
 | 9.21.1 | Complete for the selected LiDAR-only profile, 2026-12-01: pinned raw-sensor replay through sensing, NDT/EKF, clustering/tracking/prediction, route planning, controllers and diagnostics. Camera/traffic-light and radar input profiles remain unqualified. |
 | 9.21.2 | Complete for the selected LiDAR-only straight-road profile, 2026-12-02: computed localization/perception, routing, engagement, physical obstacle stop, continuation and arrival. No continuous pose or object-truth substitution. Arbitrary junctions and camera/radar remain unqualified. |
 | 9.21.3 | Complete for selected LiDAR/NDT faults, 2026-12-03: missing/frozen sensor data and process termination produce diagnostic failure, rejected engagement, braking and physical stops. Fresh-input recovery and product restart restore driving; owned processes and actors are cleaned up. Other fault classes remain unqualified. |
-| 9.21.4 | In progress: the launch shutdown race is fixed and complete functional replay passes. The 2026-12-04 five-trial LiDAR/CPU load cohort passes three trials; cloud age, NDT processing coverage/rate and observer overhead still prevent qualification. Keep the 300 ms budget and all rate/coverage gates. See the [load result](JOURNAL.md#phase-9214-replay-load). |
+| 9.21.4 | Complete for the selected LiDAR/CPU profile, 2026-12-04: all five fresh 1.0x trials pass after bounding observer work, with complete observed raw/NDT coverage and clean shutdown. Keep the 300 ms budget and all rate/coverage gates. Complete functional replay gates also pass. See the [load result](JOURNAL.md#phase-9214-replay-load). |
 
 For 9.21.4, qualify the existing O1/GNU/Cyclone LiDAR/CPU replay product at
 1.0x recorded time. Keep CARLA stopped. Select load_profile.json before
@@ -3380,7 +3381,7 @@ Require playback pace within
 cores and p95 below 24 on the stated 32-thread host. Bound observer CPU below
 half a logical core. Use unreported profiling/measurement probes, then five
 fresh sequential trials. Keep all functional replay checks and clean shutdown.
-The candidate replay profile uses passive OpenMP waiting, a fallback thread
+The accepted replay profile uses passive OpenMP waiting, a fallback thread
 count of one (explicit NDT registration count remains four) and an explicit
 8 MiB Cyclone receive-buffer request. That OS socket request is a runtime
 prerequisite; launchers do not modify host sysctls. These settings do not by
@@ -3398,10 +3399,16 @@ merely to accept a failing run. Other profiles and production optimization
 comparisons require separate measurements.
 
 The 2026-12-04 diagnostic comparison reproduces low observed NDT coverage even
-without PSS reads, with acceptance-matched subscriptions. PSS sampling is not a
-necessary cause. Profile message-taking/copying and the remaining /proc reads,
-and distinguish observer delivery loss from actual NDT rejection before another
-runtime-policy change. The observer must meet its own budget for qualification.
+without PSS reads; PSS sampling is not a necessary cause. Follow-up profiles
+identify repeated handling of unused default subscription QoS event waitables.
+The load peer omits those callbacks while preserving explicit QoS, typed checks
+and required delivery. All five fresh unprofiled, full-sampling trials pass:
+observer CPU ranges from 0.263 to 0.267 cores with complete observed NDT coverage.
+The complete existing sensing, perception and modular replay gates also pass.
+Keep profiling results separate from acceptance; earlier NDT rejections and
+failed cohorts remain in the journal. This closes Phase 9.21 for its selected
+replay, bounded closed-loop and fault profiles, not camera/radar/neural capacity,
+other platforms or production real-time safety.
 
 For 9.21.3, retain the bounded 9.21.2 product and external fixture. The selected
 missing/frozen-stamp LiDAR and NDT termination gates pass with Cyclone DDS.

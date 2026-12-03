@@ -156,12 +156,14 @@ def violations(report, profile):
 
 
 class Resources:
-    def __init__(self, product, player, output, delivery, *, sample_pss=True):
+    def __init__(self, product, player, output, delivery, *, sample_pss=True, profile=False):
         self.groups = {'product': product.pid, 'player': player.pid}
         self.output, self.delivery = output, delivery
         self.rows, self.errors, self.previous = [], [], {}
         self.pss_cache = {}
         self.sample_pss = sample_pss
+        self.profile = profile
+        self.read_costs = {}
         self.observer_threads = {}
         self.finished = threading.Event()
         self.gpu = None
@@ -178,6 +180,24 @@ class Resources:
         self.thread = threading.Thread(target=self.sample, daemon=True)
         self.thread.start()
 
+    def read(self, path, *, binary=False):
+        operation = path.read_bytes if binary else path.read_text
+        clock = self.delivery.clock
+        if not self.profile or clock is None or not self.delivery.window[0] <= clock <= self.delivery.window[1]:
+            return operation()
+        wall, cpu = time.monotonic(), time.thread_time()
+        try:
+            return operation()
+        finally:
+            elapsed, used = time.monotonic() - wall, time.thread_time() - cpu
+            row = self.read_costs.setdefault(path.name, {'calls': 0, 'wall_seconds': 0,
+                                                       'cpu_seconds': 0, 'maximum_wall_seconds': 0})
+            row['calls'] += 1
+            row['wall_seconds'] += elapsed
+            row['cpu_seconds'] += used
+            if elapsed > row['maximum_wall_seconds']:
+                row.update(maximum_wall_seconds=elapsed, slowest_path=str(path))
+
     def sample(self):
         hz = os.sysconf('SC_CLK_TCK')
         sampler_begin = time.thread_time()
@@ -190,7 +210,7 @@ class Resources:
                     if not entry.name.isdigit():
                         continue
                     try:
-                        raw = (entry / 'stat').read_text()
+                        raw = self.read(entry / 'stat')
                         fields = raw.rsplit(') ', 1)[1].split()
                         group = next((name for name, pid in self.groups.items() if int(fields[2]) == pid), None)
                         if group is None:
@@ -202,14 +222,14 @@ class Resources:
                         self.previous[entry.name] = (captured_at, ticks)
                         cached = self.pss_cache.get(entry.name)
                         if self.sample_pss and (cached is None or now - cached[0] >= 5.0):
-                            pss = next(int(line.split()[1]) for line in (entry / 'smaps_rollup').read_text().splitlines()
+                            pss = next(int(line.split()[1]) for line in self.read(entry / 'smaps_rollup').splitlines()
                                        if line.startswith('Pss:'))
                             self.pss_cache[entry.name] = (now, pss)
                             groups[group]['memory_refreshed'] = True
                         else:
                             pss = cached[1] if cached else 0
                         label = raw.split('(', 1)[1].rsplit(')', 1)[0]
-                        node = [arg.decode(errors='replace') for arg in (entry / 'cmdline').read_bytes().split(b'\0')
+                        node = [arg.decode(errors='replace') for arg in self.read(entry / 'cmdline', binary=True).split(b'\0')
                                 if arg.startswith((b'__node:=', b'__ns:='))]
                         groups[group]['cpu_cores'] += cores
                         groups[group]['pss_kib'] += pss
@@ -220,7 +240,7 @@ class Resources:
                 thread_rows = []
                 for task in Path('/proc/self/task').iterdir():
                     try:
-                        text = (task / 'stat').read_text()
+                        text = self.read(task / 'stat')
                         fields = text.rsplit(') ', 1)[1].split()
                         ticks = int(fields[11]) + int(fields[12])
                         captured_at = time.monotonic()
@@ -264,6 +284,7 @@ class Resources:
             'gpu_monitor_cpu_cores': gpu_cpu,
             'gpu_monitor_available': bool(self.gpu_executable and gpu_rows),
             'samples': len(selected), 'errors': self.errors,
+            'profiled_read_costs': self.read_costs,
             'pss_observed': self.sample_pss,
             'pss_sample_interval_seconds': 5.0 if self.sample_pss else None,
             'pss_refresh_rows': sum(row['product']['memory_refreshed'] for row in selected),
@@ -295,6 +316,8 @@ def summarize(paths):
         raise ValueError('Profiles differ')
     first = reports[0]
     for item in reports:
+        if item.get('observer_default_qos_events') != first.get('observer_default_qos_events'):
+            raise ValueError('Observer QoS event configuration differs')
         if (not item.get('input_sha256') or item['input_sha256'] != first['input_sha256'] or
                 item['cache_mode'] != first['cache_mode']):
             raise ValueError('Input or cache modes differ')

@@ -11,7 +11,7 @@ import unittest
 import tempfile
 from unittest.mock import patch
 
-from load_metrics import Delivery, violations, cdr_stamp, cdr_count, cdr_cloud_size, summarize
+from load_metrics import Delivery, Resources, violations, cdr_stamp, cdr_count, cdr_cloud_size, summarize
 
 PROFILE = json.loads(Path(sys.argv.pop(1)).read_text())
 
@@ -69,6 +69,7 @@ class LoadMetricsTest(unittest.TestCase):
                 path.write_text(json.dumps(report))
             self.assertEqual(summarize(paths)['runs'], 5)
             for changed in [dict(report, input_sha256='different'),
+                            dict(report, observer_default_qos_events=True),
                             dict(report, resources=dict(report['resources'], hardware=dict(
                                 report['resources']['hardware'], cpu='different')))]:
                 paths[-1].write_text(json.dumps(changed))
@@ -119,6 +120,45 @@ class LoadMetricsTest(unittest.TestCase):
         self.assertEqual(violations(report, profile), [])
         report['resources'].update(pss_observed=False, peak_pss_gib=0)
         self.assertEqual(violations(report, profile), ['product PSS unavailable'])
+
+    def test_required_delivery_fails_without_qos_warning_callbacks(self):
+        report = self.capture()
+        report.update(ndt_stamp_coverage=1, drain_seconds=0, observer_cpu_cores=0,
+                      resources={'samples': 20, 'errors': [], 'peak_pss_gib': 1,
+                                 'mean_cpu_cores': 1, 'p95_cpu_cores': 1,
+                                 'maximum_cpu_cores': 1, 'hardware': {'logical_cpus': 32},
+                                 'gpu_monitor_available': True, 'pss_observed': True})
+        report['streams'].pop('/sample')
+        profile = dict(PROFILE, streams={'/sample': {'minimum_hz': 1, 'p95_age_ms': 300,
+                        'p99_age_ms': 500, 'maximum_gap_ms': 300}})
+        self.assertIn('/sample: unique rate', violations(report, profile))
+
+    def test_profiled_reads_preserve_content_and_measure_cost(self):
+        resources = Resources.__new__(Resources)
+        resources.profile = True
+        resources.delivery = SimpleNamespace(clock=1, window=(0, 2))
+        resources.read_costs = {}
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'stat'
+            path.write_text('payload')
+            with patch('load_metrics.time.monotonic', side_effect=[10, 12]), \
+                    patch('load_metrics.time.thread_time', side_effect=[1, 1.25]):
+                self.assertEqual(resources.read(path), 'payload')
+            self.assertEqual(resources.read_costs['stat']['wall_seconds'], 2)
+            self.assertEqual(resources.read_costs['stat']['cpu_seconds'], .25)
+            resources.profile = False
+            self.assertEqual(resources.read(path, binary=True), b'payload')
+            self.assertEqual(resources.read_costs['stat']['calls'], 1)
+
+    def test_profiled_reads_preserve_io_errors(self):
+        resources = Resources.__new__(Resources)
+        resources.profile = True
+        resources.delivery = SimpleNamespace(clock=1, window=(0, 2))
+        resources.read_costs = {}
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaises(FileNotFoundError):
+                resources.read(Path(root) / 'missing')
+        self.assertEqual(resources.read_costs['missing']['calls'], 1)
 
 
 if __name__ == '__main__':
