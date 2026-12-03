@@ -194,6 +194,9 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   explicitly when a documentation-only commit has no runtime validation.
 - Do not run pre-commit for this experiment. Run only targeted format and
   static checks against files changed by the current task.
+  Keep diffs minimal: preserve existing declaration, argument, dependency and
+  import order unless a concrete task-related reason requires changing it.
+  Limit formatting to affected blocks and remove unrelated formatter changes.
 - Run heavy builds sequentially and respect the resource limits in
   `user.bazelrc`.
 - Costly system/deployment targets are opt-in through `--config=expensive`.
