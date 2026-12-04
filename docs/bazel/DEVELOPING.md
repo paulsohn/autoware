@@ -1544,6 +1544,9 @@ injection is needed. Use the [composed replay input contract](#composed-lidar-re
 for the external recording, one-time initialization and routing. Merely starting
 the product without those inputs does not establish functional acceptance.
 The native OS/ABI and selected Cyclone socket prerequisites still apply.
+CPU detection selection does not make the complete product CUDA-free: the
+pointcloud occupancy-grid node allocates GPU buffers unconditionally. This
+product also requires a compatible NVIDIA driver and GPU at runtime.
 
 The recording and complete verification peer live in the separate test-only
 //bazel/tests/universe_distribution:replay_checks archive. This lets the product
@@ -1560,6 +1563,64 @@ The gate extracts to a path containing spaces, checks closed links, runs from
 an unrelated directory with an empty caller environment and requires the
 complete sensor-to-control trace plus clean process shutdown. It is a selected
 LiDAR/CPU product, not a distribution of every alternative Universe algorithm.
+
+## Modular replay OCI and OSTree distributions
+
+The native bundle is the common executable tree for both deployment forms.
+Its regular files use canonical 0644/0755 permissions selected by executable
+status. Do not preserve incidental owner/group read-write modes from source
+archives: those permissions are not tracked by Bazel's file-content action keys.
+Public assets must also export readable data at their provider boundary; see
+[public resource permissions](../../assets/README.md#public-resource-permissions).
+
+Build/load the OCI image and use its software-owned entrypoint:
+
+```sh
+bazel run --config=expensive --config=runtime --config=no-agnocast \
+  //bazel/deployments:modular_replay_load
+docker run --rm --network=host --read-only --device=nvidia.com/gpu=all \
+  --tmpfs /tmp:rw,exec,nosuid,nodev autoware-modular-replay:bazel
+```
+
+For offline transport, build //bazel/deployments:modular_replay_oci. The image
+uses the pinned Ubuntu runtime, uid/gid 1000 and /opt/autoware/run_modular with
+SIGINT shutdown. Provision the selected Cyclone socket settings on the runtime
+host. The image also needs the host driver and device through NVIDIA CDI;
+verify the runtime with the same --device=nvidia.com/gpu=all selection, for
+example by running nvidia-smi through the image's overridden entrypoint.
+The installed [NVIDIA Container Toolkit CDI support](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html)
+supplies driver libraries and device nodes; do not install another CUDA toolkit
+or copy the driver into the software image. The software tree contains no
+recording, simulator server or source/cache mount; supply the
+[replay inputs](#composed-lidar-replay) separately.
+
+Build //bazel/deployments/ostree:modular_replay_repository for the application-only
+OSTree repository archive and its receipt. The two demonstration refs,
+modular-replay/a and modular-replay/b, differ only in release metadata. They are
+not bootable OS updates. Use the existing pinned OSTree tool provider for import,
+verification and checkout; activate a checkout through one atomic active symlink.
+
+Run the affected gates sequentially with runtime, no-agnocast and expensive:
+
+```sh
+bazel test --config=expensive --config=runtime --config=no-agnocast \
+  --nocache_test_results --test_output=errors \
+  //bazel/tests/universe_distribution:payload_test
+bazel test --config=expensive --config=runtime --config=no-agnocast \
+  --nocache_test_results --test_output=errors \
+  //bazel/tests/universe_distribution:oci_test
+bazel test --config=expensive --config=runtime --config=no-agnocast \
+  --nocache_test_results --test_output=errors \
+  //bazel/tests/universe_distribution:ostree_test
+```
+
+The OCI gate checks payload identity, isolated full replay as the declared
+non-root user, normal-entrypoint startup and clean SIGINT stop. The OSTree gate
+checks integrity/corruption rejection, native payload identity, provenance and
+full replay after A, B and rollback A activation. If the shared assembler changes,
+include //bazel/tests:core_ostree_runtime_test for its unchanged core defaults.
+These are opt-in deployment gates; ordinary component changes reuse unchanged
+passing evidence under the [expensive-target convention](#expensive-targets).
 
 ## Python providers in runtime compositions
 

@@ -35683,6 +35683,85 @@ small archive fixtures and emits matching hashes with zero differing entries.
 These validate the comparison tool, not a host/container reproducibility result.
 Independent builds and deployment-form comparisons remain pending.
 
+<a id="phase-9222-universe-distribution"></a>
+
+## 2026-12-04: Phase 9.22.2 selected Universe OCI/OSTree assembly
+
+Purpose: assemble the accepted modular native product into the same direct
+executable-tree distribution forms used by core. Add modular_replay_payload,
+layer, OCI manifest/export and Docker transport targets under bazel/deployments.
+The image uses the pinned Ubuntu runtime, /opt/autoware/run_modular, uid/gid 1000,
+a read-only software-tree contract and SIGINT shutdown. The tar is an assembly
+input, not a runtime installer. The recording and verification peer remain in
+the separate test archive. No external simulator enters the software image.
+
+Parameterize only the existing OSTree assembler's ref and subject prefixes,
+preserving its core defaults. The modular target selects modular-replay/a and
+modular-replay/b with an explicit subject. Keep fixed commit time, canonical
+permissions, input checksums and normalized transport headers. These are
+application-only repositories, not bootable OS images or a resource-deployment
+backend. Existing core supervision demonstrations retain their scope.
+
+Extend the distribution test driver to native, OCI and OSTree modes. Reuse the
+complete sensor-to-control peer and its 68-process clean-shutdown assertion.
+The OCI gate additionally checks image configuration, isolated execution without
+source/cache/host ROS mounts, complete normal-entrypoint startup and SIGINT stop.
+The OSTree gate checks provenance and corruption rejection, native bytes/links
+through checkout, distinct release identities and full replay after A, B and
+rollback A activation. Payload parity reuses the existing native/image archive
+checker. Retain the existing core OSTree runtime test for the helper's defaults.
+
+The isolated OCI run exposes a root-owned 0600 PCD from the pinned sample ZIP;
+correct the public asset export separately (see the prerequisite below). A rerun
+also demonstrates that changing only source read/write permissions leaves the
+old pkg_tar result cached: native extraction passes because it owns the private
+file, while uid 1000 in the image cannot read it. Select pkg_tar's canonical
+0644/0755 behavior for the modular native and debug bundles with mode="" and
+preserve_mode disabled. This puts the packaging policy in the action's arguments,
+retains executable status and avoids source umask or cache-history dependence.
+Do not clear caches to hide the mismatch. The packaged replay peer now fails
+promptly when launch reports a necessary child/component failure; the ordinary
+build-tree load observer remains unchanged.
+
+After map initialization succeeds, occupancy-grid component construction reports
+cudaErrorInsufficientDriver in the isolated image. Inspect the original
+pointcloud-based occupancy-grid node: its updater/grid constructors select CUDA
+and it allocates device transforms unconditionally. CPU detector selection does
+not imply a CUDA-free product. The same image with --device=nvidia.com/gpu=all
+executes nvidia-smi and sees the host GPU/driver. Use the already-installed NVIDIA
+CDI provider for both replay and normal-entrypoint tests; no Docker daemon edit,
+CUDA toolkit install or application patch is needed. Keep this runtime driver
+boundary explicit in the developer instructions and product scope.
+
+The complete GNU/Cyclone runtime/no-agnocast/expensive gate passes:
+universe_distribution:native_test, payload_test, oci_test and ostree_test,
+plus the existing core_ostree_runtime_test and runtime_debug:modular_bundle_test.
+Native replay passes with 68 clean product processes. Payload parity retains
+all native bytes, modes and link targets beneath opt/autoware. OCI passes full
+replay as uid 1000 with a read-only filesystem, no source/cache/host ROS mounts,
+and NVIDIA CDI, then starts all 73 components through its normal entrypoint
+and cleanly stops all 68 processes on SIGINT. OSTree passes integrity and
+corruption rejection, receipt/payload checks and all three full A/B/rollback-A
+replays, each with 68 clean product processes. Its test runs for 672 seconds.
+The existing core helper regression passes in 206 seconds. The modular debug
+bundle imports all 492 declared interfaces and passes live node/topic/service/
+parameter CLI checks. No required configuration or dependency group is skipped.
+Reuse unchanged earlier simulator-debug, launcher and build-tree replay evidence.
+
+Build the explicit modular_replay_oci export as well as the Docker transport
+used by the runtime test. Inspect its OCI layout and recursively verify every
+referenced manifest/config/layer size and SHA-256. Audit the native archive's
+regular-file modes and retain the artifact receipt with these acceptance logs.
+The final native archive SHA-256 is
+6efc5d83cfe3ebb56d134305490e5c73e62e276dda544fa1444ada129cd6f383.
+Its transport identity changes from 9.22.1 with the canonical permission policy;
+map bytes, algorithm selection and interface contracts remain unchanged.
+
+This closes 9.22.2 for the selected product. CPU detector selection still
+requires the occupancy-grid GPU; it does not qualify neural inference, other
+GPU profiles, Fast DDS, ARM, a bootable OS image or a production updater.
+Independent host/container compilation and artifact identity remain 9.22.3.
+
 <a id="phase-9222-replay-map-permissions"></a>
 
 ## 2026-12-04: Phase 9.22.2 prerequisite, public replay-map permissions

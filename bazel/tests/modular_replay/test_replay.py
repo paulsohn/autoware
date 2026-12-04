@@ -272,9 +272,16 @@ class SensorReplay(unittest.TestCase):
 
                     expected = {topic for topic, _ in streams}
                     deadline = time.monotonic() + (300 if MODE == 'modular' else 90)
+                    last_process_check = time.monotonic()
                     while time.monotonic() < deadline:
                         if processes[0].poll() is not None:
                             self.fail(output())
+                        if packaged_launcher and time.monotonic() - last_process_check >= 1:
+                            last_process_check = time.monotonic()
+                            text = output()
+                            if any(error in text for error in ('process has died', 'Failed to load node',
+                                                               'Caught exception in launch')):
+                                self.fail(text)
                         rclpy.spin_once(peer, timeout_sec=0.05)
                         if LOAD and load.clock is not None:
                             if load.window[0] <= load.clock <= load.window[1] and not diagnostic_paused:

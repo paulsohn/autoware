@@ -79,7 +79,8 @@ pkg_tar(
     compression_level = 1,
     extension = "tar.gz",
     include_runfiles = True,
-    preserve_mode = True,
+    # Derive 0644/0755 from the executable bit; read/write modes are not Bazel input keys.
+    mode = "",
     stamp = 0,
     strip_prefix = "/bazel/runtime",
 )
@@ -96,7 +97,8 @@ pkg_tar(
     compression_level = 1,
     extension = "tar.gz",
     include_runfiles = True,
-    preserve_mode = True,
+    # Derive 0644/0755 from the executable bit; read/write modes are not Bazel input keys.
+    mode = "",
     stamp = 0,
     strip_prefix = "/bazel/runtime",
     symlinks = {"install.bash": "setup.bash", "bin/python3": "ros2"},
@@ -319,5 +321,56 @@ image_load(
 filegroup(
     name = "planning_simulator_docker_archive",
     srcs = [":planning_simulator_load"],
+    output_group = "tarball",
+)
+
+pkg_tar(
+    name = "modular_replay_payload",
+    allow_duplicates_with_different_content = False,
+    compression_level = 1,
+    extension = "tar.gz",
+    package_dir = "opt/autoware",
+    preserve_mode = True,
+    stamp = 0,
+    deps = [":modular_replay_bundle"],
+)
+
+layer_from_tar(
+    name = "modular_replay_layer",
+    src = ":modular_replay_payload",
+    compress = "gzip",
+    estargz = "disabled",
+)
+
+image_manifest(
+    name = "modular_replay",
+    base = "@ubuntu_runtime",
+    cmd = [],
+    entrypoint = ["/opt/autoware/run_modular"],
+    env = {"HOME": "/tmp", "LOGNAME": "autoware"},
+    layers = [":modular_replay_layer"],
+    stop_signal = "SIGINT",
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:linux"],
+    user = "1000:1000",
+    working_dir = "/",
+)
+
+filegroup(
+    name = "modular_replay_oci",
+    srcs = [":modular_replay"],
+    output_group = "oci_tarball",
+)
+
+image_load(
+    name = "modular_replay_load",
+    daemon = "docker",
+    image = ":modular_replay",
+    strategy = "eager",
+    tag = "docker.io/library/autoware-modular-replay:bazel",
+)
+
+filegroup(
+    name = "modular_replay_docker_archive",
+    srcs = [":modular_replay_load"],
     output_group = "tarball",
 )

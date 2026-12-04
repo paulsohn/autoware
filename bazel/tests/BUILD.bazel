@@ -18,6 +18,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "runtime/verify",
     "runtime/service_launcher",
+    "runtime/test_image_payload.py",
 ])
 
 # Verification peers/fixtures are separate from application distributions.

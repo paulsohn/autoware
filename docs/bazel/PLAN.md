@@ -308,6 +308,9 @@ only when your current target demonstrates the need.
   runtime resources once and reuse them for packaging. Validate public resource
   modes as the deployed uid; see [asset export permissions](../../assets/README.md#public-resource-permissions)
   and the [replay-map evidence](JOURNAL.md#phase-9222-replay-map-permissions).
+  Declare canonical archive modes through the
+  [packaging policy](DEVELOPING.md#modular-replay-oci-and-ostree-distributions),
+  rather than depending on untracked filesystem read/write bits.
   [Packaging and deployment requirements](#runtime-packaging-and-deployment-requirements);
   [middleware discovery capacity evidence](JOURNAL.md#2026-11-22-phase-733--original-headless-planning-simulator-product);
   [Desktop driver ABI evidence](JOURNAL.md#2026-11-22-phase-734--desktop-glx-runtime-abi);
@@ -3462,11 +3465,14 @@ recording and verification peers separate from the software distribution, and
 keep CARLA outside the product. Retain one software-owned entrypoint and indexed
 map/configuration resources. ML models remain software inputs where selected;
 runtime-generated engines, logs and bags remain writable outputs.
+CPU detection algorithms do not make this product CUDA-free: the selected
+pointcloud occupancy-grid node requires an NVIDIA GPU/driver. Native/OSTree
+execution uses host device access; OCI execution supplies it through NVIDIA CDI.
 
 | Step | Acceptance scope |
 | --- | --- |
 | 9.22.1 | Complete for the selected LiDAR/CPU product, 2026-12-04: relocated full replay with 68 clean processes, native/debug distributions, all 492 interface imports and live CLI checks. Existing simulator debug and launcher regressions also pass. See the [native result](JOURNAL.md#phase-9221-universe-distribution). |
-| 9.22.2 | OCI and application-only OSTree assembly from the same native payload. Verify direct executable trees, payload identity, isolated replay, normal entrypoint shutdown and OSTree checkout/activation integrity. Reuse existing service conventions without adding a deployment backend. |
+| 9.22.2 | Complete for the selected product, 2026-12-04: native/image payload identity, non-root isolated OCI replay with NVIDIA CDI, normal entrypoint SIGINT shutdown, OSTree integrity/provenance and A/B/rollback-A replay. Core helper and modular debug regressions also pass. See the [assembly result](JOURNAL.md#phase-9222-universe-distribution). |
 | 9.22.3 | Independent host/container reproducibility. Freeze one clean source revision and effective configuration; build the selected distribution in separate fresh output bases with remote/disk action caches disabled. Compare payload manifests, exact native archive hashes, OCI content digests and OSTree commit/check-out identities. Execute the packaged replay gate for both builds. |
 
 For 9.22.3, record the actual builder image digest from images/dev.Dockerfile,

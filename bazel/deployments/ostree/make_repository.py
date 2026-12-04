@@ -16,6 +16,8 @@ parser.add_argument('--sdk', required=True)
 parser.add_argument('--bundle', required=True)
 parser.add_argument('--archive', required=True)
 parser.add_argument('--manifest', required=True)
+parser.add_argument('--ref-prefix', default='core')
+parser.add_argument('--subject-prefix', default='Core application')
 args = parser.parse_args()
 
 with tempfile.TemporaryDirectory(prefix='core-ostree-') as temp:
@@ -38,11 +40,11 @@ with tempfile.TemporaryDirectory(prefix='core-ostree-') as temp:
         }, sort_keys=True) + '\n')
         (metadata / 'release.json').chmod(0o644)
         tree = 'tar=' + str(Path(args.bundle).resolve()) if release == 'a' else 'ref=' + revisions['a']
-        result = run(sdk, '--repo=' + str(repo), 'commit', '--branch=core/' + release,
+        result = run(sdk, '--repo=' + str(repo), 'commit', '--branch=' + args.ref_prefix + '/' + release,
                      '--parent=' + (revisions.get('a') or 'none'), '--tree=' + tree,
                      '--tree=dir=' + str(metadata), '--no-xattrs', '--owner-uid=0', '--owner-gid=0',
                      '--canonical-permissions',
-                     '--timestamp=2026-11-21T00:00:00Z', '--subject=Core application ' + release,
+                     '--timestamp=2026-11-21T00:00:00Z', '--subject=' + args.subject_prefix + ' ' + release,
                      '--add-metadata-string=autoware.bundle-sha256=' + bundle_hash)
         revisions[release] = result.stdout.strip()
     run(sdk, '--repo=' + str(repo), 'fsck')
