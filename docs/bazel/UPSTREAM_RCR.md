@@ -576,3 +576,44 @@ five lint gates, with no skips. All three added process cases pass on Linux
 x86_64/Python 3.14.10. The affected sensing, perception and full replay behavior
 gates pass afterward with clean process exits. Declared-rate qualification
 remains a separate product gate.
+
+
+<a id="nvcc-rdc-source-path-identity"></a>
+
+## 2026-12-05: NVCC RDC registration names depend on canonical source paths
+
+- [ ] Associate a compiler/toolchain reproducibility issue and supported correction upstream.
+
+Observed with rules_cuda 0.4.0, CUDA redist 13.2.2/nvcc V13.2.86,
+Clang 21.1.8/libstdc++ 13.3.0, Bazel 9.3.2 and Linux x86_64/sm_120.
+The selected product's @autoware_probabilistic_occupancy_grid_map//:kernels uses
+rdc=True for cross-translation-unit device functions. Its common DSO differs
+between the accepted build and an independent build from identical materialized
+sources at another checkout path. All other native archive entries match;
+three entries reference the one differing library.
+
+The leading eight hex digits in each __cudaRegisterLinkedBinary identifier
+are exactly the CRC32 of that translation unit's resolved physical source path.
+All five source/prefix pairs match. aquery confirms the stock
+nvcc_fixed_random_seed feature already supplies per-output seeds to compile
+and device-link actions. A byte-identical one-kernel source compiled under two
+physical roots with the same logical paths and numeric seed also produces
+different object hashes and registration names. Object-temp-directory mode,
+host prefix mapping and stdin input do not remove the difference in the tested
+command/environment; all eight compilations succeed. Stdin adds process-id
+variation to the temporary source name.
+
+The [journal reproducer](JOURNAL.md#phase-9223-build-reproducibility) records the
+queried target/environment, minimal transformation and exact artifact hashes.
+NVIDIA documents [fixed random seeds](https://docs.nvidia.com/cuda/archive/13.2.0/cuda-compiler-driver-nvcc/index.html#frandom-seed-frandom-seed)
+and [object-directory temporaries](https://docs.nvidia.com/cuda/archive/13.2.0/cuda-compiler-driver-nvcc/index.html#objdir-as-tempdir-objtemp);
+the observed canonical-source-path component is separate from their tested
+controls. No newer compiler fix is qualified and no vendor binary or Autoware
+algorithm is patched.
+
+Proposed upstream action: add a relocation-sensitive RDC reproducibility case
+to the CUDA rules/compiler qualification and provide a supported way to base
+registration identities on logical source identity. Keep source-relative or
+fixed-seed logical identities unique across translation units. Do not present
+cache reuse as independent compilation, normalize produced binaries afterward,
+or treat the current finding as a successful host/container identity result.

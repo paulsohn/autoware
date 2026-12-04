@@ -1622,6 +1622,38 @@ include //bazel/tests:core_ostree_runtime_test for its unchanged core defaults.
 These are opt-in deployment gates; ordinary component changes reuse unchanged
 passing evidence under the [expensive-target convention](#expensive-targets).
 
+## Independent distribution build checks
+
+Build comparison uses two materialized source snapshots at different physical
+paths, with the same product revision, lockfile, architecture, compiler/SDK pins
+and effective rc settings. Preserve real LFS model payloads. Record the actual
+builder image digest; images/dev.Dockerfile alone does not freeze its apt bootstrap.
+Exclude implicit system/home/user rc inputs and use the same explicit resource
+settings. Keep one output base per environment, initially empty. Disable remote
+and disk action caches and remote execution; disable repo_contents_cache reuse.
+Checksum-verified repository download archives may be shared. A continuation may
+reuse its own output base, with all invocations retained; compiled outputs must
+not cross between the two environments.
+
+Use BEP action/runner summaries and Bazel profiles to establish that compilation
+actually ran. Full JSON spawn traces can be large; preserve compressed,
+checksum-verified evidence rather than letting diagnostics exhaust assembly
+space. Respect SDK percentage reserves as well as an absolute free-space guard:
+OSTree defaults to retaining 3% of the repository filesystem. Budget additional
+room for unpacking, objects and checkouts. Preserve accepted artifact receipts
+and required runtime companions before pruning build caches.
+
+Compare full native archive bytes and per-entry metadata/content with
+//bazel/tests/universe_distribution:compare_archives. For OCI, verify referenced
+blob sizes/digests and compare the descriptor graph; export tar ordering is not
+image identity. Compare OSTree receipts, commits and actual checkout trees.
+Keep functional replay outcomes separate from byte identity. Save mismatches
+without rewriting binaries or dropping entries, then run the relevant packaged
+behavior gate for each independently built product. A passing runtime does not
+turn differing artifacts into byte-identical ones. The
+[current experiment](JOURNAL.md#phase-9223-build-reproducibility) records its
+qualified inputs and the [NVCC RDC limitation](UPSTREAM_RCR.md#nvcc-rdc-source-path-identity).
+
 ## Python providers in runtime compositions
 
 Use `runtime_python` from `//third_party/runtime:python.bzl` when a Python

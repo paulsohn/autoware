@@ -35683,6 +35683,85 @@ small archive fixtures and emits matching hashes with zero differing entries.
 These validate the comparison tool, not a host/container reproducibility result.
 Independent builds and deployment-form comparisons remain pending.
 
+Update 2026-12-05: freeze producer b23b5ec37d2f0bb674ab016332cb547facecff9b,
+Bazel 9.3.2, Clang 21.1.8/libstdc++ 13.3.0 and CUDA redist 13.2.2
+(nvcc reports V13.2.86). The minimal Ubuntu builder instance is
+sha256:4316f1a4dbe241609a4a05cdf7f8e6e34e07bb93d57bba82f6a677e6929f28cf.
+Copy tracked, materialized files into two physical source roots; do not export
+LFS pointer text in place of model data. The identical input manifests have
+SHA-256 f3de1b07bfdf3849f0757e304292c2df2c251ba2e311a816aa5138c30046b6c0.
+Remove the optional user rc import from the controlled rc and supply the same
+explicit resource settings to both environments. Disable remote/disk action
+caches, remote execution and the extracted-repository contents cache. Share
+only checksum-verified download archives. A stopped build may reuse its own
+environment's outputs; record each invocation and preserve the initially empty
+output-root evidence. Never share those compiled outputs with the other builder.
+
+The independent host build now completes all three distribution targets. Keep
+BEP action/runner summaries and normal Bazel profiles as execution evidence.
+The first invocation's full JSON spawn trace grows to about 8 GiB; compress it
+and verify its uncompressed SHA-256 before removing the large original. This
+is evidence retention, not artifact normalization. OSTree's default repository
+reserve is 3% of its filesystem; a smaller absolute free-space guard does not
+protect assembly from its own reserve check. Account for that percentage and
+staging headroom before starting. These observations do not change the software
+inputs, compiler selection or acceptance scope.
+
+Compare the accepted native archive with the independent host archive before
+starting the second builder. SHA-256 changes from
+6efc5d83cfe3ebb56d134305490e5c73e62e276dda544fa1444ada129cd6f383 to
+bae753527254d575fdc0249917d5cdc6909273e900bf991652481297280de4e2.
+The complete manifest comparison finds exactly three changed regular-file
+entries, all copies of libautoware_probabilistic_occupancy_grid_map_common.so:
+the source repository path, the indexed lib path and the _solib path. All other
+entries match, including file bytes, modes, owners, timestamps and link targets.
+The DSO sizes match; their SHA-256 values are 3cab79891f77acf4f9ebdb46ae99447f1899e2506db556b55e87f7f1b6a2b59d
+and 7a6c2f2ba8db3eb7dce57df5485aa75cd5f1855e7e6d65fad2e1f6d78029061b.
+
+Inspect the symbols with nm -a. Each of five CUDA translation units has a
+__cudaRegisterLinkedBinary identifier whose leading eight hex digits equal
+zlib.crc32(str(source.resolve()).encode()). The utils source changes from
+5d80ff23 to a105197c as its physical checkout path changes; all five prefixes
+match their corresponding physical-source CRCs. This is a producer path input,
+not a gzip envelope or archive ordering difference.
+
+Obtain the selected compiler commands and environment without guessing them:
+
+```sh
+bazel aquery --config=runtime --config=no-agnocast \
+  --output=jsonproto --include_artifacts=false \
+  'mnemonic("Cuda.*", @autoware_probabilistic_occupancy_grid_map//:kernels)'
+```
+
+The selected rules_cuda 0.4.0 nvcc_fixed_random_seed feature is already enabled.
+Both compile and device-link commands contain a per-output --frandom-seed.
+For a smaller reproducer, retain a queried compile command and all its declared
+environment variables, host flags and SDK inputs. In two temporary execution
+roots, expose the same external and generated-header inputs, write identical
+input/kernel.cu containing a kernel that stores 1.0f, and use the same logical
+input/output names. Replace only the input, output and seed arguments, setting
+--frandom-seed=1234 and output out/kernel.o. Compile separately, then compare
+object hashes and nm registration names. Keep the output argument and seed
+replacement distinct; the seed value itself can end with the old object path.
+
+All eight small compilations succeed. Objects and registration names differ
+between the two physical roots with the configured options, with
+--objdir-as-tempdir, with host -ffile-prefix-map, and with stdin input. Stdin
+introduces a temporary source name containing the process id. None establishes
+a fix. Keep the original artifacts and mismatch reports; do not rewrite the
+identifiers or weaken exact identity to declare success. The
+[upstream-facing finding](UPSTREAM_RCR.md#nvcc-rdc-source-path-identity) distinguishes
+this released compiler observation from any unqualified newer SDK.
+
+The independently built host artifact passes the complete native replay in
+206 seconds, including all 68 clean product processes. This is functional
+acceptance for that artifact, not exact identity. Independent container
+compilation, complete artifact/check-out comparisons and that artifact's native
+replay remain pending. Record functional acceptance and byte identity separately,
+and collect all results even when the known mismatch prevents the exact-identity
+gate passing. Phase 9.22.3 remains incomplete; no host/container identity result
+is claimed.
+
 <a id="phase-9222-universe-distribution"></a>
 
 ## 2026-12-04: Phase 9.22.2 selected Universe OCI/OSTree assembly

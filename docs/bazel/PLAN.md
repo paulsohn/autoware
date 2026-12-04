@@ -304,6 +304,10 @@ only when your current target demonstrates the need.
 - [ ] Define service readiness, dependency-loss policy and ordered shutdown.
   [Supervisor convention](DEVELOPING.md#s6-core-image);
   [evidence: supervised core](JOURNAL.md#2026-11-21-phase-722--s6-core-service-supervision).
+- [ ] Test independent compilation across physical source paths before claiming
+  artifact identity; retain mismatches and functional outcomes separately.
+  [Comparison convention](DEVELOPING.md#independent-distribution-build-checks);
+  [evidence: NVCC source-path identities](JOURNAL.md#phase-9223-build-reproducibility).
 - [ ] Separate builder-host, build-environment and runtime prerequisites; declare
   runtime resources once and reuse them for packaging. Validate public resource
   modes as the deployed uid; see [asset export permissions](../../assets/README.md#public-resource-permissions)
@@ -3473,7 +3477,7 @@ execution uses host device access; OCI execution supplies it through NVIDIA CDI.
 | --- | --- |
 | 9.22.1 | Complete for the selected LiDAR/CPU product, 2026-12-04: relocated full replay with 68 clean processes, native/debug distributions, all 492 interface imports and live CLI checks. Existing simulator debug and launcher regressions also pass. See the [native result](JOURNAL.md#phase-9221-universe-distribution). |
 | 9.22.2 | Complete for the selected product, 2026-12-04: native/image payload identity, non-root isolated OCI replay with NVIDIA CDI, normal entrypoint SIGINT shutdown, OSTree integrity/provenance and A/B/rollback-A replay. Core helper and modular debug regressions also pass. See the [assembly result](JOURNAL.md#phase-9222-universe-distribution). |
-| 9.22.3 | Independent host/container reproducibility. Freeze one clean source revision and effective configuration; build the selected distribution in separate fresh output bases with remote/disk action caches disabled. Compare payload manifests, exact native archive hashes, OCI content digests and OSTree commit/check-out identities. Execute the packaged replay gate for both builds. |
+| 9.22.3 | In progress: independent host distributions build and their full native replay passes; exactly one CUDA DSO differs from the accepted artifact because NVCC RDC registration names encode physical source paths. Continue independent container compilation, full native/OCI/OSTree comparisons and both packaged replays. Exact artifact identity remains unsatisfied; see the [current evidence](JOURNAL.md#phase-9223-build-reproducibility). |
 
 For 9.22.3, record the actual builder image digest from images/dev.Dockerfile,
 Bazel/toolchain identities, source/model/asset pins and effective flags. The
