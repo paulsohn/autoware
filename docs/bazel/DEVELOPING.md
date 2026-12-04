@@ -1524,6 +1524,43 @@ The common Cyclone configuration is expanded into executable application/verifie
 scripts from bazel/runtime/cyclonedds.bzl; update that source when the topology
 requires another tested discovery profile.
 
+## Native modular replay distribution
+
+Build the selected LiDAR/CPU Universe product as an executable native tree:
+
+```sh
+bazel build --config=expensive --config=runtime --config=no-agnocast \
+  //bazel/deployments:modular_replay_bundle
+mkdir -p /tmp/autoware-modular
+tar -xzf bazel-bin/bazel/deployments/modular_replay_bundle.tar.gz \
+  -C /tmp/autoware-modular
+/tmp/autoware-modular/run_modular
+```
+
+run_modular selects the bundled interpreter, libraries, launch XML, indexed
+54SUE replay map and sample vehicle/sensor kit from its own installation prefix.
+Its arguments are the modular launch arguments; no launch-file path or map_path
+injection is needed. Use the [composed replay input contract](#composed-lidar-replay)
+for the external recording, one-time initialization and routing. Merely starting
+the product without those inputs does not establish functional acceptance.
+The native OS/ABI and selected Cyclone socket prerequisites still apply.
+
+The recording and complete verification peer live in the separate test-only
+//bazel/tests/universe_distribution:replay_checks archive. This lets the product
+run independently of its tests and source checkout. Validate the relocated
+software and all original functional replay assertions with:
+
+```sh
+bazel test --config=expensive --config=runtime --config=no-agnocast \
+  --nocache_test_results --test_output=errors \
+  //bazel/tests/universe_distribution:native_test
+```
+
+The gate extracts to a path containing spaces, checks closed links, runs from
+an unrelated directory with an empty caller environment and requires the
+complete sensor-to-control trace plus clean process shutdown. It is a selected
+LiDAR/CPU product, not a distribution of every alternative Universe algorithm.
+
 ## Python providers in runtime compositions
 
 Use `runtime_python` from `//third_party/runtime:python.bzl` when a Python
@@ -1571,6 +1608,15 @@ ros2 pkg executables rclcpp_components
 ros2 interface show autoware_planning_msgs/msg/Trajectory
 python3 -c 'from autoware_planning_msgs.msg import Trajectory; print(Trajectory())'
 ```
+
+For the modular replay product, use
+//bazel/deployments:modular_replay_debug_bundle instead. Extract it and source its
+install.bash in the same way; the CLI uses the modular product's declared closure
+and indexed replay map. Validate that environment with
+//bazel/tests/runtime_debug:modular_bundle_test, using the same runtime,
+no-agnocast and expensive configurations. Both distributions include the
+root-selected interface bindings and CLI extensions; their component sets remain
+owned by their respective products.
 
 setup.bash and its install.bash alias activate this distribution's bin directory,
 ament prefix, native libraries, ROS Lyrical and CPU/Cyclone DDS profile with

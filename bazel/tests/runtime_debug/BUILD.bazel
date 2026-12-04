@@ -1,5 +1,5 @@
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
-load("//bazel/runtime:cyclonedds.bzl", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
+load("//bazel/runtime:cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@rules_python//python:defs.bzl", "py_test")
 
 py_test(
@@ -11,10 +11,16 @@ py_test(
         "$(rootpath //bazel/runtime:planning_simulator_launcher)",
         "$(rootpath //bazel/runtime:planning_simulator_setup)",
         PLANNING_SIMULATOR_CYCLONEDDS_URI,
+        "$(rootpath //bazel/runtime:modular_replay_launcher)",
+        "$(rootpath //bazel/runtime:modular_replay_setup)",
+        "'" + MODULAR_REPLAY_CYCLONEDDS_URI + "'",
+        "$(rootpath //bazel/runtime:modular_replay_debug_setup)",
     ],
     data = [
         "//bazel/runtime:run", "//bazel/runtime:core_setup",
         "//bazel/runtime:planning_simulator_launcher", "//bazel/runtime:planning_simulator_setup",
+        "//bazel/runtime:modular_replay_launcher", "//bazel/runtime:modular_replay_setup",
+        "//bazel/runtime:modular_replay_debug_setup",
     ],
     main = "test_launchers.py",
 )
@@ -35,6 +41,29 @@ py_test(
         "peer.py",
         "//bazel/deployments:planning_simulator_debug_bundle",
         "//bazel/runtime:planning_simulator_runtime_manifest",
+        "//bazel/interfaces:all_interfaces",
+    ],
+    main = "test_bundle.py",
+    tags = ["no-remote", "no-sandbox"],
+)
+
+py_test(
+    name = "modular_bundle_test",
+    size = "large",
+    timeout = "long",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    srcs = ["test_bundle.py"],
+    args = [
+        "$(rootpath //bazel/deployments:modular_replay_debug_bundle)",
+        "$(rootpath //bazel/runtime:modular_replay_runtime_manifest)",
+        "$(rootpath //bazel/interfaces:all_interfaces)",
+        "$(rootpath peer.py)",
+        "modular_replay_debug",
+    ],
+    data = [
+        "peer.py",
+        "//bazel/deployments:modular_replay_debug_bundle",
+        "//bazel/runtime:modular_replay_runtime_manifest",
         "//bazel/interfaces:all_interfaces",
     ],
     main = "test_bundle.py",

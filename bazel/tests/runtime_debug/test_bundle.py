@@ -11,7 +11,9 @@ import tempfile
 import time
 import unittest
 
-ARCHIVE, MANIFEST, INTERFACES, PEER = [Path(arg).absolute() for arg in sys.argv[1:]]
+ARCHIVE, MANIFEST, INTERFACES, PEER = [Path(arg).absolute() for arg in sys.argv[1:5]]
+ENTRYPOINT = sys.argv[5] if len(sys.argv) > 5 else 'planning_simulator_debug'
+MAP_PACKAGE = 'autoware_replay_map_asset' if ENTRYPOINT == 'modular_replay_debug' else 'autoware_map_asset'
 del sys.argv[1:]
 
 
@@ -26,7 +28,7 @@ class DebugBundleTest(unittest.TestCase):
                 if path.is_symlink():
                     self.assertTrue(path.resolve().is_relative_to(root), str(path))
                     self.assertTrue(path.exists(), str(path))
-            runfiles = root / 'planning_simulator_debug.runfiles'
+            runfiles = root / (ENTRYPOINT + '.runfiles')
             closure = json.loads(MANIFEST.read_text())
             for path in closure['symlinks']:
                 self.assertTrue((runfiles / '_main' / path).exists(), path)
@@ -54,18 +56,18 @@ test "${RUNFILES_DIR-unset}" = unset
 test "$ROS_DOMAIN_ID" = 116
 test "$RMW_IMPLEMENTATION" = rmw_cyclonedds_cpp
 test "$ENABLE_AGNOCAST" = 0
-test "$AMENT_PREFIX_PATH" = "$1/planning_simulator_debug.runfiles/_main"
+test "$AMENT_PREFIX_PATH" = "$1/$2.runfiles/_main"
 command -v ros2
 command -v python3
 ros2 pkg prefix autoware_launch
-""", 'activation', str(root))
+""", 'activation', str(root), ENTRYPOINT)
             self.assertIn(str(root / 'bin' / 'ros2'), activation)
             ros2 = str(root / 'bin' / 'ros2')
             python = str(root / 'bin' / 'python3')
             for command in ('node', 'topic', 'service', 'param', 'pkg', 'interface', 'run',
                             'launch', 'bag', 'component', 'lifecycle', 'action', 'doctor'):
                 run(ros2, command, '--help')
-            for package in ('autoware_launch', 'autoware_map_asset', 'sample_vehicle_description'):
+            for package in ('autoware_launch', MAP_PACKAGE, 'sample_vehicle_description'):
                 self.assertIn(str(runfiles / '_main'), run(ros2, 'pkg', 'prefix', package))
             self.assertIn('component_container', run(ros2, 'pkg', 'executables', 'rclcpp_components'))
             run(ros2, 'run', 'rclcpp_components', 'component_container', '--help')
@@ -73,9 +75,13 @@ ros2 pkg prefix autoware_launch
             interfaces = run(ros2, 'interface', 'list')
             self.assertIn('grid_map_msgs/msg/GridMap', interfaces)
             self.assertNotIn('grid_map_msgs/msg/Time', interfaces)
-            self.assertIn('vehicle_model', run(
-                ros2, 'launch', 'autoware_launch', 'planning_simulator.launch.xml', '--show-args',
-                'vehicle_model:=sample_vehicle', 'sensor_model:=sample_sensor_kit', 'rviz:=false'))
+            if ENTRYPOINT == 'modular_replay_debug':
+                self.assertIn('initial_pose', run(ros2, 'launch', str(
+                    runfiles / '_main/bazel/runtime/modular_replay.launch.xml'), '--show-args'))
+            else:
+                self.assertIn('vehicle_model', run(
+                    ros2, 'launch', 'autoware_launch', 'planning_simulator.launch.xml', '--show-args',
+                    'vehicle_model:=sample_vehicle', 'sensor_model:=sample_sensor_kit', 'rviz:=false'))
             print(run(python, '-c', """
 from pathlib import Path
 import sys

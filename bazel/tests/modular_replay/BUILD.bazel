@@ -366,3 +366,37 @@ py_test(
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
     deps = _LOAD_DEPS,
 )
+
+# The external recording and verification peer are not product payload.
+py_binary(
+    name = "distribution_peer",
+    testonly = True,
+    visibility = ["//bazel/tests/universe_distribution:__pkg__"],
+    srcs = ["distribution_peer.py", "test_replay.py"],
+    data = [
+        "scenario.yaml",
+        "//bazel/runtime:replay_cli",
+        "@official_sensor_replay//:bag",
+        "@official_sensor_replay//:metadata.yaml",
+        "@autoware_replay_map_asset//:ament_index",
+    ],
+    main = "distribution_peer.py",
+    precompile = "disabled",
+    deps = [
+        "@rules_python//python/runfiles",
+        "@autoware_adapi_v1_msgs//:py",
+        "@autoware_control_msgs//:py",
+        "@autoware_planning_msgs//:py",
+        "@diagnostic_msgs//:py",
+        requirement("pyyaml"),
+        "@ament_index_python",
+        "@autoware_lanelet2_extension_python//:py",
+        "@autoware_perception_msgs//:py",
+        "@geometry_msgs//:py",
+        "@nav_msgs//:py",
+        "@rclpy",
+        "@sensor_msgs//:py",
+        "@tf2_msgs//:py",
+        "@ublox_msgs//:py",
+    ],
+)

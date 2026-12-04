@@ -16,6 +16,7 @@ exports_files([
     "carla_sensor_kit.yaml",
     "carla_adapi.param.yaml",
     "modular_carla.launch.xml",
+    "modular_replay.launch.xml",
 ])
 
 # Native rosbag playback needs installed C++ typesupport bundles as well as Python interfaces.
@@ -177,7 +178,12 @@ expand_template(
     template = "setup.bash.in",
 )
 
-exports_files(["debug/bin/ros2"])
+executable_template(
+    name = "planning_simulator_debug_cli",
+    out = "debug/bin/ros2",
+    substitutions = {"@ENTRYPOINT@": "planning_simulator_debug"},
+    template = "debug/bin/ros2.sh.in",
+)
 
 # Product selects the model resource provider; the component owns preparation.
 tensorrt_cc_binary(
@@ -292,4 +298,57 @@ launch_ros_binary(
         "@autoware_agnocast_wrapper//:python",
         "@launch_yaml",
     ],
+)
+
+executable_template(
+    name = "modular_replay_launcher",
+    out = "run_modular",
+    substitutions = {"@CYCLONEDDS_URI@": MODULAR_REPLAY_CYCLONEDDS_URI},
+    template = "run_modular.sh.in",
+)
+
+expand_template(
+    name = "modular_replay_setup",
+    out = "modular_setup.bash",
+    substitutions = {"@ENTRYPOINT@": "modular_replay", "@DISCOVERY_ENV@": ""},
+    template = "setup.bash.in",
+)
+
+runtime_python(
+    name = "modular_replay_python",
+    roots = [":modular_replay", ":planning_simulator_cli", "//bazel/interfaces:all_interfaces_python"],
+)
+
+filegroup(
+    name = "modular_replay_runtime_manifest",
+    srcs = [":modular_replay_python"],
+    output_group = "manifest",
+)
+
+py_binary(
+    name = "modular_replay_debug",
+    srcs = ["debug/cli.py"],
+    main = "debug/cli.py",
+    precompile = "disabled",
+    deps = [":modular_replay_python"],
+)
+
+expand_template(
+    name = "modular_replay_debug_setup",
+    out = "modular/setup.bash",
+    substitutions = {
+        "@ENTRYPOINT@": "modular_replay_debug",
+        "@DISCOVERY_ENV@": """if [[ -z "${CYCLONEDDS_URI:-}" ]]; then
+  CYCLONEDDS_URI='%s'
+fi
+export CYCLONEDDS_URI""" % MODULAR_REPLAY_CYCLONEDDS_URI,
+    },
+    template = "setup.bash.in",
+)
+
+executable_template(
+    name = "modular_replay_debug_cli",
+    out = "modular/bin/ros2",
+    substitutions = {"@ENTRYPOINT@": "modular_replay_debug"},
+    template = "debug/bin/ros2.sh.in",
 )

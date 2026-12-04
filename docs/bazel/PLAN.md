@@ -3451,6 +3451,47 @@ All required original adapter tests and real-server checks remain part of its
 module gate. These are opt-in costly gates under --config=expensive; defer exact
 scenario counts, thresholds and compatibility fixes until implementation.
 
+### Phase 9.22: Universe product distribution and reproducibility (in progress)
+
+Deliver the selected 9.21 LiDAR/CPU product through the native, OCI and
+application-only OSTree conventions established in Phase 7. Package its complete
+runtime closure, not every mutually exclusive Universe implementation. Keep the
+recording and verification peers separate from the software distribution, and
+keep CARLA outside the product. Retain one software-owned entrypoint and indexed
+map/configuration resources. ML models remain software inputs where selected;
+runtime-generated engines, logs and bags remain writable outputs.
+
+| Step | Acceptance scope |
+| --- | --- |
+| 9.22.1 | Complete for the selected LiDAR/CPU product, 2026-12-04: relocated full replay with 68 clean processes, native/debug distributions, all 492 interface imports and live CLI checks. Existing simulator debug and launcher regressions also pass. See the [native result](JOURNAL.md#phase-9221-universe-distribution). |
+| 9.22.2 | OCI and application-only OSTree assembly from the same native payload. Verify direct executable trees, payload identity, isolated replay, normal entrypoint shutdown and OSTree checkout/activation integrity. Reuse existing service conventions without adding a deployment backend. |
+| 9.22.3 | Independent host/container reproducibility. Freeze one clean source revision and effective configuration; build the selected distribution in separate fresh output bases with remote/disk action caches disabled. Compare payload manifests, exact native archive hashes, OCI content digests and OSTree commit/check-out identities. Execute the packaged replay gate for both builds. |
+
+For 9.22.3, record the actual builder image digest from images/dev.Dockerfile,
+Bazel/toolchain identities, source/model/asset pins and effective flags. The
+Dockerfile's apt bootstrap is not fully pinned; an observed image digest freezes
+that builder instance. Exclude user.bazelrc and apply the same explicit resource
+limits. Use different checkout paths and independent action caches; sharing
+checksum-verified dependency downloads is permitted, sharing compiled outputs
+is not. Retain execution evidence that the independent actions actually ran.
+A matching remote-cache download is not an independent rebuild.
+
+Compare every payload path, file hash, mode and symlink destination. Compare
+native archive bytes as well as their unpacked contents. For OCI, compare image
+manifest/config/layer digests rather than relying on the export tar's ordering.
+For OSTree, compare commits and checked-out contents as well as transport
+archives. Fix demonstrated nondeterminism in its producer; do not normalize
+away meaningful differences after the build. Host–host and container–container
+repeats can distinguish nondeterminism from environment effects when needed.
+
+Report only byte identity for the tested product/configuration and recorded
+environments. A container shares its host kernel and does not prove portability
+to every host or architecture. Runtime-generated files are outside the software
+identity comparison. Production OTA, external asset deployment, neural/GPU
+throughput, Fast DDS and ARM64 remain separate gates. Costly checks are opt-in
+through --config=expensive; reuse unchanged product behavior evidence while
+iterating, but require actual packaged execution for this phase's acceptance.
+
 ## Later phases
 
 ### Incoming phase identifiers

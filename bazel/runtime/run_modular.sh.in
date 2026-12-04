@@ -1,0 +1,13 @@
+#!/bin/bash
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+bundle=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+export PATH=/usr/bin:/bin
+export OMP_NUM_THREADS=1
+export CYCLONEDDS_URI='@CYCLONEDDS_URI@'
+source "$bundle/modular_setup.bash"
+export RUNFILES_DIR="$bundle/modular_replay.runfiles"
+
+exec "$bundle/modular_replay" "$bundle/modular_replay.launch.xml" "$@"

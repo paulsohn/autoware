@@ -35535,6 +35535,91 @@ replay gates also pass in 17.9 s, 18.8 s and 166.6 s, respectively. All children
 exit cleanly. This completes the launch dependency correction independently of
 the declared-rate capacity gate.
 
+<a id="phase-9221-universe-distribution"></a>
+
+## 2026-12-04: Phase 9.22.1 selected Universe native distribution
+
+Purpose: close the distribution gap after the selected modular product passes
+its replay, CARLA, fault and declared-rate gates. Inspect bazel/deployments and
+its OSTree assembly: they package core and the planning simulator, but neither
+modular product has a native distribution. Phase 9.21 qualifies build-tree
+execution, not a complete Universe deployment artifact.
+
+Use the existing pkg_tar/runfiles and runtime_python patterns. Compose the
+selected modular_replay product under bazel/runtime, then assemble the native
+and debug trees under bazel/deployments. Keep the official recording and
+verification peer separate. Reuse the complete functional replay assertions
+against the relocated application, and check its sourceable debug environment
+with the existing ROS CLI suite. Do not broaden this into a bundle of every
+alternative Universe algorithm or a new deployer framework.
+
+The phase also includes independent native/container builds with compiled-output
+caches disabled, payload and packaging checksum comparisons, and actual packaged
+execution. Those remain separate from the accepted native distribution gate;
+build-tree tests or shared action-cache hits do not establish reproducibility.
+
+The native bundle contains run_modular, its setup script, the product
+launcher/XML and the declared runfiles. The debug distribution uses runtime_python
+over the product, ROS CLI and interface providers; keep install.bash and bin/ros2
+compatible with the existing debug convention. Share the CLI wrapper template
+with the planning simulator; its rendered existing wrapper is byte-identical.
+The verification archive contains its own interpreter, peer, recording, map and
+playback CLI, without depending on the application target. Its explicit deployed
+entrypoint invokes the complete existing replay assertions. A separate output
+report rejects skipped/failed checks and accounts for all 68 product children.
+
+Lightweight validation passes: runtime_debug:launchers_test exercises relocated
+core, planning-simulator and modular launchers, environment cleanup, argument
+forwarding and exit status. The modular Cyclone XML contains spaces, so quote
+that test argument to preserve it as one value. Bazel analysis with runtime,
+no-agnocast and expensive succeeds for universe_distribution:native_test,
+runtime_debug:modular_bundle_test and both debug CLI wrappers, with zero build
+actions. Both tiny CLI wrapper targets build, and the existing wrapper remains
+byte-identical to its prior source. Changed Python, Bash and BUILD files parse,
+and diff whitespace checks
+pass. These preparation checks do not replace the runtime gate below.
+
+The first extracted run exposes a verification-adapter import boundary: a sibling
+module is absent from the hermetic interpreter's import path. Import it by its
+bazel.tests.modular_replay package name. Resolve the external recording with the
+main repository's empty canonical source_repo, rather than the _main runfile
+prefix; these identify different things. The next run exposes the original
+vehicle launcher's unquoted xacro paths. The independently validated
+[one-line source correction](#phase-9221-vehicle-xacro-paths) fixes that failure
+without removing the space-containing installation path from acceptance.
+
+The debug peer then rejects the default Cyclone XML: embedding quoted attributes
+inside a double-quoted shell parameter default strips their quotes. Use an
+explicit default assignment followed by export. Preserve caller-selected values,
+including shell variables that were not previously exported. A direct activation
+test checks the exact default XML and override values before expensive packaging.
+No middleware policy or buffer value changes.
+
+The final GNU/Cyclone runtime/no-agnocast/expensive gate passes:
+
+- universe_distribution:native_test: the complete recorded sensor-to-control
+  trace from the extracted executable tree, 215.8 seconds and 68 clean product
+  processes. The test recording and peer remain separate from the software.
+- runtime_debug:modular_bundle_test: 64.7 seconds, 5,639 preserved index/resource
+  paths, all 492 declared interfaces imported, and live node/topic/service/
+  parameter CLI checks with the bundled interpreter.
+- runtime_debug:bundle_test: the existing planning-simulator debug regression,
+  64.6 seconds, 5,741 preserved paths, all 492 interfaces and the same live CLI
+  checks. The shared wrapper template preserves the old wrapper's exact bytes.
+- runtime_debug:launchers_test: both cases pass, including original launcher
+  environments/arguments/status and exact modular discovery default/override.
+
+Native archive SHA-256 is
+92b3b7b5d34732cecd8fdd7c55de769ad6b39adbf31c3c9c96c4f799ba58004f;
+debug archive SHA-256 is
+945375b1af0baecbba6aff399abe5970d4e31d327e9dcf7020a29b882a68048b.
+These identify this accepted artifact set, not independently reproduced builds.
+Repeat the targets/configurations in the
+[native distribution guide](DEVELOPING.md#native-modular-replay-distribution)
+and the sourceable-debug guide. Phase 9.22.1 is complete for this selected
+LiDAR/CPU profile. OCI/OSTree and independent host/container builds remain open;
+this does not qualify camera/radar/neural workloads or other platforms.
+
 <a id="phase-9221-vehicle-xacro-paths"></a>
 
 ## 2026-12-04: Phase 9.22.1 prerequisite, vehicle-description paths with spaces

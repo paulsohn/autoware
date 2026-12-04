@@ -1,0 +1,47 @@
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+load("//bazel/runtime:defs.bzl", "executable_template")
+load("//bazel/runtime:cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python:defs.bzl", "py_test")
+
+executable_template(
+    name = "verification_launcher",
+    out = "verify",
+    substitutions = {"@CYCLONEDDS_URI@": MODULAR_REPLAY_CYCLONEDDS_URI},
+    template = "verify.sh.in",
+)
+
+pkg_tar(
+    name = "replay_checks",
+    testonly = True,
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+    srcs = [
+        ":verification_launcher",
+        "//bazel/tests/modular_replay:distribution_peer",
+    ],
+    allow_duplicates_with_different_content = False,
+    compression_level = 1,
+    extension = "tar.gz",
+    include_runfiles = True,
+    preserve_mode = True,
+    stamp = 0,
+    strip_prefix = "/bazel/tests",
+)
+
+py_test(
+    name = "native_test",
+    size = "large",
+    timeout = "long",
+    srcs = ["test_native.py"],
+    args = [
+        "$(rootpath //bazel/deployments:modular_replay_bundle)",
+        "$(rootpath :replay_checks)",
+    ],
+    data = [
+        "//bazel/deployments:modular_replay_bundle",
+        ":replay_checks",
+    ],
+    main = "test_native.py",
+    tags = ["no-remote", "no-sandbox"],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+)

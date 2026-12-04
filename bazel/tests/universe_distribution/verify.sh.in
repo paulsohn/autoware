@@ -1,0 +1,18 @@
+#!/bin/bash
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+suite=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+runner="$suite/modular_replay/distribution_peer"
+launcher=$(realpath -- "${1:?usage: verify /path/to/software/run_modular}")
+shift
+unset AMENT_PREFIX_PATH COLCON_PREFIX_PATH CMAKE_PREFIX_PATH PYTHONPATH PYTHONHOME
+unset LD_LIBRARY_PATH LD_PRELOAD RUNFILES_DIR RUNFILES_MANIFEST_FILE JAVA_RUNFILES
+export PATH=/usr/bin:/bin RUNFILES_DIR="$runner.runfiles"
+export AMENT_PREFIX_PATH="$RUNFILES_DIR/_main" LD_LIBRARY_PATH="$RUNFILES_DIR/_main/lib"
+export PYTHONNOUSERSITE=1 ENABLE_AGNOCAST=0 ROS_DISTRO=lyrical
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_DOMAIN_ID=118 OMP_NUM_THREADS=1
+export CYCLONEDDS_URI='@CYCLONEDDS_URI@'
+export MODULAR_REPLAY_BUNDLE_LAUNCHER="$launcher"
+exec "$runner" "$@"

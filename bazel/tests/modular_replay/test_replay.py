@@ -158,7 +158,8 @@ class SensorReplay(unittest.TestCase):
             ('/sensing/imu/imu_data', Imu),
             ('/sensing/vehicle_velocity_converter/twist_with_covariance', TwistWithCovarianceStamped),
         ]
-        command = [str(PRODUCT), str(ENTRY)]
+        packaged_launcher = os.environ.get('MODULAR_REPLAY_BUNDLE_LAUNCHER')
+        command = [packaged_launcher] if packaged_launcher else [str(PRODUCT), str(ENTRY)]
         if LOAD:
             command += ["openmp_wait_policy:=" + profile["openmp_wait_policy"],
                         "openmp_threads:=" + str(profile["openmp_threads"])]
