@@ -35654,3 +35654,31 @@ Reviewed the published upstream vehicle.launch.xml and repository-scoped issue/P
 searches for xacro space/quote on 2026-12-04; the inspected source retains the
 unquoted command and no matching association is identified. Keep an unchecked
 finding in UPSTREAM_AWF.md with this reproducer. No issue or PR is submitted.
+
+<a id="phase-9223-build-reproducibility"></a>
+
+## 2026-12-04: Phase 9.22.3 independent build reproducibility, in progress
+
+Purpose: compare complete selected-product artifacts built natively and inside
+the minimal builder image, without obtaining their compiled outputs from the
+same cache. Earlier bootstrap executable hashes allowed remote-cache reuse and
+did not cover the runtime closure. Freeze a clean source revision, lockfile,
+platform and effective rc settings. Use fresh independent output roots and disable
+remote/disk action reuse and materialized repository-content reuse; sharing
+checksum-verified download archives remains permitted. Retain execution evidence
+and run the extracted product from each build.
+
+Add universe_distribution:compare_archives as a declared standard-library Python
+tool. Starlark owns its target/action declarations; Python reads artifact content.
+Record exact archive SHA-256 and each entry's path, type, mode, owners, timestamp,
+link target and regular-file digest. Reject duplicate/escaping names and unsupported
+entry kinds. Preserve both manifests and a structured difference report; an
+identical payload with a different compression envelope does not satisfy exact
+archive identity. Do not post-process mismatches into equality.
+
+comparison_test passes four cases: identical archives; changed content/modes/link
+targets; distinct gzip envelopes around the same payload; and missing, unsafe or
+duplicate entries. The declared CLI also executes successfully on two identical
+small archive fixtures and emits matching hashes with zero differing entries.
+These validate the comparison tool, not a host/container reproducibility result.
+Independent builds and deployment-form comparisons remain pending.

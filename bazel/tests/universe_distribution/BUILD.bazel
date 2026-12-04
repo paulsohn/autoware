@@ -2,7 +2,7 @@ load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
 load("//bazel/runtime:defs.bzl", "executable_template")
 load("//bazel/runtime:cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
-load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 
 executable_template(
     name = "verification_launcher",
@@ -44,4 +44,17 @@ py_test(
     main = "test_native.py",
     tags = ["no-remote", "no-sandbox"],
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
+)
+
+py_binary(
+    name = "compare_archives",
+    srcs = ["compare_archives.py"],
+    main = "compare_archives.py",
+    precompile = "disabled",
+)
+
+py_test(
+    name = "comparison_test",
+    srcs = ["test_compare.py", "compare_archives.py"],
+    main = "test_compare.py",
 )
