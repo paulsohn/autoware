@@ -35534,3 +35534,38 @@ cases selected alongside them. Qualification uses Linux x86_64 and Python
 replay gates also pass in 17.9 s, 18.8 s and 166.6 s, respectively. All children
 exit cleanly. This completes the launch dependency correction independently of
 the declared-rate capacity gate.
+
+<a id="phase-9221-vehicle-xacro-paths"></a>
+
+## 2026-12-04: Phase 9.22.1 prerequisite, vehicle-description paths with spaces
+
+The extracted modular product fails before robot_state_publisher starts when its
+installation prefix contains spaces. tier4_vehicle_launch constructs one command
+string with unquoted model_file and config_dir substitutions. ROS launch's Command
+uses shlex.split on POSIX; xacro receives extra positional arguments and reports
+expected exactly one input file. This is a launch argument-boundary defect, not
+a missing Bazel dependency or a Lyrical-specific API change.
+
+Inspect the original vehicle.launch.xml, vehicle.xacro and CMakeLists.txt from
+autoware_launch snapshot 45bd52eb298a9700c51eef556734c6cb0e4af364. The package has
+no original functional tests. Add a standalone description_test under
+bazel/tests/tier4_vehicle_launch, using its existing indexed resources and the
+sample vehicle/sensor providers. Copy the actual vehicle description and sensor
+calibration into plain and space-containing temporary paths. Parse and perform
+the original launch substitution, execute the real indexed xacro command and
+assert a robot containing base_link and its joint tree. Do not mock command
+execution or merely inspect quote characters.
+
+The plain-path case passes before the fix; the path-with-spaces case reproduces
+the same xacro error as the native distribution. Quote only model_file and the
+config_dir value with XML-escaped double quotes. Keep command/argument ordering,
+model selection, stderr handling and robot contents unchanged. Both cases now
+pass under the selected GNU runtime/Cyclone configuration. No implementation or
+original-test changes beyond this one launch line are required. Python/XML/BUILD
+parsing and whitespace checks pass. The separate native distribution gate still
+must qualify the entire product.
+
+Reviewed the published upstream vehicle.launch.xml and repository-scoped issue/PR
+searches for xacro space/quote on 2026-12-04; the inspected source retains the
+unquoted command and no matching association is identified. Keep an unchecked
+finding in UPSTREAM_AWF.md with this reproducer. No issue or PR is submitted.

@@ -1,0 +1,17 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "description_test",
+    srcs = ["test_description.py"],
+    data = [
+        "@tier4_vehicle_launch//:ament_index",
+        "@sample_vehicle_description//:ament_index",
+        "@sample_sensor_kit_description//:ament_index",
+    ],
+    main = "test_description.py",
+    precompile = "disabled",
+    deps = [
+        "@ament_index_python",
+        "@launch",
+    ],
+)

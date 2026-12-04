@@ -66,6 +66,29 @@ describes that review, not proof that no other upstream work exists.
 
 ## Findings
 
+### Vehicle-description command splits relocated paths containing spaces
+
+- [ ] Associate with a matching AWF change. Reviewed 2026-12-04: the
+  [published vehicle launcher](https://github.com/autowarefoundation/autoware_launch/blob/main/tier4_universe_launch/tier4_vehicle_launch/launch/vehicle.launch.xml)
+  retains the unquoted model_file/config_dir command. Repository-scoped issue/PR
+  searches for xacro space and xacro quote identify no matching association.
+
+In autoware_launch snapshot 45bd52eb298a9700c51eef556734c6cb0e4af364,
+tier4_vehicle_launch concatenates file paths into a Command substitution.
+On POSIX, launch applies shlex.split; a space-containing description or calibration
+path becomes extra xacro arguments and prevents robot_state_publisher startup.
+Quote those two path values, preserving argument order and all other behavior.
+This is a generic launch-path correction, not a Lyrical-only defect.
+
+The standalone //bazel/tests/tier4_vehicle_launch:description_test copies actual
+indexed vehicle/sensor resources into plain and space-containing directories and
+executes the source XML's command with the real xacro executable. The spaced case
+fails before the one-line correction, then both renders produce the expected
+robot/joints. Validation uses GNU/Cyclone and pinned Lyrical launch; older ROS
+releases and a separate colcon build are not qualified. See the
+[experiment](JOURNAL.md#phase-9221-vehicle-xacro-paths). No issue/PR is submitted.
+
+
 ### Dilemma-zone plotter resource ownership and cursor sequences
 
 - [ ] Associate with a matching AWF change. Reviewed 2026-12-01:
