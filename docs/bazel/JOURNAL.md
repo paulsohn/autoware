@@ -35682,3 +35682,36 @@ duplicate entries. The declared CLI also executes successfully on two identical
 small archive fixtures and emits matching hashes with zero differing entries.
 These validate the comparison tool, not a host/container reproducibility result.
 Independent builds and deployment-form comparisons remain pending.
+
+<a id="phase-9222-replay-map-permissions"></a>
+
+## 2026-12-04: Phase 9.22.2 prerequisite, public replay-map permissions
+
+The native and image-layer parity gates pass, but the isolated OCI replay fails
+before map-dependent components initialize. PCL reports that the PCD cannot be
+found; the map-hash process gives the more precise PermissionError on open(rb).
+Probe the image as its declared uid/gid 1000: the file exists, is root-owned and
+has mode 0600. This is readability, not a missing resource or attempted write.
+Do not switch the product to root or make its software filesystem writable.
+
+Inspect the checksum-pinned sample-map-rosbag.zip directly with ZipFile. Its PCD
+entry has Unix mode 0600, while the OSM and projector YAML have mode 0664. The
+asset module's http_archive preserves those modes; register_ament_files preserves
+the data, and pkg_tar's root ownership exposes the private-file problem at
+deployment. Owner-readable native extraction alone cannot validate a non-root
+image. All payload bytes and indexed paths are otherwise correct.
+
+Normalize only the three public data files to 0644 in the owning replay-map
+module's acquisition rule. Keep the archive URL, archive checksum and three
+payload checksums unchanged. This is build-support metadata, with no Autoware
+implementation, middleware, map coordinates or runtime-permission relaxation.
+The existing map_test gains a public-read/non-executable export case. Before
+the fix, its byte/projection and relocated-index cases pass but the readability
+case fails. Afterward all three cases pass under GNU/Cyclone runtime/no-agnocast.
+CMake/colcon support is unchanged; reuse its earlier interoperability evidence.
+The corrected product still requires the complete distribution gate separately.
+
+Document public resource export modes with the asset ownership contract and link
+it from the adoption checklist. Keep this asset-module correction separate from
+OCI/OSTree composition. No upstream source patch is proposed: the provider owns
+its published resource permissions irrespective of the archive creator's modes.

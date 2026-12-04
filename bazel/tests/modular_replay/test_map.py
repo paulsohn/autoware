@@ -46,6 +46,13 @@ class ReplayMap(unittest.TestCase):
         self.assertEqual(yaml.safe_load((original / 'map_projector_info.yaml').read_text())['mgrs_grid'], '54SVE')
         self.assertNotEqual(original, share)
 
+    def test_exported_resources_are_publicly_readable(self):
+        share = Path(get_package_share_directory(PACKAGE))
+        for name in DIGESTS:
+            mode = (share / name).stat().st_mode
+            self.assertEqual(mode & 0o444, 0o444, name)
+            self.assertEqual(mode & 0o111, 0, name)
+
     def test_relocated_lookup(self):
         with tempfile.TemporaryDirectory() as temporary:
             prefix = Path(temporary)

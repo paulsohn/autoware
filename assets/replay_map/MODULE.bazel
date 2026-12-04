@@ -10,6 +10,8 @@ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "ht
 http_archive(
     name = "map_data",
     build_file = "//:archive.BUILD.bazel",
+    # The ZIP's PCD is 0600; deployed public resources must be readable by the runtime uid.
+    patch_cmds = ["chmod 0644 lanelet2_map.osm map_projector_info.yaml pointcloud_map.pcd"],
     sha256 = "07e2da0b0bf12e2324f7083c2ce5556fb8044c50cef1da6428ab9084c3903bc8",
     strip_prefix = "sample-map-rosbag",
     urls = ["https://autoware-files.s3.us-west-2.amazonaws.com/maps/demos/sample-map-rosbag.zip"],

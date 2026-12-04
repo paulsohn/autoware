@@ -11,6 +11,10 @@ Copyright 2020 TIER IV, Inc., as attributed by the tutorial. Source URL and
 checksums were verified on 2026-12-01. The archive is 3,069,199 bytes with SHA-256
 07e2da0b0bf12e2324f7083c2ce5556fb8044c50cef1da6428ab9084c3903bc8.
 The checksum defines the accepted input; no map payload is committed or edited.
+The Bazel acquisition rule normalizes these public data files to mode 0644.
+The upstream ZIP stores its PCD as 0600, which is unreadable to a non-root runtime
+after root-owned image assembly. This changes permissions only, preserving the
+payload checksums below.
 
 | Installed file | Bytes | SHA-256 |
 | --- | ---: | --- |

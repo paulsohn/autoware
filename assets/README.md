@@ -43,6 +43,17 @@ and package metadata. Use logical names, not metarepository `//assets/` paths.
 The root selects the concrete repository/revision; `bazel/` remains the primary
 product/validation/packaging consumer.
 
+## Public resource permissions
+
+Bazel asset providers declare readable, non-executable modes for their public
+data files at acquisition/export. Archive-created permissions may depend on the
+producer's umask; owner-readable files can become inaccessible when packaging
+assigns root ownership and the deployed process uses another uid. Packaging
+should preserve the provider's intended modes. Validate access as the actual
+runtime identity, including inside read-only images. See the
+[replay-map provider](replay_map/README.md) and its
+[permission experiment](../docs/bazel/JOURNAL.md#phase-9222-replay-map-permissions).
+
 ## Proposed selection and packaging
 
 - Development products select declared sample resources, so a fresh checkout

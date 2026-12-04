@@ -305,7 +305,9 @@ only when your current target demonstrates the need.
   [Supervisor convention](DEVELOPING.md#s6-core-image);
   [evidence: supervised core](JOURNAL.md#2026-11-21-phase-722--s6-core-service-supervision).
 - [ ] Separate builder-host, build-environment and runtime prerequisites; declare
-  runtime resources once and reuse them for packaging.
+  runtime resources once and reuse them for packaging. Validate public resource
+  modes as the deployed uid; see [asset export permissions](../../assets/README.md#public-resource-permissions)
+  and the [replay-map evidence](JOURNAL.md#phase-9222-replay-map-permissions).
   [Packaging and deployment requirements](#runtime-packaging-and-deployment-requirements);
   [middleware discovery capacity evidence](JOURNAL.md#2026-11-22-phase-733--original-headless-planning-simulator-product);
   [Desktop driver ABI evidence](JOURNAL.md#2026-11-22-phase-734--desktop-glx-runtime-abi);
