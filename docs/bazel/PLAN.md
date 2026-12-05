@@ -305,7 +305,8 @@ only when your current target demonstrates the need.
   [Supervisor convention](DEVELOPING.md#s6-core-image);
   [evidence: supervised core](JOURNAL.md#2026-11-21-phase-722--s6-core-service-supervision).
 - [ ] Test independent compilation across physical source paths before claiming
-  artifact identity; retain mismatches and functional outcomes separately.
+  artifact identity; retain mismatches, functional outcomes and persistent
+  recovery state separately.
   [Comparison convention](DEVELOPING.md#independent-distribution-build-checks);
   [evidence: NVCC source-path identities](JOURNAL.md#phase-9223-build-reproducibility).
 - [ ] Separate builder-host, build-environment and runtime prerequisites; declare

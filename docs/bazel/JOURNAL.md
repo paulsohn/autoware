@@ -35762,6 +35762,35 @@ and collect all results even when the known mismatch prevents the exact-identity
 gate passing. Phase 9.22.3 remains incomplete; no host/container identity result
 is claimed.
 
+Persistent qualification setup, 2026-12-05: the temporary working directory is
+no longer available after a host reboot. The archived host build/replay and NVCC
+probe evidence remains available, but no final container outcome can be claimed
+from that record. Retain this as prior evidence; do not restore a successful
+stage marker when the corresponding actual artifacts are absent.
+
+Prepare a new persistent experiment at producer
+985bce3f8969197b1dcf538c5a52ba8c9a0790f0, whose product code and pins match the
+previous producer; the intervening commit changes reporting documentation only.
+The two materialized source manifests match, with SHA-256
+5906b0ad69d9f1f6932dd138fcfef6373f6b3735aba5107fd79fcf12789697cf.
+The controlled rc retains SHA-256
+c4cf17f87eaba16f5b36ed105af2ce96a5f914fe913a731a25e21cbe8b3f7aa2.
+Keep the same qualified builder image and separate initially empty output roots.
+Copy and verify the existing test-only replay archive and OSTree SDK into the
+persistent experiment too, rather than depending on another output tree's
+continued existence. The model snapshots contain materialized payloads.
+
+Use atomic, flushed checkpoint replacement, an exclusive controller lock and
+artifact file/directory synchronization before recording retained build outputs.
+Verification reads the frozen product's test/comparison scripts. A continuation
+validates source/configuration receipts and any retained artifact hashes; it may
+reuse only its own environment's output root. An interrupted checkout check is
+recreated from the retained immutable archive. Syntax, atomic checkpoint,
+controller exclusion, paired input-manifest and fresh-output-root checks pass.
+The host build is running; full comparison and both artifact replay results
+remain pending for this attempt. The known NVCC issue remains an exact-identity
+failure, not an exclusion or normalization rule.
+
 <a id="phase-9222-universe-distribution"></a>
 
 ## 2026-12-04: Phase 9.22.2 selected Universe OCI/OSTree assembly

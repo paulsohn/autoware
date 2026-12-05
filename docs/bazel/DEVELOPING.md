@@ -1643,6 +1643,14 @@ OSTree defaults to retaining 3% of the repository filesystem. Budget additional
 room for unpacking, objects and checkouts. Preserve accepted artifact receipts
 and required runtime companions before pruning build caches.
 
+Keep long-running qualification state under persistent ignored scratch storage,
+including source snapshots, output bases, runtime companions, actual artifacts
+and input/configuration receipts. Temporary storage is for disposable action or
+test staging. Save stage checkpoints atomically and publish the complete artifact
+set before recording a build as retained. Use one controller per experiment;
+after interruption, verify retained artifact hashes before reusing a completed
+stage. Logs alone do not recover an absent software artifact.
+
 Compare full native archive bytes and per-entry metadata/content with
 //bazel/tests/universe_distribution:compare_archives. For OCI, verify referenced
 blob sizes/digests and compare the descriptor graph; export tar ordering is not
