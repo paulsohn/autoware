@@ -5,6 +5,14 @@ bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
 bazel_dep(name = "rules_cuda", version = "0.4.0")
+single_version_override(
+    module_name = "rules_cuda",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_cuda:import_test_runtime.patch",
+        "//third_party/rules_cuda:logical_source_path.patch",
+    ],
+)
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1")
 bazel_dep(name = "rules_python", version = "2.5.1")
 bazel_dep(name = "rules_shell", version = "0.6.1")

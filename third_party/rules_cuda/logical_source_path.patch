@@ -1,0 +1,54 @@
+Affected module: rules_cuda 0.4.0, non-MSVC NVCC toolchain; qualified compiler
+CUDA redist 13.2.2 / nvcc V13.2.86, Linux x86_64/sm_120.
+
+Observed failure: RDC registration identifiers contain the CRC32 of NVCC's
+canonical source path, so independent builds differ despite --frandom-seed.
+
+Rationale and scope: add an opt-in nvcc_logical_source_path feature. Only RDC
+CudaCompile actions forward their declared logical source path to the frontend.
+Keep source identities distinct and temporaries beside the declared object.
+Preserve fixed seeds, device linking and non-RDC actions.
+This is a version-bound workaround using an internal frontend option, not a
+vendor-supported interface or post-build binary rewriting. Requalify on upgrades.
+
+Verification: the two-root one-kernel probe has equal object hashes. The
+same-basename cross-TU fixture has equal PIC/non-PIC compile and device-link
+objects across physical roots; all six negative-control objects differ. Its real
+GPU behavior and the declared checker pass. All 37 selected generic runners
+and all eight occupancy-grid runners pass under Cyclone DDS/no-agnocast.
+Full corrected product artifact identity remains pending.
+
+Upstream: no associated fix or submitted issue; see docs/bazel/UPSTREAM_RCR.md
+section nvcc-rdc-source-path-identity for the original reproducer and limitations.
+
+--- a/cuda/private/toolchain_configs/nvcc.bzl
++++ b/cuda/private/toolchain_configs/nvcc.bzl
+@@ -594,6 +594,20 @@
+                 flag_groups = [flag_group(flags = ["--frandom-seed=%{output_file}"])],
+             ),
+         ] if nvcc_version_ge(ctx, 12, 9) else [],
++    )
++
++    # NVCC 13.2 frontend workaround; opt in only with relocation qualification.
++    nvcc_logical_source_path_feature = feature(
++        name = "nvcc_logical_source_path",
++        flag_sets = [
++            flag_set(
++                actions = [ACTION_NAMES.cuda_compile],
++                flag_groups = [flag_group(
++                    flags = ["--objdir-as-tempdir", "-Xcudafe", "--orig_src_path_name=%{source_file}"],
++                    expand_if_true = "use_rdc",
++                )],
++            ),
++        ],
+     )
+ 
+     cuda_device_debug_feature = feature(
+@@ -641,6 +655,7 @@
+         nvcc_relaxed_constexpr_feature,
+         nvcc_extended_lambda_feature,
+         nvcc_fixed_random_seed_feature,
++        nvcc_logical_source_path_feature,
+         cuda_device_debug_feature,
+     ]
+ 

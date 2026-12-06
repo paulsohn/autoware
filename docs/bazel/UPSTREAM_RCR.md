@@ -616,9 +616,52 @@ the observed canonical-source-path component is separate from their tested
 controls. No newer compiler fix is qualified and no vendor binary or Autoware
 algorithm is patched.
 
-Proposed upstream action: add a relocation-sensitive RDC reproducibility case
-to the CUDA rules/compiler qualification and provide a supported way to base
-registration identities on logical source identity. Keep source-relative or
-fixed-seed logical identities unique across translation units. Do not present
-cache reuse as independent compilation, normalize produced binaries afterward,
-or treat the current finding as a successful host/container identity result.
+Local correction candidate, 2026-12-06: add an opt-in
+nvcc_logical_source_path feature to rules_cuda's non-MSVC toolchain. For RDC
+CudaCompile actions only, combine --objdir-as-tempdir with
+-Xcudafe --orig_src_path_name=<logical source_file>. Retain the per-output random
+seed and normal device link. The source-path option reaches both cudafe++ and
+cicc through the NVCC driver, removing the canonical-path contribution;
+object-directory temporaries also remove tmpxft process IDs from host debug
+information. These are producer inputs; no produced binary is normalized.
+
+The two-root fixture uses two separate kernel.cu files and a cross-file device
+function call, with PIC and non-PIC compilation and device linking. The raw
+four compile objects and two link objects match with both controls; all six
+negative-control objects differ. Distinct source identities remain distinct,
+and the real GPU behavior test passes. The selected toolchain/utility and
+CUDA Eigen/RDC gate passes all 37 runners; the affected occupancy-grid gate
+also passes all eight runners under Cyclone DDS/no-agnocast. See the
+[correction experiment](JOURNAL.md#phase-9223-nvcc-correction) and the
+[repeatable compiler check](DEVELOPING.md#nvcc-rdc-reproducibility).
+Full corrected product artifact equality remains unqualified.
+
+This is a pinned-toolchain workaround, not a vendor-supported source-mapping
+API. The frontend option is absent from the public NVCC option reference, and
+NVIDIA documents that [compiler internals may change between releases](https://docs.nvidia.com/cuda/archive/13.2.0/cuda-compiler-driver-nvcc/index.html#nvcc-phases).
+Qualification is CUDA redist 13.2.2/nvcc V13.2.86, Linux x86_64/sm_120 and the
+recorded Clang/GNU runtime. Keep the feature disabled by default upstream;
+requalify compiler upgrades and do not infer MSVC, Windows or ARM coverage.
+
+The contribution owner is [bazel-contrib/rules_cuda](https://github.com/bazel-contrib/rules_cuda),
+which is distributed through BCR. First discuss the minimal reproducer and the
+internal-option maintenance risk there, and seek a public NVIDIA correction.
+A proposed rules_cuda change should retain opt-in behavior, tested version
+boundaries, unchanged non-RDC/device-link actions and source uniqueness across
+same-basename, generated and external-repository inputs. Add GPU-free independent
+compile/link identity checks with negative controls, plus a separate GPU runtime
+check; fit the upstream Bazel/platform test matrix. Generated/external-source
+and broader platform/version cases remain upstream-qualification work, not
+claims made by the current fixture. Prefer a source-project release followed by
+BCR publication; BCR presubmit validates distribution metadata and selected
+build/test targets, not NVIDIA support for an internal flag. See the
+[BCR contribution guide](https://github.com/bazelbuild/bazel-central-registry/blob/main/docs/README.md).
+
+The utility gate separately exposes three cc_import_versioned_sos test failures
+when the selected toolchain supplies shared libstdc++/libunwind. Their assertions
+count implicit runtime libraries as if the import macro supplied them. Restrict
+the checks to target-owned linker inputs, retaining every expected imported name
+and the missing-library case; all three original fixtures then pass. Propose
+that test-portability correction separately from the NVCC code-generation
+feature. The local patches are separate files. No upstream issue or PR has been
+submitted for either change.

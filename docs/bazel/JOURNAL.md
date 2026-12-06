@@ -35655,6 +35655,64 @@ searches for xacro space/quote on 2026-12-04; the inspected source retains the
 unquoted command and no matching association is identified. Keep an unchecked
 finding in UPSTREAM_AWF.md with this reproducer. No issue or PR is submitted.
 
+<a id="phase-9223-nvcc-correction"></a>
+
+## 2026-12-06: Phase 9.22.3 NVCC RDC producer correction
+
+Purpose: make independent CUDA compilation insensitive to physical checkout
+paths without changing algorithms, disabling RDC or rewriting output binaries.
+Retain CUDA redist 13.2.2/nvcc V13.2.86, rules_cuda 0.4.0, Clang 21.1.8,
+libstdc++ 13.3.0 and sm_120. Inspect actual CudaCompile/CudaDeviceLink commands,
+verbose frontend invocations, registration symbols and raw object bytes.
+The generic module gate covers all selected toolchain_config_lib,
+toolchain_configs and utils suites, plus both third_party/cuda GPU runners.
+
+Keep the known negative control: numeric seeds do not remove the canonical
+path prefix, and setting PWD to /proc/self/cwd or dot does not change it.
+The verbose NVCC driver invokes cudafe++ and cicc with orig_src_path_name set
+to the resolved input. Forward -Xcudafe --orig_src_path_name=<logical input>
+through the driver; the one-kernel objects now match across two physical roots.
+This is an internal frontend option, not a newly documented public NVCC API.
+NVIDIA's [phase documentation](https://docs.nvidia.com/cuda/archive/13.2.0/cuda-compiler-driver-nvcc/index.html#nvcc-phases)
+warns that internal implementation details can change across releases.
+
+Strengthen the probe to two separate kernel.cu files in different directories,
+with a device function defined in one and called from the other. Compile both
+PIC and non-PIC and perform both device links. The registration names now
+match between roots and remain distinct between sources, but the compile
+objects still differ: nm and strings show tmpxft process IDs and temporary
+paths in host debug information. Add the documented --objdir-as-tempdir option
+to the same compile actions. All six raw objects now match across roots;
+removing both controls makes all six differ. Keep per-output fixed seeds and
+device linking unchanged.
+
+Add the opt-in nvcc_logical_source_path feature to the non-MSVC configuration
+in a generic rules_cuda patch. Expand the logical source variable per action,
+with use_rdc guarding the flags. Non-RDC compilation and device-link flags are
+unchanged. Keep selection at the affected targets; a global --features setting
+also changes unrelated C++ configurations. Add the cross-TU fixture and its
+GPU behavior runner under third_party/cuda. The declared check_relocation tool
+replays aquery commands under two fresh roots, stores commands/logs/hashes and
+checks the negative control, positive equality and source uniqueness. It tests
+compiler output; Starlark remains the owner of build metadata/actions. Repeat
+the procedure in the [CUDA guide](DEVELOPING.md#nvcc-rdc-reproducibility).
+
+The utility suite exposes three unrelated import-fixture failures: it counts
+implicit libstdc++.so.6 and libunwind.so.1 as unexpected imported SDK libraries.
+Restrict those assertions to linker inputs owned by the imported target rather
+than filtering runtime names. All expected imported files and the missing-library
+case remain checked. Keep this test-compatibility correction in a separate
+patch file from the code-generation change.
+
+Verification: all 37 selected generic runners pass, including both GPU runners;
+rdc_test checks the two distinct kernel results and cross-file device call.
+The declared relocation tool also passes: all six negative-control objects
+differ and all six corrected objects match; registration names stay unique.
+Its data dependency retains the built fixture and compiler execution tree.
+Full selected product artifact equality is not established by this module gate. The internal
+option needs requalification on upgrades; no Windows/MSVC/ARM or broader CUDA
+version claim is made. No upstream issue or PR is submitted.
+
 <a id="phase-9223-build-reproducibility"></a>
 
 ## 2026-12-04: Phase 9.22.3 independent build reproducibility, in progress
@@ -35840,11 +35898,10 @@ native_replays_passed=true, ostree_integrity_passed=true and
 exact_artifact_identity_passed=false. The controller exits nonzero for this
 failed identity gate after collecting all results; the exit is not a build
 failure or an unfinished replay. Phase 9.22.3 remains incomplete because exact
-identity is required. Next, qualify a supported correction at the CUDA producer
-using the small relocation-sensitive reproducer before another full product
-build. Do not repeat the unchanged full build, normalize the artifacts or mark
-the known difference as an exclusion. This update changes documentation only;
-no additional runtime rerun is needed for the reporting edits.
+identity is required. The [CUDA producer experiment](#phase-9223-nvcc-correction) now qualifies an
+opt-in pinned-toolchain workaround at the small-reproducer/module boundary.
+Corrected full product comparisons remain pending. Keep the original failure
+evidence; do not normalize the artifacts or mark the difference as an exclusion.
 
 <a id="phase-9222-universe-distribution"></a>
 

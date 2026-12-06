@@ -1,0 +1,27 @@
+Affected module/version: rules_cuda 0.4.0, cc_import_versioned_sos analysis tests.
+Observed failure: all three import fixtures report unexpected libstdc++.so.6 and
+libunwind.so.1 with a declared shared C++ runtime in the selected toolchain.
+Rationale/scope: compare the target-owned linker inputs, which are the shared
+libraries this macro imports. Implicit runtime providers are separate owners;
+keep every expected import assertion and all three original fixtures.
+Verification: all three fixtures reproduce the failure before this change;
+all 35 selected CUDA utility/configuration runners pass, including these three.
+Upstream status: no association or submitted issue. Inspected the pinned module;
+this is test/toolchain compatibility, independent of the NVCC code-generation fix.
+
+--- a/tests/utils/cc_import_versioned_sos/cc_import_versioned_sos_test.bzl
++++ b/tests/utils/cc_import_versioned_sos/cc_import_versioned_sos_test.bzl
+@@ -7,8 +7,12 @@
+ 
+     expected_libraries = {filename: False for filename in ctx.attr.expected_libraries}
+ 
+-    linking_context = analysistest.target_under_test(env)[CcInfo].linking_context
++    target = analysistest.target_under_test(env)
++    linking_context = target[CcInfo].linking_context
+     for linker_input in linking_context.linker_inputs.to_list():
++        # Assert the imported libraries, independently of implicit toolchain runtimes.
++        if linker_input.owner != target.label:
++            continue
+         for library in linker_input.libraries:
+             dynamic_library = library.dynamic_library
+             if dynamic_library == None:

@@ -1,5 +1,6 @@
 load("@rules_cuda//cuda:defs.bzl", "cuda_library")
 load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_python//python:defs.bzl", "py_binary")
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
@@ -19,4 +20,28 @@ cc_test(
     srcs = ["test_eigen.cpp"],
     deps = [":eigen_test_kernel", "@googletest//:gtest_main", "@rosdistro//cc:eigen"],
     tags = ["no-remote", "no-sandbox", "requires-gpu"],
+)
+
+cuda_library(
+    name = "rdc_test_kernels",
+    testonly = True,
+    srcs = ["test_rdc/first/kernel.cu", "test_rdc/second/kernel.cu"],
+    features = ["nvcc_logical_source_path"],
+    rdc = True,
+    deps = ["@cuda//:cuda_runtime"],
+)
+
+cc_test(
+    name = "rdc_test",
+    srcs = ["test_rdc.cpp"],
+    tags = ["no-remote", "no-sandbox", "requires-gpu"],
+    deps = [":rdc_test_kernels", "@googletest//:gtest_main"],
+)
+
+py_binary(
+    name = "check_relocation",
+    testonly = True,
+    srcs = ["check_relocation.py"],
+    data = [":rdc_test_kernels"],
+    main = "check_relocation.py",
 )

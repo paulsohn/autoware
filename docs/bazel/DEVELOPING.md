@@ -2294,7 +2294,8 @@ pinned CUDA configuration in third_party/cuda/cuda.MODULE.bazel, while .bazelrc
 selects the product GPU architecture and compiler. Consumer modules declare rules_cuda and
 use its toolchain extension's `cuda` repository; they must not auto-detect a host
 CUDA installation or depend on metarepository labels. The current toolkit is
-CUDA 13.2.2 with upstream rules_cuda 0.4.0, nvcc and hermetic Clang 21.1.8
+CUDA 13.2.2 with rules_cuda 0.4.0 and the patches selected at root, nvcc
+and hermetic Clang 21.1.8
 with libstdc++ 13.3.0. The default product GPU target is sm_120. Use the stock
 CUDA CRT and Eigen 5.0.1.bcr.1 headers; the selected GNU configuration does not
 need a libc++ policy override or the earlier CRT/invocation-trait patches.
@@ -2327,6 +2328,52 @@ The GPU test runs locally with device access (no-remote/no-sandbox/requires-gpu)
 The host provides the compatible NVIDIA driver/device, not a build toolkit.
 Check its XML for all 17 cases and zero skips/errors/failures; a missing-device
 skip or zero registered cases is not a completed module gate.
+
+### NVCC RDC reproducibility
+
+RDC targets that require relocation-stable objects request
+features = ["nvcc_logical_source_path"]. The root selects the rules_cuda patch
+from third_party/rules_cuda; the feature is opt-in and only affects RDC
+CudaCompile actions in the non-MSVC NVCC toolchain. Keep the setting on the
+affected target rather than changing every C++ configuration with a global
+--features option.
+
+The qualified CUDA 13.2.2/nvcc V13.2.86 workaround combines
+--objdir-as-tempdir with -Xcudafe --orig_src_path_name=<logical source_file>.
+The first keeps temporary names stable; the second removes canonical checkout
+paths from registration identifiers. Keep the existing per-output random seed
+and distinct logical source paths. No generated binary is rewritten, and RDC
+and device linking remain enabled.
+
+The frontend option is internal, not a vendor-supported API. Requalify on any
+compiler/toolchain upgrade, including distinct same-basename sources and
+cross-translation-unit device calls. Linux x86_64/sm_120 is qualified; do not
+infer Windows/MSVC or ARM coverage. Run the complete affected consumer suite
+and //third_party/cuda:eigen_test plus :rdc_test on the real GPU.
+
+For the GPU-free relocation check, capture the fixture's declared actions and
+replay them under new physical roots. Starlark defines the actions; the Python
+checker exercises those compiler commands and inspects the untouched outputs.
+It requires an existing fixture build and a symbol reader such as the selected
+LLVM toolchain's llvm-nm (pass --nm), or nm on PATH. Its output directory must
+not exist. Run no concurrent Bazel invocation that changes the execution tree.
+
+```sh
+bazel build --config=runtime --config=no-agnocast //third_party/cuda:rdc_test_kernels
+cuda_execroot="$(bazel info execution_root)"
+bazel aquery --config=runtime --config=no-agnocast \
+  --output=jsonproto --include_artifacts=false \
+  'mnemonic("Cuda.*", //third_party/cuda:rdc_test_kernels)' > /tmp/cuda-rdc-actions.json
+bazel run --config=runtime --config=no-agnocast //third_party/cuda:check_relocation -- \
+  --actions=/tmp/cuda-rdc-actions.json --execroot="$cuda_execroot" \
+  --output=/tmp/cuda-rdc-relocation
+```
+
+Require four compile objects and two device-link objects to differ in the
+negative control and to match with the feature enabled, with distinct
+registration identities for the two same-named sources. This is a compiler
+regression check; product archive/OCI/OSTree identity remains a separate gate.
+See the [qualification](JOURNAL.md#phase-9223-nvcc-correction).
 
 ### CUDA point-cloud preprocessing
 

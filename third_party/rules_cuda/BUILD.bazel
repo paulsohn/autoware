@@ -1,0 +1,4 @@
+exports_files([
+    "import_test_runtime.patch",
+    "logical_source_path.patch",
+])
