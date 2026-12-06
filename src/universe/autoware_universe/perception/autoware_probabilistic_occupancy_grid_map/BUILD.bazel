@@ -23,6 +23,7 @@ cuda_library(
         "--expt-relaxed-constexpr",
         "-diag-suppress=20012",
     ],
+    features = ["nvcc_logical_source_path"],
     includes = ["include"],
     # raytrace is a device function shared between CUDA translation units.
     rdc = True,

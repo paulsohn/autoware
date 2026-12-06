@@ -35655,6 +35655,32 @@ searches for xacro space/quote on 2026-12-04; the inspected source retains the
 unquoted command and no matching association is identified. Keep an unchecked
 finding in UPSTREAM_AWF.md with this reproducer. No issue or PR is submitted.
 
+<a id="phase-9223-occupancy-cuda-identity"></a>
+
+## 2026-12-06: Phase 9.22.3 occupancy-grid CUDA identity selection
+
+Purpose: apply the qualified NVCC producer workaround to the only selected
+Autoware target using RDC. The root already selects the generic rules_cuda
+patch; the package's kernels target requests nvcc_logical_source_path. Retain
+all five CUDA sources, rdc=True, normal device linking, compiler/architecture
+pins and existing public targets. Only BUILD metadata changes; no implementation,
+original test, transport selection or algorithm is modified.
+
+The complete package gate uses Cyclone DDS/no-agnocast and actual GPU access:
+three original native runners (test_utils, costmap_unit_tests and
+fusion_policy_unit_tests), both original pointcloud/fusion launch runners,
+launch_test, gpu_test and transport_test. All eight runners pass with zero
+failures. GPU checks exercise fixed/projective mapping, cross-file ray tracing,
+Bayesian updates and indexed node behavior. The accompanying 37-runner generic
+CUDA gate also passes; reuse unchanged passing results within that gate.
+Routine target/configuration selection follows the CUDA development guide.
+
+This completes the affected module's gate, not Phase 9.22.3. The previously
+retained host/container distributions precede the correction and remain valid
+negative evidence. Rebuild the affected distribution targets in each builder's
+own retained output root, then compare the new native/OCI/OSTree artifacts and
+run both new packaged replays. Do not share compiled outputs between builders.
+
 <a id="phase-9223-nvcc-correction"></a>
 
 ## 2026-12-06: Phase 9.22.3 NVCC RDC producer correction
