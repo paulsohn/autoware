@@ -2225,6 +2225,36 @@ full domain-resource switching are deferred. No automatic OS or host service
 installation is performed. See the
 [adoption gate](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
 
+## Target and execution platforms
+
+Keep the platform running an action separate from the platform of its output.
+Code generators, compiler executables and assembly utilities must run on their
+execution platform; generated application code, native Python extensions and
+shipped libraries must match the target platform. Declare action tools with
+cfg="exec" or the appropriate toolchain. A utility shipped for an application's
+subprocess is a target dependency, even if the build also uses a host copy.
+
+Select target-specific archives and SDKs through explicit platform constraints
+and providers, never the builder's uname. Repository acquisition is not a target
+configuration transition: make required variants available as separate pinned
+inputs and select the appropriate provider in the configured graph. Keep root
+version/product selection and component dependency boundaries intact.
+
+The existing //bazel/platforms:linux keeps the native host-derived CPU and pinned
+GNU ABI. //bazel/platforms:linux_x86_64 states an explicit Linux x86 execution
+contract; //bazel/platforms:jetpack_aarch64 states Linux AArch64 with the same
+initial GNU ABI selections. An analyzed platform is not a qualified compiler,
+SDK or runtime profile; consult [current qualification](PLAN.md#phase-81-target-contract).
+GPU code architecture is a separate choice from the application's CPU platform.
+
+For a cross-built product, inspect ELF machine type, interpreter, symbol versions
+and shared-library closure, including dlopen and native Python imports. An OCI
+architecture field cannot convert its payload. Execute target tests only with
+an explicit compatible runner. QEMU user mode and system emulation establish
+different evidence; neither establishes physical GPU, kernel-driver or real-time
+behavior. A single emulator prefix is insufficient to qualify a launcher's
+entire subprocess tree without a demonstrated child-execution mechanism.
+
 ## C++ runtime policy
 
 The root Linux platform selects Clang 21.1.8, libstdc++ 13.3.0 and the glibc

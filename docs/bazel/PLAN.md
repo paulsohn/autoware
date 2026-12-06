@@ -170,6 +170,11 @@ only when your current target demonstrates the need.
   [constructor shutdown and active-executor evidence](JOURNAL.md#phase-9202-constructor-shutdown);
   [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi);
   [composed runtime aliases](JOURNAL.md#phase-9201-runtime-aliases).
+- [ ] Separate execution tools from target payloads before cross-building. Select
+  target archives from explicit platform constraints, then verify ELF architecture,
+  interpreter and dependency closure. See the
+  [platform convention](DEVELOPING.md#target-and-execution-platforms) and
+  [Phase 8 audit](#phase-81-target-contract).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);
@@ -3506,29 +3511,83 @@ throughput, Fast DDS and ARM64 remain separate gates. Costly checks are opt-in
 through --config=expensive; reuse unchanged product behavior evidence while
 iterating, but require actual packaged execution for this phase's acceptance.
 
+## Phase 8 — JetPack 7.2.1 software compatibility (in progress)
+
+Cross-build selected AArch64 targets on the Linux x86_64 builder, retaining
+component module boundaries. Qualify binary architecture, link/resource closure
+and CPU behavior through emulation. Physical Thor execution, GPU behavior,
+drivers, kernel-coupled Agnocast execution, performance and real-time behavior
+remain unverified; they are not completion requirements for this software gate.
+Keep the existing x86 profile available throughout.
+
+| Subphase | Scope and exit gate | Status |
+| --- | --- | --- |
+| 8.1 | Define execution/target/runtime contracts, analyze explicit platforms and inventory architecture-bound inputs with their owning follow-up. | Complete, 2026-12-07; [audit evidence](JOURNAL.md#phase-81-target-contract). No application cross-build is qualified yet. |
+| 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | Next. |
+| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | Pending 8.2. |
+| 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
+| 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
+
+Before each package group, enumerate its full existing suite and the applicable
+CPU, cross-compile and hardware-only cases. Preserve hardware-only cases as
+unverified evidence; do not turn them into passing skips or claim that an ARM
+build proves the module's hardware behavior. Reuse existing targets and suites;
+do not create aggregate targets merely to batch work. Fast DDS still requires
+fresh explicit approval. BEVFormer retains its existing deferral.
+
+<a id="phase-81-target-contract"></a>
+
+### Phase 8.1: target contract and dependency audit (complete)
+
+The [archived JetPack 7.2.1 release](https://developer.nvidia.com/embedded/jetpack/downloads/archive-7.2.1)
+confirms Jetson Linux 39.2.1, Ubuntu 24.04, CUDA 13.2.2, TensorRT 10.16.2
+and cuDNN 9.20.0 (checked 2026-12-07). Keep this baseline: the moving downloads
+page now describes 7.2.2 with TensorRT 11.4.1. Release metadata is not an SDK
+artifact pin; select exact archives and verify their checksums in the owning
+dependency task. The existing x86 TensorRT 10.16.1 and cuDNN 9.21 inputs are not
+evidence of compatibility with this target SDK.
+
+| Role | Contract |
+| --- | --- |
+| Builder and execution tools | Linux x86_64; pinned Bazel 9.3.2 and Clang 21.1.8. ROS/acados generators, compiler, archivers and image/OSTree assembly tools execute here. No target driver or target kernel module is needed to compile. |
+| CPU target | Linux little-endian AArch64 ELF, LP64 GNU ABI, initially generic CPU code without builder-native instruction tuning. Explicit //bazel/platforms:jetpack_aarch64; it does not inherit @platforms//host. |
+| Compiler runtime inputs | Retain the existing GNU glibc 2.34 compile/link floor and libstdc++ 13.3.0 selection as the first cross-toolchain hypothesis. Source-built target runtimes must be ARM; execution runtimes must remain x86. Qualify the existing GNU patches on ARM before accepting them there. |
+| Application runtime | Ubuntu 24.04 AArch64 userspace, including its real loader/glibc. The compiler's older ABI floor does not lower imported SDK/wheel requirements. Inspect PT_INTERP, symbol versions, DT_NEEDED, dlopen resources and Python SOABI throughout the product. |
+| GPU target | Thor compute capability 11.0, hence planned sm_110, independently of AArch64 CPU selection. Use x86 execution tools with ARM target CUDA libraries; do not substitute an ARM nvcc executable for a cross compiler. NVIDIA's [compute-capability table](https://developer.nvidia.com/cuda/gpus) confirms the device family. |
+| Behavior runner | Start with an explicitly invoked, checksum-pinned x86 QEMU AArch64 user emulator and matching target loader/sysroot. For launcher subprocesses/services use a qualified ARM VM or explicitly provisioned binfmt environment. Do not silently install a host-wide handler. |
+
+The existing //bazel/platforms:linux remains the unchanged native default.
+The new //bazel/platforms:linux_x86_64 states the initial execution constraints
+explicitly. Platform declarations alone do not select every binary SDK, enable
+emulation or qualify a build. Add --config=jetpack-aarch64 in 8.2 when the first
+working cross-build selection can be demonstrated; no such config exists yet.
+Keep CPU platform selection, GPU architecture and emulator execution distinct.
+
+Audit of the current tracked inputs and already materialized pinned registry
+definitions, 2026-12-07. These are observed restrictions and follow-up gates,
+not claims that missing ARM inputs have been acquired or compiled:
+
+| Owner / inspected inputs | Finding and next experiment |
+| --- | --- |
+| LLVM 0.8.25.rcr.0; root MODULE.bazel, toolchain/declare_toolchains.bzl and platforms/common.bzl | Already declares linux_x86_64_to_linux_aarch64; query confirms the x86 execution/ARM target constraints. ARM GNU loader/runtime rules exist. Root requests only X86 in llvm.configure; inspect actual compiler backend/action selection and request AArch64 if needed for source-built LLVM tools. Start here in 8.2, without replacing the toolchain. |
+| RCR rosdistro Python MODULE and rosidl_generator_cpp aspects | pip_ros already declares linux_aarch64 alongside linux_x86_64; the C++ generator executable uses cfg="exec". Verify actual native wheel/interpreter and generated typesupport selection through the 8.2 ROS action graph, then Python imports in 8.3. Metadata support alone does not prove wheel availability. |
+| Root python_libgcc_linux_x86_64; third_party/scipy, python_ml, hilspy | Custom numerical/native wheels and GNU unwinder payloads explicitly select x86_64/Conda linux-64. Provide ARM variants for selected target consumers, keep x86 variants for execution consumers, and test native imports/exception paths. Pure Python and architecture-neutral model files can be reused. |
+| third_party/graphics_runtime | amd64 Debian payloads and x86_64-linux-gnu paths also enter native_runtime for core_headless. Resolve ARM dispatch/dependency payloads in 8.3 even though this product is headless; removing RViz does not remove this dependency. |
+| third_party/acados | CasADi wheel, renderer and private generator runtimes are x86 execution inputs; codegen.bzl already uses cfg="exec" and x86 execution constraints. Keep those inputs. BLASFEO uses TARGET_GENERIC; qualify generated C and source-built solver libraries on ARM when their consumers enter the closure. |
+| src/core/agnocast heaphook and CIE thread-configurator modules | Cargo platform_triples list only x86_64-unknown-linux-gnu. Add the target triple and qualify Rust FFI/runtime compilation when core reaches them. ENABLE_AGNOCAST=0 changes runtime selection, not whether support is compiled. Kernel/device behavior remains separate. |
+| third_party/cuda and .bazelrc | Redist includes only linux-x86_64 and the product globally selects sm_120. Inspect rules_cuda's cross-toolchain support before composing execution NVCC with ARM headers/libraries and sm_110 in 8.4. Requalify the internal NVCC RDC source-path option with the cross action graph. |
+| third_party/tensorrt | Six amd64 10.16.1.11 packages, hardcoded x86 include/library paths and Conda unwinder. Acquire exact ARM 10.16.2-compatible inputs and parameterize the provider; do not just remove target_compatible_with. Test link/API/symbol closure in 8.4; no GPU inference claim. |
+| third_party/spconv, onnxruntime | spconv/cumm packages are amd64; ONNX Runtime selects linux-x64 native binaries and x86 cuDNN 9.21. Identify ARM build/artifact and matching SDK options only for consumers selected into 8.4. These may require source builds or an explicit unresolved-profile limitation. |
+| third_party/linux_tools; autoware_system_monitor | Utility payload paths and source monitor declarations are x86-specific; distinguish tools executed by build/verification from utilities shipped for target subprocesses. Select ARM utilities before qualifying these consumers; retain host hardware assumptions as separate test prerequisites. |
+| third_party/carla and typesafe_carla | Current native client wheels/toolchain are x86-only. They do not enter the initial core/replay ARM product gate. Keep CARLA server external and its live gate x86-qualified; do not broaden Phase 8 to port the simulator. |
+| bazel/deployments, third_party/s6, systemd, ostree | Base image pull and image targets select amd64. s6/systemd runtime payloads require ARM variants if selected; OSTree assembly executable may stay x86 in execution configuration. The assembled application tree and base must be ARM. Qualify default core/replay variants in 8.5; additional service variants remain separate. |
+| Source-owned CPU declarations | NDT's -msse4.2 is already conditional on x86_64, rather than unconditional. Preserve that selection and test ARM math/behavior. Audit selected transitive registry source rules through configured actions; this inventory does not claim every package's architecture assumptions are solved. |
+
+8.1 acceptance is metadata analysis and an actionable input inventory. It passes
+with zero build actions and no downloaded SDKs or emulated application execution.
+8.2 must first produce an ARM ELF and message exchange; 8.3–8.5 remain pending.
+
 ## Later phases
-
-### Incoming phase identifiers
-
-- **Phase 8 — JetPack 7.2.1 software compatibility (Thor-supported release).**
-  Cross-build the selected aarch64 targets against a pinned JetPack-compatible
-  user-space dependency set and check binary architecture, link/resource
-  closure, and applicable non-GPU behavior where runnable. Hardware execution,
-  GPU behavior, drivers, performance, and real-time characteristics remain
-  unverified until suitable hardware becomes available; they are not Phase 8
-  completion requirements.
-
-The Phase 8 planning baseline is JetPack 7.2.1 / Jetson Linux 39.2.1, with
-Ubuntu 24.04, CUDA 13.2.2, and TensorRT 10.16.2. NVIDIA lists Thor among its
-[supported platforms](https://developer.nvidia.com/embedded/jetpack/downloads)
-and records the release in the
-[JetPack archive](https://developer.nvidia.com/embedded/jetpack-archive)
-(checked 2026-11-15). This is a researched target, not a validated Bazel input
-or a claim of working Thor deployment. Pin and validate the actual SDK inputs
-when Phase 8 begins; any baseline change must be explicit and journaled.
-
-These are scope markers, not implementation decisions. Refine each phase only
-when the preceding phase meets its exit criteria.
 
 Priority agreed 2026-11-21: the completed 7.2 distribution variants and 7.3
 original planning-simulator workflow establish the selected autoware_universe

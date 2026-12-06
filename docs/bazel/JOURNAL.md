@@ -36103,3 +36103,86 @@ Document public resource export modes with the asset ownership contract and link
 it from the adoption checklist. Keep this asset-module correction separate from
 OCI/OSTree composition. No upstream source patch is proposed: the provider owns
 its published resource permissions irrespective of the archive creator's modes.
+
+<a id="phase-81-target-contract"></a>
+
+## 2026-12-07: Phase 8.1 AArch64 target contract and dependency audit
+
+Purpose: define the first cross-compilation boundary before building Autoware
+for a different CPU. Start from the accepted x86 producer and its reporting
+commit 42a802e76. Inspect root MODULE.bazel/.bazelrc, platform declarations,
+third-party archive/provider definitions, source-owned architecture flags and
+the already materialized pinned LLVM/RCR rules. The complete findings and
+owning follow-ups are in the [Phase 8.1 inventory](PLAN.md#phase-81-target-contract).
+
+Retain the native platform and x86 input selections. Add two plain platform
+declarations in bazel/platforms/BUILD.bazel: linux_x86_64 explicitly states the
+execution CPU/OS and current GNU ABI; jetpack_aarch64 explicitly states the
+target CPU/OS with the same initial glibc 2.34/libstdc++ 13.3.0 choices. Do not
+inherit the target CPU from @platforms//host. These constraints describe the
+first compiler hypothesis; they do not supply an ARM SDK or emulator. Retain
+Clang 21.1.8 and test its existing cross toolchain before considering replacement.
+
+Recheck NVIDIA's archived 7.2.1 release rather than its moving downloads page.
+It confirms Jetson Linux 39.2.1, Ubuntu 24.04, CUDA 13.2.2, TensorRT 10.16.2
+and cuDNN 9.20.0. Retain that target; the current downloads page advertises
+7.2.2/TensorRT 11.4.1. No SDK archive is selected or downloaded in this task.
+In particular, the existing amd64 TensorRT 10.16.1.11 and cuDNN 9.21 inputs do
+not establish target-release compatibility. Thor's published compute capability
+is 11.0; record sm_110 for the GPU experiment, independently of CPU selection.
+
+The pinned LLVM rules already declare x86 execution to Linux AArch64 targets
+and contain GNU ARM runtime/loader selection. RCR's pip hub already includes
+linux_aarch64 and the ROS C++ generator is an execution-configured tool. This
+avoids inventing new toolchains or replacing the Python hub before a failing
+target demonstrates a need. Root llvm.configure requests X86 only; actual
+source-built backend requirements remain for the first cross-build inspection.
+
+Distinguish native payloads from build tools. Our custom numerical wheels,
+GNU unwinder archives, graphics dispatch, SDKs and utility payloads need ARM
+variants for target consumers. acados's CasADi/renderer/runtime dependencies
+already follow execution transitions and can remain x86. Its generated C and
+source-built solver must target ARM. The two Agnocast Cargo declarations list
+only the x86 triple; disabled runtime selection does not remove their compiled
+closure. Defer kernel-coupled execution explicitly rather than treating skips
+as acceptance. The full replay still uses CUDA occupancy mapping despite CPU
+detector selection, so it cannot serve as a GPU-free emulation behavior gate.
+
+Verification procedures (metadata only, using Bazel 9.3.2):
+
+```sh
+bazel query @llvm//toolchain:linux_x86_64_to_linux_aarch64 \
+  --output=build --lockfile_mode=error --nofetch
+bazel cquery \
+  'set(//bazel/platforms:linux //bazel/platforms:linux_x86_64 //bazel/platforms:jetpack_aarch64)' \
+  --platforms=//bazel/platforms:jetpack_aarch64 \
+  --extra_execution_platforms=//bazel/platforms:linux_x86_64 \
+  --lockfile_mode=error --nofetch --output=label
+bazel cquery //bazel/platforms:jetpack_aarch64 \
+  --platforms=//bazel/platforms:jetpack_aarch64 \
+  --extra_execution_platforms=//bazel/platforms:linux_x86_64 \
+  --lockfile_mode=error --nofetch --output=starlark \
+  --starlark:expr='str(providers(target)["PlatformInfo"])'
+bazel cquery 'set(//bazel/platforms:linux //bazel/platforms:linux_x86_64)' \
+  --lockfile_mode=error --nofetch --output=starlark \
+  --starlark:expr='str(providers(target)["PlatformInfo"])'
+```
+
+The toolchain query returns x86_64/Linux execution constraints and
+AArch64/Linux target constraints. Platform analysis succeeds with zero actions;
+the ARM provider has explicit CPU/OS and both GNU constraints, while the native
+default retains its inherited x86 CPU/OS and previous ABI. The explicit execution
+platform matches that native contract. The module lock remains unchanged.
+Targeted diff/link checks pass. No application builds or runtime tests are run:
+this task changes platform metadata and documentation only.
+
+8.1 is complete as a contract/audit gate, not an ARM application qualification.
+8.2 must pin the emulator/sysroot inputs, demonstrate an ARM ELF plus C++
+filesystem/exception/shared-library behavior and Cyclone DDS message exchange,
+and then expose the checked-in cross-build configuration. Later gates broaden
+CPU core, CUDA/TensorRT link compatibility and native/OCI/OSTree assembly. A
+qualified launcher must support the whole subprocess tree through an explicit
+binfmt arrangement or ARM VM; merely prefixing the first process with QEMU is
+not sufficient evidence. Hardware GPU/driver/performance claims remain separate.
+The new platform convention is linked from the adoption checklist and working
+rules; no speculative dependency or source compatibility patch is introduced.
