@@ -590,7 +590,12 @@ The selected product's @autoware_probabilistic_occupancy_grid_map//:kernels uses
 rdc=True for cross-translation-unit device functions. Its common DSO differs
 between the accepted build and an independent build from identical materialized
 sources at another checkout path. All other native archive entries match;
-three entries reference the one differing library.
+three entries reference the one differing library. Independent host/container
+qualification on 2026-12-06 confirms that exactly those three entries differ
+across 34,043 native entries. Both packaged native products pass the complete
+sensor-to-control replay with 68 clean processes each. OCI identities and OSTree
+commits inherit the difference; passing runtime behavior does not satisfy exact
+artifact identity.
 
 The leading eight hex digits in each __cudaRegisterLinkedBinary identifier
 are exactly the CRC32 of that translation unit's resolved physical source path.

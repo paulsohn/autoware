@@ -35787,9 +35787,64 @@ validates source/configuration receipts and any retained artifact hashes; it may
 reuse only its own environment's output root. An interrupted checkout check is
 recreated from the retained immutable archive. Syntax, atomic checkpoint,
 controller exclusion, paired input-manifest and fresh-output-root checks pass.
-The host build is running; full comparison and both artifact replay results
-remain pending for this attempt. The known NVCC issue remains an exact-identity
-failure, not an exclusion or normalization rule.
+Qualification result, 2026-12-06: both independent builders complete all three
+selected targets. Each records 77,048 executed actions, including 23,718 C++
+compilations, from its initially empty output root with action-cache reuse
+disabled. The host uses linux-sandbox; the builder container uses
+processwrapper-sandbox. This qualifies the recorded environments, not identical
+sandbox isolation or an independent kernel. Preserve their BEP records and
+profiles; elapsed build times are not a controlled performance comparison.
+
+Both independently built native products pass the complete recorded
+sensor-to-control replay under Cyclone DDS/no-agnocast: host 203.699 seconds and
+container 205.176 seconds, each with one passing case, zero failures/errors/skips
+and 68 clean product processes. The test peer observes localization, occupancy,
+detection/tracking, planning trajectories and control commands. These are
+functional acceptance results, not evidence that every runtime sample is equal.
+
+The full native manifests contain 34,043 entries each. Exactly three entries
+differ, all copies of libautoware_probabilistic_occupancy_grid_map_common.so;
+all other content and entry metadata match. Each library is 986,680 bytes.
+Host library SHA-256 is
+c8e685e47c57243d64d53447a760f77c337c2db0b7aa2ac458558c162c74c33c;
+container library SHA-256 is
+d3f2769cd4d2a73eb61873cd28c62a126bf58ad7fed26c3b0081daac1d0e7570.
+For each retained DSO, run nm -a again and compare its five registration
+prefixes with the CRC32 of the matching .cu paths as seen by that builder. All
+five match in both environments, confirming the same diagnosed producer input.
+The original native archive receipts are:
+
+| Builder | Native archive SHA-256 |
+| --- | --- |
+| Host | f96d82f5fa26c9814e84083fa5f8dc9c3c3ce9ae14e952e1c0a330a2062f6198 |
+| Container | 6de89000d469a67e3b9276232e97b69b54f906c5c1a1868edb31e20da829d734 |
+
+Both OCI descriptor graphs pass referenced blob digest/size verification, but
+their application layers and resulting image identities differ. Stream each
+application layer and compare every entry with its own native manifest under
+opt/autoware, also checking the two 0755 parent directory entries: both payloads
+match. The OCI configurations differ only in the application layer diff_id;
+base layer, entrypoint, environment, user, history and other configuration match.
+Both OSTree repositories pass fsck and receipt verification. Check out both A and B from
+each actual archive and compare every file/link/mode/hash: the only differences
+are the same three library copies and release.json, whose bundle_sha256 tracks
+the differing native archive. The resulting content-addressed objects, commits,
+refs and transport archives therefore differ too. Reuse the existing unchanged
+OCI execution and OSTree A/B/rollback behavior results from 9.22.2; the fresh
+products' native replays and actual checkout checks establish this experiment's
+additional acceptance scope.
+
+Keep the original artifacts, comparison reports, native replay logs/results and
+input receipts in the persistent experiment. comparison-summary.json records
+native_replays_passed=true, ostree_integrity_passed=true and
+exact_artifact_identity_passed=false. The controller exits nonzero for this
+failed identity gate after collecting all results; the exit is not a build
+failure or an unfinished replay. Phase 9.22.3 remains incomplete because exact
+identity is required. Next, qualify a supported correction at the CUDA producer
+using the small relocation-sensitive reproducer before another full product
+build. Do not repeat the unchanged full build, normalize the artifacts or mark
+the known difference as an exclusion. This update changes documentation only;
+no additional runtime rerun is needed for the reporting edits.
 
 <a id="phase-9222-universe-distribution"></a>
 
