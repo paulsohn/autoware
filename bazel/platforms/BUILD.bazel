@@ -20,7 +20,7 @@ platform(
     visibility = ["//visibility:public"],
 )
 
-# Phase 8 target contract; SDK selection and cross-build qualification are pending.
+# CPU target ABI; GPU SDK and complete-product qualification are separate gates.
 platform(
     name = "jetpack_aarch64",
     constraint_values = [

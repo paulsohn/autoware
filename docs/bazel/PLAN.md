@@ -179,7 +179,10 @@ only when your current target demonstrates the need.
   target archives from explicit platform constraints, then verify ELF architecture,
   interpreter and dependency closure. See the
   [platform convention](development/build-rules.md#target-and-execution-platforms) and
-  [Phase 8 audit](#phase-81-target-contract).
+  [Phase 8 audit](#phase-81-target-contract). For emulated tests, declare the
+  harness execution platform and actual runner; see the
+  [runner contract](../../third_party/qemu/README.md#rule-boundary) and
+  [execution evidence](JOURNAL.md#phase-82-qemu-runtime).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](development/build-rules.md#python-entrypoints-and-indexed-resources);
@@ -3528,7 +3531,7 @@ Keep the existing x86 profile available throughout.
 | Subphase | Scope and exit gate | Status |
 | --- | --- | --- |
 | 8.1 | Define execution/target/runtime contracts, analyze explicit platforms and inventory architecture-bound inputs with their owning follow-up. | Complete, 2026-12-07; [audit evidence](JOURNAL.md#phase-81-target-contract). No application cross-build is qualified yet. |
-| 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | Next. |
+| 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | In progress: ARM C++ runtime, x86 execution-tool probe and all six native generic-runtime runners pass. The ROS companion is the remaining task. |
 | 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | Pending 8.2. |
 | 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
 | 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
@@ -3564,8 +3567,9 @@ evidence of compatibility with this target SDK.
 The existing //bazel/platforms:linux remains the unchanged native default.
 The new //bazel/platforms:linux_x86_64 states the initial execution constraints
 explicitly. Platform declarations alone do not select every binary SDK, enable
-emulation or qualify a build. Add --config=jetpack-aarch64 in 8.2 when the first
-working cross-build selection can be demonstrated; no such config exists yet.
+emulation or qualify a build. Phase 8.1 added no build config; the
+[8.2 bootstrap](#phase-82-cross-bootstrap) now supplies --config=jetpack-aarch64
+with its explicitly scoped execution checks.
 Keep CPU platform selection, GPU architecture and emulator execution distinct.
 
 Audit of the current tracked inputs and already materialized pinned registry
@@ -3591,6 +3595,39 @@ not claims that missing ARM inputs have been acquired or compiled:
 8.1 acceptance is metadata analysis and an actionable input inventory. It passes
 with zero build actions and no downloaded SDKs or emulated application execution.
 8.2 must first produce an ARM ELF and message exchange; 8.3–8.5 remain pending.
+
+<a id="phase-82-cross-bootstrap"></a>
+
+### Phase 8.2: CPU cross bootstrap (in progress)
+
+Retain LLVM 0.8.25.rcr.0/Clang 21.1.8 and the existing source-built GNU runtime
+selection. The prebuilt execution compiler already emits AArch64; the C++
+bootstrap needs no compiler upgrade or change to llvm.configure's source-built
+backend selection. The named config selects the explicit ARM target and x86
+execution platform. GPU architecture and SDK selection remain for 8.4.
+
+The root selects QEMU 8.2.2 from Ubuntu's amd64 qemu-user-static
+1:8.2.2+ds-0ubuntu1.20 and arm64 libc6 2.39-0ubuntu8.12, both checksum-pinned.
+Use the [private emulator provider](../../third_party/qemu/README.md) for
+acquisition details and steady-state commands. The latter supplies a loader/libc
+fixture for user-mode emulation, not a complete Jetson OS image or a replacement
+for the compiler's declared headers/link inputs. It installs no host packages
+or binfmt handlers. Emulated processes share the builder's kernel/network.
+
+Use an x86 shell test harness with an explicit test execution group, target
+binaries wrapped individually by QEMU and target runtime files in runfiles.
+Keep Bazel's ordinary test-platform checks enabled. An ARM platform declaration
+alone must not advertise that ARM binaries execute natively on an x86 worker.
+An execution-tool fixture must also receive its runtime in the execution
+configuration; genrule srcs do not provide that transition.
+
+The ARM C++ static/dynamic dependency probes and native x86 tool prerequisite
+pass their original assertions. ELF checks confirm their distinct architectures
+and ARM interpreter; QEMU rejects an x86 executable as a negative control.
+The ROS companion must additionally pass five increasing samples through
+Cyclone DDS and publisher SIGINT shutdown, with action evidence for native
+generators and ARM compilation. All six native generic-runtime runners pass after the fixture correction.
+The ROS companion remains the final 8.2 task.
 
 ## Later phases
 

@@ -36256,3 +36256,61 @@ the tool's execution configuration too. Existing executable runfiles do not
 change the configuration of another label passed separately as an argument.
 The existing [platform convention](development/build-rules.md#target-and-execution-platforms)
 owns that distinction. No implementation source or compiler patch is changed.
+
+<a id="phase-82-qemu-runtime"></a>
+
+## 2026-12-07: Phase 8.2 private emulator and ARM C++ runtime
+
+Purpose: execute the existing C++ runtime fixtures as ARM programs on the x86
+builder without installing a target OS or configuring host-wide emulation.
+Prerequisites are the Phase 8.1 platforms and the corrected execution-runtime
+edge above. Retain Clang 21.1.8, the GNU 2.34 compile/link floor and libstdc++
+13.3.0, including their existing compatibility patches.
+
+Read the official Ubuntu noble-updates package indexes, then download and verify
+qemu-user-static 1:8.2.2+ds-0ubuntu1.20 for amd64 and libc6 2.39-0ubuntu8.12
+for arm64. Select their URLs/SHA-256 values through the root-included
+third_party/qemu/qemu.MODULE.bazel. QEMU reports 8.2.2. Unpack Debian data with
+Bazel's native repository APIs and provide the usr-merged lib alias for the ARM
+interpreter. Do not execute package scripts, install host packages or register
+binfmt. This is a private loader/libc fixture, not a complete Jetson filesystem.
+The compiler's own headers/link inputs remain toolchain-owned.
+
+Add generic qemu_binary and qemu_test rules under third_party/qemu. The former
+keeps the application in target configuration, takes the static emulator in
+execution configuration and supplies target libc through runfiles and QEMU's
+loader-prefix/library-path options. Shell quoting and file locations are
+declared in Starlark; no metadata Python script or host emulator lookup is
+needed. Expose the existing C++ fixtures only to this test package and reuse
+test_cpp.sh without changing its assertions.
+
+A normal ARM-configured shell test is initially rejected by Bazel 9's default
+test-platform toolchain: the available x86 worker does not match ARM. Define
+the shell harness's test execution group as Linux x86 instead. It invokes each
+target process through a declared QEMU wrapper. Keep ordinary test-platform
+checks enabled; neither registering fake ARM hardware nor disabling the checks
+globally supplies emulation. Ordered file-label arguments make target inputs
+explicit. The root --config=jetpack-aarch64 selects the CPU target/execution
+platforms; it does not implicitly emulate every run/test or select ARM GPU SDKs.
+
+Verification: //third_party/qemu:cpp_runtime_test passes freshly with that
+config and no-agnocast. Both original application variants pass GNU container/
+stream operations, cross-DSO exceptions, directory traversal, complete-object
+compatibility exports and loaded-runtime identity. Its x86 execution prerequisite
+passes too. The final repeated gate passes after launcher quoting is finalized.
+The complete six-runner native generic-runtime regression also passes; reuse
+that unchanged evidence from the preceding fixture task.
+
+Inspect the actual ELF headers with the selected LLVM readelf and retain their
+hashes/interpreter/dependency records. Both target probes are little-endian
+ELF64/AArch64 with /lib/ld-linux-aarch64.so.1. The build tool, compiler and QEMU
+are x86-64. The wrong-architecture control invokes QEMU on the x86 probe and
+fails with exit 255, "Invalid ELF image for this architecture". This confirms
+the target check does not silently execute a native fallback. Check the executed
+test's runfiles, rather than an unused standalone tree from another configuration.
+
+The [provider README](../../third_party/qemu/README.md) owns steady-state
+commands and rule contracts; the developer guide links to it. CPU bootstrap
+execution is qualified only for these fixtures. QEMU shares the builder's kernel
+and network; there is no GPU, Agnocast kernel, real-time or Thor hardware claim.
+The ROS generator/transport slice remains the next task within 8.2.

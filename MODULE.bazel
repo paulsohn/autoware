@@ -266,6 +266,7 @@ filegroup(name = "runtime", srcs = glob(["lib/libgcc_s.so*"]), visibility = ["//
 
 # Third-party providers and SDK configuration.
 include("//third_party/cuda:cuda.MODULE.bazel")
+include("//third_party/qemu:qemu.MODULE.bazel")
 include("//third_party/graphics_runtime:graphics_runtime.MODULE.bazel")
 include("//third_party/s6:s6.MODULE.bazel")
 include("//third_party/systemd:systemd.MODULE.bazel")

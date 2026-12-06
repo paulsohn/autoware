@@ -1,0 +1,30 @@
+load(":defs.bzl", "qemu_binary", "qemu_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["qemu.MODULE.bazel", "defs.bzl"])
+
+[
+    qemu_binary(
+        name = "cpp_probe_" + kind,
+        testonly = True,
+        binary = "//third_party/runtime:cpp_probe_" + kind,
+        target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+    )
+    for kind in ["static_deps", "dynamic_deps"]
+]
+
+qemu_test(
+    name = "cpp_runtime_test",
+    src = "//third_party/runtime:test_cpp.sh",
+    arguments = [
+        ":cpp_probe_static_deps",
+        ":cpp_probe_dynamic_deps",
+        "//third_party/runtime:cpp_probe_runtime",
+    ],
+    data = [
+        "//third_party/runtime:cpp_exec_probe",
+    ],
+    env = {"LD_LIBRARY_PATH": "lib"},
+    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+)

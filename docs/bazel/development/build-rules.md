@@ -1010,6 +1010,14 @@ different evidence; neither establishes physical GPU, kernel-driver or real-time
 behavior. A single emulator prefix is insufficient to qualify a launcher's
 entire subprocess tree without a demonstrated child-execution mechanism.
 
+For the qualified CPU bootstrap targets, use `--config=jetpack-aarch64` on the
+Linux x86 builder. The selected platform keeps Clang 21.1.8, a GNU glibc 2.34
+compile/link floor and libstdc++ 13.3.0. Explicit QEMU wrappers supply Ubuntu
+24.04's ARM loader/libc for execution; ordinary native builds omit this config.
+The [emulator provider](../../../third_party/qemu/README.md) documents commands,
+test execution groups and the distinction between target binaries and host
+tools. This config does not yet qualify ARM GPU SDKs or complete products.
+
 ## C++ runtime policy
 
 The root Linux platform selects Clang 21.1.8, libstdc++ 13.3.0 and the glibc

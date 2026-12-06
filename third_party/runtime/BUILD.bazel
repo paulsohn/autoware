@@ -9,6 +9,7 @@ load(":runtime_libraries_test.bzl", "runtime_conflict_test")
 exports_files([
     "defs.bzl",
     "python.bzl",
+    "test_cpp.sh",
 ])
 
 py_library(
@@ -55,6 +56,7 @@ cc_shared_library(
         name = "cpp_probe_" + kind,
         testonly = True,
         srcs = ["test_cpp.cpp"],
+        visibility = ["//third_party/qemu:__pkg__"],
         dynamic_deps = [":cpp_probe_shared"],
         linkstatic = static,
         deps = [":cpp_probe_library"],
@@ -67,6 +69,7 @@ cc_shared_library(
 
 runtime_libraries(
     name = "cpp_probe_runtime",
+    visibility = ["//third_party/qemu:__pkg__"],
     libraries = ["@llvm//runtimes/libstdcxx:libstdcxx_shared_soname"],
 )
 
@@ -160,6 +163,7 @@ sh_test(
 genrule(
     name = "cpp_exec_probe",
     testonly = True,
+    visibility = ["//third_party/qemu:__pkg__"],
     outs = ["cpp_exec_probe.txt"],
     cmd = 'LD_LIBRARY_PATH=$$(dirname "$(location :cpp_probe_runtime)") "$(location :cpp_probe_static_deps)" "$(location :cpp_probe_runtime)" > "$@"',
     tools = [":cpp_probe_static_deps", ":cpp_probe_runtime"],
