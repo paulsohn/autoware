@@ -3462,7 +3462,7 @@ All required original adapter tests and real-server checks remain part of its
 module gate. These are opt-in costly gates under --config=expensive; defer exact
 scenario counts, thresholds and compatibility fixes until implementation.
 
-### Phase 9.22: Universe product distribution and reproducibility (in progress)
+### Phase 9.22: Universe product distribution and reproducibility (complete, 2026-12-06)
 
 Deliver the selected 9.21 LiDAR/CPU product through the native, OCI and
 application-only OSTree conventions established in Phase 7. Package its complete
@@ -3479,7 +3479,7 @@ execution uses host device access; OCI execution supplies it through NVIDIA CDI.
 | --- | --- |
 | 9.22.1 | Complete for the selected LiDAR/CPU product, 2026-12-04: relocated full replay with 68 clean processes, native/debug distributions, all 492 interface imports and live CLI checks. Existing simulator debug and launcher regressions also pass. See the [native result](JOURNAL.md#phase-9221-universe-distribution). |
 | 9.22.2 | Complete for the selected product, 2026-12-04: native/image payload identity, non-root isolated OCI replay with NVIDIA CDI, normal entrypoint SIGINT shutdown, OSTree integrity/provenance and A/B/rollback-A replay. Core helper and modular debug regressions also pass. See the [assembly result](JOURNAL.md#phase-9222-universe-distribution). |
-| 9.22.3 | Incomplete, 2026-12-06: the original independent builds/replays pass but differ only in one CUDA DSO. The pinned NVCC workaround now passes two-root PIC/non-PIC compilation/device-link identity, 37 generic runners and all eight occupancy-grid runners. Requalify native/OCI/OSTree distributions and both packaged replays with that correction, reusing only each builder's own retained outputs. Exact product identity is not yet established; see the [original comparison](JOURNAL.md#phase-9223-build-reproducibility) and [producer correction](JOURNAL.md#phase-9223-nvcc-correction). |
+| 9.22.3 | Complete for the selected product, 2026-12-06: after the pinned NVCC producer correction, native archives, OCI descriptor graphs/exports and OSTree archives/commits/checkouts match exactly across the host and container build histories. Each builder recompiles the five CUDA sources and device link using only its own prior outputs; both new native replays pass with 68 clean processes each. See the [complete comparison](JOURNAL.md#phase-9223-build-reproducibility) and [version-bound workaround](JOURNAL.md#phase-9223-nvcc-correction). |
 
 For 9.22.3, record the actual builder image digest from images/dev.Dockerfile,
 Bazel/toolchain identities, source/model/asset pins and effective flags. The

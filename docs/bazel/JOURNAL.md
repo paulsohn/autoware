@@ -35675,11 +35675,12 @@ Bayesian updates and indexed node behavior. The accompanying 37-runner generic
 CUDA gate also passes; reuse unchanged passing results within that gate.
 Routine target/configuration selection follows the CUDA development guide.
 
-This completes the affected module's gate, not Phase 9.22.3. The previously
-retained host/container distributions precede the correction and remain valid
-negative evidence. Rebuild the affected distribution targets in each builder's
-own retained output root, then compare the new native/OCI/OSTree artifacts and
-run both new packaged replays. Do not share compiled outputs between builders.
+The module gate alone does not establish product identity. The prior
+host/container distributions remain valid negative evidence. The subsequent
+[distribution qualification](#phase-9223-build-reproducibility) rebuilds the
+corrected targets in each builder's own output root and passes full native/
+OCI/OSTree identity, actual checkout checks and both new packaged replays.
+No compiled outputs are shared between builders.
 
 <a id="phase-9223-nvcc-correction"></a>
 
@@ -35735,13 +35736,14 @@ rdc_test checks the two distinct kernel results and cross-file device call.
 The declared relocation tool also passes: all six negative-control objects
 differ and all six corrected objects match; registration names stay unique.
 Its data dependency retains the built fixture and compiler execution tree.
-Full selected product artifact equality is not established by this module gate. The internal
-option needs requalification on upgrades; no Windows/MSVC/ARM or broader CUDA
+Full product identity is established separately in the
+[distribution gate](#phase-9223-build-reproducibility). The internal option
+needs requalification on upgrades; no Windows/MSVC/ARM or broader CUDA
 version claim is made. No upstream issue or PR is submitted.
 
 <a id="phase-9223-build-reproducibility"></a>
 
-## 2026-12-04: Phase 9.22.3 independent build reproducibility, in progress
+## 2026-12-04: Phase 9.22.3 independent build reproducibility (complete, 2026-12-06)
 
 Purpose: compare complete selected-product artifacts built natively and inside
 the minimal builder image, without obtaining their compiled outputs from the
@@ -35765,7 +35767,7 @@ targets; distinct gzip envelopes around the same payload; and missing, unsafe or
 duplicate entries. The declared CLI also executes successfully on two identical
 small archive fixtures and emits matching hashes with zero differing entries.
 These validate the comparison tool, not a host/container reproducibility result.
-Independent builds and deployment-form comparisons remain pending.
+The artifact experiments below supply independent build and deployment-form results.
 
 Update 2026-12-05: freeze producer b23b5ec37d2f0bb674ab016332cb547facecff9b,
 Bazel 9.3.2, Clang 21.1.8/libstdc++ 13.3.0 and CUDA redist 13.2.2
@@ -35839,12 +35841,11 @@ this released compiler observation from any unqualified newer SDK.
 
 The independently built host artifact passes the complete native replay in
 206 seconds, including all 68 clean product processes. This is functional
-acceptance for that artifact, not exact identity. Independent container
-compilation, complete artifact/check-out comparisons and that artifact's native
-replay remain pending. Record functional acceptance and byte identity separately,
-and collect all results even when the known mismatch prevents the exact-identity
-gate passing. Phase 9.22.3 remains incomplete; no host/container identity result
-is claimed.
+acceptance for that artifact, not exact identity. That host-only attempt does
+not establish independent container compilation, complete artifact/checkout
+identity or the other artifact's native replay. Record functional acceptance and
+byte identity separately, collecting all results even when the known mismatch
+prevents the exact-identity gate passing.
 
 Persistent qualification setup, 2026-12-05: the temporary working directory is
 no longer available after a host reboot. The archived host build/replay and NVCC
@@ -35871,9 +35872,9 @@ validates source/configuration receipts and any retained artifact hashes; it may
 reuse only its own environment's output root. An interrupted checkout check is
 recreated from the retained immutable archive. Syntax, atomic checkpoint,
 controller exclusion, paired input-manifest and fresh-output-root checks pass.
-Qualification result, 2026-12-06: both independent builders complete all three
-selected targets. Each records 77,048 executed actions, including 23,718 C++
-compilations, from its initially empty output root with action-cache reuse
+Qualification before the producer correction, 2026-12-06: both independent
+builders complete all three selected targets. Each records 77,048 executed
+actions, including 23,718 C++ compilations, from its initially empty output root with action-cache reuse
 disabled. The host uses linux-sandbox; the builder container uses
 processwrapper-sandbox. This qualifies the recorded environments, not identical
 sandbox isolation or an independent kernel. Preserve their BEP records and
@@ -35923,11 +35924,73 @@ input receipts in the persistent experiment. comparison-summary.json records
 native_replays_passed=true, ostree_integrity_passed=true and
 exact_artifact_identity_passed=false. The controller exits nonzero for this
 failed identity gate after collecting all results; the exit is not a build
-failure or an unfinished replay. Phase 9.22.3 remains incomplete because exact
-identity is required. The [CUDA producer experiment](#phase-9223-nvcc-correction) now qualifies an
-opt-in pinned-toolchain workaround at the small-reproducer/module boundary.
-Corrected full product comparisons remain pending. Keep the original failure
-evidence; do not normalize the artifacts or mark the difference as an exclusion.
+failure or an unfinished replay. That profile fails the required exact-identity
+gate. Apply the [CUDA producer correction](#phase-9223-nvcc-correction) before
+requalifying the product. Keep the original failure evidence; do not normalize
+the artifacts or mark the difference as an exclusion.
+
+Corrected-profile qualification, 2026-12-06: freeze producer
+4e11e552fe0b5fd41dcaea268d75dbc1c80a0e83. Both materialized snapshots contain
+17,834 inputs with manifest SHA-256
+ae0144d3747cf2a4264ce103a8d47dd608b255108cc5f697c7289d258460b138.
+Retain the same controlled rc and builder image. Each builder reuses only its
+own output base from the recorded independent cold build; remote/disk action
+reuse stays disabled. Link unchanged immutable source files into the new
+physical snapshots to avoid duplicating model payloads, and copy changed files.
+The original sources, mismatching artifacts and comparison reports remain intact.
+
+The comparison reference is now host versus container at the corrected
+producer. The preceding accepted/negative artifacts have different compiler
+inputs and are not an exact-identity reference for this profile. Preserve their
+receipts separately. Both corrected builds complete all three distribution
+targets. Each executes five CudaCompile actions, one CudaDeviceLink and seven
+CppLink actions; unchanged dependency actions come only from that environment's
+prior cold build. The host executes 24 actions with 80,004 own-cache hits; the
+container executes 21 with 80,007 own-cache hits. Neither uses remote action
+reuse. This is incremental correction within two independent build histories,
+not a claim that the corrected invocations are fresh cold builds.
+
+All 34,043 native entries match in bytes and metadata, and the complete native
+archives match. The formerly differing CUDA DSO now has SHA-256
+7328d589f50676f9a2a27d27cfd2aa5e865e481d29f380dc4bbbb31603fa842e
+in both products. OCI layouts/configurations/manifests and all referenced blobs
+match after digest/size verification; their export archives also match. OSTree
+archives and receipts match, both repositories pass fsck, and both A/B commits
+and actual checkout trees match with zero differing entries. No artifact is
+rewritten or excluded from comparison.
+
+| Shared corrected artifact | SHA-256 |
+| --- | --- |
+| Native archive | 2cbe05bcce927031bd863563d73629e8c9573ad55ee1df59cab5dd8f483c56e1 |
+| OCI export archive | 345773b351a759e55a4eabe0b96e22b53a5b1c05e93922a19e25962355a51cb0 |
+| OCI image manifest | dfd508fa7eb78d567aab41ab52b1cfadddb6b3332ffeb5e10e17c6be2006b002 |
+| OSTree archive | 90a03fd966ca55d337c38d524cdf4ef39d8f4d3c0cc6716ba79821d21028d154 |
+
+The shared OSTree revisions are A
+2324747ce3823c9fd8c7a512885802fe82c6c993b3a101cda8555288998702b8
+and B
+fcd387a91cc386e3de70d1c9329c74f7a64d37cfdb34727e29c021aabe9b5253.
+Both independently built native bundles pass the complete Cyclone DDS/
+no-agnocast sensor-to-control replay: host 245.683 seconds and container
+208.835 seconds, each with one passing case, no failures/errors/skips and all
+68 product processes finishing cleanly. These durations are verification
+observations, not a performance comparison. Retain both native replay logs,
+peer/product/playback logs, action summaries/profiles, input manifests, actual
+artifacts and complete comparison reports in persistent experiment storage.
+All eight earlier artifacts still match their pre-correction receipts.
+
+comparison-summary.json now records native_replays_passed=true,
+ostree_integrity_passed=true, exact_artifact_identity_passed=true and an empty
+identity_failures list. The controller completes successfully. Phase 9.22.3
+and Phase 9.22 are complete for this selected Linux x86_64 LiDAR/CPU-detection
+product, which still requires the GPU for occupancy mapping. Reuse the earlier
+unchanged OCI execution and OSTree A/B/rollback behavior evidence; this gate
+adds corrected build identity, actual checkout identity and both new native
+replays. It does not qualify another kernel/architecture, ARM64, Fast DDS,
+camera/radar/neural profiles or production OTA. The NVCC workaround remains
+internal and version-bound, requiring requalification on a compiler upgrade.
+Only reporting documentation and dependency-patch prefaces change after this
+accepted producer; no additional runtime rerun is required for those edits.
 
 <a id="phase-9222-universe-distribution"></a>
 

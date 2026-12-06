@@ -634,7 +634,12 @@ CUDA Eigen/RDC gate passes all 37 runners; the affected occupancy-grid gate
 also passes all eight runners under Cyclone DDS/no-agnocast. See the
 [correction experiment](JOURNAL.md#phase-9223-nvcc-correction) and the
 [repeatable compiler check](DEVELOPING.md#nvcc-rdc-reproducibility).
-Full corrected product artifact equality remains unqualified.
+The corrected independent build histories also produce byte-identical native
+and OSTree archives, matching OCI descriptor graphs/exports and matching OSTree
+commits/checkouts. Both new native bundles pass their complete 68-process replay.
+Each builder executes all five corrected CUDA compilations and the device link;
+unchanged actions reuse only that builder's own prior cold-build outputs. See
+the [final product result](JOURNAL.md#phase-9223-build-reproducibility).
 
 This is a pinned-toolchain workaround, not a vendor-supported source-mapping
 API. The frontend option is absent from the public NVCC option reference, and
@@ -650,10 +655,11 @@ A proposed rules_cuda change should retain opt-in behavior, tested version
 boundaries, unchanged non-RDC/device-link actions and source uniqueness across
 same-basename, generated and external-repository inputs. Add GPU-free independent
 compile/link identity checks with negative controls, plus a separate GPU runtime
-check; fit the upstream Bazel/platform test matrix. Generated/external-source
-and broader platform/version cases remain upstream-qualification work, not
-claims made by the current fixture. Prefer a source-project release followed by
-BCR publication; BCR presubmit validates distribution metadata and selected
+check; fit the upstream Bazel/platform test matrix. Generated-source,
+cross-repository collision and broader platform/version cases remain upstream
+qualification work, not claims made by the current fixtures and real external
+package consumer. Prefer a source-project release followed by BCR publication;
+BCR presubmit validates distribution metadata and selected
 build/test targets, not NVIDIA support for an internal flag. See the
 [BCR contribution guide](https://github.com/bazelbuild/bazel-central-registry/blob/main/docs/README.md).
 
