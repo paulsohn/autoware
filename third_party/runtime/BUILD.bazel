@@ -156,13 +156,13 @@ sh_test(
 )
 
 # Exercise the same runtime provider when a C++ executable is a build tool.
+# Its separately supplied runtime must follow the tool's execution configuration.
 genrule(
     name = "cpp_exec_probe",
     testonly = True,
-    srcs = [":cpp_probe_runtime"],
     outs = ["cpp_exec_probe.txt"],
     cmd = 'LD_LIBRARY_PATH=$$(dirname "$(location :cpp_probe_runtime)") "$(location :cpp_probe_static_deps)" "$(location :cpp_probe_runtime)" > "$@"',
-    tools = [":cpp_probe_static_deps"],
+    tools = [":cpp_probe_static_deps", ":cpp_probe_runtime"],
 )
 
 rust_test(

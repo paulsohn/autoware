@@ -36219,3 +36219,40 @@ heading/anchor destinations remain available at their mapped locations. Compare
 the relocated fenced examples with the original document: all 68 remain
 verbatim. git diff --check passes. No build or runtime tests are run for this
 documentation-only change. Phase 8.2 remains the next integration task.
+
+<a id="phase-82-execution-runtime"></a>
+
+## 2026-12-07: Phase 8.2 execution-tool runtime dependency
+
+Purpose: qualify the generic C++ execution fixture when its caller targets ARM
+and its tool executes on x86. Inspect third_party/runtime's original C++ probes,
+test_cpp.sh and cpp_exec_probe genrule with the Phase 8.1 platforms. Keep the
+compiler, GNU runtime and original assertions unchanged.
+
+The first cross-build produces both ARM application variants, but cpp_exec_probe
+fails with exit 7: "Loaded a different GNU runtime than the declared provider".
+The action graph shows an x86 executable from tools and an ARM runtime from
+srcs. The tool successfully loads its own x86 GNU library, then correctly rejects
+the separately supplied ARM provider path. This is a fixture dependency edge,
+not a compiler or application ABI defect.
+
+Move cpp_probe_runtime from srcs into tools beside cpp_probe_static_deps. The
+genrule's existing command, provider-identity check and output stay unchanged.
+Both executable and separately supplied runtime now follow the execution
+configuration. Application source data would still belong in the target
+configuration; do not move every genrule input into tools.
+
+Verification: the corrected action uses linux_x86_64-opt-exec paths for both
+inputs, and the x86 execution probe passes while the application platform is
+jetpack_aarch64. ELF inspection distinguishes the x86 tool from both ARM
+application variants. With the native default platform and no-agnocast, the
+complete //third_party/runtime:all suite passes all six runners freshly:
+cpp_runtime_test, runtime_alias_test, runtime_python_test, rust_runtime_test and
+both original expected-conflict analysis tests. There are no required-case
+skips or deferred failures. The emulated application gate is a separate task.
+
+Transferable rule: runtime files supplied explicitly to a build tool must use
+the tool's execution configuration too. Existing executable runfiles do not
+change the configuration of another label passed separately as an argument.
+The existing [platform convention](development/build-rules.md#target-and-execution-platforms)
+owns that distinction. No implementation source or compiler patch is changed.
