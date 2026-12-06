@@ -21,15 +21,18 @@ From the repository root on the supported Linux x86_64 builder:
 ```sh
 bazel build --config=jetpack-aarch64 --config=no-agnocast \
   //third_party/runtime:cpp_probe_static_deps \
-  //third_party/runtime:cpp_probe_dynamic_deps
+  //third_party/runtime:cpp_probe_dynamic_deps \
+  //bazel/tests:talker //bazel/tests:listener
 bazel test --config=jetpack-aarch64 --config=no-agnocast \
   --nocache_test_results --local_test_jobs=1 --test_output=errors \
-  //third_party/qemu:cpp_runtime_test
+  //third_party/qemu:cpp_runtime_test //bazel/tests/cross:pubsub_test
 ```
 
 `--config=jetpack-aarch64` selects the ARM CPU target and an x86 execution
 platform. It does not automatically emulate `bazel run` or every test, and
 does not yet select qualified ARM CUDA/TensorRT SDKs. Native builds omit it.
+Use `//bazel/tests/cross:talker` or `:listener` with `bazel run` to invoke the
+explicit wrappers; the original `//bazel/tests:talker` remains an ARM executable.
 
 ## Rule boundary
 
@@ -54,6 +57,11 @@ compatibility exports and the identity of the single loaded GNU runtime. Its
 execution prerequisite runs the same C++ fixture natively as an x86 build tool,
 with its runtime dependency in the execution configuration too.
 
+The ROS companion requires five increasing message sequences between the
+original talker/listener and graceful publisher shutdown. It uses Cyclone DDS,
+a separate ROS domain and localhost discovery. It covers ROS generators,
+typesupport, shared-library loading and message delivery for that selected pair.
+
 ## Limits and changes
 
 This runner shares the builder's kernel and network. Its CPU feature profile
@@ -63,7 +71,7 @@ launcher that starts more ARM processes needs explicit wrapping of each child,
 an independently provisioned binfmt setup or an ARM VM; wrapping only the first
 process is insufficient.
 
-When updating QEMU, the loader or compiler/runtime inputs, rerun the C++ gate and
+When updating QEMU, the loader or compiler/runtime inputs, rerun both gates and
 inspect ELF machine/interpreter/dependency records. Verify that the execution
 probe is x86 and application/target libraries are AArch64. Preserve native
 runtime regression coverage. Inspect the runfiles of the test/wrapper actually

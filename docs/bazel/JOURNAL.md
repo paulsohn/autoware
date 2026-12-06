@@ -36314,3 +36314,65 @@ commands and rule contracts; the developer guide links to it. CPU bootstrap
 execution is qualified only for these fixtures. QEMU shares the builder's kernel
 and network; there is no GPU, Agnocast kernel, real-time or Thor hardware claim.
 The ROS generator/transport slice remains the next task within 8.2.
+
+<a id="phase-82-ros-bootstrap"></a>
+
+## 2026-12-07: Phase 8.2 ARM ROS generation and message exchange
+
+Purpose: exercise a real ROS dependency closure after the C++ bootstrap. Reuse
+//bazel/tests:talker and :listener unchanged, with RCR's existing rclcpp/std_msgs
+providers and Cyclone DDS. Their interface generation must execute on the x86
+builder while compiled libraries and nodes target AArch64.
+
+Under bazel/tests/cross, wrap both executables with qemu_binary and add an x86
+shell-harness qemu_test. Use a separate ROS domain and localhost discovery. Bound
+startup/message reception to 60 seconds. Require the original listener's five
+received messages and success marker, check strictly increasing payload sequence
+numbers, then send SIGINT to the publisher and require successful shutdown within
+ten seconds. Retain both logs and reap owned processes on every path. Keep this
+Autoware-specific companion outside source packages and the generic emulator
+provider independent of ROS labels.
+
+Verification: with jetpack-aarch64/no-agnocast, the companion passes freshly in
+2.8 seconds after its first cold dependency build. The listener receives hello
+from bazel 0 through 4, and the publisher logs signal_handler(signum=2) before
+exiting successfully. Repeat it sequentially with the complete emulator C++ gate
+after launcher quoting is finalized: both runners pass freshly, with no failures,
+errors or skips. All six native generic-runtime regression runners also pass.
+Inspect all eight runner XML reports rather than counting only exit status.
+These durations describe acceptance runs, not a benchmark.
+
+Inspect the configured actions and physical outputs too. The talker compile uses
+the pinned x86 Clang with -target aarch64-linux-gnu. The String CcGeneration
+action invokes rosidl_generator_cpp/cli in linux_x86_64-opt-exec, whose actual
+CPython 3.14 interpreter is ELF64/x86-64. The corrected execution probe receives
+both executable and GNU runtime from that execution configuration. Reproduce
+the focused action inspection with:
+
+```sh
+bazel aquery --config=jetpack-aarch64 --config=no-agnocast \
+  'mnemonic("Genrule", //third_party/runtime:cpp_exec_probe)'
+bazel aquery --config=jetpack-aarch64 --config=no-agnocast \
+  'mnemonic("CppCompile", //bazel/tests:talker)'
+bazel aquery --config=jetpack-aarch64 --config=no-agnocast \
+  'outputs(".*msg/string.hpp", mnemonic("CcGeneration", deps(//bazel/tests:talker)))'
+```
+
+Use the selected LLVM readelf's -h/-l/-d output, and compare ELF class, byte order
+and machine identifiers directly when inventorying the executed test runfiles.
+Both nodes and both C++ application probes are little-endian ELF64/AArch64 with
+the ARM interpreter. All 832 ELF shared-library entries in the executed ROS
+test tree, including aliases and the private libc fixture, are AArch64. This is
+an architecture inventory, not a claim that every library is loaded or tested.
+The compiler, QEMU and actual generator interpreter are x86-64. Retain their
+hashes, target interpreter/dependency records, focused actions and test XML/logs
+in the dated phase8.2-2026-12-07 evidence directory under the local experiment
+cache. Source pins and steady-state reproduction commands live in the provider
+README; the journal records the qualification scope and inspection procedure.
+
+Phase 8.2 is complete for the selected CPU bootstrap. No new ROS implementation,
+LLVM backend selection or compiler compatibility patch was necessary. Reuse the
+existing GNU patches, now exercised by the ARM C++ fixtures as well. No Fast DDS
+compatibility check, GPU/kernel-dependent behavior, complete core product or
+Thor hardware is qualified here. Phase 8.3 broadens the CPU core closure and
+provides an execution environment for its complete launcher subprocess tree.

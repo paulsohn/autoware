@@ -1,0 +1,24 @@
+load("//third_party/qemu:defs.bzl", "qemu_binary", "qemu_test")
+
+[
+    qemu_binary(
+        name = name,
+        testonly = True,
+        binary = "//bazel/tests:" + name,
+        target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+    )
+    for name in ["talker", "listener"]
+]
+
+qemu_test(
+    name = "pubsub_test",
+    src = "test_pubsub.sh",
+    arguments = [":talker", ":listener"],
+    env = {
+        "ROS_DOMAIN_ID": "177",
+        "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+        "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+    },
+    tags = ["no-remote"],
+    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+)

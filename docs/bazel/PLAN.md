@@ -3531,7 +3531,7 @@ Keep the existing x86 profile available throughout.
 | Subphase | Scope and exit gate | Status |
 | --- | --- | --- |
 | 8.1 | Define execution/target/runtime contracts, analyze explicit platforms and inventory architecture-bound inputs with their owning follow-up. | Complete, 2026-12-07; [audit evidence](JOURNAL.md#phase-81-target-contract). No application cross-build is qualified yet. |
-| 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | In progress: ARM C++ runtime, x86 execution-tool probe and all six native generic-runtime runners pass. The ROS companion is the remaining task. |
+| 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | Complete, 2026-12-07: both ARM runtime variants, the native tool prerequisite, fresh Cyclone DDS exchange/shutdown and all six native generic-runtime runners pass. [ROS/action evidence](JOURNAL.md#phase-82-ros-bootstrap). |
 | 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | Pending 8.2. |
 | 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
 | 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
@@ -3598,7 +3598,7 @@ with zero build actions and no downloaded SDKs or emulated application execution
 
 <a id="phase-82-cross-bootstrap"></a>
 
-### Phase 8.2: CPU cross bootstrap (in progress)
+### Phase 8.2: CPU cross bootstrap (complete)
 
 Retain LLVM 0.8.25.rcr.0/Clang 21.1.8 and the existing source-built GNU runtime
 selection. The prebuilt execution compiler already emits AArch64; the C++
@@ -3624,10 +3624,17 @@ configuration; genrule srcs do not provide that transition.
 The ARM C++ static/dynamic dependency probes and native x86 tool prerequisite
 pass their original assertions. ELF checks confirm their distinct architectures
 and ARM interpreter; QEMU rejects an x86 executable as a negative control.
-The ROS companion must additionally pass five increasing samples through
-Cyclone DDS and publisher SIGINT shutdown, with action evidence for native
-generators and ARM compilation. All six native generic-runtime runners pass after the fixture correction.
-The ROS companion remains the final 8.2 task.
+The ROS companion also passes five increasing samples through Cyclone DDS and
+publisher SIGINT shutdown. Action records and ELF inspection confirm x86 Python
+generation and ARM application compilation, with ARM shared libraries in the
+executed test closure. Both emulated runners pass freshly with the final
+launchers; all six native generic-runtime runners pass after the fixture
+correction. See the [ROS bootstrap evidence](JOURNAL.md#phase-82-ros-bootstrap).
+
+This completes 8.2 for the selected bootstrap targets, with no new compiler or
+ROS source patch. Full core, ARM Python applications, GPU SDKs and deployable
+products remain 8.3–8.5. No hardware-dependent test is counted as passing or
+skipped acceptance. The next task is the CPU core dependency closure in 8.3.
 
 ## Later phases
 
