@@ -633,7 +633,7 @@ and the real GPU behavior test passes. The selected toolchain/utility and
 CUDA Eigen/RDC gate passes all 37 runners; the affected occupancy-grid gate
 also passes all eight runners under Cyclone DDS/no-agnocast. See the
 [correction experiment](JOURNAL.md#phase-9223-nvcc-correction) and the
-[repeatable compiler check](DEVELOPING.md#nvcc-rdc-reproducibility).
+[repeatable compiler check](development/gpu-models.md#nvcc-rdc-reproducibility).
 The corrected independent build histories also produce byte-identical native
 and OSTree archives, matching OCI descriptor graphs/exports and matching OSTree
 commits/checkouts. Both new native bundles pass their complete 68-process replay.

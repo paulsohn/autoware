@@ -1746,7 +1746,7 @@ All 40 exported classes across fourteen local packages construct/destroy/unload,
 and the unchanged original RViz configuration renders the official sample map,
 panels and overlays with OpenGL 4.6. Per-package commands and source decisions
 are recorded in JOURNAL.md; the owning pattern is in
-[DEVELOPING.md](DEVELOPING.md#rviz-plugin-packages). The original packages declare
+[RViz plugin conventions](development/packages.md#rviz-plugin-packages). The original packages declare
 lint only, with no omitted native/launch functional suite. Qt5 guards and legacy
 marker calls preserve source intent; upstream CMake/GCC, Qt5, Humble and Jazzy
 were not executed. Upstream Qt6 package-selection/CMake work remains separate

@@ -216,7 +216,7 @@ node. The existing YOLOX preparation tool and prepared-only inference contract
 remain applicable; other consumers retain their qualified generation APIs.
 Caches must be writable and separate from indexed/read-only model inputs, and
 keyed to the selected model and preparation profile. See the authoritative
-[engine compilation policy](../docs/bazel/DEVELOPING.md#engine-compilation-policy)
+[engine compilation policy](../docs/bazel/development/gpu-models.md#engine-compilation-policy)
 for input identity and current loader limitations. The selected model must
 still match the consumer's IO/preprocessing and supported SDK/precision contract.
 Model repository ownership

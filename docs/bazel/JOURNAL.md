@@ -8956,7 +8956,7 @@ ament_package libraries list. No C++ implementation, original test, root-owned
 file inventory or runtime fallback is needed. Transferable rule: include a
 standalone main's helper-owned shared providers even when the component library
 itself does not depend on them. The
-[developer convention](DEVELOPING.md#native-core-distribution) records that rule;
+[developer convention](development/deployments.md#native-core-distribution) records that rule;
 the product's own strict runtime audit verifies the exported provider in use.
 
 Complete wrapper gate for this metadata change: all existing C++ and Python
@@ -9511,7 +9511,7 @@ host-cgroup bind mount, privileged mode, device or host manager installation is
 used. Operator acceptance of these broader permissions is a runtime prerequisite.
 Maps mount read-only at /maps; tests additionally mount a separate verification
 companion and observable state. The stop signal is SIGRTMIN+3. See
-[developer invocation](DEVELOPING.md#systemd-core-image).
+[developer invocation](development/deployments.md#systemd-core-image).
 
 Exact gate (run in a clean unsourced environment with local Docker access):
 
@@ -17196,7 +17196,7 @@ The binary builds and the adapter is exercised by the real original simulator
 command from outside the checkout: lib/rviz2 resolves, original configuration
 and SDK resources load, OpenGL 4.6 renders, and RViz exits cleanly on SIGINT.
 The following plugin boundaries use the documented
-[owned RViz pattern](DEVELOPING.md#rviz-plugin-packages), with complete exported
+[owned RViz pattern](development/packages.md#rviz-plugin-packages), with complete exported
 factory checks. Graphical prerequisites and GNU ABI evidence are recorded in
 the earlier desktop-GLX entry; driving and packaging are separate product gates.
 
@@ -17205,7 +17205,7 @@ the earlier desktop-GLX entry; driving and packaging are separate product gates.
 Purpose: make src/core/autoware_rviz_plugins/autoware_perception_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Use local perception/map interfaces and the lanelet extension compile/shared
@@ -17226,7 +17226,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/autoware_localization_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Expose all original pose/history displays with their icons. Use the corrected
@@ -17247,7 +17247,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/autoware_planning_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Register Q_OBJECT headers explicitly. Two unrelated display.hpp headers need
@@ -17269,7 +17269,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/autoware_overlay_rviz_plugin/autoware_overlay_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Preserve the original SignalDisplay library identity and assets. Use the
@@ -17291,7 +17291,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/autoware_overlay_rviz_plugin/autoware_mission_details_overlay_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Expose the original mission/time/distance overlay, fonts and images through
@@ -17312,7 +17312,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/autoware_overlay_rviz_plugin/autoware_string_stamped_overlay_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugins_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 The ROS module name is autoware_string_stamped_rviz_plugin although the source
@@ -17333,7 +17333,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/universe/autoware_universe/visualization/tier4_state_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Publish both original state/factor panels, icons and custom Qt widgets. Retain
@@ -17354,7 +17354,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/universe/autoware_universe/visualization/tier4_adapi_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Register all four original panels/tools, including RouteTool. Preserve their
@@ -17375,7 +17375,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/universe/autoware_universe/visualization/tier4_control_mode_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Build the original control-mode panel and register its XML/resources with
@@ -17395,7 +17395,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/universe/autoware_universe/visualization/tier4_planning_factor_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Expose the original planning-factor display and its MarkerCommon-backed
@@ -17416,7 +17416,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/universe/autoware_universe/visualization/tier4_vehicle_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Expose all five vehicle displays, icons and image resources. Keep direct X11
@@ -17437,7 +17437,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/universe/autoware_universe/simulator/tier4_dummy_object_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Expose all six original object/checkpoint tools and their meshes/icons. Keep
@@ -17458,7 +17458,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/tier4_datetime_rviz_plugin available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Integrate the acquired provider inside its existing source-repository boundary.
@@ -17479,7 +17479,7 @@ suite is skipped; older ROS/Qt and upstream CMake are not claimed.
 Purpose: make src/core/autoware_rviz_plugins/autoware_polar_grid available to the original simulator GUI.
 Inspect its manifest, CMake, Q_OBJECT declarations and plugins/plugin_description.xml.
 The original package registers lint only, with no functional CPP/launch suite.
-Apply the [owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages): package-local
+Apply the [owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages): package-local
 MODULE/BUILD, shared SDK ownership, original XML/resources and an ament_index;
 root selects a paired 0.0.0 dependency/local override after registry SDK inputs.
 Integrate the acquired provider inside its existing source-repository boundary.
@@ -17518,7 +17518,7 @@ lane-driving loop through the original simulator launch. Inspect autoware.rviz,
 its panels/displays/tools, the source-owned plugin XMLs and the fixed official
 map scenario before selecting providers. The fourteen package/source boundaries
 above record their individual inputs and complete factory/resource checks;
-[the owned Qt/RViz pattern](DEVELOPING.md#rviz-plugin-packages) is the reusable
+[the owned Qt/RViz pattern](development/packages.md#rviz-plugin-packages) is the reusable
 build convention. Acquisition and compatibility corrections remain separate.
 
 Root bazel/runtime:planning_simulator_rviz collects the fourteen concrete plugin
@@ -17654,7 +17654,7 @@ syntax and whitespace checks pass; no pre-commit is run.
 
 Purpose: demonstrate the actual documented GUI workflow in addition to typed
 ROS-interface tests. Build/run the existing planning_simulator target using the
-[developer guide's commands](DEVELOPING.md#universe-planning-simulator), with
+[developer guide's commands](development/simulation.md#universe-planning-simulator), with
 rviz:=true, sample vehicle/sensors, CPU/Cyclone DDS and ENABLE_AGNOCAST=0. An
 unlocked authenticated desktop and compatible OpenGL driver are prerequisites.
 The console is redirected to a log; no launcher/node output behavior is changed.
@@ -17857,7 +17857,7 @@ exports-only module is a usable source boundary, but does not establish that
 its launch files can run. Add ament_index and actual runtime dependencies when
 a selected executable profile needs them, with that profile's complete gate.
 The convention is linked from the adoption checklist and described in
-[launch resource composition](DEVELOPING.md#launch-resource-composition).
+[launch resource composition](development/build-rules.md#launch-resource-composition).
 
 Run the following commands sequentially from the metarepository, with no root
 BUILD.bazel present:
@@ -17947,7 +17947,7 @@ base/Bazelisk pins do not freeze live apt bootstrap-package selection; retain
 the built image digest when that exact environment matters. Deployment images
 continue to obtain their target closure through Bazel without apt/pip/rosdep.
 
-AGENTS.md and the developer [directory convention](DEVELOPING.md#source-and-package-layout)
+AGENTS.md and the developer [directory convention](development/build-rules.md#source-and-package-layout)
 record ownership; PLAN.md's adoption checklist links this experiment. Keep older
 journal paths as historical evidence and use the current developer commands
 after this relocation. The s6 provider README points to the new product owner.
@@ -18023,7 +18023,7 @@ Phase 7.5. No simulator or OCI runtime rerun is needed for that policy alone.
 
 Purpose: prevent routine builds/tests from assembling large distribution
 archives or running full simulator/deployment checks unnecessarily. The
-authoritative steady-state rule is [Expensive targets](DEVELOPING.md#expensive-targets);
+authoritative steady-state rule is [Expensive targets](development/testing.md#expensive-targets);
 AGENTS.md links it, while this entry records how to adopt and verify the policy.
 The preceding relocation already passed all twelve deployment gates. Reuse
 that behavior evidence for unchanged application, packaging and test code.
@@ -18131,7 +18131,7 @@ An IDE can select a product target's transitive dependency closure, or explicit
 module target patterns; root //... alone does not enumerate external modules.
 Maintain extra standalone module entries when introducing them outside the
 already excluded src/ and assets/ trees. The steady-state
-[IDE/recursive-discovery convention](DEVELOPING.md#recursive-discovery-and-ide-targets)
+[IDE/recursive-discovery convention](development/build-rules.md#recursive-discovery-and-ide-targets)
 and AGENTS.md record the rule; the adoption checklist links the evidence.
 
 Verification uses package loading and configured analysis only:
@@ -19531,7 +19531,7 @@ the qualified Phase 6.5.5 gates. The root tool supplies the indexed model provid
 but does not declare an engine artifact or a qualified precision profile; invoking
 it without explicit settings currently inherits component CLI defaults.
 
-Record the mechanism/policy boundary in DEVELOPING.md#engine-compilation-policy,
+Record the mechanism/policy boundary in development/gpu-models.md#engine-compilation-policy,
 link it from AGENTS.md and the adoption checklist, and make the existing developer
 FP16 example pass precision/optimization explicitly. Universe implements generic
 preparation/inference operations and validates supported settings. Product
@@ -28925,7 +28925,7 @@ merged, and selected deployment resources must not silently fall back to samples
 PLAN.md separates demonstrated C++ ABI/loading reasons from provisional platform
 scope choices, records private-userspace and kernel/module/OS alternatives, and
 links the adoption checklist to the asset contract. DEVELOPING.md owns the
-[injected-model engine rule](DEVELOPING.md#deployment-injected-onnx-models):
+[injected-model engine rule](development/gpu-models.md#deployment-injected-onnx-models):
 prepare from the injected ONNX/weights on the execution device/runtime, keep the
 cache separate from immutable inputs and identify the actual model/profile.
 Do not reuse a default-model engine. Existing separate YOLOX preparation and
@@ -32335,7 +32335,7 @@ collector already uses `ctx.actions.write`; Agnocast uses
 collector writes its manifest from providers; runtime launchers expand templates.
 Leave these implementations intact. Content processing and runtime programs
 remain executable tools under the
-[build-support language convention](DEVELOPING.md#build-support-languages).
+[build-support language convention](development/build-rules.md#build-support-languages).
 This completes the interface-test task, not the full Universe contract audit.
 
 <a id="phase-920-native-deb-payloads"></a>
@@ -32418,7 +32418,7 @@ archives are identical. No simulator or OCI export rerun is needed.
 
 This is external-input materialization in a repository rule. Runtime extraction,
 OSTree operations, hashing, and SDK-based generators remain declared execution
-tools under the [language convention](DEVELOPING.md#build-support-languages).
+tools under the [language convention](development/build-rules.md#build-support-languages).
 
 <a id="phase-9201-runtime-aliases"></a>
 
@@ -34350,7 +34350,7 @@ under runtime/no-agnocast GNU/Cyclone. The three-node decoders_test passes; both
 packet types pass nebula_interfaces_test. Together with the input/map and PNG++
 gates, 21 distinct runners pass. Reuse unchanged cached results. The complete
 commands and target sets are in
-[DEVELOPING.md](DEVELOPING.md#lidar-sensor-replay). No physical sensor, camera,
+[DEVELOPING.md](development/simulation.md#lidar-sensor-replay). No physical sensor, camera,
 radar, GPU inference, enabled Nebula transport, GUI or image-export acceptance is
 claimed. Packet acquisition and decoding are ready; Phase 9.21.1 remains open
 until the actual localization/perception/planning/control product passes.
@@ -34363,7 +34363,7 @@ Reading a child's writable stdout handle with seek(0) changes the shared file
 offset used by the child. Concurrent writes can overwrite earlier log lines.
 Use named temporary files and Path.read_text() through an independent open
 description. Preserve the writer handle until the child stops. Apply the same
-existing [capture convention](DEVELOPING.md#native-subprocess-utilities)
+existing [capture convention](development/build-rules.md#native-subprocess-utilities)
 to the new replay harness; logs must remain useful during failures and shutdown.
 
 Verification: the complete decoders_test passes with all three real recorded
@@ -34613,7 +34613,7 @@ For adoption, first qualify declared input schemas/clock/map and real packet
 decoders, then add resource-only launcher providers and the explicit product
 indexes. Reuse source launchers and diagnose actual failed components. Run the
 same root-owned peer against computed intermediate outputs, preserving full
-playback and clean shutdown. The [developer procedure](DEVELOPING.md#composed-lidar-replay)
+playback and clean shutdown. The [developer procedure](development/simulation.md#composed-lidar-replay)
 contains both normal Bazel and generated standalone-launch commands. Full GUI,
 OCI/OSTree export, alternate neural/camera/radar profiles, closed-loop motion,
 fault recovery, real-time load and physical accuracy remain separate gates.
@@ -34722,7 +34722,7 @@ operator-declared provenance, alongside observed RPC versions and the current
 map in carla_server.json under Bazel's undeclared test outputs. RPC cannot
 verify the external binary's digest or RMW; the operator verifies the artifact
 and records its startup command. Keep the runtime contract and routine command
-in [the developer guide](DEVELOPING.md#external-simulator-fixtures).
+in [the developer guide](development/simulation.md#external-simulator-fixtures).
 
 Use a root-owned server_tests.py driver for a read-only preflight with
 five-second RPC timeouts before delegating to original_tests.py. Validate endpoint/identity/Cyclone
@@ -35280,7 +35280,7 @@ tail output and clean shutdown before attesting functional completion, then
 assert load budgets separately.
 
 Run the five-trial procedure in
-[Declared-rate replay load](DEVELOPING.md#declared-rate-replay-load), using fresh
+[Declared-rate replay load](development/simulation.md#declared-rate-replay-load), using fresh
 processes and the same warm input cache. All five 2026-12-03 reports have the same
 profile and database SHA256
 0b7ff388c84585af6918d765284d36f32e9c22c9747693213c44c82ff92a5c21.
@@ -35470,7 +35470,7 @@ replay observer. No Autoware implementation, compiler flag, profile budget or
 middleware QoS policy changes.
 
 Repeat profiling and the full five-trial procedure through
-[declared-rate replay load](DEVELOPING.md#declared-rate-replay-load). Preserve the
+[declared-rate replay load](development/simulation.md#declared-rate-replay-load). Preserve the
 profile outputs separately from unprofiled acceptance. The local evidence cache
 phase9.21.4-observer-2026-12-04 contains all eight final run outputs, the diagnostic
 profiles, unit/build logs and a checksum manifest; the custom CPU-clock profiles
@@ -35615,7 +35615,7 @@ debug archive SHA-256 is
 945375b1af0baecbba6aff399abe5970d4e31d327e9dcf7020a29b882a68048b.
 These identify this accepted artifact set, not independently reproduced builds.
 Repeat the targets/configurations in the
-[native distribution guide](DEVELOPING.md#native-modular-replay-distribution)
+[native distribution guide](development/deployments.md#native-modular-replay-distribution)
 and the sourceable-debug guide. Phase 9.22.1 is complete for this selected
 LiDAR/CPU profile. OCI/OSTree and independent host/container builds remain open;
 this does not qualify camera/radar/neural workloads or other platforms.
@@ -35722,7 +35722,7 @@ GPU behavior runner under third_party/cuda. The declared check_relocation tool
 replays aquery commands under two fresh roots, stores commands/logs/hashes and
 checks the negative control, positive equality and source uniqueness. It tests
 compiler output; Starlark remains the owner of build metadata/actions. Repeat
-the procedure in the [CUDA guide](DEVELOPING.md#nvcc-rdc-reproducibility).
+the procedure in the [CUDA guide](development/gpu-models.md#nvcc-rdc-reproducibility).
 
 The utility suite exposes three unrelated import-fixture failures: it counts
 implicit libstdc++.so.6 and libunwind.so.1 as unexpected imported SDK libraries.
@@ -36186,3 +36186,36 @@ binfmt arrangement or ARM VM; merely prefixing the first process with QEMU is
 not sufficient evidence. Hardware GPU/driver/performance claims remain separate.
 The new platform convention is linked from the adoption checklist and working
 rules; no speculative dependency or source compatibility patch is introduced.
+
+<a id="developer-guide-navigation"></a>
+
+## 2026-12-07: Short developer guide and task-specific references
+
+Purpose: make the daily-work instructions readable without requiring developers
+to traverse package-specific SDK, simulator and deployment details. Inspect the
+3,783-line DEVELOPING.md and its incoming links from the working rules, adoption
+checklist, journals, asset sketch and upstream findings.
+
+Replace the entry point with 163 lines covering setup, the build/test/run loop,
+configurations, package ownership, verification and task navigation. Move the
+existing detailed sections into six development/ references: build rules,
+testing, deployments, GPU/models, package notes and simulation. Each reference
+has a contents list and a link back to the entry point. Preserve the original
+procedures and command examples; this is a documentation change, not a change
+to build flags, acceptance gates, runtime behavior or phase scope.
+
+To repeat this organization, group complete sections by developer task. Rebase
+their relative file/image links, redirect incoming fragments to the owning
+topic and check both intra-topic and cross-topic anchors. Keep the main guide
+as an orientation rather than a second command catalog. AGENTS.md now requires
+a short entry point, one authoritative home per detailed procedure, reuse of
+existing topics and link maintenance when moving content. The PLAN documentation
+roles and adoption checklist point to that rule. Adoption sequencing and
+experiment evidence remain in PLAN/JOURNAL.
+
+Verification: check local link destinations and heading/explicit anchors in the
+entry point, all six references and changed incoming links. All 95 original
+heading/anchor destinations remain available at their mapped locations. Compare
+the relocated fenced examples with the original document: all 68 remain
+verbatim. git diff --check passes. No build or runtime tests are run for this
+documentation-only change. Phase 8.2 remains the next integration task.

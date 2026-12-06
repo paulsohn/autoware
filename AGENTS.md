@@ -5,9 +5,21 @@ of the ROS Central Registry (RCR). It does not track the upstream Autoware build
 system and must not change `main`.
 
 Before working, read `docs/bazel/PLAN.md`, then the latest entries in
-`docs/bazel/JOURNAL.md`. Use `docs/bazel/DEVELOPING.md` only for steady-state
-development of targets that already have Bazel support. Adoption sequencing,
-experiments, and milestones belong in PLAN.md and JOURNAL.md.
+`docs/bazel/JOURNAL.md`. Use `docs/bazel/DEVELOPING.md` and its topic references
+only for steady-state development of targets that already have Bazel support.
+Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.md.
+
+## Documentation conventions
+
+- Keep `docs/bazel/DEVELOPING.md` a short entry point: daily commands,
+  configuration choices, ownership, verification and links. Put detailed
+  steady-state procedures and package-specific notes in topic references under
+  `docs/bazel/development/`; extend an existing topic before creating another.
+- Give each procedure one authoritative home. Link to it from the entry point
+  and other documents instead of repeating command catalogs or policies. When
+  moving a section, update incoming links, relative links and navigation.
+- Keep adoption sequencing, decisions and experiment evidence in PLAN/JOURNAL.
+  Do not grow the developer guide with a new section for every integration task.
 
 ## Repository layout
 
@@ -66,18 +78,18 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   The root owns version selection from `third_party/`, registry releases and
   local overrides; architecture/product settings also remain root-owned.
   Keep model/compiler APIs parameterized and concrete engine preparation policy
-  product-owned; see [engine compilation policy](docs/bazel/DEVELOPING.md#engine-compilation-policy).
+  product-owned; see [engine compilation policy](docs/bazel/development/gpu-models.md#engine-compilation-policy).
   Directory placement alone does not require a new facade Bazel module.
   Keep standalone module checkout roots out of main-repository recursive
   discovery through `.bazelignore`; consume their logical module targets.
-  See [recursive discovery and IDE targets](docs/bazel/DEVELOPING.md#recursive-discovery-and-ide-targets).
+  See [recursive discovery and IDE targets](docs/bazel/development/build-rules.md#recursive-discovery-and-ide-targets).
 - Keep runnable product composition and launchers under `bazel/runtime/`;
   native bundles, OCI/OSTree assembly and service definitions belong under
   `bazel/deployments/`. Keep verification companions under `bazel/tests/`.
   `images/` contains only `dev.Dockerfile`, the optional Bazel builder bootstrap
   environment; use a source mount and persistent cache rather than maintaining
   a prebuilt workspace/cache image. Keep integration documentation under
-  `docs/bazel/`. See [directory conventions](docs/bazel/DEVELOPING.md#source-and-package-layout).
+  `docs/bazel/`. See [directory conventions](docs/bazel/development/build-rules.md#source-and-package-layout).
 - Keep interface collection and product-level plugin assembly under `bazel/`.
   Defer a separate `autoware_bazel` source repository until a concrete
   cross-repository need requires it. Keep component-specific build support with
@@ -122,12 +134,12 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   Omit the version in each locally overridden root bazel_dep. Place each direct
   dependency's module override immediately after its bazel_dep. Keep
   transitive-only overrides in a separate labeled block. See
-  [dependency declarations](docs/bazel/DEVELOPING.md#dependency-declarations).
+  [dependency declarations](docs/bazel/development/build-rules.md#dependency-declarations).
   Group root inputs as BCR/RCR/Conda, third_party, core, universe, launcher,
   then bazel. Keep asset/model/sensor providers before source consumers and
   root product includes last, following the linked declaration convention.
   Select target SDKs/archives from explicit target platforms, independently of
-  execution tools; follow the [cross-platform convention](docs/bazel/DEVELOPING.md#target-and-execution-platforms).
+  execution tools; follow the [cross-platform convention](docs/bazel/development/build-rules.md#target-and-execution-platforms).
   Do not substitute an older registry source because it already has Bazel
   support. Use registry sources for dependencies absent locally; use a registry
   counterpart for a local package only when the user explicitly requests a
@@ -143,7 +155,7 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   fixes.
 - Keep build metadata and action declarations in Starlark; use declared tools
   for content processing and runtime behavior. Follow the
-  [build-support language convention](docs/bazel/DEVELOPING.md#build-support-languages).
+  [build-support language convention](docs/bazel/development/build-rules.md#build-support-languages).
 - Define integration tasks at module/package scope and identify the complete
   existing test suite and required behavior checks before implementation.
   Declare a module task successful only after that whole suite passes in the
@@ -177,7 +189,7 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
   know-how and decisions, exact verification commands and observable results,
   diagnosed failures as symptom/cause/fix, and remaining limitations or next
   step. Do not rely on the diff alone to explain how the integration works.
-  Keep routine build invocations in DEVELOPING.md as development conventions.
+  Keep routine build invocations in the developer guide or its topic references.
   Journals record affected build targets, configurations and results; retain
   commands for experiment-specific procedures and tests. Do not journal session
   instructions about who runs builds or when to pause.
@@ -202,7 +214,7 @@ experiments, and milestones belong in PLAN.md and JOURNAL.md.
 - Run heavy builds sequentially and respect the resource limits in
   `user.bazelrc`.
 - Costly system/deployment targets are opt-in through `--config=expensive`.
-  Follow the steady-state [expensive-target convention](docs/bazel/DEVELOPING.md#expensive-targets):
+  Follow the steady-state [expensive-target convention](docs/bazel/development/testing.md#expensive-targets):
   run only affected gates when needed, reuse unchanged passing evidence, and
   never count a disabled/skipped gate as passing required module acceptance.
 - Use Cyclone DDS for routine validation. Reserve Fast DDS checks for major

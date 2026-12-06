@@ -103,9 +103,11 @@ and [goal planning](JOURNAL.md#gnu-goal-planner-cleanup).
 - JOURNAL.md is the adoption guide for a non-Bazel Autoware tree: it records
   chronological to-dos, milestones, experiments, failures, decisions, and
   verification needed to introduce Bazel successfully.
-- DEVELOPING.md describes the steady-state developer workflow after Bazel has
-  already been adopted for a package or target. It must not carry migration
-  sequencing or experiment history.
+- DEVELOPING.md is the short daily-work entry point; linked development/ topic
+  references hold detailed steady-state procedures for supported targets.
+  Keep one authoritative procedure and link to it; adoption sequencing and
+  experiment history stay in PLAN/JOURNAL. Follow the
+  [documentation conventions](../../AGENTS.md#documentation-conventions).
 - UPSTREAM_RCR.md and UPSTREAM_AWF.md contain only demonstrated findings useful
   outside this repository.
 
@@ -118,40 +120,43 @@ Historical entries describe the conventions used at the time. Apply current
 conventions from the outset, but introduce technical dependencies and patches
 only when your current target demonstrates the need.
 
+- [ ] Keep daily-work guidance short and link to authoritative topic procedures;
+  keep adoption evidence separate. See the
+  [documentation conventions](../../AGENTS.md#documentation-conventions).
 - [ ] Inspect recorded schemas, packet/cloud level, calibration/map pairing and
   sensor-clock versus storage-envelope epochs before composing a replay product.
-  See [LiDAR replay](DEVELOPING.md#lidar-sensor-replay) and its
+  See [LiDAR replay](development/simulation.md#lidar-sensor-replay) and its
   [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
 - [ ] Fix workload/budgets before runtime-load acceptance; verify input pace,
   observer overhead and delivery, inspecting wait-set work when needed, then
   retain every fresh trial. See
-  [declared-rate load](DEVELOPING.md#declared-rate-replay-load) and its
+  [declared-rate load](development/simulation.md#declared-rate-replay-load) and its
   [measurement evidence](JOURNAL.md#phase-9214-replay-load).
 - [ ] Prepare related packages in batches while retaining complete module gates
   and separate commits. See [daily verification](DEVELOPING.md#daily-build-test-and-run-loop).
 - [ ] For product recovery gates, require fresh output stamps, explicit state
   transitions and owned-process/actor cleanup. See
-  [runtime failure gates](DEVELOPING.md#carla-failure-and-recovery-gate) and
+  [runtime failure gates](development/simulation.md#carla-failure-and-recovery-gate) and
   [their evidence](JOURNAL.md#phase-9213-carla-failures), including
   [actual interrupt-delivery grace](JOURNAL.md#phase-9214-launch-shutdown).
 - [ ] Separate external runtime fixtures from product dependencies. Require a
   dedicated instance, explicit endpoint and fresh live-test execution. See
-  [external simulator fixtures](DEVELOPING.md#external-simulator-fixtures).
+  [external simulator fixtures](development/simulation.md#external-simulator-fixtures).
 - [ ] Separate build metadata/action declarations from executable processing.
-  See [build-support languages](DEVELOPING.md#build-support-languages) and the
+  See [build-support languages](development/build-rules.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
 - [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
   components together; resolve indexed resources only for selected backends and
   verify enabled and default profiles. See the
-  [backend convention](DEVELOPING.md#diffusion-optional-onnx-runtime-backends) and
+  [backend convention](development/gpu-models.md#diffusion-optional-onnx-runtime-backends) and
   [conditional resource defaults](JOURNAL.md#phase-9211-optional-model-indexes);
   [provider/index evidence](JOURNAL.md#phase-9202-onnxruntime-sdk);
-  [CPU/window profiles](DEVELOPING.md#classifier-cpu-and-window-tool-profiles).
+  [CPU/window profiles](development/packages.md#classifier-cpu-and-window-tool-profiles).
 - [ ] Inventory required tests excluded by wildcard selection and pass their
-  labels explicitly. See [required test selection](DEVELOPING.md#required-test-selection)
+  labels explicitly. See [required test selection](development/testing.md#required-test-selection)
   and [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge).
 - [ ] Select local dependency snapshots and inventory missing Bazel support.
-  [Root dependency groups and adjacent overrides](DEVELOPING.md#dependency-declarations);
+  [Root dependency groups and adjacent overrides](development/build-rules.md#dependency-declarations);
   [evidence: declaration ownership groups](JOURNAL.md#2026-11-26-root-dependency-groups-and-deployment-fragment);
   [evidence: local source selection](JOURNAL.md#2026-11-26-root-local-dependencies-without-placeholder-versions);
   [valid build-rule minimum versions](JOURNAL.md#rules-python-251);
@@ -160,7 +165,7 @@ only when your current target demonstrates the need.
 - [ ] Select one application C++ runtime and verify target/build-tool behavior,
   including filesystem traversal and native-extension exception paths, as well
   as linkage. Exercise indexed native commands without test-only SDK preloads.
-  [Runtime policy](DEVELOPING.md#c-runtime-policy);
+  [Runtime policy](development/build-rules.md#c-runtime-policy);
   [evidence: GNU runtime qualification](JOURNAL.md#unified-gnu-runtime);
   [native extension binding](JOURNAL.md#gnu-python-loader);
   [Python/GNU unwinder bootstrap](JOURNAL.md#phase-916-python-unwinder);
@@ -173,15 +178,15 @@ only when your current target demonstrates the need.
 - [ ] Separate execution tools from target payloads before cross-building. Select
   target archives from explicit platform constraints, then verify ELF architecture,
   interpreter and dependency closure. See the
-  [platform convention](DEVELOPING.md#target-and-execution-platforms) and
+  [platform convention](development/build-rules.md#target-and-execution-platforms) and
   [Phase 8 audit](#phase-81-target-contract).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
-  [Python entrypoints and indexed resources](DEVELOPING.md#python-entrypoints-and-indexed-resources);
-  [embedded Python and plotting](DEVELOPING.md#embedded-python-and-plotting-tests);
+  [Python entrypoints and indexed resources](development/build-rules.md#python-entrypoints-and-indexed-resources);
+  [embedded Python and plotting](development/build-rules.md#embedded-python-and-plotting-tests);
   [evidence: calibration tools](JOURNAL.md#phase-912-calibrator).
 - [ ] Declare subprocess tool dependencies and isolate host-dependent test inputs.
-  [Native subprocess utilities](DEVELOPING.md#native-subprocess-utilities);
+  [Native subprocess utilities](development/build-rules.md#native-subprocess-utilities);
   [pinned tools and actual-runtime evidence](JOURNAL.md#phase-917-linux-tools);
   [original-suite fixture isolation](JOURNAL.md#phase-917-system-monitor);
   [non-destructive subprocess log capture](JOURNAL.md#phase-9202-command-gate-log).
@@ -189,35 +194,35 @@ only when your current target demonstrates the need.
 - [ ] Establish source-preservation and added-test locations.
   [Evidence: tests outside component packages](JOURNAL.md#2026-11-17-keep-added-integration-tests-outside-component-packages).
 - [ ] Separate component ownership from product-level composition.
-  [Dependency layers and root selection](DEVELOPING.md#repository-dependency-layers);
-  [Recursive discovery and IDE module labels](DEVELOPING.md#recursive-discovery-and-ide-targets);
+  [Dependency layers and root selection](development/build-rules.md#repository-dependency-layers);
+  [Recursive discovery and IDE module labels](development/build-rules.md#recursive-discovery-and-ide-targets);
   [evidence: standalone repository boundaries](JOURNAL.md#2026-11-23-standalone-module-boundaries-for-recursive-discovery);
-  [Product, deployment and builder-container ownership](DEVELOPING.md#source-and-package-layout);
+  [Product, deployment and builder-container ownership](development/build-rules.md#source-and-package-layout);
   [evidence: deployment layout](JOURNAL.md#2026-11-23-phase-75--deployment-directory-and-builder-container-conventions);
-  [Package-owned file exports](DEVELOPING.md#launch-resource-composition);
+  [Package-owned file exports](development/build-rules.md#launch-resource-composition);
   [evidence: launcher resource boundary](JOURNAL.md#2026-11-23-phase-74--package-owned-perception-launcher-exports);
   [evidence: reusable dependency relocation](JOURNAL.md#2026-11-18-reusable-dependency-layers-under-third_party).
   [Deployment-selectable asset convention](../../assets/README.md);
   [evidence: map relocation](JOURNAL.md#2026-11-21-deployment-asset-boundary-and-map-provider-relocation);
   [logical asset dependencies and colcon](JOURNAL.md#2026-11-21-general-map-asset-identity-and-colcon-resource-installation).
   [Evidence: root-owned interface consumers](JOURNAL.md#2026-11-15-build-root-owned-typed-agnocast-plugins-from-the-interface-graph).
-  [Canonical interface identity](DEVELOPING.md#interface-declarations-and-bridge-plugins);
-  [mixed-package product selection](DEVELOPING.md#editing-interface-packages);
+  [Canonical interface identity](development/build-rules.md#interface-declarations-and-bridge-plugins);
+  [mixed-package product selection](development/build-rules.md#editing-interface-packages);
   [same-list Python/index projection](JOURNAL.md#2026-11-23-phase-76--python-view-of-the-selected-interface-collection);
   [transitive schema indexes](JOURNAL.md#2026-11-23-phase-76--transitive-interface-resource-indexes);
   [evidence: nested source categories](JOURNAL.md#2026-11-21-phase-732--nested-interface-source-namespaces).
-  [Native plugin registration and utility SDK ownership](DEVELOPING.md#native-plugin-libraries);
+  [Native plugin registration and utility SDK ownership](development/build-rules.md#native-plugin-libraries);
   [shared vision SDK ownership evidence](JOURNAL.md#phase-913-classifier-opencv);
   [perception utility SDK ownership evidence](JOURNAL.md#phase-914-perception-geometry-owners);
   [narrow clustering message utilities](JOURNAL.md#phase-915-cluster-utilities);
   [shared perception facade owners](JOURNAL.md#phase-915-perception-facade-owners);
-  [SDK-aware switchable commands](DEVELOPING.md#switchable-standalone-nodes),
+  [SDK-aware switchable commands](development/build-rules.md#switchable-standalone-nodes),
   [wrapper factory evidence](JOURNAL.md#phase-915-native-command-factory);
-  [composed OpenMP ownership](DEVELOPING.md#image-projection-fusion-sdks),
+  [composed OpenMP ownership](development/packages.md#image-projection-fusion-sdks),
   [fusion evidence](JOURNAL.md#phase-915-projection-fusion);
   [narrow utility dependency evidence](JOURNAL.md#phase-913-classifier-composition);
   [CUDA helper identity evidence](JOURNAL.md#phase-913-yolox-gpu-identity);
-  [Qt/RViz runtime ownership and graphical prerequisites](DEVELOPING.md#rviz-plugin-packages);
+  [Qt/RViz runtime ownership and graphical prerequisites](development/packages.md#rviz-plugin-packages);
   [initialized plugin lifecycle and resource-codec evidence](JOURNAL.md#phase-919-rviz-gate);
   [evidence: composed utility closure](JOURNAL.md#2026-11-22-phase-733--shared-utility-sdk-ownership-in-containers);
   [shared filter-base provider evidence](JOURNAL.md#2026-11-24-phase-95--shared-cpu-filter-base-provider);
@@ -232,109 +237,109 @@ only when your current target demonstrates the need.
   [multi-package dependency identity and link closure](../../third_party/grid_map/README.md);
   [evidence: stop-line plugin](JOURNAL.md#2026-11-17-phase-525--stop-line-plugin).
 - [ ] Preserve executable contracts and unique library identities in composed indexes.
-  [Subprocess CLI closure](DEVELOPING.md#sourceable-native-debugging-environment);
+  [Subprocess CLI closure](development/deployments.md#sourceable-native-debugging-environment);
   [record/analyze behavior evidence](JOURNAL.md#2026-11-27--phase-911-in-lane-mrm-planner).
-  [Plugin discovery and manifest-backed index views](DEVELOPING.md#native-plugin-libraries);
+  [Plugin discovery and manifest-backed index views](development/build-rules.md#native-plugin-libraries);
   [selector test-index evidence](JOURNAL.md#2026-11-26-phase-910--trajectory-selector-and-complete-selection-pipeline).
-  [Runtime resource convention](DEVELOPING.md#launch-resource-composition);
+  [Runtime resource convention](development/build-rules.md#launch-resource-composition);
   [Python entrypoint evidence](JOURNAL.md#2026-11-22-phase-732--registered-python-executable-closure);
   [suffixless installed scripts](JOURNAL.md#2026-11-22-phase-733--installed-map-hash-and-xml-service);
   [published container providers](JOURNAL.md#2026-11-18-phase-531--default-ad-api);
   [evidence: original core launches](JOURNAL.md#2026-11-17-phase-525--core-planning-launch-composition).
-  [Runtime-only dlopen resources and ABI closure](DEVELOPING.md#tensorrt-sdk-and-native-tests);
+  [Runtime-only dlopen resources and ABI closure](development/gpu-models.md#tensorrt-sdk-and-native-tests);
   [node-free publisher metadata evidence](JOURNAL.md#phase-913-traffic-classifier);
   [evidence: TensorRT SDK](JOURNAL.md#2026-11-18-phase-62--tensorrt-binary-sdk);
   [explicit plugin-command SDK/GNU runtime](JOURNAL.md#phase-914-plugin-command-runtime);
   [indexed plugin dependency closure](JOURNAL.md#phase-916-diffusion-planner);
   [vendor RTTI and exception binding](JOURNAL.md#2026-11-23-phase-652--tensorrt-calibration-and-c-runtime-compatibility).
-  [Writable engine caches and caller-owned identity](DEVELOPING.md#common-library-engine-cache);
+  [Writable engine caches and caller-owned identity](development/gpu-models.md#common-library-engine-cache);
   [cache failure/invalidation evidence](JOURNAL.md#2026-11-23-phase-652--preserve-the-tensorrt-engine-output-identity);
-  [immutable supplied tables and separate engine preparation/inference](DEVELOPING.md#yolox-model-inputs-and-engine-caches);
-  [component mechanisms and product-owned compiler policy](DEVELOPING.md#engine-compilation-policy);
-  [concrete preparation profile](DEVELOPING.md#composed-traffic-light-recognition);
+  [immutable supplied tables and separate engine preparation/inference](development/gpu-models.md#yolox-model-inputs-and-engine-caches);
+  [component mechanisms and product-owned compiler policy](development/gpu-models.md#engine-compilation-policy);
+  [concrete preparation profile](development/packages.md#composed-traffic-light-recognition);
   [pipeline evidence](JOURNAL.md#phase-913-pipeline).
-  [Vendor C++ ABI boundaries](DEVELOPING.md#sparse-sdk-and-tensorrt-plugins);
+  [Vendor C++ ABI boundaries](development/gpu-models.md#sparse-sdk-and-tensorrt-plugins);
   [explicit ABI constraints and C adapter evidence](JOURNAL.md#phase-915-point2voxel-abi);
   [evidence: sparse SDK](JOURNAL.md#2026-11-19-phase-641--sparse-convolution-sdk-compatibility).
 - [ ] Keep model checkout paths independent of the selected model version.
-  [Model resource convention](DEVELOPING.md#model-resources);
+  [Model resource convention](development/gpu-models.md#model-resources);
   [VAD provider evidence](JOURNAL.md#phase-916-vad-models).
 - [ ] Declare caller-owned resources for dynamic runtime package selection.
   [Deployment identities and indexed asset switching](../../assets/README.md#proposed-software-and-deployment-identities);
   [application/platform rationale](#application-and-platform-boundary-rationale).
-  [Launch resource convention](DEVELOPING.md#launch-resource-composition);
-  [model/runtime parameter composition](DEVELOPING.md#streampetr-model-resources),
+  [Launch resource convention](development/build-rules.md#launch-resource-composition);
+  [model/runtime parameter composition](development/packages.md#streampetr-model-resources),
   [native default-contract evidence](JOURNAL.md#phase-915-streampetr);
-  [calibrated camera/engine-profile contract](DEVELOPING.md#bevdet-model-resources),
+  [calibrated camera/engine-profile contract](development/packages.md#bevdet-model-resources),
   [native profile evidence](JOURNAL.md#phase-915-bevdet);
   [evidence: global loader](JOURNAL.md#2026-11-18-phase-532--global-parameter-loader).
-  [Indexed tutorial resources](DEVELOPING.md#tutorial-vehicle-and-map-resources);
+  [Indexed tutorial resources](development/deployments.md#tutorial-vehicle-and-map-resources);
   [evidence: official map](JOURNAL.md#2026-11-21-phase-733--official-tutorial-map-and-scenario-resources).
 - [ ] Preserve original suites' source-layout and tool prerequisites in declared fixtures.
-  [Test adapter, ROS-context and unordered-output convention](DEVELOPING.md#original-test-source-layout);
+  [Test adapter, ROS-context and unordered-output convention](development/testing.md#original-test-source-layout);
   [mode-aware original C++ driver evidence](JOURNAL.md#2026-11-26-phase-910--candidate-trajectory-concatenation-and-wrapper-clocks);
   [evidence: complete preprocessing suite](JOURNAL.md#2026-11-23-phase-94--cpu-point-cloud-preprocessor);
   [radar driver/body context evidence](JOURNAL.md#2026-11-23-phase-91--radar-track-crossing-noise-filter);
   [C++ bag-fixture evidence](JOURNAL.md#2026-11-22-phase-732--multi-object-tracking);
   [evidence: interface lint](JOURNAL.md#2026-11-18-phase-534--interface-spec-lint);
   [source-relative C++ resource evidence](JOURNAL.md#2026-11-24-phase-96--object-association-and-fusion-merge).
-  [Native point-layout fixtures](DEVELOPING.md#original-test-source-layout);
+  [Native point-layout fixtures](development/testing.md#original-test-source-layout);
   [evidence: both LiDAR layouts](JOURNAL.md#2026-11-26-phase-98--lidar-marker-localization).
   [Evidence: textually included C++ implementation](JOURNAL.md#2026-11-22-phase-732--static-obstacle-avoidance-scene-plugin).
-  [Independent fixture state](DEVELOPING.md#original-test-source-layout);
+  [Independent fixture state](development/testing.md#original-test-source-layout);
   [timeout isolation/shuffle evidence](JOURNAL.md#phase-917-driving-timeout-tests);
   [transient-topic isolation evidence](JOURNAL.md#phase-917-reset-manager).
 - [ ] Inventory complete module suites, runtime prerequisites and required
   middleware configurations before implementing each task.
-  [Placeholder-suite behavior checks](DEVELOPING.md#validation-and-commits);
+  [Placeholder-suite behavior checks](development/testing.md#validation-and-commits);
   [direction-change evidence](JOURNAL.md#2026-11-26-phase-911--direction-change-scene-plugin);
   [default live-node pipeline evidence](JOURNAL.md#2026-11-27--phase-911-minimum-rule-based-planner).
-  [Steady-state expensive-target policy](DEVELOPING.md#expensive-targets);
+  [Steady-state expensive-target policy](development/testing.md#expensive-targets);
   [evidence: opt-in selection](JOURNAL.md#2026-11-23-phase-75--opt-in-expensive-system-and-deployment-targets);
   [runtime prerequisite execution-context evidence](JOURNAL.md#2026-11-26-phase-910--planned-route-remaining-distance);
   [live-node input ownership and freshness evidence](JOURNAL.md#2026-11-26-phase-910--goal-distance-and-live-input-ownership);
   [ROS-time boundary evidence](JOURNAL.md#2026-11-22-phase-732--perception-metric-windows-at-ros-time-zero);
-  [Backend executor convention](DEVELOPING.md#switchable-standalone-nodes);
+  [Backend executor convention](development/build-rules.md#switchable-standalone-nodes);
   [evidence: complete Agnocast test inventory](JOURNAL.md#2026-11-15-phase-41--adopt-the-complete-agnocast-library-test-inventory);
-  [native driver/backend and sensor-frame validation](DEVELOPING.md#validation-and-commits);
+  [native driver/backend and sensor-frame validation](development/testing.md#validation-and-commits);
   [independent TF direction evidence](JOURNAL.md#2026-11-23-phase-94--imu-correction-and-gyro-estimation);
   [evidence: glog features and drivers](JOURNAL.md#2026-11-23-phase-93--local-glog-prerequisite).
 - [ ] Declare solver generation and its tool/runtime inputs in the build graph.
-  [Developer convention](DEVELOPING.md#mpc-solver-generation);
+  [Developer convention](development/packages.md#mpc-solver-generation);
   [evidence](JOURNAL.md#2026-11-22-phase-732--acados-native-and-code-generation-provider);
   [installed solver-header projection](JOURNAL.md#2026-11-26-phase-910--trajectory-modification-and-temporal-mpc).
 - [ ] Declare embedded-Python runtimes and preserve interpreter/object ownership
-  through shutdown. [Embedding convention](DEVELOPING.md#embedded-python-and-plotting-tests);
+  through shutdown. [Embedding convention](development/build-rules.md#embedded-python-and-plotting-tests);
   [evidence: model lifetime](JOURNAL.md#2026-11-21-phase-731--embedded-model-interpreter-lifetime).
 - [ ] Define service readiness, dependency-loss policy and ordered shutdown.
-  [Supervisor convention](DEVELOPING.md#s6-core-image);
+  [Supervisor convention](development/deployments.md#s6-core-image);
   [evidence: supervised core](JOURNAL.md#2026-11-21-phase-722--s6-core-service-supervision).
 - [ ] Test independent compilation across physical source paths before claiming
   artifact identity; retain mismatches, functional outcomes and persistent
   recovery state separately. Requalify compiler-specific workarounds on upgrades,
-  including [source identity and device linking](DEVELOPING.md#nvcc-rdc-reproducibility).
-  [Comparison convention](DEVELOPING.md#independent-distribution-build-checks);
+  including [source identity and device linking](development/gpu-models.md#nvcc-rdc-reproducibility).
+  [Comparison convention](development/deployments.md#independent-distribution-build-checks);
   [evidence: NVCC source-path identities](JOURNAL.md#phase-9223-build-reproducibility).
 - [ ] Separate builder-host, build-environment and runtime prerequisites; declare
   runtime resources once and reuse them for packaging. Validate public resource
   modes as the deployed uid; see [asset export permissions](../../assets/README.md#public-resource-permissions)
   and the [replay-map evidence](JOURNAL.md#phase-9222-replay-map-permissions).
   Declare canonical archive modes through the
-  [packaging policy](DEVELOPING.md#modular-replay-oci-and-ostree-distributions),
+  [packaging policy](development/deployments.md#modular-replay-oci-and-ostree-distributions),
   rather than depending on untracked filesystem read/write bits.
   [Packaging and deployment requirements](#runtime-packaging-and-deployment-requirements);
   [middleware discovery capacity evidence](JOURNAL.md#2026-11-22-phase-733--original-headless-planning-simulator-product);
   [Desktop driver ABI evidence](JOURNAL.md#2026-11-22-phase-734--desktop-glx-runtime-abi);
   [Independent process environments at exec](JOURNAL.md#2026-11-23-phase-734--extracted-native-simulator-distribution);
-  [Python providers across runtime edges](DEVELOPING.md#python-providers-in-runtime-compositions);
+  [Python providers across runtime edges](development/build-rules.md#python-providers-in-runtime-compositions);
   [evidence: composed interpreter](JOURNAL.md#2026-11-23-phase-76--python-providers-through-product-runtime-edges);
   [Shared native activation](JOURNAL.md#2026-11-23-phase-76--shared-native-launcher-activation);
   [Native bootstrap path quoting](JOURNAL.md#2026-11-23-phase-76--native-python-bootstrap-path-quoting);
   [Dependency-owned plugin metadata](JOURNAL.md#2026-11-23-phase-76--dependency-owned-ros-cli-extension-metadata);
-  [distribution convention](DEVELOPING.md#native-core-distribution);
-  [Sourceable runtime and package-install contracts](DEVELOPING.md#sourceable-native-debugging-environment);
+  [distribution convention](development/deployments.md#native-core-distribution);
+  [Sourceable runtime and package-install contracts](development/deployments.md#sourceable-native-debugging-environment);
   [evidence: native runtime closure](JOURNAL.md#2026-11-20-phase-71--native-headless-core-distribution).
-  [OCI image convention](DEVELOPING.md#oci-core-distribution);
+  [OCI image convention](development/deployments.md#oci-core-distribution);
   [evidence: payload and image execution](JOURNAL.md#2026-11-20-phase-72--thin-oci-core-distribution);
   [full simulator distribution and loaded-library audit](JOURNAL.md#2026-11-23-phase-734--isolated-simulator-oci-distribution).
 - [ ] Keep read-only software/baseline resources, one persistent working set and
@@ -342,7 +347,7 @@ only when your current target demonstrates the need.
   Defer independent ODD/vehicle management outside the build graph.
   Keep image/OSTree software directly executable; archives remain build/transport inputs.
   [Parked asset-state experiment](JOURNAL.md#parked-deployment-resource-state);
-  [Application update convention](DEVELOPING.md#ostree-application-distribution);
+  [Application update convention](development/deployments.md#ostree-application-distribution);
   [evidence: local update/rollback](JOURNAL.md#2026-11-21-phase-724--ostree-application-tree-distribution).
 - [ ] Define editable model modules and portable runtime resource paths together.
   [Model repository/path convention](#model-repository-and-runtime-path-convention);
@@ -353,11 +358,11 @@ only when your current target demonstrates the need.
   [evidence: CUDA foundation](JOURNAL.md#2026-11-18-phase-61--cuda-utils-and-pinned-toolkit);
   [host/device Eigen expression evidence](JOURNAL.md#phase-914-eigen-cuda).
 - [ ] Check dependency API, header layout and transitive build-rule selection before changing source.
-  [Provider conventions](DEVELOPING.md#dependency-declarations);
+  [Provider conventions](development/build-rules.md#dependency-declarations);
   [evidence: CGAL templates and rule baseline](JOURNAL.md#2026-11-23-phase-94--cgal-polygon-provider).
   [Evidence: solver input selection](JOURNAL.md#2026-11-17-phase-525--osqp-interface).
   For interface changes, check generated wire types and compiled consumers.
-  [Developer convention](DEVELOPING.md#editing-interface-packages);
+  [Developer convention](development/build-rules.md#editing-interface-packages);
   [evidence](JOURNAL.md#2026-11-21-phase-732--generated-interface-wire-checks).
 - [ ] Choose validated package boundaries for commits, keeping source fixes
   separate from build declarations.
@@ -386,7 +391,7 @@ only when your current target demonstrates the need.
   Source-owned resources and model repository ownership remain unchanged.
   The root owns version selection from third_party/, registry releases and
   local source overrides and architecture/product configuration. See
-  [dependency layers](DEVELOPING.md#repository-dependency-layers).
+  [dependency layers](development/build-rules.md#repository-dependency-layers).
 
 - Keep existing source packages unchanged except for Bazel definitions and
   required build support. Source/original-test changes need a demonstrated
@@ -1983,7 +1988,7 @@ for the selected profiles above; no new GPU build rule is accepted.
 
 Decision 2026-11-23: keep Universe parameterized and concrete engine preparation
 policy in bazel/ or autoware_launch and above. Follow the
-[ownership contract](DEVELOPING.md#engine-compilation-policy); do not treat CLI
+[ownership contract](development/gpu-models.md#engine-compilation-policy); do not treat CLI
 or component YAML defaults as a qualified product profile.
 
 Defer a profile-rule/manifest framework until a real GPU perception product needs
@@ -2051,7 +2056,7 @@ Complete each distribution boundary before expanding the application closure.
    both OCI exports pass analysis, and all four application/verification archive
    hashes remain unchanged. Costly targets are now disabled by default through
    a separately validated opt-in. Follow the steady-state
-   [expensive-target convention](DEVELOPING.md#expensive-targets) for affected
+   [expensive-target convention](development/testing.md#expensive-targets) for affected
    work and requested milestones. Phase 8 is not started by this cleanup.
    [Directory relocation](JOURNAL.md#2026-11-23-phase-75--deployment-directory-and-builder-container-conventions);
    [opt-in verification](JOURNAL.md#2026-11-23-phase-75--opt-in-expensive-system-and-deployment-targets).
@@ -2066,7 +2071,7 @@ Complete each distribution boundary before expanding the application closure.
    The generic collector, SDK corrections and both shared launcher profiles
    have separate complete gates. Reuse unchanged simulator-driving/OCI evidence;
    no builder image, build cache or compiler SDK is part of this distribution.
-   [Usage](DEVELOPING.md#sourceable-native-debugging-environment);
+   [Usage](development/deployments.md#sourceable-native-debugging-environment);
    [integration and acceptance](JOURNAL.md#2026-11-23-phase-76--sourceable-simulator-debugging-distribution).
 
 Phase 7.2 task boundaries:
@@ -3144,7 +3149,7 @@ the complete interface consumer suite remains required. Interface manifests,
 Agnocast factories, runtime Python manifests, and launcher templates already use
 native Starlark actions and need no generator rewrite. Keep content processing
 and runtime behavior in declared tools under the
-[language convention](DEVELOPING.md#build-support-languages).
+[language convention](development/build-rules.md#build-support-languages).
 The shared Debian payload provider now uses native repository extraction;
 all 105 raw tar payloads and both assembled SDK archives remain byte-identical.
 See the [analysis-test evidence](JOURNAL.md#phase-920-interface-analysis) and
@@ -3446,7 +3451,7 @@ expose their configurable resources. A single GNSS/heading seed uses the matched
 lanelet road elevation; no continuous localization or object truth is injected.
 The full gate also runs from Bazel-built runfiles without a running build server.
 See the [product experiment](JOURNAL.md#phase-9211-modular-replay) and
-[developer procedure](DEVELOPING.md#composed-lidar-replay).
+[developer procedure](development/simulation.md#composed-lidar-replay).
 
 This recording contains no camera/radar/TF or computed Autoware outputs. Neural
 inference and traffic-light recognition are not selected. Recorded steer-only
@@ -3689,7 +3694,7 @@ claim that it cannot be built or bundled with Bazel. No host GCC/ROS/CUDA SDK
 installation should substitute for declared application build inputs. Builder
 bootstrap tools and hardware/device-backed execution prerequisites still need
 an explicit environment contract. Use the
-[documented runtime baseline](DEVELOPING.md#native-core-distribution); the
+[documented runtime baseline](development/deployments.md#native-core-distribution); the
 compiler's glibc 2.34 floor does not qualify every prebuilt runtime dependency
 on an arbitrary glibc 2.34 system.
 
@@ -3715,7 +3720,7 @@ companions stay under bazel/tests/. The only images/ file is dev.Dockerfile for
 the optional builder bootstrap environment. A source mount plus a persistent
 Bazel cache is the developer workflow; defer a source/cache-filled image until
 offline onboarding or another concrete requirement justifies its maintenance.
-The [directory convention](DEVELOPING.md#source-and-package-layout) is authoritative;
+The [directory convention](development/build-rules.md#source-and-package-layout) is authoritative;
 older journal paths describe the layout at the time of those experiments.
 
 Do not pursue multi-container composition, multi-host placement profiles,
@@ -3770,7 +3775,7 @@ vehicle-owned persistence. The [asset sketch](../../assets/README.md#proposed-in
 owns the proposed prefix selection, current launcher gaps, activation sequence
 and future acceptance checks; it is not implemented deployment support.
 For deployment-injected ONNX, use runtime/on-device engine preparation from the
-selected inputs according to the [engine policy](DEVELOPING.md#deployment-injected-onnx-models).
+selected inputs according to the [engine policy](development/gpu-models.md#deployment-injected-onnx-models).
 An engine built for the default model does not qualify the injected model.
 
 ### Native bundle and OCI filesystem layout
