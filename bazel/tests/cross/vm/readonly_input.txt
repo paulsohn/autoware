@@ -1,0 +1,1 @@
+Declared read-only VM input.

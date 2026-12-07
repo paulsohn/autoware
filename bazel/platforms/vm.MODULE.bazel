@@ -1,0 +1,23 @@
+# Disposable CPU test OS; independent of application/toolchain version selection.
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "ubuntu_noble_arm64_vm_disk",
+    urls = ["https://cloud-images.ubuntu.com/releases/noble/release-20260725/ubuntu-24.04-server-cloudimg-arm64.img"],
+    sha256 = "2eaec7286c49fdea713dddabcf5012cafa7097a658e916acb48f4bc5fdc8e419",
+    downloaded_file_path = "ubuntu-24.04-server-cloudimg-arm64.img",
+)
+
+http_file(
+    name = "ubuntu_noble_arm64_vm_kernel",
+    urls = ["https://cloud-images.ubuntu.com/releases/noble/release-20260725/unpacked/ubuntu-24.04-server-cloudimg-arm64-vmlinuz-generic"],
+    sha256 = "7e9ee253883384e48ec7f3f5e1726285c33137cb3d55cae533d1537a33b8b933",
+    downloaded_file_path = "ubuntu-24.04-server-cloudimg-arm64-vmlinuz-generic",
+)
+
+http_file(
+    name = "ubuntu_noble_arm64_vm_initrd",
+    urls = ["https://cloud-images.ubuntu.com/releases/noble/release-20260725/unpacked/ubuntu-24.04-server-cloudimg-arm64-initrd-generic"],
+    sha256 = "e7e30a409162fe7879e7e1ef1142e8a480e9bce292342e5a64bbae4707ec7709",
+    downloaded_file_path = "ubuntu-24.04-server-cloudimg-arm64-initrd-generic",
+)

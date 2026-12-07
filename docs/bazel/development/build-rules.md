@@ -1020,7 +1020,10 @@ architecture field cannot convert its payload. Execute target tests only with
 an explicit compatible runner. QEMU user mode and system emulation establish
 different evidence; neither establishes physical GPU, kernel-driver or real-time
 behavior. A single emulator prefix is insufficient to qualify a launcher's
-entire subprocess tree without a demonstrated child-execution mechanism.
+entire subprocess tree without a demonstrated child-execution mechanism. The
+[ARM VM runner](../../../bazel/tests/cross/vm/README.md) preserves the original
+test command, environment and runfiles while executing its descendants natively
+inside the guest.
 
 For the selected CPU targets, use `--config=linux-x86_64` or
 `--config=linux-aarch64`. Both keep Clang 21.1.8, a GNU glibc 2.34 compile/link

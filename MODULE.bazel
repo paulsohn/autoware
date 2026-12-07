@@ -3073,5 +3073,6 @@ local_path_override(
 
 # Bazel product and deployment composition.
 include("//bazel/platforms:emulation.MODULE.bazel")
+include("//bazel/platforms:vm.MODULE.bazel")
 include("//bazel/tests/modular_replay:inputs.MODULE.bazel")
 include("//bazel/deployments:deployments.MODULE.bazel")

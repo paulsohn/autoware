@@ -1,0 +1,30 @@
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":defs.bzl", "vm_runner")
+
+py_binary(
+    name = "controller",
+    testonly = True,
+    srcs = ["controller.py"],
+    main = "controller.py",
+    precompile = "disabled",
+    deps = ["@rules_python//python/runfiles"],
+)
+
+vm_runner(
+    name = "aarch64",
+    testonly = True,
+    controller = ":controller",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux"],
+)
+
+sh_test(
+    name = "smoke_test",
+    srcs = ["smoke_test.sh"],
+    args = ["'argument with spaces'"],
+    data = ["readonly_input.txt"],
+    env = {"VM_SMOKE_VALUE": "value with spaces"},
+    tags = ["no-sandbox", "no-remote"],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+)

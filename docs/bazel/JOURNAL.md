@@ -36620,3 +36620,69 @@ configuration are unaffected. Execution on a real ARM worker remains unverified
 without such a worker; the inspected upstream declarations are metadata evidence
 only. The complete launcher subprocess-tree environment and full core gate remain
 separate 8.3 work; these companions continue to wrap each target child explicitly.
+
+<a id="phase-83-arm-vm"></a>
+
+## 2026-12-08: Phase 8.3 isolated ARM VM execution of original Bazel tests
+
+Purpose: qualify a process-tree environment for ARM shell/Python tests and ROS
+launchers. Inspect the existing core launch test and its descendant execution,
+Bazel's run_under contract, rules_qemu 0.4.0's public system-tool aliases and
+Ubuntu's published cloud-image artifacts. Individual qemu-user wrappers do not
+arrange execution of arbitrary further ELF children. Keep the original test
+targets and assertions; acceptance covers the complete generic runtime suite,
+vendor-free graphics dispatch, the VM contract fixture and failure/leak controls.
+
+Pin Ubuntu 24.04 ARM release 20260725's disk, kernel and initrd by their official
+SHA-256 values in bazel/platforms/vm.MODULE.bazel, included by the root module.
+Acquire QEMU system/image/firmware files through the existing upstream aliases
+in execution configuration. Keep the native Python controller in execution
+configuration too. Root test support owns the thin launcher/input declarations;
+Python owns runtime staging, VM control and result collection. No additional
+third-party emulator module or package-specific ARM test copy is introduced.
+
+First verify all downloaded bytes. Boot the ARM disk with its matching kernel
+and initrd, bypassing ordinary guest services, using a fresh QCOW2 overlay,
+virt-11.0/TCG/Cortex-A76, two virtual CPUs and no network device. Check uname,
+/proc, a native child shell and read-only 9p input sharing. The fixture needs no
+host binfmt registration, privileged container or guest dependency installation.
+
+Preserve the original test's argv, environment, cwd and runfiles through Bazel's
+run_under interface. Snapshot the target environment before starting the native
+controller's Python bootstrap. Mirror declared files at their original absolute
+and logical paths using read-only sharing, and share only test temporary/result
+directories writable. Runfiles manifests can contain relative virtualenv link
+targets: resolve those through the materialized runfiles tree, rather than
+relative to the controller's cwd. Preserve the command after Bazel's BUILD-args
+tokenization; quote a literal spaced argument in BUILD before testing its transfer.
+Run target commands under the builder's numeric UID/GID and audit new live guest
+processes after return. Always terminate the owned VM after a result or interruption.
+
+The standalone protocol checks pass: exact spaced argv/environment values and
+cwd, readable declared input, rejected input-directory writes, persistent
+writable test results, propagation of exit 1 and rejection of a deliberately
+leaked sleep process. Both original C++ linkage variants also pass their
+filesystem, shared-runtime identity and cross-DSO exception assertions as native
+ARM programs inside the VM. These checks precede the complete Bazel gate.
+
+Verification: //third_party/runtime:all passes all six existing runners freshly
+inside the VM: C++, Rust, Python, aliases and both expected-conflict cases.
+//third_party/graphics_runtime:dispatch_test and
+//bazel/tests/cross/vm:smoke_test pass too. All eight XML reports have no errors,
+failures or skips. Use linux-aarch64/runtime/qemu/expensive, the explicit
+incompatible_bazel_test_exec_run_under option,
+--run_under=//bazel/tests/cross/vm:aarch64, local TestRunner execution and fresh
+results. The [VM guide](../../bazel/tests/cross/vm/README.md) owns the exact routine
+invocation, fixture contract and retained console output. Native vendor/display
+and user-mode companion evidence is unchanged and is not rerun for this adapter.
+
+Core acceptance remains unfinished. Its configured closure contains 90 local
+core modules; inventorying their complete original suites yields 152 CPU test
+targets and 13 kernel-module targets retained as unverified. The first full
+core product build reaches a BCR foonathan_memory genrule that attempts to execute
+its target-compiled node-size probe on the x86 worker and fails with Exec format
+error. Its output describes target container layout, so merely moving the probe
+to native tools would not establish correctness. Resolve that dependency gate,
+then finish the core build, ELF/Python/index checks, applicable original suites
+and the complete behavior/shutdown test. This VM result establishes no ARM GPU,
+Agnocast kernel/device, physical Thor, real-time or deployable image qualification.

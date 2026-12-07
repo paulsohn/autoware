@@ -97,8 +97,10 @@ the vendor-extension assertion, and `glx_display_test` retains display coverage.
 
 Each target child in these selected shell harnesses is explicitly wrapped. This is
 not a general `--run_under` backend for arbitrary shell/Python tests or complete
-ROS launch trees. Those still need a qualified child-execution environment as
-part of Phase 8.3; wrapping a shell script itself with qemu-user is insufficient.
+ROS launch trees. The [AArch64 VM runner](vm/README.md) supplies a process-tree
+environment and passes the original generic runtime suite; the full core launch
+gate remains pending in Phase 8.3. Wrapping a shell script itself with qemu-user
+is insufficient.
 No host-wide binfmt registration is performed. Emulation shares the host kernel
 and network, and establishes no GPU, Agnocast kernel-module, real-time,
 performance or physical Thor qualification.
