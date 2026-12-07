@@ -44,9 +44,8 @@ build:linux-aarch64 --extra_execution_platforms=//bazel/platforms:linux_x86_64
 # Preserve native and cross outputs when switching architectures in one checkout.
 build:linux-aarch64 --platform_suffix=linux-aarch64
 
-# Emulation is a separate, explicit choice from producing ARM binaries.
-build:qemu-aarch64 --config=linux-aarch64
-build:qemu-aarch64 --extra_toolchains=//bazel/platforms:qemu_aarch64_tests
+# Emulation does not choose the target CPU; combine with an explicit CPU profile.
+build:qemu --extra_toolchains=//bazel/platforms:qemu_aarch64_tests
 
 # Keep the primary and compatibility paths fixed to one RMW implementation.
 # The dynamic loader configured more than 76,000 targets for this smoke graph.

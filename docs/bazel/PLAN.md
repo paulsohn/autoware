@@ -184,7 +184,8 @@ only when your current target demonstrates the need.
   interpreter and dependency closure. See the
   [platform convention](development/build-rules.md#target-and-execution-platforms) and
   [Phase 8 audit](#phase-81-target-contract). For emulated tests, declare the
-  harness execution platform and actual runner; see the
+  harness execution platform and actual runner, with CPU selection independent
+  of emulator opt-in; see the
   [runner contract](../../bazel/tests/cross/README.md#composition-and-runtime-environment) and
   [execution evidence](JOURNAL.md#phase-82-qemu-runtime).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
@@ -3573,7 +3574,7 @@ The new //bazel/platforms:linux_x86_64 states the initial execution constraints
 explicitly. Platform declarations alone do not select every binary SDK, enable
 emulation or qualify a build. Phase 8.1 added no build config; the
 [8.2 bootstrap](#phase-82-cross-bootstrap) introduced a CPU cross profile.
-The current --config=linux-aarch64 and separate --config=qemu-aarch64 keep
+The current --config=linux-aarch64 and separate --config=qemu keep
 CPU selection and test execution explicit; see the
 [cross-test guide](../../bazel/tests/cross/README.md).
 Keep CPU platform selection, GPU architecture and emulator execution distinct.

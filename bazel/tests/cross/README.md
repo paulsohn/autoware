@@ -20,7 +20,7 @@ bazel build --config=linux-aarch64 --config=no-agnocast \
   //third_party/runtime:cpp_probe_static_deps \
   //third_party/runtime:cpp_probe_dynamic_deps \
   //bazel/tests:talker //bazel/tests:listener
-bazel test --config=qemu-aarch64 --config=no-agnocast \
+bazel test --config=linux-aarch64 --config=qemu --config=no-agnocast \
   --nocache_test_results --local_test_jobs=1 --test_output=errors \
   //bazel/tests/cross:cpp_runtime_test //bazel/tests/cross:pubsub_test \
   //bazel/tests/cross:graphics_dispatch_test
@@ -28,16 +28,18 @@ bazel test --config=qemu-aarch64 --config=no-agnocast \
 
 `linux-aarch64` selects an explicit ARM target, x86 execution platform and
 separate output suffix. It produces ordinary ARM executables; deployment uses
-those original targets. `qemu-aarch64` additionally registers the narrowly
+those original targets. Independently adding `qemu` registers the narrowly
 selected test toolchain so the native emulator launchers can execute on the x86
 worker. The generic CPU config alone supplies no test executor. Native builds
 omit both profiles. JetPack-specific GPU SDK selection remains a separate gate.
 The public companions and wrappers match that existing toolchain-selection
 option; without it they are incompatible. No additional Boolean flag duplicates
 the execution profile.
-`linux-x86_64` is the equivalent explicit x86 CPU/ABI build profile, with a
+The `qemu` option selects no CPU or output suffix. `linux-x86_64` is the equivalent
+explicit x86 CPU/ABI build profile, with a
 separate output suffix. Omitting CPU profiles retains the host-derived native
-default. An x86 QEMU execution profile is not yet integrated.
+default. An x86 emulated test composition/userspace is not yet integrated; it
+would use the same `qemu` option with that CPU profile, without another mode name.
 
 ## Composition and runtime environment
 

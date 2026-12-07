@@ -36434,8 +36434,10 @@ The compiler's existing GNU 2.34 floor and libstdc++ 13.3.0 remain unchanged.
 Rename the generic ARM CPU profile/platform to linux-aarch64/linux_aarch64,
 and expose linux-x86_64 for the existing explicit x86 platform; reserve JetPack
 SDK selection for 8.4. Give both explicit CPU configurations their own platform
-suffixes so their outputs coexist with the host-derived native default. qemu-aarch64 additionally registers an explicit
-ARM-target/x86-harness test toolchain. Public wrappers/companions match that
+suffixes so their outputs coexist with the host-derived native default. Keep
+emulation orthogonal: add qemu to the selected CPU profile to register the
+ARM-target/x86-harness test toolchain. The qemu config itself selects no CPU or
+output suffix, so future emulated CPU/runtime pairs need no additional mode name. Public wrappers/companions match that
 existing toolchain-selection option, so plain cross-building does not enable
 execution. No separate execution-enabled build flag or fake ARM worker is needed.
 Expose reusable runtime fixtures as public testonly targets; a visibility
@@ -36451,7 +36453,7 @@ explicitly wrapped. Standard shell tests retain the original C++ assertions and
 ROS sequence/shutdown companion; no bespoke executable/test Starlark rule remains.
 
 Verification: //bazel/tests/cross:cpp_runtime_test and :pubsub_test pass freshly
-with qemu-aarch64/no-agnocast. Both original C++ variants retain their filesystem,
+with linux-aarch64/qemu/no-agnocast. Both original C++ variants retain their filesystem,
 exception and declared-runtime identity assertions; Cyclone DDS delivers five
 increasing messages and the publisher shuts down on SIGINT. The complete native
 //third_party/runtime:all suite passes all six runners freshly with the default
@@ -36461,8 +36463,9 @@ There are no required-case skips or deferred failures in these module gates.
 Analyze the four original ARM C++/ROS binaries with linux-aarch64/no-agnocast
 and no emulator executor: all succeed with zero actions. Request the public
 cross:talker wrapper with those same flags: Bazel rejects it as incompatible
-before execution. A linux-x86_64 cquery resolves the explicit linux_x86_64
-platform and linux-x86_64 suffix with zero actions; this is configuration evidence,
+before execution. Both linux-x86_64 alone and linux-x86_64/qemu cqueries resolve the explicit
+linux_x86_64 platform and linux-x86_64 suffix with zero actions, confirming that
+QEMU opt-in does not select the CPU; this is configuration evidence,
 not a separate named-profile runtime qualification. The previously built native
 probe retains its SHA-256 while the ARM configuration builds separately.
 
@@ -36521,7 +36524,7 @@ Verification: the full native //third_party/graphics_runtime:all suite passes
 all three runners freshly with no-agnocast: vendor-free dispatch, EGL vendor
 extensions and GLX/RViz-compatible visual. The ARM companion
 //bazel/tests/cross:graphics_dispatch_test passes freshly with
-qemu-aarch64/no-agnocast, together with both C++/ROS companions. Inspect all nine
+linux-aarch64/qemu/no-agnocast, together with both C++/ROS companions. Inspect all nine
 native and three ARM XML reports: twelve runners pass with no errors/failures/
 skips. The executed ARM dispatch ELF and libc are AArch64; the launcher/emulator
 are x86-64. Retain the reports and manifest/ELF receipts in the same dated

@@ -1016,8 +1016,11 @@ entire subprocess tree without a demonstrated child-execution mechanism.
 For the qualified CPU targets, use `--config=linux-aarch64` on the Linux x86
 builder. The selected platform keeps Clang 21.1.8, a GNU glibc 2.34 compile/link
 floor and libstdc++ 13.3.0. Its output suffix keeps native and cross artifacts
-separate. Use `--config=qemu-aarch64` to register the selected companions' x86
-test executor explicitly. Upstream rules_qemu owns binary wrapping and emulator
+separate. Keep CPU selection and emulator opt-in orthogonal: add `--config=qemu`
+to the CPU profile to register the selected companions' test executor explicitly.
+The emulator option does not set the target platform or output suffix. Current
+companions qualify ARM execution on the x86 worker; other CPU/runtime pairs
+require their own integration. Upstream rules_qemu owns binary wrapping and emulator
 acquisition; standard test rules own args, environment and acceptance metadata.
 Prefer maintained dependency rules before introducing local wrappers. Keep any
 remaining product test composition under bazel/, with generic extraction helpers
