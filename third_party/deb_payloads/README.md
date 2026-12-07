@@ -19,3 +19,11 @@ action is needed. See the
 Owners keep their package selection/provenance and public targets alongside
 their own manifests. Consumers must validate the commands/services they need;
 package metadata closure alone does not establish runtime behavior.
+
+For build/test inputs that need individual files rather than an assembled tar,
+`deb_files` extracts one checksum-pinned Debian data archive and accepts a
+consumer-owned `build_file_content`. Optional relative symlinks describe layout
+aliases such as `lib -> usr/lib`; no maintainer scripts are executed. The
+[AArch64 test userspace](../../bazel/platforms/emulation.MODULE.bazel) uses this
+form for its declared loader/libc, independently of the emulator and compiler
+sysroot. Keep package versions and exported-file policy with the consumer.

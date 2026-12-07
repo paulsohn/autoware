@@ -997,10 +997,13 @@ version/product selection and component dependency boundaries intact.
 
 The existing //bazel/platforms:linux keeps the native host-derived CPU and pinned
 GNU ABI. //bazel/platforms:linux_x86_64 states an explicit Linux x86 execution
-contract; //bazel/platforms:jetpack_aarch64 states Linux AArch64 with the same
+contract; //bazel/platforms:linux_aarch64 states Linux AArch64 with the same
 initial GNU ABI selections. An analyzed platform is not a qualified compiler,
 SDK or runtime profile; consult [current qualification](../PLAN.md#phase-81-target-contract).
 GPU code architecture is a separate choice from the application's CPU platform.
+`--config=linux-x86_64` selects that explicit x86 platform as the application
+target too, with its own output suffix. Omitting CPU profiles retains the
+host-derived native default; neither explicit CPU profile enables emulation.
 
 For a cross-built product, inspect ELF machine type, interpreter, symbol versions
 and shared-library closure, including dlopen and native Python imports. An OCI
@@ -1010,13 +1013,17 @@ different evidence; neither establishes physical GPU, kernel-driver or real-time
 behavior. A single emulator prefix is insufficient to qualify a launcher's
 entire subprocess tree without a demonstrated child-execution mechanism.
 
-For the qualified CPU bootstrap targets, use `--config=jetpack-aarch64` on the
-Linux x86 builder. The selected platform keeps Clang 21.1.8, a GNU glibc 2.34
-compile/link floor and libstdc++ 13.3.0. Explicit QEMU wrappers supply Ubuntu
-24.04's ARM loader/libc for execution; ordinary native builds omit this config.
-The [emulator provider](../../../third_party/qemu/README.md) documents commands,
-test execution groups and the distinction between target binaries and host
-tools. This config does not yet qualify ARM GPU SDKs or complete products.
+For the qualified CPU targets, use `--config=linux-aarch64` on the Linux x86
+builder. The selected platform keeps Clang 21.1.8, a GNU glibc 2.34 compile/link
+floor and libstdc++ 13.3.0. Its output suffix keeps native and cross artifacts
+separate. Use `--config=qemu-aarch64` to register the selected companions' x86
+test executor explicitly. Upstream rules_qemu owns binary wrapping and emulator
+acquisition; standard test rules own args, environment and acceptance metadata.
+Prefer maintained dependency rules before introducing local wrappers. Keep any
+remaining product test composition under bazel/, with generic extraction helpers
+under their third-party owner. The [cross-test guide](../../../bazel/tests/cross/README.md)
+owns commands and the independently pinned Ubuntu ARM loader/libc fixture.
+These profiles do not yet qualify ARM GPU SDKs or complete launcher process trees.
 
 ## C++ runtime policy
 

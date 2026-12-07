@@ -36309,7 +36309,7 @@ fails with exit 255, "Invalid ELF image for this architecture". This confirms
 the target check does not silently execute a native fallback. Check the executed
 test's runfiles, rather than an unused standalone tree from another configuration.
 
-The [provider README](../../third_party/qemu/README.md) owns steady-state
+The [provider README](../../bazel/tests/cross/README.md) owns steady-state
 commands and rule contracts; the developer guide links to it. CPU bootstrap
 execution is qualified only for these fixtures. QEMU shares the builder's kernel
 and network; there is no GPU, Agnocast kernel, real-time or Thor hardware claim.
@@ -36377,6 +36377,7 @@ compatibility check, GPU/kernel-dependent behavior, complete core product or
 Thor hardware is qualified here. Phase 8.3 broadens the CPU core closure and
 provides an execution environment for its complete launcher subprocess tree.
 
+
 <a id="phase-83-runtime-fixture-api"></a>
 
 ## 2026-12-07: Phase 8.3 reusable runtime qualification fixtures
@@ -36402,3 +36403,76 @@ all pass without skips. Root-owned tests can now compose these public testonly t
 consumer whitelist; emulator qualification is a separate integration gate.
 No implementation source or runtime policy changes. See the fixture reports in
 the dated phase8.3-qemu-2026-12-07 experiment cache.
+
+<a id="phase-83-upstream-qemu"></a>
+
+## 2026-12-07: Phase 8.3 upstream emulator and standard test composition
+
+Purpose: remove the locally maintained QEMU repository/binary/test rules while
+preserving the accepted ARM C++ and Cyclone DDS bootstrap assertions. Inspect
+BCR rules_qemu 0.4.0, its public qemu_binary implementation, static-prebuilt
+module extension and smoke tests. Compare rules_emulation's actual toolchains:
+its selected QEMU support requires os:none and treats inputs as kernel/drive
+images, so it is not the Linux user-mode runner required by these tests.
+
+Select rules_qemu 0.4.0 at the root and register its user-mode toolchains. Its
+extension pins QEMU 11.0.0, artifact release 11.0.0.1. The upstream rule owns
+emulator selection in execution configuration, the application's ARM platform
+transition, native launcher generation and runfiles. Keep the original compiled
+C++ and ROS targets; compose their executable wrappers and ordinary sh_test
+harnesses under bazel/tests/cross. Delete third_party/qemu, including its custom
+test rule, Boolean execution flag and emulator acquisition implementation.
+
+Retain the independently pinned Ubuntu arm64 libc6 2.39-0ubuntu8.12. Its selection
+belongs to the root's bazel/platforms/emulation.MODULE.bazel; a reusable deb_files
+form in the existing third_party/deb_payloads provider extracts its data archive
+and declares the usr-merged lib alias. It installs nothing and executes no
+package scripts. Compare libc.so.6 from the old/new materializations: their
+SHA-256 values match. The emulator is x86-64 and the target libc is AArch64.
+The compiler's existing GNU 2.34 floor and libstdc++ 13.3.0 remain unchanged.
+
+Rename the generic ARM CPU profile/platform to linux-aarch64/linux_aarch64,
+and expose linux-x86_64 for the existing explicit x86 platform; reserve JetPack
+SDK selection for 8.4. Give both explicit CPU configurations their own platform
+suffixes so their outputs coexist with the host-derived native default. qemu-aarch64 additionally registers an explicit
+ARM-target/x86-harness test toolchain. Public wrappers/companions match that
+existing toolchain-selection option, so plain cross-building does not enable
+execution. No separate execution-enabled build flag or fake ARM worker is needed.
+Expose reusable runtime fixtures as public testonly targets; a visibility
+whitelist naming a root consumer is not a build dependency edge, but still
+couples the generic provider to the metarepository. Keep consumer composition
+in the root and the reusable fixtures independent of those paths.
+
+An executable's files alone do not reproduce a test's arguments, environment,
+timeout or tags. A short product test bootstrap supplies the declared ARM libc
+through QEMU_LD_PREFIX and uses QEMU_SET_ENV to set target library lookup without
+changing the native shell/launcher's ABI environment. Each selected ARM child is
+explicitly wrapped. Standard shell tests retain the original C++ assertions and
+ROS sequence/shutdown companion; no bespoke executable/test Starlark rule remains.
+
+Verification: //bazel/tests/cross:cpp_runtime_test and :pubsub_test pass freshly
+with qemu-aarch64/no-agnocast. Both original C++ variants retain their filesystem,
+exception and declared-runtime identity assertions; Cyclone DDS delivers five
+increasing messages and the publisher shuts down on SIGINT. The complete native
+//third_party/runtime:all suite passes all six runners freshly with the default
+platform/no-agnocast, including Python/Rust/alias and expected-conflict checks.
+There are no required-case skips or deferred failures in these module gates.
+
+Analyze the four original ARM C++/ROS binaries with linux-aarch64/no-agnocast
+and no emulator executor: all succeed with zero actions. Request the public
+cross:talker wrapper with those same flags: Bazel rejects it as incompatible
+before execution. A linux-x86_64 cquery resolves the explicit linux_x86_64
+platform and linux-x86_64 suffix with zero actions; this is configuration evidence,
+not a separate named-profile runtime qualification. The previously built native
+probe retains its SHA-256 while the ARM configuration builds separately.
+
+Inspect the executed companions' runfiles manifests and ELF headers. The two
+C++ application variants and talker/listener are AArch64; the upstream launcher
+and QEMU are x86-64. QEMU rejects the native x86 probe with exit 255, Invalid ELF
+image for this architecture. Retain test XML/logs, configuration checks, manifests,
+ELF/SHA-256 receipts and the native-output comparison in the dated
+phase8.3-qemu-2026-12-07 experiment cache. The cross-test guide owns routine
+invocations and scope. Arbitrary Python/shell test execution and
+the complete core launcher subprocess tree remain separate, unfinished 8.3 work;
+these wrappers alone do not provide a process-tree emulator environment. No
+Fast DDS, GPU, kernel-module, real-time or physical Thor gate is performed here.

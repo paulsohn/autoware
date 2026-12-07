@@ -1,24 +1,72 @@
-load("//third_party/qemu:defs.bzl", "qemu_binary", "qemu_test")
+load("@rules_qemu//qemu:qemu_binary.bzl", "qemu_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
+_QEMU_EXECUTION = ["@platforms//os:linux", "@platforms//cpu:aarch64"] + select({
+    "//bazel/platforms:qemu_profile": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+# Keep the original compiled targets and assertions. Upstream rules own binary
+# wrapping; this package composes the selected cross-architecture checks.
 [
     qemu_binary(
         name = name,
         testonly = True,
-        binary = "//bazel/tests:" + name,
-        target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+        binary = binary,
+        target_platform = "//bazel/platforms:linux_aarch64",
+        target_compatible_with = _QEMU_EXECUTION,
     )
-    for name in ["talker", "listener"]
+    for name, binary in [
+        ("talker", "//bazel/tests:talker"),
+        ("listener", "//bazel/tests:listener"),
+        ("cpp_probe_static_deps", "//third_party/runtime:cpp_probe_static_deps"),
+        ("cpp_probe_dynamic_deps", "//third_party/runtime:cpp_probe_dynamic_deps"),
+    ]
 ]
 
-qemu_test(
+sh_test(
+    name = "cpp_runtime_test",
+    srcs = ["with_userspace.sh"],
+    args = [
+        "$(rootpath @aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1)",
+        "$(rootpath //third_party/runtime:test_cpp.sh)",
+        "$(rootpath :cpp_probe_static_deps)",
+        "$(rootpath :cpp_probe_dynamic_deps)",
+        "$(rootpath //third_party/runtime:cpp_probe_runtime)",
+    ],
+    data = [
+        "//third_party/runtime:test_cpp.sh",
+        ":cpp_probe_static_deps",
+        ":cpp_probe_dynamic_deps",
+        "//third_party/runtime:cpp_probe_runtime",
+        "//third_party/runtime:cpp_exec_probe",
+        "@aarch64_test_userspace//:runtime",
+        "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+    ],
+    target_compatible_with = _QEMU_EXECUTION,
+)
+
+sh_test(
     name = "pubsub_test",
-    src = "test_pubsub.sh",
-    arguments = [":talker", ":listener"],
+    srcs = ["with_userspace.sh"],
+    args = [
+        "$(rootpath @aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1)",
+        "$(rootpath :test_pubsub.sh)",
+        "$(rootpath :talker)",
+        "$(rootpath :listener)",
+    ],
+    data = [
+        "test_pubsub.sh",
+        ":talker",
+        ":listener",
+        "@aarch64_test_userspace//:runtime",
+        "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+    ],
     env = {
         "ROS_DOMAIN_ID": "177",
         "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
         "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
     },
     tags = ["no-remote"],
-    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+    target_compatible_with = _QEMU_EXECUTION,
 )

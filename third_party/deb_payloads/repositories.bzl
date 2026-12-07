@@ -50,3 +50,29 @@ deb_runtime = repository_rule(
         "archives": attr.label(mandatory = True, allow_single_file = True),
     },
 )
+
+def _deb_files_impl(ctx):
+    ctx.download_and_extract(
+        url = ctx.attr.urls,
+        sha256 = ctx.attr.sha256,
+        type = "deb",
+        output = ".deb",
+    )
+    payloads = [p for p in ctx.path(".deb").readdir() if p.basename.startswith("data.tar.")]
+    if len(payloads) != 1:
+        fail("Expected one Debian data archive")
+    ctx.extract(payloads[0])
+    ctx.delete(".deb")
+    for link, target in ctx.attr.symlinks.items():
+        ctx.symlink(target, link)
+    ctx.file("BUILD.bazel", ctx.attr.build_file_content)
+
+deb_files = repository_rule(
+    implementation = _deb_files_impl,
+    attrs = {
+        "urls": attr.string_list(mandatory = True),
+        "sha256": attr.string(mandatory = True),
+        "build_file_content": attr.string(mandatory = True),
+        "symlinks": attr.string_dict(),
+    },
+)

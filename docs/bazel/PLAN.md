@@ -127,6 +127,10 @@ only when your current target demonstrates the need.
   sensor-clock versus storage-envelope epochs before composing a replay product.
   See [LiDAR replay](development/simulation.md#lidar-sensor-replay) and its
   [input-contract evidence](JOURNAL.md#phase-9211-replay-inputs).
+- [ ] Prefer maintained dependency rules for cross execution; keep ordinary
+  compiled targets and explicit test composition. Expose reusable fixtures
+  without metarepository consumer paths; see the [layout rules](../../AGENTS.md#repository-layout) and
+  [platform convention](development/build-rules.md#target-and-execution-platforms).
 - [ ] Fix workload/budgets before runtime-load acceptance; verify input pace,
   observer overhead and delivery, inspecting wait-set work when needed, then
   retain every fresh trial. See
@@ -175,16 +179,13 @@ only when your current target demonstrates the need.
   [constructor shutdown and active-executor evidence](JOURNAL.md#phase-9202-constructor-shutdown);
   [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi);
   [composed runtime aliases](JOURNAL.md#phase-9201-runtime-aliases).
-- [ ] Prefer maintained dependency rules and expose reusable test fixtures without
-  metarepository consumer paths. See the [layout rules](../../AGENTS.md#repository-layout)
-  and [working rules](../../AGENTS.md#working-rules).
 - [ ] Separate execution tools from target payloads before cross-building. Select
   target archives from explicit platform constraints, then verify ELF architecture,
   interpreter and dependency closure. See the
   [platform convention](development/build-rules.md#target-and-execution-platforms) and
   [Phase 8 audit](#phase-81-target-contract). For emulated tests, declare the
   harness execution platform and actual runner; see the
-  [runner contract](../../third_party/qemu/README.md#rule-boundary) and
+  [runner contract](../../bazel/tests/cross/README.md#composition-and-runtime-environment) and
   [execution evidence](JOURNAL.md#phase-82-qemu-runtime).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
@@ -3535,7 +3536,7 @@ Keep the existing x86 profile available throughout.
 | --- | --- | --- |
 | 8.1 | Define execution/target/runtime contracts, analyze explicit platforms and inventory architecture-bound inputs with their owning follow-up. | Complete, 2026-12-07; [audit evidence](JOURNAL.md#phase-81-target-contract). No application cross-build is qualified yet. |
 | 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | Complete, 2026-12-07: both ARM runtime variants, the native tool prerequisite, fresh Cyclone DDS exchange/shutdown and all six native generic-runtime runners pass. [ROS/action evidence](JOURNAL.md#phase-82-ros-bootstrap). |
-| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | Pending 8.2. |
+| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | In progress: [upstream QEMU composition](JOURNAL.md#phase-83-upstream-qemu) passes; ARM graphics and full CPU core closure/behavior remain pending. |
 | 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
 | 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
 
@@ -3561,7 +3562,7 @@ evidence of compatibility with this target SDK.
 | Role | Contract |
 | --- | --- |
 | Builder and execution tools | Linux x86_64; pinned Bazel 9.3.2 and Clang 21.1.8. ROS/acados generators, compiler, archivers and image/OSTree assembly tools execute here. No target driver or target kernel module is needed to compile. |
-| CPU target | Linux little-endian AArch64 ELF, LP64 GNU ABI, initially generic CPU code without builder-native instruction tuning. Explicit //bazel/platforms:jetpack_aarch64; it does not inherit @platforms//host. |
+| CPU target | Linux little-endian AArch64 ELF, LP64 GNU ABI, initially generic CPU code without builder-native instruction tuning. Explicit //bazel/platforms:linux_aarch64; it does not inherit @platforms//host. |
 | Compiler runtime inputs | Retain the existing GNU glibc 2.34 compile/link floor and libstdc++ 13.3.0 selection as the first cross-toolchain hypothesis. Source-built target runtimes must be ARM; execution runtimes must remain x86. Qualify the existing GNU patches on ARM before accepting them there. |
 | Application runtime | Ubuntu 24.04 AArch64 userspace, including its real loader/glibc. The compiler's older ABI floor does not lower imported SDK/wheel requirements. Inspect PT_INTERP, symbol versions, DT_NEEDED, dlopen resources and Python SOABI throughout the product. |
 | GPU target | Thor compute capability 11.0, hence planned sm_110, independently of AArch64 CPU selection. Use x86 execution tools with ARM target CUDA libraries; do not substitute an ARM nvcc executable for a cross compiler. NVIDIA's [compute-capability table](https://developer.nvidia.com/cuda/gpus) confirms the device family. |
@@ -3571,8 +3572,10 @@ The existing //bazel/platforms:linux remains the unchanged native default.
 The new //bazel/platforms:linux_x86_64 states the initial execution constraints
 explicitly. Platform declarations alone do not select every binary SDK, enable
 emulation or qualify a build. Phase 8.1 added no build config; the
-[8.2 bootstrap](#phase-82-cross-bootstrap) now supplies --config=jetpack-aarch64
-with its explicitly scoped execution checks.
+[8.2 bootstrap](#phase-82-cross-bootstrap) introduced a CPU cross profile.
+The current --config=linux-aarch64 and separate --config=qemu-aarch64 keep
+CPU selection and test execution explicit; see the
+[cross-test guide](../../bazel/tests/cross/README.md).
 Keep CPU platform selection, GPU architecture and emulator execution distinct.
 
 Audit of the current tracked inputs and already materialized pinned registry
@@ -3609,17 +3612,19 @@ bootstrap needs no compiler upgrade or change to llvm.configure's source-built
 backend selection. The named config selects the explicit ARM target and x86
 execution platform. GPU architecture and SDK selection remain for 8.4.
 
-The root selects QEMU 8.2.2 from Ubuntu's amd64 qemu-user-static
-1:8.2.2+ds-0ubuntu1.20 and arm64 libc6 2.39-0ubuntu8.12, both checksum-pinned.
-Use the [private emulator provider](../../third_party/qemu/README.md) for
-acquisition details and steady-state commands. The latter supplies a loader/libc
-fixture for user-mode emulation, not a complete Jetson OS image or a replacement
-for the compiler's declared headers/link inputs. It installs no host packages
-or binfmt handlers. Emulated processes share the builder's kernel/network.
+The initial bootstrap selected Ubuntu QEMU 8.2.2 and arm64 libc6
+2.39-0ubuntu8.12, both checksum-pinned. The current
+[cross-test composition](../../bazel/tests/cross/README.md) replaces the local
+emulator rules with BCR rules_qemu 0.4.0 and its static QEMU 11.0.0 provider,
+while retaining the same independent ARM loader/libc fixture. It is not a
+complete Jetson OS image or a replacement for compiler headers/link inputs.
+It installs no host packages or binfmt handlers. Emulated processes share the
+builder's kernel/network; preserve the historical bootstrap evidence in the journal.
 
-Use an x86 shell test harness with an explicit test execution group, target
-binaries wrapped individually by QEMU and target runtime files in runfiles.
-Keep Bazel's ordinary test-platform checks enabled. An ARM platform declaration
+Use standard shell tests with explicitly wrapped ARM ELF children and declared
+target runtime files. Only the QEMU profile registers the test toolchain that
+maps these native emulator harnesses to the x86 worker. Keep Bazel's ordinary
+test-platform checks enabled outside this explicit profile. An ARM declaration
 alone must not advertise that ARM binaries execute natively on an x86 worker.
 An execution-tool fixture must also receive its runtime in the execution
 configuration; genrule srcs do not provide that transition.

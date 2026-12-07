@@ -1,3 +1,5 @@
+load(":test_toolchain.bzl", "emulated_test_toolchain")
+
 platform(
     name = "linux",
     constraint_values = [
@@ -8,7 +10,7 @@ platform(
     visibility = ["//visibility:public"],
 )
 
-# Explicit execution platform for the first x86_64-to-AArch64 qualification.
+# Explicit x86 target/execution contract for the initial cross qualification.
 platform(
     name = "linux_x86_64",
     constraint_values = [
@@ -22,7 +24,7 @@ platform(
 
 # CPU target ABI; GPU SDK and complete-product qualification are separate gates.
 platform(
-    name = "jetpack_aarch64",
+    name = "linux_aarch64",
     constraint_values = [
         "@platforms//cpu:aarch64",
         "@platforms//os:linux",
@@ -30,4 +32,22 @@ platform(
         "@llvm//constraints/cxxstdlib:libstdcxx.13.3.0",
     ],
     visibility = ["//visibility:public"],
+)
+
+emulated_test_toolchain(name = "emulated_test")
+
+config_setting(
+    name = "qemu_profile",
+    values = {"extra_toolchains": "//bazel/platforms:qemu_aarch64_tests"},
+    visibility = ["//visibility:public"],
+)
+
+# Registered only by the explicit QEMU test profile. Tests use declared native
+# emulator launchers; the application platform does not imply ARM hardware.
+toolchain(
+    name = "qemu_aarch64_tests",
+    toolchain_type = "@bazel_tools//tools/test:default_test_toolchain_type",
+    toolchain = ":emulated_test",
+    exec_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
 )

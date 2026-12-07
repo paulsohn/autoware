@@ -58,7 +58,9 @@ and linking, not working node behavior.
 | Default | Cyclone DDS; supported wrappers select Agnocast at runtime. |
 | `--config=no-agnocast` | Select the RCLCPP runtime path. Agnocast support remains compiled in. |
 | `--config=runtime` | Use the bundled-Python bootstrap for native distributions and their checks. |
-| `--config=jetpack-aarch64` | Cross-build qualified CPU bootstrap targets on an x86 builder; use [explicit QEMU wrappers](../../third_party/qemu/README.md) for execution. |
+| `--config=linux-x86_64` | Select the explicit x86 CPU/ABI platform, independently of the host-derived default. |
+| `--config=linux-aarch64` | Cross-build the qualified CPU targets; retain ordinary ARM binaries and separate native/cross output paths. |
+| `--config=qemu-aarch64` | Execute the selected [AArch64 companion tests](../../bazel/tests/cross/README.md) using upstream QEMU wrappers on the x86 builder. |
 | `--config=expensive` | Opt in to costly system tests and distribution assembly; disabled by default. Select only the affected gate. |
 | `--config=opencv-gui` | Enable OpenCV's declared Qt window backend when the target needs it. |
 | `--config=fastdds` | Tier 2 compatibility checks at major milestones, only after explicit user approval. |
