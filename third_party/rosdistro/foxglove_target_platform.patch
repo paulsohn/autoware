@@ -1,0 +1,91 @@
+Affected module/version: rosdistro lyrical.2026-10-05.rcr.4, Foxglove SDK 0.28.0.
+Observed failure: cross-linking rosdistro's libfoxglove_sdk.so for AArch64
+rejects the SDK archive's x86-64 objects because acquisition uses builder CPU.
+Rationale/scope: retain all four existing version/hash pins and public SDK
+targets. Acquire explicit OS/CPU variants and select the library through target
+constraints, independently of native execution tools. No SDK source/ABI upgrade.
+Verification: native x86-64 and ARM-VM shared-wrapper MCAP recording tests pass
+on 2026-12-08; all SDK archive members match each selected CPU. Full core link
+and its complete suites remain separate Phase 8.3 acceptance work.
+Upstream status: the pinned RCR extension selects repository_ctx.os.arch;
+this corrects its cross-compilation behavior. Other OS/worker execution remains
+unqualified by this experiment.
+References:
+https://bazel.ros.org/modules/rosdistro/lyrical.2026-10-05.rcr.4/overlay/cc/foxglove_sdk.bzl
+https://github.com/foxglove/foxglove-sdk/releases/tag/sdk%2Fv0.28.0
+
+--- a/cc/foxglove_sdk.bzl
++++ b/cc/foxglove_sdk.bzl
+@@ -24,13 +24,6 @@
+ """
+ 
+ _VERSION = "0.28.0"
+-
+-_ARCH_MAP = {
+-    "amd64": "x86_64",
+-    "x86_64": "x86_64",
+-    "arm64": "aarch64",
+-    "aarch64": "aarch64",
+-}
+ 
+ # Mirrors the two platforms upstream's CMakeLists.txt itself supports (it hard
+ # errors on anything else).
+@@ -152,25 +145,7 @@
+ """
+ 
+ def _foxglove_sdk_repository_impl(repository_ctx):
+-    os_name = repository_ctx.os.name.lower()
+-    if "linux" in os_name:
+-        os_key = "linux"
+-    elif "mac" in os_name or "darwin" in os_name:
+-        os_key = "darwin"
+-    else:
+-        fail((
+-            "foxglove-sdk prebuilt dist v{} is only published for Linux and macOS " +
+-            "(x86_64/aarch64); host OS is '{}'."
+-        ).format(_VERSION, os_name))
+-
+-    arch = _ARCH_MAP.get(repository_ctx.os.arch, repository_ctx.os.arch)
+-    platform_key = (os_key, arch)
+-    if platform_key not in _PLATFORMS:
+-        fail((
+-            "foxglove-sdk prebuilt dist v{} has no build for {}/{}."
+-        ).format(_VERSION, os_key, arch))
+-
+-    platform = _PLATFORMS[platform_key]
++    platform = _PLATFORMS[(repository_ctx.attr.os, repository_ctx.attr.arch)]
+     url = (
+         "https://github.com/foxglove/foxglove-sdk/releases/download/" +
+         "sdk%2Fv{v}/foxglove-v{v}-cpp-{triple}.zip"
+@@ -191,11 +166,29 @@
+ 
+ foxglove_sdk_repository = repository_rule(
+     implementation = _foxglove_sdk_repository_impl,
+-    doc = "Fetches the prebuilt foxglove-sdk C++ dist for the host platform.",
++    attrs = {"os": attr.string(mandatory = True), "arch": attr.string(mandatory = True)},
++    doc = "Fetches one explicitly selected foxglove-sdk platform dist.",
+ )
+ 
++def _foxglove_sdk_aliases_impl(repository_ctx):
++    lines = ['package(default_visibility = ["//visibility:public"])']
++    for os, arch in _PLATFORMS:
++        lines.append('config_setting(name = "{os}_{arch}", constraint_values = ["@platforms//os:{constraint}", "@platforms//cpu:{arch}"])'.format(
++            os = os, arch = arch, constraint = "macos" if os == "darwin" else os,
++        ))
++    for target in ["static", "cpp_wrapper"]:
++        choices = {":" + os + "_" + arch: "@foxglove_sdk_" + os + "_" + arch + "//:" + target for os, arch in _PLATFORMS}
++        lines.append('alias(name = "{target}", actual = select({choices}, no_match_error = "foxglove-sdk requires Linux/macOS x86_64/aarch64"))'.format(
++            target = target, choices = repr(choices),
++        ))
++    repository_ctx.file("BUILD.bazel", "\n\n".join(lines) + "\n")
++
++_foxglove_sdk_aliases = repository_rule(implementation = _foxglove_sdk_aliases_impl)
++
+ def _foxglove_sdk_extension_impl(_module_ctx):
+-    foxglove_sdk_repository(name = "foxglove_sdk")
++    for os, arch in _PLATFORMS:
++        foxglove_sdk_repository(name = "foxglove_sdk_" + os + "_" + arch, os = os, arch = arch)
++    _foxglove_sdk_aliases(name = "foxglove_sdk")
+ 
+ foxglove_sdk = module_extension(
+     implementation = _foxglove_sdk_extension_impl,

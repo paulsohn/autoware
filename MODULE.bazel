@@ -64,6 +64,7 @@ single_version_override(
     patches = [
         "//third_party/rosdistro:register_executables.patch",
         "//third_party/rosdistro:package_executables.patch",
+        "//third_party/rosdistro:foxglove_target_platform.patch",
     ],
     version = "lyrical.2026-10-05.rcr.4",
 )

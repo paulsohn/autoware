@@ -698,3 +698,29 @@ headers/flags and native plus cross validation. Keep test exposure and the
 doctest include-provider adapter reviewable; do not infer support for other
 compilers/STLs from the current Clang 21.1.8/libstdc++ 13.3.0 results. This finding
 belongs to BCR rather than an Autoware source or ROS middleware change.
+
+<a id="foxglove-target-platform"></a>
+
+## 2026-12-08: Foxglove SDK acquisition follows the builder instead of the target
+
+- [ ] Associated upstream fix/PR: none identified; no submission made. The current
+  [RCR overlay](https://github.com/openrobotics/ros-central-registry/blob/main/modules/rosdistro/lyrical.2026-10-05.rcr.4/overlay/cc/foxglove_sdk.bzl)
+  still reads repository_ctx.os.arch on 2026-12-08.
+
+The pinned rosdistro lyrical.2026-10-05.rcr.4 overlay wraps Foxglove SDK 0.28.0.
+Its archive table includes both Linux CPU variants, but its repository rule
+chooses by builder CPU. Cross-linking @rosdistro//cc:foxglove_sdk on x86 for
+AArch64 therefore rejects x86 members of the prebuilt Rust/C static library.
+This is an input-selection defect, not an SDK ABI/source upgrade requirement.
+
+The local correction declares explicit archive repositories and preserves the
+public static/cpp_wrapper aliases through OS/CPU target constraints. Existing
+version/hash pins, wrapper sources, platform link options and non-remote-access
+profile remain unchanged; unsupported targets fail explicitly. Acquisition stays
+lazy. The [module experiment](JOURNAL.md#phase-83-foxglove-target) records wrapper
+linking, member-machine inspection and the shared C++/Rust recording check on
+native x86-64 and inside an ARM VM. Full core and macOS qualification are separate.
+
+Propose the generic selection correction and the focused recording regression
+together. Keep execution tools independently selected; do not replace one
+builder-derived architecture with a root product label inside the dependency.

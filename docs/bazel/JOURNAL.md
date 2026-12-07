@@ -36744,3 +36744,49 @@ both qualified CPU profiles make this a useful BCR contribution candidate; see
 standard libraries, Windows and further architectures remain unqualified. This
 completes the allocator module gate; the full ARM core product and its complete
 CPU suites/behavior remain Phase 8.3 acceptance work.
+
+<a id="phase-83-foxglove-target"></a>
+
+## 2026-12-08: Phase 8.3 Foxglove SDK target selection
+
+Purpose: cross-link the selected core closure with the correct prebuilt SDK
+architecture. The ARM core build rejects x86-64 members of libfoxglove.a while
+linking @rosdistro//cc:foxglove_sdk. Inspect rosdistro
+lyrical.2026-10-05.rcr.4's cc/foxglove_sdk.bzl and public wrapper aliases. Its
+repository rule uses repository_ctx.os.arch, selecting the builder's SDK even
+when the C++ wrapper is compiled for another target. No SDK implementation is
+present in the local source snapshots. The current upstream registry overlay
+still uses the same host selection on this date.
+
+Keep Foxglove 0.28.0 and all four existing official release/archive hashes.
+Patch the rosdistro extension through the existing root override. Declare
+explicit Linux/macOS and x86-64/AArch64 archive repositories, then preserve the
+public static and cpp_wrapper targets through a selector repository. Match
+combined OS/CPU target constraints and reject unsupported combinations; never
+infer application SDK inputs from the builder. Only selected archive variants
+are acquired. Compile the same non-remote-access C++ wrapper sources against
+the selected target Rust/C static library, retaining the original platform link
+options and shared rosdistro wrapper boundary. No application or SDK algorithm
+change, new facade module, source upgrade or emulator dependency is needed.
+
+The published SDK distribution contains no test suite and the RCR extension has
+no existing Foxglove test. Qualify this provider boundary with the shared-wrapper
+build and //third_party/rosdistro/foxglove:recording_test on both Linux CPUs.
+The test creates a private context, a JSON channel and an uncompressed MCAP
+writer, writes three messages including an empty payload, flushes/closes it and
+independently reads the standard MCAP records. Verify topic, channel association,
+explicit timestamps, exact payloads, record bounds and file magic. This exercises
+the C++/Rust boundary and file I/O without a server or vendor device; it is not
+qualification of upstream's optional remote-access implementation.
+
+Verification: the corrected ARM shared wrapper links, and recording_test passes
+freshly on native Linux x86-64 and in the ARM VM with runtime/no-agnocast. The ARM
+check also passes with the complete nine-runner VM companion gate; all ten XML
+reports have no errors, failures or skips. Use the VM runner configuration
+described above, with local TestRunner and fresh results. Archive inspection
+identifies 1161 ARM ELF members versus 1067 x86-64 ELF members in their respective
+static libraries. Retain downloaded-archive selection, member-machine counts,
+shared-library/test ELF receipts, XML/logs, upstream inspection and source diff
+in the dated phase8.3-foxglove-target-2026-12-08 experiment cache. macOS and a real
+ARM builder remain unverified. The complete core link and CPU suites remain
+separate Phase 8.3 acceptance work.

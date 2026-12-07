@@ -1,0 +1,8 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(
+    name = "recording_test",
+    srcs = ["test_recording.cpp"],
+    dynamic_deps = ["@rosdistro//cc:foxglove_sdk"],
+    deps = ["@rosdistro//cc:foxglove_sdk_library", "@googletest//:gtest_main"],
+)

@@ -3677,12 +3677,40 @@
     },
     "@@rosdistro+//cc:foxglove_sdk.bzl%foxglove_sdk": {
       "general": {
-        "bzlTransitiveDigest": "3fFqzljBCo6OS6gpARKSrwZmqbizhaoXOxH0UXLUYyk=",
+        "bzlTransitiveDigest": "PQSCsY0Deb5IrYWmBZqnQ/e1Z3mrr+ogA65P43bdsS8=",
         "usagesDigest": "xZIftA06fZCFk1KCOjKNGp+KQLW2Xsas7kCcApgxOOk=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
-          "foxglove_sdk": {
+          "foxglove_sdk_linux_x86_64": {
             "repoRuleId": "@@rosdistro+//cc:foxglove_sdk.bzl%foxglove_sdk_repository",
+            "attributes": {
+              "os": "linux",
+              "arch": "x86_64"
+            }
+          },
+          "foxglove_sdk_linux_aarch64": {
+            "repoRuleId": "@@rosdistro+//cc:foxglove_sdk.bzl%foxglove_sdk_repository",
+            "attributes": {
+              "os": "linux",
+              "arch": "aarch64"
+            }
+          },
+          "foxglove_sdk_darwin_x86_64": {
+            "repoRuleId": "@@rosdistro+//cc:foxglove_sdk.bzl%foxglove_sdk_repository",
+            "attributes": {
+              "os": "darwin",
+              "arch": "x86_64"
+            }
+          },
+          "foxglove_sdk_darwin_aarch64": {
+            "repoRuleId": "@@rosdistro+//cc:foxglove_sdk.bzl%foxglove_sdk_repository",
+            "attributes": {
+              "os": "darwin",
+              "arch": "aarch64"
+            }
+          },
+          "foxglove_sdk": {
+            "repoRuleId": "@@rosdistro+//cc:foxglove_sdk.bzl%_foxglove_sdk_aliases",
             "attributes": {}
           }
         }
