@@ -36476,3 +36476,60 @@ invocations and scope. Arbitrary Python/shell test execution and
 the complete core launcher subprocess tree remain separate, unfinished 8.3 work;
 these wrappers alone do not provide a process-tree emulator environment. No
 Fast DDS, GPU, kernel-module, real-time or physical Thor gate is performed here.
+
+<a id="phase-83-arm-graphics"></a>
+
+## 2026-12-07: Phase 8.3 ARM graphics dispatch and explicit vendor boundary
+
+Purpose: supply the real graphics-dispatch dependency that remains in
+core_headless even without RViz. The original provider rejects ARM and its
+amd64 payload cannot serve a target AArch64 process. Inspect its twelve pinned
+Ubuntu packages, copyright resources, native dispatch/display tests and both
+root consumers. Keep source/link headers from the existing registry provider.
+
+From official Ubuntu noble main/noble-updates binary-arm64 indexes, select the
+same twelve package versions as archives.json. Record Package, Version, Filename
+and SHA256 in archives_aarch64.json. Parameterize only the repository archive
+base and library triplet, preserving the amd64 defaults. Make both pinned
+variants available, then select runtime libraries and copyrights directly with
+@platforms//cpu constraints. Root owns the actual CPU profile; no package-local
+CPU flag or local config_setting is needed. Both core consumers use the public
+:copyrights target rather than bypassing the configured provider.
+
+The first emulated dispatch attempt cannot find libGLdispatch.so.0 even though
+it is present in runfiles: the executable wrapper does not forward the original
+test environment. The root cross-test bootstrap supplies target-only library
+lookup through QEMU_SET_ENV; all five real DSOs then load. The remaining client
+extension assertion still fails. Reproduce that failure natively by setting
+__EGL_VENDOR_LIBRARY_FILENAMES=/dev/null: the original test fails without a host
+vendor too. libglvnd 1.7's eglQueryString implementation returns an empty client
+extension string when no vendors are loaded. Earlier native success had silently
+used host vendor libraries, despite the intended vendor-free test contract.
+
+Make the headless dispatch test explicitly disable vendors. Require the real
+libglvnd EGL version/API, an empty extension list and correct BAD_DISPLAY/error
+clearing behavior; retain loading/unloading all five DSOs. Registry link stubs
+cannot satisfy these runtime assertions. Preserve the original required
+EGL_EXT_client_extensions assertion in a separate egl_vendor_test, alongside
+the version/error checks. Keep glx_display_test's existing authenticated X11
+visual/vendor assertions. This separates vendor-free dispatch from the native
+vendor/display prerequisites without discarding that coverage or adding an ARM
+vendor SDK to a CPU-only dependency gate. See the upstream
+[query implementation](https://github.com/NVIDIA/libglvnd/blob/v1.7.0/src/EGL/libegl.c).
+
+Verification: the full native //third_party/graphics_runtime:all suite passes
+all three runners freshly with no-agnocast: vendor-free dispatch, EGL vendor
+extensions and GLX/RViz-compatible visual. The ARM companion
+//bazel/tests/cross:graphics_dispatch_test passes freshly with
+qemu-aarch64/no-agnocast, together with both C++/ROS companions. Inspect all nine
+native and three ARM XML reports: twelve runners pass with no errors/failures/
+skips. The executed ARM dispatch ELF and libc are AArch64; the launcher/emulator
+are x86-64. Retain the reports and manifest/ELF receipts in the same dated
+phase8.3-qemu-2026-12-07 evidence directory as the emulator migration.
+
+The current core_headless closure analyzes with linux-aarch64/runtime/no-agnocast
+and the ARM provider, with zero build actions. Its
+complete build/CPU behavior gate remains unfinished in 8.3. No ARM vendor,
+display rendering, GPU, full graphics conformance or physical Thor qualification
+is claimed by this headless dispatch result. Native vendor/display checks retain
+their explicit host prerequisites; they do not substitute for ARM evidence.

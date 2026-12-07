@@ -5,7 +5,7 @@ def _graphics_runtime_impl(ctx):
     for archive in archives:
         directory = ".archives/" + archive["Package"]
         ctx.download_and_extract(
-            url = "https://archive.ubuntu.com/ubuntu/" + archive["Filename"],
+            url = ctx.attr.base_url + archive["Filename"],
             sha256 = archive["SHA256"],
             output = directory,
             type = "deb",
@@ -17,13 +17,15 @@ def _graphics_runtime_impl(ctx):
         ctx.delete(directory)
     ctx.file("BUILD.bazel", """
 package(default_visibility = ["//visibility:public"])
-filegroup(name = "runtime", srcs = glob(["usr/lib/x86_64-linux-gnu/*.so*"]))
+filegroup(name = "runtime", srcs = glob(["usr/lib/%s/*.so*"]))
 filegroup(name = "copyrights", srcs = glob(["usr/share/doc/*/copyright"]))
-""")
+""" % ctx.attr.triplet)
 
 graphics_runtime = repository_rule(
     implementation = _graphics_runtime_impl,
     attrs = {
         "archives": attr.label(default = Label(":archives.json"), allow_single_file = True),
+        "base_url": attr.string(default = "https://archive.ubuntu.com/ubuntu/"),
+        "triplet": attr.string(default = "x86_64-linux-gnu", values = ["x86_64-linux-gnu", "aarch64-linux-gnu"]),
     },
 )

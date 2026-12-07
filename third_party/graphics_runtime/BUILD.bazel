@@ -6,28 +6,53 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "archives.json",
+    "archives_aarch64.json",
     "graphics_runtime.MODULE.bazel",
     "repositories.bzl",
 ])
 
 runtime_libraries(
     name = "runtime",
-    libraries = [
-        "@graphics_runtime//:runtime",
+    libraries = select({
+        "@platforms//cpu:aarch64": ["@graphics_runtime_aarch64//:runtime"],
+        "//conditions:default": ["@graphics_runtime//:runtime"],
+    }) + [
         "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
     ],
-    target_compatible_with = [
-        "@platforms//cpu:x86_64",
-        "@platforms//os:linux",
-    ],
+    target_compatible_with = ["@platforms//os:linux"] + select({
+        "@platforms//cpu:aarch64": [],
+        "@platforms//cpu:x86_64": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+filegroup(
+    name = "copyrights",
+    srcs = select({
+        "@platforms//cpu:aarch64": ["@graphics_runtime_aarch64//:copyrights"],
+        "//conditions:default": ["@graphics_runtime//:copyrights"],
+    }),
 )
 
 cc_test(
     name = "dispatch_test",
     srcs = ["dispatch_test.c"],
     data = [":runtime"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "__EGL_VENDOR_LIBRARY_FILENAMES": "/dev/null",
+    },
+    linkopts = ["-ldl"],
+)
+
+cc_test(
+    name = "egl_vendor_test",
+    srcs = ["dispatch_test.c"],
+    args = ["--require-vendor"],
+    data = [":runtime"],
     env = {"LD_LIBRARY_PATH": "lib"},
     linkopts = ["-ldl"],
+    tags = ["no-remote", "no-sandbox", "requires-egl-vendor"],
 )
 
 cc_test(

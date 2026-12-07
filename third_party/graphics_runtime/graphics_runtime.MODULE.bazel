@@ -1,4 +1,11 @@
-# Real GLVND dispatch DSOs for Linux x86_64; no display/vendor driver is selected.
+# Real GLVND dispatch DSOs; no display/vendor driver is selected.
 graphics_runtime = use_repo_rule("//third_party/graphics_runtime:repositories.bzl", "graphics_runtime")
 
 graphics_runtime(name = "graphics_runtime")
+
+graphics_runtime(
+    name = "graphics_runtime_aarch64",
+    archives = "//third_party/graphics_runtime:archives_aarch64.json",
+    base_url = "https://ports.ubuntu.com/ubuntu-ports/",
+    triplet = "aarch64-linux-gnu",
+)

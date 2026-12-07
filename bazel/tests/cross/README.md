@@ -22,7 +22,8 @@ bazel build --config=linux-aarch64 --config=no-agnocast \
   //bazel/tests:talker //bazel/tests:listener
 bazel test --config=qemu-aarch64 --config=no-agnocast \
   --nocache_test_results --local_test_jobs=1 --test_output=errors \
-  //bazel/tests/cross:cpp_runtime_test //bazel/tests/cross:pubsub_test
+  //bazel/tests/cross:cpp_runtime_test //bazel/tests/cross:pubsub_test \
+  //bazel/tests/cross:graphics_dispatch_test
 ```
 
 `linux-aarch64` selects an explicit ARM target, x86 execution platform and
@@ -58,7 +59,10 @@ The C++ gate reuses test_cpp.sh and both original linkage variants. It checks
 containers/streams, exceptions across a DSO, directory traversal, GNU compatibility
 exports and loaded-runtime identity. Its native build-tool prerequisite remains
 in execution configuration. The Cyclone DDS companion checks five increasing
-message payloads and graceful publisher SIGINT shutdown.
+message payloads and graceful publisher SIGINT shutdown. The graphics companion
+executes the existing dispatch test without requiring a display or vendor backend.
+Its vendor lookup is explicitly disabled. Native `egl_vendor_test` retains
+the vendor-extension assertion, and `glx_display_test` retains display coverage.
 
 ## Scope
 

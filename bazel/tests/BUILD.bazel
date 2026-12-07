@@ -1690,7 +1690,7 @@ launch_test(
         "@autoware_core//:ament_index",
         "@autoware_sample_sensor_kit_description//:ament_index",
         "@autoware_sample_vehicle_description//:ament_index",
-        "@graphics_runtime//:copyrights",
+        "//third_party/graphics_runtime:copyrights",
     ],
     env = {
         "ENABLE_AGNOCAST": "0",

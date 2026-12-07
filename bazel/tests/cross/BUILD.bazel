@@ -21,6 +21,7 @@ _QEMU_EXECUTION = ["@platforms//os:linux", "@platforms//cpu:aarch64"] + select({
         ("listener", "//bazel/tests:listener"),
         ("cpp_probe_static_deps", "//third_party/runtime:cpp_probe_static_deps"),
         ("cpp_probe_dynamic_deps", "//third_party/runtime:cpp_probe_dynamic_deps"),
+        ("graphics_dispatch", "//third_party/graphics_runtime:dispatch_test"),
     ]
 ]
 
@@ -68,5 +69,21 @@ sh_test(
         "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
     },
     tags = ["no-remote"],
+    target_compatible_with = _QEMU_EXECUTION,
+)
+
+sh_test(
+    name = "graphics_dispatch_test",
+    srcs = ["with_userspace.sh"],
+    args = [
+        "$(rootpath @aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1)",
+        "$(rootpath :graphics_dispatch)",
+    ],
+    data = [
+        ":graphics_dispatch",
+        "@aarch64_test_userspace//:runtime",
+        "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+    ],
+    env = {"__EGL_VENDOR_LIBRARY_FILENAMES": "/dev/null"},
     target_compatible_with = _QEMU_EXECUTION,
 )
