@@ -6,8 +6,9 @@ set -euo pipefail
 loader="$1"
 shift
 [[ "$loader" = /* ]] || loader="$PWD/$loader"
-export QEMU_LD_PREFIX="${loader%/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1}"
+library_dir="${loader%/*}"
+export QEMU_LD_PREFIX="${library_dir%/usr/lib/*}"
 export QEMU_CPU=max
 # Set target-only loader paths: the native launcher and shell keep their own ABI.
-export QEMU_SET_ENV="LD_LIBRARY_PATH=$QEMU_LD_PREFIX/usr/lib/aarch64-linux-gnu:lib"
+export QEMU_SET_ENV="LD_LIBRARY_PATH=$library_dir:lib"
 exec "$@"

@@ -142,6 +142,8 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   root product includes last, following the linked declaration convention.
   Select target SDKs/archives from explicit target platforms, independently of
   execution tools; follow the [cross-platform convention](docs/bazel/development/build-rules.md#target-and-execution-platforms).
+  CPU profiles must not force the worker CPU; keep native tool execution and
+  emulator selection independent of the application architecture.
   Prefer maintained dependency rules over local emulator/wrapper implementations;
   keep ordinary compiled targets and compose explicit cross-execution tests above them.
   Do not substitute an older registry source because it already has Bazel

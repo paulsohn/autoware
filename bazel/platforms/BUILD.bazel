@@ -38,16 +38,16 @@ emulated_test_toolchain(name = "emulated_test")
 
 config_setting(
     name = "qemu_profile",
-    values = {"extra_toolchains": "//bazel/platforms:qemu_aarch64_tests"},
+    values = {"extra_toolchains": "//bazel/platforms:qemu_tests"},
     visibility = ["//visibility:public"],
 )
 
 # Registered only by the explicit QEMU test profile. Tests use declared native
-# emulator launchers; the application platform does not imply ARM hardware.
+# emulator launchers; the application platform does not imply target hardware.
 toolchain(
-    name = "qemu_aarch64_tests",
+    name = "qemu_tests",
     toolchain_type = "@bazel_tools//tools/test:default_test_toolchain_type",
     toolchain = ":emulated_test",
-    exec_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
-    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+    exec_compatible_with = ["@platforms//os:linux"],
+    target_compatible_with = ["@platforms//os:linux"],
 )

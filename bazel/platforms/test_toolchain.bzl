@@ -1,4 +1,4 @@
-"""Permit explicitly emulated ARM tests on the selected x86 worker."""
+"""Permit declared emulator harnesses on native Linux execution platforms."""
 
 def _impl(ctx):
     return [platform_common.ToolchainInfo()]

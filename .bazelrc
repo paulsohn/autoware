@@ -36,16 +36,14 @@ build --extra_execution_platforms=//bazel/platforms:linux
 
 # Explicit Linux CPU profiles; vendor SDK selection and emulation are separate.
 build:linux-x86_64 --platforms=//bazel/platforms:linux_x86_64
-build:linux-x86_64 --extra_execution_platforms=//bazel/platforms:linux_x86_64
 build:linux-x86_64 --platform_suffix=linux-x86_64
 
 build:linux-aarch64 --platforms=//bazel/platforms:linux_aarch64
-build:linux-aarch64 --extra_execution_platforms=//bazel/platforms:linux_x86_64
 # Preserve native and cross outputs when switching architectures in one checkout.
 build:linux-aarch64 --platform_suffix=linux-aarch64
 
 # Emulation does not choose the target CPU; combine with an explicit CPU profile.
-build:qemu --extra_toolchains=//bazel/platforms:qemu_aarch64_tests
+build:qemu --extra_toolchains=//bazel/platforms:qemu_tests
 
 # Keep the primary and compatibility paths fixed to one RMW implementation.
 # The dynamic loader configured more than 76,000 targets for this smoke graph.

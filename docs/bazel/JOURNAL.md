@@ -36536,3 +36536,87 @@ complete build/CPU behavior gate remains unfinished in 8.3. No ARM vendor,
 display rendering, GPU, full graphics conformance or physical Thor qualification
 is claimed by this headless dispatch result. Native vendor/display checks retain
 their explicit host prerequisites; they do not substitute for ARM evidence.
+
+<a id="phase-83-x86-qemu"></a>
+
+## 2026-12-07: Phase 8.3 target-selected QEMU and native worker tools
+
+Purpose: extend the existing cross-test package to x86-64 emulation while keeping
+CPU target selection independent of the builder/worker CPU. Inspect the three
+existing companion tests, their five upstream qemu_binary wrappers, loader/libc
+fixture and execution-toolchain registration. The acceptance gate is all three
+companions for each supported target: C++ static/dynamic dependency behavior,
+Cyclone DDS sequence/SIGINT shutdown and vendor-free graphics dispatch. Keep
+the original component test implementations and assertions unchanged.
+
+The CPU profiles previously added an explicit x86 execution platform, and the
+local test-toolchain mapping restricted workers to x86 and targets to ARM.
+Remove worker selection from both CPU profiles. Retain the global host-derived
+Linux execution platform and GNU ABI constraints for native build tools. Rename
+the mapping to qemu_tests and constrain its native harness only to Linux; the
+upstream emulator/launcher toolchains still enforce their supported worker/target
+pairs. rules_qemu 0.4.0 declares Linux x86-64 and AArch64 workers and both guest
+CPUs; the pinned LLVM declarations also include both Linux execution CPUs.
+No CPU or worker selection is hidden inside the qemu option.
+
+Select each upstream wrapper's target_platform from the configured CPU
+constraints. Add testonly loader/userspace aliases using that same selection,
+and pass those declared inputs to the existing shell tests. From Ubuntu's
+noble-updates/main/binary-amd64 Packages.xz, select libc6 2.39-0ubuntu8.12,
+matching the existing ARM fixture version. Pin its archive URL and SHA-256 in
+emulation.MODULE.bazel. The extracted amd64 payload owns usr/lib/x86_64-linux-gnu
+and usr/lib64; declare the usr-merged lib and lib64 aliases and include their
+files in runtime data. The latter supplies the x86 ELF interpreter path rather
+than relying on the builder's loader.
+
+Generalize the short bootstrap to derive the library directory and userspace
+prefix from the selected loader path. QEMU_LD_PREFIX and target-only
+QEMU_SET_ENV follow that data, while the native shell/emulator retain their own
+ABI environment. Do not use the builder's uname to choose target libraries.
+Keep the existing application labels and compiler/runtime pins, and change only
+the pub-sub companion's architecture-specific success message to a QEMU message.
+The SDK's x86/ARM graphics providers already select from target constraints.
+
+Verification: all three //bazel/tests/cross companions pass freshly with
+linux-x86_64/qemu/no-agnocast, linux-aarch64/qemu/no-agnocast and qemu/no-agnocast
+with the host-derived default CPU. All nine reports have no failures, errors or
+skips. The C++ gate retains both linkage variants, cross-DSO exceptions,
+filesystem traversal and declared-runtime identity checks; Cyclone DDS delivers
+five increasing messages and the publisher exits cleanly on SIGINT. The graphics
+gate retains its five real dispatch libraries and vendor-free EGL assertions.
+
+For same-CPU execution evidence, run the following diagnostic procedure, then
+inspect each target's test.log under bazel-testlogs:
+
+```sh
+for target in //bazel/tests/cross:cpp_runtime_test //third_party/runtime:cpp_runtime_test; do
+  bazel test --config=linux-x86_64 --config=qemu --config=no-agnocast \
+    --nocache_test_results --local_test_jobs=1 --test_output=errors \
+    --test_env=QEMU_STRACE=1 "$target"
+done
+```
+
+Both tests pass freshly. The wrapped test emits guest syscall traces, including
+brk, mmap and openat; the ordinary test emits none. Thus the x86 companion really
+uses QEMU, while opting in does not automatically wrap ordinary targets. Inspect
+the executed runfiles manifests and readelf machine headers: all five target
+applications match their selected CPU; the generated launchers and QEMU remain
+native x86-64 on this worker. Matching x86 ELF headers alone would not prove
+same-CPU emulation.
+
+With QEMU omitted, explicitly requesting cross:talker is rejected as incompatible
+under the default CPU and each named CPU profile, with zero actions. The ordinary
+ARM graphics dispatch target still analyzes successfully with zero actions;
+analysis alone does not establish executability. This host has no registered
+binfmt handler, and directly invoking the built ARM C++ probe raises ENOEXEC
+(Exec format error).
+
+Retain XML/logs, executed manifests, application/emulator/launcher ELF and SHA-256
+receipts, diagnostic traces, analysis logs and the source diff in the dated
+phase8.3-qemu-cpus-2026-12-07 experiment cache. The cross-test guide owns the
+six-case execution matrix and routine commands. Reuse unchanged native
+runtime/vendor/display evidence; their source implementations and default native
+configuration are unaffected. Execution on a real ARM worker remains unverified
+without such a worker; the inspected upstream declarations are metadata evidence
+only. The complete launcher subprocess-tree environment and full core gate remain
+separate 8.3 work; these companions continue to wrap each target child explicitly.

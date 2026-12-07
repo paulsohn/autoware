@@ -11,3 +11,14 @@ exports_files(["usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1"])
 filegroup(name = "runtime", srcs = glob(["usr/lib/**", "lib/**"]))
 """,
 )
+
+deb_files(
+    name = "x86_64_test_userspace",
+    sha256 = "d821b41fc59cb4978ecd53bc83e5c964ac15d305c8d2ac4c8a35aebe55010fb9",
+    urls = ["https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6_2.39-0ubuntu8.12_amd64.deb"],
+    symlinks = {"lib": "usr/lib", "lib64": "usr/lib64"},
+    build_file_content = """package(default_visibility = ["//visibility:public"])
+exports_files(["usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"])
+filegroup(name = "runtime", srcs = glob(["usr/lib/**", "lib/**", "usr/lib64/**", "lib64/**"]))
+""",
+)

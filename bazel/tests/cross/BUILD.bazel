@@ -1,10 +1,37 @@
 load("@rules_qemu//qemu:qemu_binary.bzl", "qemu_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
-_QEMU_EXECUTION = ["@platforms//os:linux", "@platforms//cpu:aarch64"] + select({
+_QEMU_EXECUTION = ["@platforms//os:linux"] + select({
+    "@platforms//cpu:aarch64": [],
+    "@platforms//cpu:x86_64": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+}) + select({
     "//bazel/platforms:qemu_profile": [],
     "//conditions:default": ["@platforms//:incompatible"],
 })
+
+_TARGET_PLATFORM = select({
+    "@platforms//cpu:aarch64": "//bazel/platforms:linux_aarch64",
+    "@platforms//cpu:x86_64": "//bazel/platforms:linux_x86_64",
+})
+
+alias(
+    name = "loader",
+    testonly = True,
+    actual = select({
+        "@platforms//cpu:aarch64": "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+        "@platforms//cpu:x86_64": "@x86_64_test_userspace//:usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+    }),
+)
+
+alias(
+    name = "userspace",
+    testonly = True,
+    actual = select({
+        "@platforms//cpu:aarch64": "@aarch64_test_userspace//:runtime",
+        "@platforms//cpu:x86_64": "@x86_64_test_userspace//:runtime",
+    }),
+)
 
 # Keep the original compiled targets and assertions. Upstream rules own binary
 # wrapping; this package composes the selected cross-architecture checks.
@@ -13,7 +40,7 @@ _QEMU_EXECUTION = ["@platforms//os:linux", "@platforms//cpu:aarch64"] + select({
         name = name,
         testonly = True,
         binary = binary,
-        target_platform = "//bazel/platforms:linux_aarch64",
+        target_platform = _TARGET_PLATFORM,
         target_compatible_with = _QEMU_EXECUTION,
     )
     for name, binary in [
@@ -29,7 +56,7 @@ sh_test(
     name = "cpp_runtime_test",
     srcs = ["with_userspace.sh"],
     args = [
-        "$(rootpath @aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1)",
+        "$(rootpath :loader)",
         "$(rootpath //third_party/runtime:test_cpp.sh)",
         "$(rootpath :cpp_probe_static_deps)",
         "$(rootpath :cpp_probe_dynamic_deps)",
@@ -41,8 +68,8 @@ sh_test(
         ":cpp_probe_dynamic_deps",
         "//third_party/runtime:cpp_probe_runtime",
         "//third_party/runtime:cpp_exec_probe",
-        "@aarch64_test_userspace//:runtime",
-        "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+        ":userspace",
+        ":loader",
     ],
     target_compatible_with = _QEMU_EXECUTION,
 )
@@ -51,7 +78,7 @@ sh_test(
     name = "pubsub_test",
     srcs = ["with_userspace.sh"],
     args = [
-        "$(rootpath @aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1)",
+        "$(rootpath :loader)",
         "$(rootpath :test_pubsub.sh)",
         "$(rootpath :talker)",
         "$(rootpath :listener)",
@@ -60,8 +87,8 @@ sh_test(
         "test_pubsub.sh",
         ":talker",
         ":listener",
-        "@aarch64_test_userspace//:runtime",
-        "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+        ":userspace",
+        ":loader",
     ],
     env = {
         "ROS_DOMAIN_ID": "177",
@@ -76,13 +103,13 @@ sh_test(
     name = "graphics_dispatch_test",
     srcs = ["with_userspace.sh"],
     args = [
-        "$(rootpath @aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1)",
+        "$(rootpath :loader)",
         "$(rootpath :graphics_dispatch)",
     ],
     data = [
         ":graphics_dispatch",
-        "@aarch64_test_userspace//:runtime",
-        "@aarch64_test_userspace//:usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+        ":userspace",
+        ":loader",
     ],
     env = {"__EGL_VENDOR_LIBRARY_FILENAMES": "/dev/null"},
     target_compatible_with = _QEMU_EXECUTION,

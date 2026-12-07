@@ -63,4 +63,4 @@ while kill -0 "$talker_pid" 2>/dev/null; do
 done
 wait "$talker_pid"
 talker_pid=""
-echo "AArch64 Cyclone DDS exchange passed: five increasing messages and publisher shutdown"
+echo "QEMU Cyclone DDS exchange passed: five increasing messages and publisher shutdown"

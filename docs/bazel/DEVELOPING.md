@@ -60,10 +60,13 @@ and linking, not working node behavior.
 | `--config=runtime` | Use the bundled-Python bootstrap for native distributions and their checks. |
 | `--config=linux-x86_64` | Select the explicit x86 CPU/ABI platform, independently of the host-derived default. |
 | `--config=linux-aarch64` | Cross-build the qualified CPU targets; retain ordinary ARM binaries and separate native/cross output paths. |
-| `--config=qemu` | Opt the selected [cross companion tests](../../bazel/tests/cross/README.md) into emulation; combine with a CPU profile. Currently qualified for AArch64 on the x86 builder. |
+| `--config=qemu` | Opt the selected [cross companion tests](../../bazel/tests/cross/README.md) into emulation; combine with `linux-x86_64` or `linux-aarch64`. Execution tools follow the worker platform. |
 | `--config=expensive` | Opt in to costly system tests and distribution assembly; disabled by default. Select only the affected gate. |
 | `--config=opencv-gui` | Enable OpenCV's declared Qt window backend when the target needs it. |
 | `--config=fastdds` | Tier 2 compatibility checks at major milestones, only after explicit user approval. |
+
+See the [execution matrix](../../bazel/tests/cross/README.md#execution-matrix-on-an-x86-worker)
+for native versus emulated execution of ordinary and wrapped targets.
 
 Agnocast execution requires the matching loaded kernel module, accessible
 `/dev/agnocast` and the declared heap-hook launcher. Use the

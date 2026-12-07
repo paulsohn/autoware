@@ -996,14 +996,23 @@ inputs and select the appropriate provider in the configured graph. Keep root
 version/product selection and component dependency boundaries intact.
 
 The existing //bazel/platforms:linux keeps the native host-derived CPU and pinned
-GNU ABI. //bazel/platforms:linux_x86_64 states an explicit Linux x86 execution
-contract; //bazel/platforms:linux_aarch64 states Linux AArch64 with the same
-initial GNU ABI selections. An analyzed platform is not a qualified compiler,
+GNU ABI. //bazel/platforms:linux_x86_64 and //bazel/platforms:linux_aarch64 state
+explicit Linux CPU targets with the same initial GNU ABI selections.
+An analyzed platform is not a qualified compiler,
 SDK or runtime profile; consult [current qualification](../PLAN.md#phase-81-target-contract).
 GPU code architecture is a separate choice from the application's CPU platform.
 `--config=linux-x86_64` selects that explicit x86 platform as the application
 target too, with its own output suffix. Omitting CPU profiles retains the
 host-derived native default; neither explicit CPU profile enables emulation.
+CPU profiles set the application platform and output suffix, without forcing
+the worker CPU. The host-derived Linux execution platform keeps build tools
+native; explicit execution-platform overrides belong to worker selection.
+The profile suffixes distinguish ordinary fastbuild trees such as
+`k8-fastbuild-linux-x86_64` and `k8-fastbuild-linux-aarch64`; transitions can add
+configuration hashes. `bazel-bin` follows the latest selected tree, so invoke
+labels with the appropriate profile rather than hardcoding these paths.
+ELF headers establish actual architecture. Emulator launchers use the worker
+architecture, while the original application executables use the target CPU.
 
 For a cross-built product, inspect ELF machine type, interpreter, symbol versions
 and shared-library closure, including dlopen and native Python imports. An OCI
@@ -1013,19 +1022,22 @@ different evidence; neither establishes physical GPU, kernel-driver or real-time
 behavior. A single emulator prefix is insufficient to qualify a launcher's
 entire subprocess tree without a demonstrated child-execution mechanism.
 
-For the qualified CPU targets, use `--config=linux-aarch64` on the Linux x86
-builder. The selected platform keeps Clang 21.1.8, a GNU glibc 2.34 compile/link
-floor and libstdc++ 13.3.0. Its output suffix keeps native and cross artifacts
+For the selected CPU targets, use `--config=linux-x86_64` or
+`--config=linux-aarch64`. Both keep Clang 21.1.8, a GNU glibc 2.34 compile/link
+floor and libstdc++ 13.3.0. Their output suffixes keep native and cross artifacts
 separate. Keep CPU selection and emulator opt-in orthogonal: add `--config=qemu`
 to the CPU profile to register the selected companions' test executor explicitly.
-The emulator option does not set the target platform or output suffix. Current
-companions qualify ARM execution on the x86 worker; other CPU/runtime pairs
-require their own integration. Upstream rules_qemu owns binary wrapping and emulator
-acquisition; standard test rules own args, environment and acceptance metadata.
+The emulator option does not set the target platform, worker CPU or output suffix.
+The companions select the target platform and loader/libc from CPU constraints;
+the test executor permits their native Linux harnesses. Upstream rules_qemu
+selects the emulator using both execution and target constraints, and owns
+binary wrapping and emulator acquisition; standard test rules own args,
+environment and acceptance metadata.
 Prefer maintained dependency rules before introducing local wrappers. Keep any
 remaining product test composition under bazel/, with generic extraction helpers
 under their third-party owner. The [cross-test guide](../../../bazel/tests/cross/README.md)
-owns commands and the independently pinned Ubuntu ARM loader/libc fixture.
+owns commands, qualification scope and independently pinned Ubuntu loader/libc
+fixtures for both targets.
 These profiles do not yet qualify ARM GPU SDKs or complete launcher process trees.
 
 ## C++ runtime policy
