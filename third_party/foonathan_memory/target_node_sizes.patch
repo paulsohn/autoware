@@ -1,0 +1,284 @@
+Affected module/version: BCR foonathan_memory 0.7.3.bcr.2 (upstream v0.7-3).
+Observed failure: the container_node_sizes_impl genrule executes an AArch64
+node-size debugger on the x86 worker and fails with Exec format error.
+Rationale/scope: use upstream CMake's intentional compile-failure probes with
+the selected target C++ toolchain. Layout metadata must reflect the target STL,
+not the execution CPU. Keep original probe/library sources unchanged; expose
+the complete upstream test suite and compare metadata with target execution.
+Verification: on 2026-12-08, native x86-64 and AArch64 VM gates each pass
+all 40 original cases (164923 assertions, no skips) and all 12 container-layout
+comparisons with the target runtime debugger. The compile action uses the
+target toolchain; the Python driver runs in execution configuration. Full core
+and other compiler/STL combinations remain separate qualification work.
+Upstream status: latest BCR 0.7.3.bcr.2 still uses the target executable
+(checked 2026-12-08). This adapts existing upstream compile-only probes.
+References:
+https://github.com/bazelbuild/bazel-central-registry/tree/main/modules/foonathan_memory/0.7.3.bcr.2
+https://github.com/foonathan/memory/blob/v0.7-3/cmake/get_container_node_sizes.cmake
+
+diff --git a/BUILD.bazel b/BUILD.bazel
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -1,8 +1,10 @@
+ """ Builds foonathan_memory.
+ """
+ 
+-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
++load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+ load("@cmake_configure_file//:cmake_configure_file.bzl", "cmake_configure_file")
++load("@rules_python//python:defs.bzl", "py_binary", "py_test")
++load(":node_sizes.bzl", "container_node_sizes", "doctest_headers")
+ 
+ cc_binary(
+     name = "foonathan_memory_node_size_debugger",
+@@ -16,14 +18,13 @@
+     ]
+ )
+ 
+-genrule(
+-    name = "container_node_sizes_impl",
+-    srcs = [":foonathan_memory_node_size_debugger"],
+-    outs = [
+-	"container_node_sizes_impl.hpp"
+-    ],
+-    cmd = "$(location :foonathan_memory_node_size_debugger) --code $@"
++py_binary(
++    name = "node_sizes_generator",
++    srcs = ["node_sizes.py"],
++    main = "node_sizes.py",
+ )
++
++container_node_sizes(name = "container_node_sizes_impl")
+ 
+ cmake_configure_file(
+     name = "config",
+@@ -68,3 +69,44 @@
+     visibility = ["//visibility:public"],
+ )
+ 
++
++# The original test main owns implementation; adapt the public header provider.
++doctest_headers(name = "test_doctest", testonly = True)
++
++# Complete test/CMakeLists.txt suite; profiling.cpp is a benchmark, not a test.
++cc_test(
++    name = "original_test",
++    srcs = [
++        "test/test_allocator.hpp",
++        "test/test.cpp",
++        "test/detail/align.cpp",
++        "test/detail/debug_helpers.cpp",
++        "test/detail/free_list.cpp",
++        "test/detail/free_list_array.cpp",
++        "test/detail/ilog2.cpp",
++        "test/detail/memory_stack.cpp",
++        "test/aligned_allocator.cpp",
++        "test/allocator_traits.cpp",
++        "test/default_allocator.cpp",
++        "test/fallback_allocator.cpp",
++        "test/iteration_allocator.cpp",
++        "test/joint_allocator.cpp",
++        "test/memory_arena.cpp",
++        "test/memory_pool.cpp",
++        "test/memory_pool_collection.cpp",
++        "test/memory_resource_adapter.cpp",
++        "test/memory_stack.cpp",
++        "test/segregator.cpp",
++        "test/smart_ptr.cpp",
++    ],
++    includes = ["include/foonathan/memory"],
++    deps = [":foonathan_memory", ":test_doctest"],
++)
++
++py_test(
++    name = "node_sizes_test",
++    srcs = ["test_node_sizes.py"],
++    main = "test_node_sizes.py",
++    args = ["$(location :container_node_sizes_impl)", "$(location :foonathan_memory_node_size_debugger)"],
++    data = [":container_node_sizes_impl", ":foonathan_memory_node_size_debugger"],
++)
+diff --git a/MODULE.bazel b/MODULE.bazel
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -6,3 +6,6 @@
+ 
+ bazel_dep(name = "rules_cc", version = "0.0.9")
+ bazel_dep(name = "cmake_configure_file", version = "0.1.0")
++
++bazel_dep(name = "rules_python", version = "2.5.1")
++bazel_dep(name = "doctest", version = "2.5.2")
+diff --git a/node_sizes.bzl b/node_sizes.bzl
+new file mode 100644
+--- /dev/null
++++ b/node_sizes.bzl
+@@ -0,0 +1,90 @@
++"""Measure target STL layouts using upstream compile-only probes."""
++
++load("@rules_cc//cc:action_names.bzl", "CPP_COMPILE_ACTION_NAME")
++load("@rules_cc//cc:find_cc_toolchain.bzl", "CC_TOOLCHAIN_ATTRS", "find_cpp_toolchain", "use_cc_toolchain")
++load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
++load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
++
++_TYPES = ["char", "bool", "short", "int", "long", "LONG_LONG", "float", "double", "LONG_DOUBLE"]
++_CONTAINERS = [
++    "forward_list", "list", "set", "multiset", "unordered_set", "unordered_multiset",
++    "map", "multimap", "unordered_map", "unordered_multimap",
++    "shared_ptr_stateless", "shared_ptr_stateful",
++]
++
++def _probe(ctx, toolchain, features, compiler, source, defines):
++    variables = cc_common.create_compile_variables(
++        feature_configuration = features,
++        cc_toolchain = toolchain,
++        user_compile_flags = ctx.fragments.cpp.copts + ctx.fragments.cpp.cxxopts,
++        source_file = source.path,
++        output_file = "/dev/null",
++        preprocessor_defines = depset(defines),
++    )
++    return {
++        "argv": [compiler] + cc_common.get_memory_inefficient_command_line(
++            feature_configuration = features,
++            action_name = CPP_COMPILE_ACTION_NAME,
++            variables = variables,
++        ),
++        "env": cc_common.get_environment_variables(
++            feature_configuration = features,
++            action_name = CPP_COMPILE_ACTION_NAME,
++            variables = variables,
++        ),
++    }
++
++
++def _node_sizes_impl(ctx):
++    toolchain = find_cpp_toolchain(ctx)
++    features = cc_common.configure_features(
++        ctx = ctx,
++        cc_toolchain = toolchain,
++        requested_features = ctx.features,
++        unsupported_features = ctx.disabled_features,
++    )
++    compiler = cc_common.get_tool_for_action(feature_configuration = features, action_name = CPP_COMPILE_ACTION_NAME)
++
++    metadata = ctx.actions.declare_file(ctx.label.name + ".json")
++    ctx.actions.write(metadata, json.encode({
++        "alignments": [{"type": kind, "probe": _probe(ctx, toolchain, features, compiler, ctx.file.alignment, ["TEST_TYPE=" + kind])} for kind in _TYPES],
++        "containers": [{
++            "name": container,
++            "probes": {kind: _probe(ctx, toolchain, features, compiler, ctx.file.node, ["TEST_TYPE=" + kind, container.upper() + "_CONTAINER=1"]) for kind in _TYPES},
++        } for container in _CONTAINERS],
++    }))
++    header = ctx.actions.declare_file("container_node_sizes_impl.hpp")
++    ctx.actions.run(
++        mnemonic = "ContainerNodeSizes",
++        progress_message = "Measuring target STL container layouts",
++        executable = ctx.executable._generator,
++        arguments = [metadata.path, ctx.file.template.path, header.path],
++        inputs = depset([metadata, ctx.file.alignment, ctx.file.node, ctx.file.template], transitive = [toolchain.all_files]),
++        outputs = [header],
++    )
++    return [DefaultInfo(files = depset([header]))]
++
++container_node_sizes = rule(
++    implementation = _node_sizes_impl,
++    attrs = {
++        "alignment": attr.label(allow_single_file = True, default = ":cmake/get_align_of.cpp"),
++        "node": attr.label(allow_single_file = True, default = ":cmake/get_node_size.cpp"),
++        "template": attr.label(allow_single_file = True, default = ":cmake/container_node_sizes_impl.hpp.in"),
++        "_generator": attr.label(executable = True, cfg = "exec", default = ":node_sizes_generator"),
++    } | CC_TOOLCHAIN_ATTRS,
++    fragments = ["cpp"],
++    toolchains = use_cc_toolchain(),
++)
++
++def _doctest_headers_impl(ctx):
++    headers = ctx.attr.dependency[CcInfo].compilation_context.headers
++    header = [file for file in headers.to_list() if file.basename == "doctest.h"][0]
++    return [CcInfo(compilation_context = cc_common.create_compilation_context(
++        headers = headers,
++        system_includes = depset([header.dirname + "/.."]),
++    ))]
++
++doctest_headers = rule(
++    implementation = _doctest_headers_impl,
++    attrs = {"dependency": attr.label(default = "@doctest//:doctest", providers = [CcInfo])},
++)
+diff --git a/node_sizes.py b/node_sizes.py
+new file mode 100644
+--- /dev/null
++++ b/node_sizes.py
+@@ -0,0 +1,46 @@
++"""Extract target layouts from upstream's intentional compiler diagnostics."""
++
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++
++def measure(probe, pattern):
++    result = subprocess.run(probe['argv'], env=os.environ | probe['env'],
++                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++    matches = set(re.findall(pattern, result.stdout))
++    if result.returncode == 0 or len(matches) != 1:
++        raise RuntimeError(f'Expected one layout diagnostic, exit={result.returncode}: '
++                           f'{probe["argv"]}\n{result.stdout}')
++    return next(iter(matches))
++
++
++def main():
++    metadata, template, output = map(Path, sys.argv[1:])
++    config = json.loads(metadata.read_text())
++    types = {}
++    for item in config['alignments']:
++        alignment = int(measure(item['probe'], r'align_of<[^<>]*,\s*(\d+)[ulUL ]*>'))
++        types.setdefault(alignment, item['type'])
++    contents = []
++    for container in config['containers']:
++        name = container['name'] + '_node_size'
++        contents.append(f'namespace detail {{\ntemplate <std::size_t Alignment> struct {name};')
++        for alignment, kind in types.items():
++            found_alignment, size = map(int, measure(
++                container['probes'][kind], r'node_size_of<\s*(\d+)[ulUL ]*,\s*(\d+)[ulUL ]*,\s*true\s*>'))
++            if found_alignment != alignment:
++                raise RuntimeError(f'Inconsistent alignment for {container["name"]}/{kind}')
++            contents.append(f'template <> struct {name}<{alignment}>'
++                            f' : std::integral_constant<std::size_t, {size}> {{}};')
++        contents.append('} // namespace detail')
++        contents.append(f'template <typename T> struct {name}\n'
++                        f': std::integral_constant<std::size_t, detail::{name}<alignof(T)>::value + sizeof(T)> {{}};')
++    output.write_text(template.read_text().replace('@NODE_SIZE_CONTENTS@', '\n'.join(contents)))
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/test_node_sizes.py b/test_node_sizes.py
+new file mode 100644
+--- /dev/null
++++ b/test_node_sizes.py
+@@ -0,0 +1,24 @@
++"""Compare compile-only layout metadata with measurements on the target CPU."""
++
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++header, debugger = map(Path, sys.argv[1:])
++compiled = {}
++for name, alignment, size in re.findall(
++        r'template <> struct (\w+)_node_size<(\d+)>\s*:\s*std::integral_constant<std::size_t, (\d+)>',
++        header.read_text()):
++    compiled.setdefault(name, {})[int(alignment)] = int(size)
++measured = {}
++name = None
++for line in subprocess.check_output([str(debugger.resolve()), '--simple'], text=True).splitlines():
++    if line.endswith(':'):
++        name = line[:-1]
++        measured[name] = {}
++    else:
++        alignment, size = map(int, line.split('='))
++        measured[name][alignment] = size
++assert compiled and compiled == measured, (compiled, measured)
++print(f'All {len(compiled)} container layouts match the target runtime measurements')

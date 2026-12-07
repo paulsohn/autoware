@@ -989,6 +989,12 @@ shipped libraries must match the target platform. Declare action tools with
 cfg="exec" or the appropriate toolchain. A utility shipped for an application's
 subprocess is a target dependency, even if the build also uses a host copy.
 
+A layout or ABI probe describes the target even when its driver runs natively.
+Do not change such a probe to an execution-configured binary just to make it run.
+Prefer compile-only measurements using the selected target toolchain and headers;
+compare them with actual target execution during qualification. See the
+[allocator experiment](../JOURNAL.md#phase-83-foonathan-layout).
+
 Select target-specific archives and SDKs through explicit platform constraints
 and providers, never the builder's uname. Repository acquisition is not a target
 configuration transition: make required variants available as separate pinned

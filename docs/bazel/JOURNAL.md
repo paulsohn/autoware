@@ -36686,3 +36686,57 @@ to native tools would not establish correctness. Resolve that dependency gate,
 then finish the core build, ELF/Python/index checks, applicable original suites
 and the complete behavior/shutdown test. This VM result establishes no ARM GPU,
 Agnocast kernel/device, physical Thor, real-time or deployable image qualification.
+
+<a id="phase-83-foonathan-layout"></a>
+
+## 2026-12-08: Phase 8.3 target STL layout metadata for foonathan_memory
+
+Purpose: unblock the ARM core dependency closure without measuring its allocator
+layout on the builder CPU. The selected BCR foonathan_memory 0.7.3.bcr.2 builds
+its node-size debugger in target configuration, then executes it from a genrule;
+the ARM build fails with Exec format error on an x86 builder. Inspect the BCR
+BUILD/MODULE, upstream v0.7-3's get_container_node_sizes.cmake and its two probe
+sources, test/CMakeLists.txt and the runtime debugger. BCR's latest published
+version remains 0.7.3.bcr.2 on this date and retains the failing genrule.
+
+Select the existing registry source and apply the self-contained dependency
+patch from third_party/foonathan_memory immediately after its root bazel_dep.
+Replace the executable probe action with a Starlark rule that obtains the target
+C++ toolchain, configured compile flags, preprocessor definitions and complete
+toolchain inputs. Declare upstream's nine fundamental-type alignment probes and
+twelve container probes there. A native execution-configured Python tool invokes
+those declared compiler commands, extracts the intentional diagnostic template
+values and fills upstream's header template. Deduplicate fundamental types by
+alignment exactly as the upstream CMake procedure does. Reject successful
+compilation, missing/ambiguous layout diagnostics or inconsistent alignments.
+No target executable, host compiler/header fallback or emulator is a build input.
+Moving the old probe to tools would run, but would measure the wrong platform
+contract. Compile-only target measurements avoid that dependency entirely.
+
+Keep original library/probe/test sources unchanged. Expose the complete 21-file
+original CMake test source list as original_test; profiling.cpp is a benchmark,
+not a CTest case. Use the already-selected doctest 2.5.2. Its public CcInfo contains
+the header but does not export the angle-include root required by these tests.
+A test-only adapter supplies that root from the declared header provider while
+leaving implementation ownership with the existing upstream test main. A separate
+node_sizes_test executes the original debugger on the target and compares every
+generated container/alignment value, checking the measurement independently.
+
+Verification: @foonathan_memory//:original_test and :node_sizes_test both pass
+with runtime/no-agnocast under linux-x86_64 and linux-aarch64. Each original suite
+passes all 40 cases and 164923 assertions, with zero failures or skips; each
+independent metadata comparison covers all twelve container kinds. The ARM tests
+run as native processes through the [VM runner](../../bazel/tests/cross/vm/README.md)
+with qemu/expensive, execution-configured run_under, local TestRunner and fresh
+results. ELF inspection identifies the original test as x86-64 versus AArch64,
+and the metadata command records the corresponding -target triple. Retain both
+architectures' XML/logs, metadata commands, generated headers and source patch in
+the dated phase8.3-foonathan-layout-2026-12-08 experiment cache.
+
+The reusable lesson belongs in the platform convention: layout probes describe
+the target even when their driver is native. The original failing genrule and
+both qualified CPU profiles make this a useful BCR contribution candidate; see
+[upstream feedback](UPSTREAM_RCR.md#foonathan-cross-layout). Other compilers,
+standard libraries, Windows and further architectures remain unqualified. This
+completes the allocator module gate; the full ARM core product and its complete
+CPU suites/behavior remain Phase 8.3 acceptance work.

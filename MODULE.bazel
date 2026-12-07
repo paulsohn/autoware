@@ -50,6 +50,12 @@ single_version_override(
     module_name = "eigen",
     version = "5.0.1.bcr.1",
 )
+bazel_dep(name = "foonathan_memory", version = "0.7.3.bcr.2")
+single_version_override(
+    module_name = "foonathan_memory",
+    patch_strip = 1,
+    patches = ["//third_party/foonathan_memory:target_node_sizes.patch"],
+)
 bazel_dep(name = "rosdistro", version = "lyrical.2026-10-05.rcr.3")
 # Patch the already-selected rcr.4 registration rule; keep that release pinned.
 single_version_override(

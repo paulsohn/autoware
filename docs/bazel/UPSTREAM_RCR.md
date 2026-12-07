@@ -671,3 +671,30 @@ and the missing-library case; all three original fixtures then pass. Propose
 that test-portability correction separately from the NVCC code-generation
 feature. The local patches are separate files. No upstream issue or PR has been
 submitted for either change.
+
+<a id="foonathan-cross-layout"></a>
+
+## 2026-12-08: BCR foonathan_memory executes target layout probes during the build
+
+- [ ] Associated upstream fix/PR: none identified; no submission made. The latest
+  BCR 0.7.3.bcr.2 still has this genrule on 2026-12-08.
+
+The [BCR build overlay](https://github.com/bazelbuild/bazel-central-registry/tree/main/modules/foonathan_memory/0.7.3.bcr.2)
+compiles foonathan_memory_node_size_debugger for the target, lists it in genrule
+srcs and executes it to generate container_node_sizes_impl.hpp. An ARM target on
+an x86 worker fails with Exec format error. Switching it to execution configuration
+would substitute builder STL layouts for target layouts and is not a general fix.
+
+Upstream already supplies [compile-only measurements](https://github.com/foonathan/memory/blob/v0.7-3/cmake/get_container_node_sizes.cmake).
+The local dependency patch adapts those unchanged probe sources through a target
+C++ toolchain action and a native diagnostic-processing driver. The complete
+original suite passes on native x86-64 and inside an AArch64 VM: 40 cases and
+164923 assertions per CPU, no skips. All twelve generated container layouts match
+the original runtime debugger on each target. See the
+[experiment and scope](JOURNAL.md#phase-83-foonathan-layout).
+
+Propose the build-overlay correction with target/exec separation, declared target
+headers/flags and native plus cross validation. Keep test exposure and the
+doctest include-provider adapter reviewable; do not infer support for other
+compilers/STLs from the current Clang 21.1.8/libstdc++ 13.3.0 results. This finding
+belongs to BCR rather than an Autoware source or ROS middleware change.
