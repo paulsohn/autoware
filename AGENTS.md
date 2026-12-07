@@ -106,6 +106,8 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   Keep original upstream tests in place and expose them through package-local
   Bazel rules. Compose added tests at the root without component-to-root labels.
   Generic dependency test/runtime helpers belong with their third-party owner.
+  Expose reusable fixtures through public testonly targets; do not hardcode
+  metarepository consumer paths in the reusable layer's visibility declarations.
 - BUILD declarations define supported interfaces; registering interfaces and
   their dependencies is the developer's responsibility. Undeclared interface
   sources remain outside the Bazel graph. Validate generated targets and
@@ -140,6 +142,8 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   root product includes last, following the linked declaration convention.
   Select target SDKs/archives from explicit target platforms, independently of
   execution tools; follow the [cross-platform convention](docs/bazel/development/build-rules.md#target-and-execution-platforms).
+  Prefer maintained dependency rules over local emulator/wrapper implementations;
+  keep ordinary compiled targets and compose explicit cross-execution tests above them.
   Do not substitute an older registry source because it already has Bazel
   support. Use registry sources for dependencies absent locally; use a registry
   counterpart for a local package only when the user explicitly requests a

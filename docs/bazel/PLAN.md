@@ -175,6 +175,9 @@ only when your current target demonstrates the need.
   [constructor shutdown and active-executor evidence](JOURNAL.md#phase-9202-constructor-shutdown);
   [binary compatibility exports beyond version ceilings](JOURNAL.md#phase-916-exception-ptr-abi);
   [composed runtime aliases](JOURNAL.md#phase-9201-runtime-aliases).
+- [ ] Prefer maintained dependency rules and expose reusable test fixtures without
+  metarepository consumer paths. See the [layout rules](../../AGENTS.md#repository-layout)
+  and [working rules](../../AGENTS.md#working-rules).
 - [ ] Separate execution tools from target payloads before cross-building. Select
   target archives from explicit platform constraints, then verify ELF architecture,
   interpreter and dependency closure. See the

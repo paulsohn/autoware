@@ -36376,3 +36376,29 @@ existing GNU patches, now exercised by the ARM C++ fixtures as well. No Fast DDS
 compatibility check, GPU/kernel-dependent behavior, complete core product or
 Thor hardware is qualified here. Phase 8.3 broadens the CPU core closure and
 provides an execution environment for its complete launcher subprocess tree.
+
+<a id="phase-83-runtime-fixture-api"></a>
+
+## 2026-12-07: Phase 8.3 reusable runtime qualification fixtures
+
+Purpose: let root-owned cross-architecture tests compose the generic runtime
+fixtures without naming metarepository consumers inside the reusable provider.
+Inspect third_party/runtime's two C++ executable variants, cpp_probe_runtime and
+cpp_exec_probe, and its complete six-runner native suite. Keep the existing
+implementations, assertions and execution-tool runtime dependency unchanged.
+
+Expose those four targets with public visibility and mark the runtime-data
+fixture testonly as well as the already testonly binaries/genrule. A visibility
+whitelist is not a dependency edge, but a root test-package path still couples
+the reusable layer to its consumer. Public testonly fixtures let consumers
+compose checks while Bazel rejects their use from ordinary production targets.
+No provider depends on a root test label. Record this boundary convention in
+AGENTS and the adoption checklist.
+
+Verification: the complete //third_party/runtime:all suite passes all six
+runners freshly with the default native platform and no-agnocast. The two
+expected-conflict analysis tests, C++ runtime/alias checks and Python/Rust checks
+all pass without skips. Root-owned tests can now compose these public testonly targets without a
+consumer whitelist; emulator qualification is a separate integration gate.
+No implementation source or runtime policy changes. See the fixture reports in
+the dated phase8.3-qemu-2026-12-07 experiment cache.
