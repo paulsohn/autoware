@@ -1047,7 +1047,8 @@ remaining product test composition under bazel/, with generic extraction helpers
 under their third-party owner. The [cross-test guide](../../../bazel/tests/cross/README.md)
 owns commands, qualification scope and independently pinned Ubuntu loader/libc
 fixtures for both targets.
-These profiles do not yet qualify ARM GPU SDKs or complete launcher process trees.
+CPU profiles alone do not qualify ARM GPU SDKs or launcher process trees; use
+the explicit runner and the selected product's behavior/shutdown gate.
 
 ## C++ runtime policy
 

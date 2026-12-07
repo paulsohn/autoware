@@ -26,8 +26,23 @@ describes execution when no `--run_under` is provided.
 VM execution is an expensive opt-in. Local TestRunner execution avoids copying
 large immutable fixtures into a sandbox. The outer test timeout includes input
 staging and boot; choose a bounded budget suitable for the selected suite.
-The full core behavior/shutdown gate remains separate acceptance work in
+The full core behavior/shutdown gate is part of
 [Phase 8.3](../../../../docs/bazel/PLAN.md).
+
+## Core system behavior
+
+Select `//bazel/tests:core_system_headless_launch_test` with the VM flags above,
+plus `--config=runtime --config=no-agnocast --test_timeout=1200` and
+`--test_env=CORE_SYSTEM_TEST_TIMEOUT_SCALE=10`. Its native defaults remain 15
+seconds for launch readiness, 45 for each behavior condition and 5 for each
+shutdown escalation interval; the explicit factor scales these to 150/450/50
+seconds. These are bounded software-test budgets, not real-time qualification.
+
+Process start or ROS graph discovery can precede constructor completion. This
+gate requires parameter-service responses from all 28 selected application nodes
+and complete `ListNodes` responses from both containers before behavior checks
+and shutdown. Container managers deliberately disable parameter services. Keep
+the normal output, API, parameter and clean-exit assertions under emulation.
 
 ## Inputs and runtime contract
 

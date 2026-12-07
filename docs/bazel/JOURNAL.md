@@ -36796,3 +36796,77 @@ shared-library/test ELF receipts, XML/logs, upstream inspection and source diff
 in the dated phase8.3-foxglove-target-2026-12-08 experiment cache. macOS and a real
 ARM builder remain unverified. The complete core link and CPU suites remain
 separate Phase 8.3 acceptance work.
+
+<a id="phase-83-core-behavior"></a>
+
+## 2026-12-08: Phase 8.3 ARM core product and complete-process readiness
+
+Purpose: expand the qualified ARM runtime/ROS bootstrap through the selected
+core_headless CPU product without replacing source components or weakening its
+behavior gate. Inspect the configured product dependency closure, each selected
+module's original tests, existing root companions, core launch groups and node
+constructors, launch_testing's readiness timer and the component-manager service
+contract. This closure selects 90 local core modules. The complete suite inventory
+contains 152 original CPU targets, 13 kernel-dependent original targets, 53 CPU
+root companions and 16 kernel/device root companions. Include the heap-hook
+module's Rust unit suite as well: 206 CPU runners and 29 unverified hardware
+runners. Both tags and explicit ENABLE_AGNOCAST=1 environments identify device
+requirements. The allocator's mock-backed integration_heaphook is CPU-applicable;
+do not exclude it merely because it preloads a library.
+
+Use the existing package MODULE/BUILD definitions and source snapshots. The
+[target-layout probe](#phase-83-foonathan-layout) and
+[target SDK selection](#phase-83-foxglove-target) corrections unblock the full
+core product and its headless launch-test build with linux-aarch64/runtime/qemu/
+no-agnocast. Inspect the ordinary product runfiles manifest separately from the
+instrumented test, whose execution-configured controller and emulator are native
+worker inputs. Resolve directory entries and logical SONAME aliases when auditing
+ELFs and DT_NEEDED names; physical file basenames alone omit valid runtime aliases.
+All 21478 materialized unique files are present. All 752 ELFs are little-endian
+ELF64 AArch64, with no worker ELF in the product. The interpreter is
+/lib/ld-linux-aarch64.so.1; remaining external dependencies are the ARM loader and
+glibc libraries, while libstdc++, libgcc and other libraries come from declared
+inputs. Inspect readelf --version-info requirements against each declared
+provider's version definitions: none are missing. Maximum numeric requirements
+are GLIBC_2.38, GLIBCXX_3.4.32, CXXABI_1.3.13 and GCC_4.5.0. The prebuilt graphics
+payload raises the product's glibc requirement above the source toolchain's 2.34
+compile/link floor; the Ubuntu 24.04 VM supplies glibc 2.39. Retain per-file
+architecture/hash/dependency/version receipts.
+
+The initial emulated launch exceeds launch_testing's native 15-second readiness
+timer. Merely extending that timer then exposes a second issue: a graph-visible
+node can still be in its constructor, and the original representative-node
+assertions permit shutdown before later planning/API/map helpers finish starting.
+SIGINT during their initialization produces signal exits and an invalid ROS
+context, rather than qualifying shutdown. Read-only fixture input caching reduces
+import/lookup overhead but does not remove the need for explicit test budgets.
+
+Strengthen the existing root-owned core_system test, leaving application sources
+unchanged. Require all 30 selected nodes, successful empty GetParameters responses
+from 28 application nodes, and ListNodes responses containing the expected four
+components across both containers. Container managers disable parameter services;
+use their composition service instead. Keep map/URDF content, wheel_base=2.79,
+use_sim_time=false, velocity-report-to-twist relay, ADAPI version 1.9.1, planning/
+control endpoints and successful exits. A finite positive
+CORE_SYSTEM_TEST_TIMEOUT_SCALE controls only readiness/condition/shutdown budgets;
+the default factor 1 preserves native 15/45/5-second values. The
+[VM guide](../../bazel/tests/cross/vm/README.md#core-system-behavior) owns the routine
+command configuration and factor-10 emulation budgets. No real-time claim follows.
+
+Verification: core_system_headless_launch_test passes freshly with
+linux-aarch64/runtime/qemu/no-agnocast/expensive, execution-configured VM run_under,
+local TestRunner, a 1200-second outer timeout and
+--test_env=CORE_SYSTEM_TEST_TIMEOUT_SCALE=10. Both behavior and post-shutdown
+cases pass in 303.2 seconds, with all 26 launched processes exiting successfully
+and no guest process leak. This executes the ARM Python interpreter, compiled
+rclpy/type-support imports and indexed launch/configuration/model-description
+resources as well as C++ nodes and plugins. The same complete gate also passes
+freshly on native x86-64 with runtime/no-agnocast/expensive, default factor 1 and
+a 300-second outer timeout, in 5.3 seconds. Both architectures' XML reports have
+no errors, failures or skips. Retain XML, console, build log, ELF receipts and source diff
+in the dated phase8.3-core-behavior-2026-12-08 experiment cache.
+
+The complete original CPU suites and their root companions are still separate
+unfinished Phase 8.3 acceptance work; their inventory is not a passing result.
+Kernel-dependent execution, GPU/device behavior, physical Thor performance and
+ARM deployable-image assembly remain outside this product behavior result.

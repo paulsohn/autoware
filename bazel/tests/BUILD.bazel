@@ -1710,6 +1710,7 @@ launch_test(
         "@autoware_agnocast_wrapper//:python",
         "@autoware_map_msgs//:py",
         "@autoware_vehicle_msgs//:py",
+        "@composition_interfaces//:py",
         "@geometry_msgs//:py",
         "@launch_ros",
         "@launch_xml",
