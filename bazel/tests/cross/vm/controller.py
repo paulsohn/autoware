@@ -163,7 +163,7 @@ def run(config, environment_file, command):
             '#!/bin/bash', 'set -euo pipefail',
             "trap 'code=$?; printf \"\\n" + token + " EXIT %s\\n\" \"$code\"' EXIT",
             'mkdir -p /mnt/inputs',
-            'mount -t 9p -o trans=virtio,version=9p2000.L,ro inputs /mnt/inputs',
+            'mount -t 9p -o trans=virtio,version=9p2000.L,cache=loose,ro inputs /mnt/inputs',
             *mount_commands,
             'mountpoint -q /proc || mount -t proc proc /proc',
             'mkdir -p /dev/shm', 'mount -t tmpfs tmpfs /dev/shm', 'ip link set lo up',
@@ -203,7 +203,7 @@ def run(config, environment_file, command):
                         buffer = (buffer + data)[-200000:]
                     if not sent and re.search(rb'(?:bash-[0-9.]+|root@[^#\r\n]+)# ', buffer):
                         process.stdin.write(b'stty -echo; mkdir -p /mnt/control; modprobe 9pnet_virtio; '
-                                            b'mount -t 9p -o trans=virtio,version=9p2000.L,ro control /mnt/control; '
+                                            b'mount -t 9p -o trans=virtio,version=9p2000.L,cache=loose,ro control /mnt/control; '
                                             b'/bin/bash /mnt/control/run.sh\n')
                         process.stdin.flush()
                         sent = True

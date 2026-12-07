@@ -49,7 +49,10 @@ Only the declared runfiles and test executable are mirrored into a read-only
 9p share. Their absolute and logical paths remain available inside the guest;
 relative virtualenv links are resolved from the materialized runfiles tree.
 Hard links avoid copying file contents where possible, with a copy fallback
-across filesystems. Source files are never made writable to the guest.
+across filesystems. Source files are never made writable to the guest. Cache only the immutable
+input/control shares in each fresh guest (`cache=loose`); writable result shares
+retain the default uncached policy. Do not change inputs during execution. See
+the [Linux 9p caching contract](https://docs.kernel.org/filesystems/9p.html#options).
 Run-under dependencies also occur in Bazel's merged test runfiles, so those
 inputs can include native execution tools. Inspect the ordinary product closure
 separately when auditing shipped binary architecture.

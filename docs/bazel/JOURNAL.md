@@ -36651,7 +36651,13 @@ Preserve the original test's argv, environment, cwd and runfiles through Bazel's
 run_under interface. Snapshot the target environment before starting the native
 controller's Python bootstrap. Mirror declared files at their original absolute
 and logical paths using read-only sharing, and share only test temporary/result
-directories writable. Runfiles manifests can contain relative virtualenv link
+directories writable. Cache immutable input/control files and metadata inside
+each fresh guest with cache=loose; keep writable result shares uncached. The
+uncached product trial spends tens of seconds importing Python and parsing
+launch descriptions. Caching reduces that overhead without weakening input
+permissions or result visibility; the full nine-runner companion gate passes
+freshly after this change. Follow the Linux 9p exclusive/immutable-server contract
+and do not modify inputs during a test. Runfiles manifests can contain relative virtualenv link
 targets: resolve those through the materialized runfiles tree, rather than
 relative to the controller's cwd. Preserve the command after Bazel's BUILD-args
 tokenization; quote a literal spaced argument in BUILD before testing its transfer.
