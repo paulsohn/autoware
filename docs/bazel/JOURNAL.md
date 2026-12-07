@@ -36668,7 +36668,11 @@ ARM programs inside the VM. These checks precede the complete Bazel gate.
 Verification: //third_party/runtime:all passes all six existing runners freshly
 inside the VM: C++, Rust, Python, aliases and both expected-conflict cases.
 //third_party/graphics_runtime:dispatch_test and
-//bazel/tests/cross/vm:smoke_test pass too. All eight XML reports have no errors,
+//bazel/tests/cross/vm:smoke_test pass too. The pubsub_test companion reuses
+the existing exchange/shutdown script with ordinary ARM executables: Cyclone
+DDS delivers five increasing messages and the publisher exits cleanly on SIGINT.
+Default loopback discovery suffices; no NIC or forced multicast is needed. All
+nine VM companion XML reports have no errors,
 failures or skips. Use linux-aarch64/runtime/qemu/expensive, the explicit
 incompatible_bazel_test_exec_run_under option,
 --run_under=//bazel/tests/cross/vm:aarch64, local TestRunner execution and fresh

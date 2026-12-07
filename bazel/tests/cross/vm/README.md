@@ -13,7 +13,7 @@ bazel test --config=linux-aarch64 --config=runtime --config=qemu --config=expens
   --run_under=//bazel/tests/cross/vm:aarch64 --strategy=TestRunner=local \
   --nocache_test_results --local_test_jobs=1 --test_timeout=600 --test_output=errors \
   //third_party/runtime:all //third_party/graphics_runtime:dispatch_test \
-  //bazel/tests/cross/vm:smoke_test
+  //bazel/tests/cross/vm:smoke_test //bazel/tests/cross/vm:pubsub_test
 ```
 
 Keep ordinary test definitions and assertions. Bazel supplies their arguments,
@@ -61,6 +61,11 @@ Only test temporary/output directories are shared writable. Generated XML and
 other test results therefore remain visible to Bazel. The controller audits
 new live guest processes after the command returns and fails on leaks. It
 terminates the owned VM on completion or interruption.
+
+The pub/sub companion reuses the existing exchange/shutdown script with ordinary
+target talker/listener binaries. It checks five increasing Cyclone DDS messages
+and clean SIGINT shutdown with default discovery settings. No NIC or forced
+multicast configuration is added to the guest; loopback peer discovery suffices.
 
 The full serial log is retained as `arm-vm-console.log` in the test's undeclared
 outputs. Kernel-coupled Agnocast behavior, GPU/device execution, display/vendor

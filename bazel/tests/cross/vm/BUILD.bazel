@@ -28,3 +28,21 @@ sh_test(
     tags = ["no-sandbox", "no-remote"],
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux", "@platforms//cpu:aarch64"],
 )
+
+# Reuse the original exchange/shutdown assertions with ordinary ARM executables.
+sh_test(
+    name = "pubsub_test",
+    srcs = ["//bazel/tests/cross:test_pubsub.sh"],
+    args = [
+        "$(rootpath //bazel/tests:talker)",
+        "$(rootpath //bazel/tests:listener)",
+    ],
+    data = ["//bazel/tests:talker", "//bazel/tests:listener"],
+    env = {
+        "LD_LIBRARY_PATH": "lib",
+        "ROS_DOMAIN_ID": "177",
+        "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+    },
+    tags = ["no-sandbox", "no-remote"],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux", "@platforms//cpu:aarch64"],
+)

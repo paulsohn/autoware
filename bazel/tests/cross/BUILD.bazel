@@ -1,6 +1,8 @@
 load("@rules_qemu//qemu:qemu_binary.bzl", "qemu_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
+exports_files(["test_pubsub.sh"])
+
 _QEMU_EXECUTION = ["@platforms//os:linux"] + select({
     "@platforms//cpu:aarch64": [],
     "@platforms//cpu:x86_64": [],
