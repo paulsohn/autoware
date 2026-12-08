@@ -18,12 +18,11 @@ import os
 import unittest
 
 from ament_index_python import get_package_share_directory
+import launch
 from launch import LaunchDescription
 from launch_ros.actions import Node
 import launch_testing
 import pytest
-import rclpy
-from rclpy.parameter_client import AsyncParameterClient
 
 
 @pytest.mark.launch_test
@@ -53,28 +52,14 @@ def generate_test_description():
         LaunchDescription(
             [
                 lanelet2_map_loader,
-                launch_testing.actions.ReadyToTest(),
+                # Start test after 1s - gives time for the map_loader to finish initialization
+                launch.actions.TimerAction(
+                    period=1.0, actions=[launch_testing.actions.ReadyToTest()]
+                ),
             ]
         ),
         context,
     )
-
-
-class TestProcessReady(unittest.TestCase):
-    def test_node_is_ready(self):
-        rclpy.init()
-        node = rclpy.create_node("lanelet2_map_loader_launch_test")
-        try:
-            client = AsyncParameterClient(node, "/lanelet2_map_loader")
-            self.assertTrue(client.wait_for_services(timeout_sec=60.0))
-            future = client.get_parameters([])
-            rclpy.spin_until_future_complete(node, future, timeout_sec=60.0)
-            self.assertTrue(future.done(), "loader did not answer its parameter service")
-            self.assertIsNone(future.exception())
-            self.assertEqual(list(future.result().values), [])
-        finally:
-            node.destroy_node()
-            rclpy.shutdown()
 
 
 @launch_testing.post_shutdown_test()

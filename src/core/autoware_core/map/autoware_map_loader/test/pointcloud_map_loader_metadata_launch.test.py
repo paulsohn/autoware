@@ -27,12 +27,12 @@ import tempfile
 import unittest
 
 from autoware_map_msgs.msg import PointCloudMapMetaData
+import launch
 from launch import LaunchDescription
 from launch_ros.actions import Node
 import launch_testing
 import pytest
 import rclpy
-from rclpy.parameter_client import AsyncParameterClient
 from rclpy.qos import DurabilityPolicy
 from rclpy.qos import QoSProfile
 from rclpy.qos import ReliabilityPolicy
@@ -83,7 +83,9 @@ def generate_test_description():
         LaunchDescription(
             [
                 pointcloud_map_loader,
-                launch_testing.actions.ReadyToTest(),
+                launch.actions.TimerAction(
+                    period=1.0, actions=[launch_testing.actions.ReadyToTest()]
+                ),
             ]
         ),
         {},
@@ -101,13 +103,6 @@ class TestMetadataIsPublished(unittest.TestCase):
 
     def setUp(self):
         self.node = rclpy.create_node("pointcloud_map_loader_metadata_test")
-        client = AsyncParameterClient(self.node, "/pointcloud_map_loader")
-        self.assertTrue(client.wait_for_services(timeout_sec=60.0))
-        future = client.get_parameters([])
-        rclpy.spin_until_future_complete(self.node, future, timeout_sec=60.0)
-        self.assertTrue(future.done(), "loader did not answer its parameter service")
-        self.assertIsNone(future.exception())
-        self.assertEqual(list(future.result().values), [])
 
     def tearDown(self):
         self.node.destroy_node()

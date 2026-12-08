@@ -3570,13 +3570,15 @@ the recorded runs, including the [object-recognition graphics closure](JOURNAL.m
 [guest runtime composition](JOURNAL.md#phase-83-guest-runtimes) and
 [trajectory fixture correction](JOURNAL.md#phase-83-unique-nearest-fixture).
 The [15 Agnocast CPU runners](JOURNAL.md#phase-83-configurator-platforms) also
-pass, including the configurator's Rust transport. All 68 map/localization CPU
-runners now have passing evidence after the [map-loader](JOURNAL.md#phase-83-map-loader-readiness),
-[visualizer](JOURNAL.md#phase-83-visualizer-readiness) and
-[context readiness](JOURNAL.md#phase-83-context-readiness) corrections; all 24
-affected native regression runners also pass. Sensing/perception/control,
-planning/API and composition remain pending. Reuse the already qualified
-plotting and headless-product gates for their unchanged configurations.
+pass, including the configurator's Rust transport. The root-owned
+[context readiness](JOURNAL.md#phase-83-context-readiness) gate also passes.
+The [original map-loader launch fixtures](JOURNAL.md#phase-83-map-fixtures-restored)
+are restored; their ARM execution remains unqualified. Earlier passing results
+for the modified fixtures are historical, not current completion evidence.
+Sensing/perception/control passes all 28 runners. Planning/API and composition
+have separate pending acceptance work; reuse unchanged plotting and
+headless-product evidence where the implementation/configuration is unchanged.
+
 
 Before each package group, enumerate its full existing suite and the applicable
 CPU, cross-compile and hardware-only cases. Preserve hardware-only cases as

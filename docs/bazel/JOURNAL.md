@@ -37521,6 +37521,10 @@ qualification reruns set PYTHON_COLORS=0 and produce clean XML.
 
 ## Phase 8.3 — map-loader launch readiness (2026-12-08)
 
+Withdrawn on 2026-12-08: the fixture and dependency changes from 298a50969
+are reverted. Results below describe that modified variant, not the restored
+original fixtures' current ARM gate. See the [scope decision](#phase-83-map-fixtures-restored).
+
 Purpose: qualify the complete CPU map-loader suite on AArch64 without confusing
 slow startup with broken map behavior. The selected source snapshot exposes
 12 original C++ runners, two source-owned Python launch fixtures and three
@@ -37613,3 +37617,25 @@ XML has no errors, failures or skips. Keep module scope explicit: only the core
 obstacle-stop profile is ARM-qualified here; the extra plugin profiles are
 native regression coverage. The [VM guide](../../bazel/tests/cross/vm/README.md)
 owns routine flags. No application timing change or real-time claim follows.
+
+
+<a id="phase-83-map-fixtures-restored"></a>
+
+## Phase 8.3 — retain original map-loader launch fixtures (2026-12-08)
+
+Purpose: keep source-owned initialization-wait strategies outside the Bazel
+integration scope. Restore test/lanelet2_map_loader_launch.test.py,
+test/pointcloud_map_loader_metadata_launch.test.py and package.xml to their
+exact contents before 298a50969. Keep package-local Bazel rules, indexed map
+resources, production metadata publication and Bazel-owned behavior companions.
+Remove the withdrawn readiness patch from AWF feedback.
+
+Verification: both restored fixtures pass their four original cases natively
+with runtime/no-agnocast and Cyclone DDS. Byte comparisons against the parent
+commit confirm exact restoration. Unchanged original C++ and standalone
+behavior results remain reusable; the modified fixtures' earlier passing ARM
+results do not qualify the originals. Their original ARM execution remains
+unqualified, and the complete ARM map-loader gate stays open. Do not rewrite
+source tests' fixed initialization waits or loosen assertions merely to obtain
+an emulated pass; keep explicit emulator budget selection separate from native
+contracts and record unresolved cases honestly.
