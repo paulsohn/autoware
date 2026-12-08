@@ -36979,3 +36979,39 @@ consumer suites. Keep compatibility patches until equivalent upstream behavior
 is actually qualified. Do not promise a count of removable modules from metadata
 inspection alone, or count unchanged passing gates as validation of a future
 replacement.
+
+<a id="phase-83-guest-runtimes"></a>
+
+## 2026-12-08: Phase 8.3 guest runtime composition
+
+Purpose: retain a test's required runtime setup when its whole process tree runs
+in the ARM VM. The wrapper's original C++ suite passes all 37 RCLCPP cases, but
+the EKF launch companion stops before executing its assertions with a missing
+AGNOCAST_TEST_HEAPHOOK environment entry. Inspect its existing launch adapter,
+target data/environment and bazel/agnocast/with_runtime.sh. The VM run_under
+replaced that normal runtime launcher; the heap-hook file was declared, but no
+launcher initialized its environment. This is a test-composition failure, not
+an application or kernel-module defect.
+
+Add an optional guest_launcher to the existing root-owned VM runner. A target
+platform transition selects ARM for that executable and its runtime inputs;
+the controller and QEMU remain native execution tools. Merge the launcher's
+declared runfiles into VM inputs and prepend its resolved executable to the
+unchanged test command inside the guest. Preserve arguments, environment, cwd,
+numeric user identity, exit status and process-leak auditing. Compose
+aarch64_with_runtime with the existing with_runtime launcher. Keep its payloads
+on the test's existing data edges. The EKF target already sets
+AGNOCAST_TEST_NO_PRELOAD=1 and selects RCLCPP, so Python remains unpreloaded and
+no Agnocast device is required. Do not set a private absolute heap-hook path or
+omit the existing launch checks.
+
+Verification: the two original EKF launch/shutdown cases pass inside the guest
+in 62.1 seconds with runtime/no-agnocast/linux-aarch64/qemu/expensive, local
+TestRunner, execution-configured aarch64_with_runtime and a 1200-second outer
+timeout. The wrapper's 37-case C++ result also has no failures or skips. All nine
+existing VM companions pass freshly after the runner change: six generic
+runtime runners, graphics dispatch, argument/read-only-input smoke and Cyclone
+DDS exchange/shutdown. Their XML reports have no errors, failures or skips.
+The [VM guide](../../bazel/tests/cross/vm/README.md#guest-runtime-launchers)
+owns routine invocation details. The broader core module suites and physical
+ARM Agnocast device behavior remain separate acceptance work.

@@ -29,6 +29,20 @@ staging and boot; choose a bounded budget suitable for the selected suite.
 The full core behavior/shutdown gate is part of
 [Phase 8.3](../../../../docs/bazel/PLAN.md).
 
+### Guest runtime launchers
+
+A native VM controller must not replace a test's required target runtime
+launcher. Use `--run_under=//bazel/tests/cross/vm:aarch64_with_runtime` for tests
+that normally use `//bazel/agnocast:with_runtime`, including
+`//bazel/tests:ekf_localizer_rclcpp_test`. This initializes the declared runtime
+inside the guest. The EKF target keeps Python unpreloaded and selects its own
+RCLCPP backend; this does not require an Agnocast kernel module.
+
+The runner's optional `guest_launcher` is configured for the ARM application
+platform independently of the native controller/QEMU. Its executable and
+runfiles are declared VM inputs. It receives the unchanged test executable and
+arguments; the controller still checks the exit status and process cleanup.
+
 ## Core system behavior
 
 Select `//bazel/tests:core_system_headless_launch_test` with the VM flags above,

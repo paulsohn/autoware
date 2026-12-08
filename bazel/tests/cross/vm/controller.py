@@ -128,7 +128,9 @@ def run(config, environment_file, command):
     environment = dict(item.decode(errors='surrogateescape').split('=', 1)
                        for item in environment_file.read_bytes().split(b'\0') if item)
     cwd = Path.cwd()
-    tools = {key: resolve(value) for key, value in config.items()}
+    tools = {key: resolve(value) for key, value in config.items() if key != 'guest_launcher'}
+    if config.get('guest_launcher'):
+        command = [str(resolve(config['guest_launcher']).resolve(strict=True)), *command]
     output = Path(environment.get('TEST_UNDECLARED_OUTPUTS_DIR') or environment['TEST_TMPDIR'])
     output.mkdir(parents=True, exist_ok=True)
     token = 'VM_' + uuid.uuid4().hex
