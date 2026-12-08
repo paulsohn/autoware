@@ -908,7 +908,6 @@ launch_test(
     deps = [
         "@ament_index_python",
         "@launch_ros",
-        "@rclpy",
     ],
 )
 

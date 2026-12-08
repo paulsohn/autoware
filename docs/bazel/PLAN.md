@@ -211,7 +211,8 @@ only when your current target demonstrates the need.
   [core readiness contract](../../bazel/tests/cross/vm/README.md#core-system-behavior)
   and [experiment](JOURNAL.md#phase-83-core-behavior).
   Preserve native test deadlines and select emulation allowances explicitly
-  in the harness, as described in the linked VM guide.
+  in the harness, as described in the linked VM guide. Preserve source-owned
+  initialization strategies; see [original-test scope](development/testing.md#required-test-selection).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](development/build-rules.md#python-entrypoints-and-indexed-resources);
@@ -3572,8 +3573,10 @@ the recorded runs, including the [object-recognition graphics closure](JOURNAL.m
 The [15 Agnocast CPU runners](JOURNAL.md#phase-83-configurator-platforms) also
 pass, including the configurator's Rust transport. The root-owned
 [context readiness](JOURNAL.md#phase-83-context-readiness) gate also passes.
-The [original map-loader launch fixtures](JOURNAL.md#phase-83-map-fixtures-restored)
-are restored; their ARM execution remains unqualified. Earlier passing results
+The original [map-loader](JOURNAL.md#phase-83-map-fixtures-restored) and
+[visualizer](JOURNAL.md#phase-83-visualizer-fixture-restored) launch fixtures are
+restored. Their three ARM runners remain unqualified; the other 65
+map/localization runners retain independent passing evidence. Earlier passing results
 for the modified fixtures are historical, not current completion evidence.
 Sensing/perception/control passes all 28 runners. Planning/API and composition
 have separate pending acceptance work; reuse unchanged plotting and

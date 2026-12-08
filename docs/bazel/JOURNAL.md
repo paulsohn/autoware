@@ -37559,6 +37559,10 @@ older-distribution colcon gate is claimed.
 
 ## Phase 8.3 — lanelet visualizer launch readiness (2026-12-08)
 
+Withdrawn on 2026-12-08: the source readiness changes from 3d317234c are
+reverted. Results below describe that modified variant, not the restored
+fixture's current ARM gate. See the [scope decision](#phase-83-visualizer-fixture-restored).
+
 Purpose: complete the visualizer's CPU module gate: its three original C++
 runners, original two-process launch smoke fixture and root RCLCPP behavior
 companion. The C++ suites and standalone behavior pass under ARM emulation,
@@ -37639,3 +37643,25 @@ unqualified, and the complete ARM map-loader gate stays open. Do not rewrite
 source tests' fixed initialization waits or loosen assertions merely to obtain
 an emulated pass; keep explicit emulator budget selection separate from native
 contracts and record unresolved cases honestly.
+
+
+<a id="phase-83-visualizer-fixture-restored"></a>
+
+## Phase 8.3 — retain the original visualizer launch fixture (2026-12-08)
+
+Purpose: preserve the source-owned launch test's initialization strategy rather
+than repair its fixed wait for emulation. Restore test/lanelet2_map_visualizer_launch.test.py
+and package.xml exactly to their contents before 3d317234c. Remove the root
+fixture's now-unused direct rclpy declaration and the withdrawn AWF feedback
+entry. Component Bazel definitions, original C++ tests and the root-owned
+functional companion remain intact.
+
+Verification: the restored launch fixture passes its original post-shutdown
+case natively with runtime/no-agnocast and Cyclone DDS. Byte comparisons confirm
+exact restoration; targeted syntax, XML and diff checks pass. Its original ARM
+execution remains unqualified. Together with both restored map-loader fixtures,
+three of the 68 map/localization runners are unqualified in the current ARM
+gate; 65 retain their independent passing evidence. The earlier modified-variant
+passes are historical. Phase 8.3 remains open. Apply the
+[original-test convention](development/testing.md#required-test-selection) to
+future emulation findings rather than silently changing or omitting a gate.

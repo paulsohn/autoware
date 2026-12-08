@@ -157,6 +157,14 @@ labels with the build-event test summaries. With --keep_going, every executed
 test can pass while other requested targets fail analysis; the passing subset
 does not complete the module gate.
 
+Preserve source-owned test logic and initialization-wait strategies when a
+failure is caused only by emulation timing. Keep native deadlines unchanged;
+select emulator allowances through explicit, opt-in budget settings. Keep
+readiness handling in Bazel-owned companions instead of repairing upstream
+fixture flakiness for QEMU. Record retained failures as unqualified and keep
+their required module gates open; passing results from withdrawn fixture
+variants do not qualify the originals.
+
 For feature-gated native dependency tests, preserve the original driver as well
 as its executable. Check that required backends actually ran: an exit-zero
 "unsupported" path does not satisfy the gate. Preserve driver contracts such as

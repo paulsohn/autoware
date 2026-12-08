@@ -189,6 +189,11 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   middleware configurations in advance and record exactly what passed.
   Reuse passing results for unchanged code/configuration; documentation-only
   updates do not require runtime reruns. Preserve the complete module gate.
+- Preserve source-owned initialization-wait strategies and native timing
+  contracts when failures arise only under emulation. Use explicit emulator
+  budget controls; record unqualified originals instead of repairing fixture
+  flakiness for QEMU. Follow the
+  [original-test convention](docs/bazel/development/testing.md#required-test-selection).
 - Treat versions, flags, and patches as hypotheses until a command in this
   branch validates them. Pin accepted inputs in git and record why in PLAN.md.
 - Develop and validate Lyrical compatibility independently. When a current
