@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Launch every original core group together without a graphical display."""
 from pathlib import Path
-import math
 import os
 import re
 import time
@@ -29,14 +28,10 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import String
 
 _BUNDLE_CHILDREN = []
-# Keep native budgets by default; emulation is a software behavior gate.
-_TIMEOUT_SCALE = float(os.environ.get('CORE_SYSTEM_TEST_TIMEOUT_SCALE', '1'))
-if not math.isfinite(_TIMEOUT_SCALE) or _TIMEOUT_SCALE <= 0:
-    raise ValueError('CORE_SYSTEM_TEST_TIMEOUT_SCALE must be finite and positive')
 
 
 @pytest.mark.launch_test
-@launch_testing.ready_to_test_action_timeout(15 * _TIMEOUT_SCALE)
+@launch_testing.ready_to_test_action_timeout(15)
 def generate_test_description():
     source = Path(get_package_share_directory('autoware_core')) / 'launch/autoware_core.launch.xml'
     # Preserve the default GUI contract while explicitly exercising headless mode.
@@ -49,8 +44,8 @@ def generate_test_description():
             'sensor_model': 'autoware_sample_sensor_kit', 'launch_rviz': 'false',
         }.items()))
     return launch.LaunchDescription([
-        launch.actions.SetLaunchConfiguration('sigterm_timeout', str(5 * _TIMEOUT_SCALE)),
-        launch.actions.SetLaunchConfiguration('sigkill_timeout', str(5 * _TIMEOUT_SCALE)),
+        launch.actions.SetLaunchConfiguration('sigterm_timeout', '5'),
+        launch.actions.SetLaunchConfiguration('sigkill_timeout', '5'),
         system,
         launch_testing.actions.ReadyToTest(),
     ]), {'bundle_process': system if launcher else None}
@@ -62,7 +57,7 @@ class TestCoreSystem(unittest.TestCase):
         node = rclpy.create_node('core_system_peer')
         try:
             def wait(condition, publish=None, description='Full core launch did not reach its declared behavior gate'):
-                deadline = time.monotonic() + 45 * _TIMEOUT_SCALE
+                deadline = time.monotonic() + 45
                 while time.monotonic() < deadline:
                     if condition():
                         return

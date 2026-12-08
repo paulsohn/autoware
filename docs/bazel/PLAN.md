@@ -210,9 +210,9 @@ only when your current target demonstrates the need.
   not only discovery, before whole-process shutdown; see the
   [core readiness contract](../../bazel/tests/cross/vm/README.md#core-system-behavior)
   and [experiment](JOURNAL.md#phase-83-core-behavior).
-  Preserve native test deadlines and select emulation allowances explicitly
-  in the harness, as described in the linked VM guide. Preserve source-owned
-  initialization strategies; see [original-test scope](development/testing.md#required-test-selection).
+  Preserve native deadlines and source-owned initialization strategies. Keep
+  emulation timing experiments temporary and restore their test changes; see
+  [original-test scope](development/testing.md#required-test-selection).
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](development/build-rules.md#python-entrypoints-and-indexed-resources);
@@ -3562,7 +3562,7 @@ Keep the existing x86 profile available throughout.
 | --- | --- | --- |
 | 8.1 | Define execution/target/runtime contracts, analyze explicit platforms and inventory architecture-bound inputs with their owning follow-up. | Complete, 2026-12-07; [audit evidence](JOURNAL.md#phase-81-target-contract). No application cross-build is qualified yet. |
 | 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | Complete, 2026-12-07: both ARM runtime variants, the native tool prerequisite, fresh Cyclone DDS exchange/shutdown and all six native generic-runtime runners pass. [ROS/action evidence](JOURNAL.md#phase-82-ros-bootstrap). |
-| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | In progress: [upstream QEMU composition](JOURNAL.md#phase-83-upstream-qemu), [ARM headless graphics](JOURNAL.md#phase-83-arm-graphics), [both target CPU companions](JOURNAL.md#phase-83-x86-qemu), [process-tree runner](JOURNAL.md#phase-83-arm-vm), [allocator layout probes](JOURNAL.md#phase-83-foonathan-layout) and [Foxglove target inputs](JOURNAL.md#phase-83-foxglove-target) pass their gates. The [ARM core product and behavior](JOURNAL.md#phase-83-core-behavior) pass; complete applicable package suites remain pending. |
+| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | In progress: [upstream QEMU composition](JOURNAL.md#phase-83-upstream-qemu), [ARM headless graphics](JOURNAL.md#phase-83-arm-graphics), [both target CPU companions](JOURNAL.md#phase-83-x86-qemu), [process-tree runner](JOURNAL.md#phase-83-arm-vm), [allocator layout probes](JOURNAL.md#phase-83-foonathan-layout) and [Foxglove target inputs](JOURNAL.md#phase-83-foxglove-target) pass their gates. The ARM core product build passes; the [behavior experiment](JOURNAL.md#phase-83-core-behavior) used temporary timing allowances. Execution with restored deadlines and complete applicable package suites remain unqualified. |
 | 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
 | 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
 
@@ -3571,21 +3571,20 @@ the recorded runs, including the [object-recognition graphics closure](JOURNAL.m
 [guest runtime composition](JOURNAL.md#phase-83-guest-runtimes) and
 [trajectory fixture correction](JOURNAL.md#phase-83-unique-nearest-fixture).
 The [15 Agnocast CPU runners](JOURNAL.md#phase-83-configurator-platforms) also
-pass, including the configurator's Rust transport. The root-owned
-[context readiness](JOURNAL.md#phase-83-context-readiness) gate also passes.
-The original [map-loader](JOURNAL.md#phase-83-map-fixtures-restored) and
+pass, including the configurator's Rust transport. The original
+[map-loader](JOURNAL.md#phase-83-map-fixtures-restored) and
 [visualizer](JOURNAL.md#phase-83-visualizer-fixture-restored) launch fixtures are
-restored. Their three ARM runners remain unqualified; the other 65
-map/localization runners retain independent passing evidence. Earlier passing results
-for the modified fixtures are historical, not current completion evidence.
-Sensing/perception/control passes all 28 runners. Planning/API passes all 39
-after explicit [planner](JOURNAL.md#phase-83-motion-planner-budgets) and
-[ADAPI](JOURNAL.md#phase-83-adapi-client-budgets) emulation budget selection,
-with native defaults preserved. Composition passes 18 of 21 (including the
-unchanged headless-product gate); geometry, math and system-utility results
-remain unresolved. These and the three restored launch fixtures keep Phase 8.3
-open. Reuse unchanged plotting/product evidence where its implementation and
-configuration are unchanged.
+restored; their three ARM runners remain unqualified. The [core-context](JOURNAL.md#phase-83-context-readiness),
+[planner](JOURNAL.md#phase-83-motion-planner-budgets),
+[ADAPI](JOURNAL.md#phase-83-adapi-timeouts-restored) and
+[headless-product](JOURNAL.md#phase-83-core-behavior) results used temporary
+scaled budgets. Their five ARM runners remain unqualified with the restored
+ordinary deadlines; the earlier runs remain historical behavior evidence.
+Map/localization therefore retains 63 of 68 current passing runners,
+planning/API 37 of 39, and composition 17 of 21. Sensing/perception/control
+passes all 28. Geometry, math and system-utility results remain unresolved.
+These eleven unqualified runners keep Phase 8.3 open. Reuse unchanged
+plotting/product evidence where implementation and configuration are unchanged.
 
 
 Before each package group, enumerate its full existing suite and the applicable

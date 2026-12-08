@@ -36801,6 +36801,11 @@ separate Phase 8.3 acceptance work.
 
 ## 2026-12-08: Phase 8.3 ARM core product and complete-process readiness
 
+Timing update, 2026-12-08: the scale control below is removed; the stronger
+root-owned readiness checks remain. The ARM build/ELF evidence remains valid,
+but the scaled behavior run is historical and does not qualify the restored
+ordinary deadlines. See [restoration](#phase-83-root-timeouts-restored).
+
 Purpose: expand the qualified ARM runtime/ROS bootstrap through the selected
 core_headless CPU product without replacing source components or weakening its
 behavior gate. Inspect the configured product dependency closure, each selected
@@ -36850,8 +36855,8 @@ use_sim_time=false, velocity-report-to-twist relay, ADAPI version 1.9.1, plannin
 control endpoints and successful exits. A finite positive
 CORE_SYSTEM_TEST_TIMEOUT_SCALE controls only readiness/condition/shutdown budgets;
 the default factor 1 preserves native 15/45/5-second values. The
-[VM guide](../../bazel/tests/cross/vm/README.md#core-system-behavior) owns the routine
-command configuration and factor-10 emulation budgets. No real-time claim follows.
+factor ten was specific to this experiment; the scale option is no longer
+supported. No real-time claim follows.
 
 Verification: core_system_headless_launch_test passes freshly with
 linux-aarch64/runtime/qemu/no-agnocast/expensive, execution-configured VM run_under,
@@ -37483,6 +37488,10 @@ composition CPU gates are still Phase 8.3 work.
 
 ## Phase 8.3 — complete core-context readiness (2026-12-08)
 
+Timing update, 2026-12-08: the scale control below is removed; the complete
+readiness checks remain. Scaled ARM results are historical and do not qualify
+the restored deadlines. See [restoration](#phase-83-root-timeouts-restored).
+
 Purpose: qualify both wall-clock and simulated-clock core-context launch
 fixtures. They compose map, sensing, perception and localization plus a vehicle
 parameter consumer. Their fixed 40-second service budget expires under TCG
@@ -37509,8 +37518,9 @@ are needed for their source-readiness corrections.
 
 Preserve the original vehicle values, clock settings, indexed map payload,
 three-point cloud, velocity relay values, final graph liveness and zero exits.
-The [VM guide](../../bazel/tests/cross/vm/README.md) owns routine flags; no
-real-time or kernel-coupled ARM qualification follows from these CPU tests.
+Factor ten was specific to this experiment; the scale option is no longer
+supported. No real-time or kernel-coupled ARM qualification follows from these
+CPU tests.
 
 The initial failing launch reports contain ANSI control bytes in colored Python
 tracebacks, so XML parsing itself also fails. Preserve the console and BEP
@@ -37594,6 +37604,10 @@ Lyrical tracker is related work, not a matching fix. See
 
 ## Phase 8.3 — motion-planner lifecycle test budgets (2026-12-08)
 
+Withdrawn on 2026-12-08: the scale control from bc49aced0 is removed. The ARM
+result below is historical evidence with extra test time, not qualification
+of the restored deadlines. See [restoration](#phase-83-root-timeouts-restored).
+
 Purpose: run the existing motion planner/plugin lifecycle companion on ARM,
 retaining its complete behavior checks. The original planner C++ runners and
 full-core planning launch pass in the VM, but the standalone companion expires
@@ -37619,8 +37633,9 @@ all 14 cases. Native runtime/no-agnocast passes all ten fixture consumers and
 both original C++ runners: 12 runners, 24 cases, at the default factor one.
 XML has no errors, failures or skips. Keep module scope explicit: only the core
 obstacle-stop profile is ARM-qualified here; the extra plugin profiles are
-native regression coverage. The [VM guide](../../bazel/tests/cross/vm/README.md)
-owns routine flags. No application timing change or real-time claim follows.
+native regression coverage. Factor ten was specific to this experiment; the
+scale option is no longer supported. No application timing change or real-time
+claim follows.
 
 
 <a id="phase-83-map-fixtures-restored"></a>
@@ -37641,8 +37656,8 @@ behavior results remain reusable; the modified fixtures' earlier passing ARM
 results do not qualify the originals. Their original ARM execution remains
 unqualified, and the complete ARM map-loader gate stays open. Do not rewrite
 source tests' fixed initialization waits or loosen assertions merely to obtain
-an emulated pass; keep explicit emulator budget selection separate from native
-contracts and record unresolved cases honestly.
+an emulated pass; keep timing experiments temporary and record unresolved cases
+honestly.
 
 
 <a id="phase-83-visualizer-fixture-restored"></a>
@@ -37727,3 +37742,37 @@ errors, failures, skips or disabled cases. Exact byte comparisons against
 601279449^ confirm both source files are restored. Python syntax and diff checks
 pass. Build-event summaries match every requested target; the native batch's
 other companions are recorded with their own restoration task.
+
+
+<a id="phase-83-root-timeouts-restored"></a>
+
+## Phase 8.3 — remove temporary root-fixture timeout controls (2026-12-08)
+
+Purpose: keep emulator timing experiments out of ordinary test APIs. Inspect
+the core-system, core-context and shared motion-planner fixtures and their
+consumers. Remove their three TIMEOUT_SCALE environment variables, validation
+and multipliers. Retain ordinary launch/condition/shutdown bounds: 15/45/5
+seconds for core-system, 15/40/5 for context, and 25/10 for planner conditions
+and shutdown. The planner fixture exactly matches its contents before
+bc49aced0. Keep the root-owned complete-node/service/container readiness
+checks; those verify actual application startup and are independent of timing
+selection. Source components and their build definitions are unchanged.
+
+The previous scaled VM runs remain useful historical behavior evidence. They
+do not establish that ordinary deadlines pass under emulation. Preserve those
+results, remove scale recipes from the VM guide and report the restored ARM
+gates as unqualified. The adoption checklist, work instructions and testing
+convention now require temporary emulation timing changes to be restored
+after the experiment, without maintaining emulator-only timeout APIs.
+
+Verification: native runtime/no-agnocast with Cyclone DDS passes all ten shared
+planner-fixture consumers (the core profile, eight individual Universe plugins
+and the combined plugin profile), plus both original planner C++ runners: 12
+runners and 24 cases. The core-system gate and both wall/simulated-time context
+profiles pass all six cases across three runners. Every requested label has a
+passing build-event summary; all XML reports have zero errors, failures, skips
+or disabled cases. Together with the separately documented ADAPI restoration,
+the batch passes 18 runners and 48 cases. Python syntax and diff checks pass.
+No QEMU rerun, middleware change or real-time claim is involved. The five ARM
+root/source runners that used scale controls, three restored original map
+launch runners and three unresolved utility runners keep Phase 8.3 open.

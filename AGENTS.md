@@ -190,9 +190,10 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   Reuse passing results for unchanged code/configuration; documentation-only
   updates do not require runtime reruns. Preserve the complete module gate.
 - Preserve source-owned initialization-wait strategies and native timing
-  contracts when failures arise only under emulation. Use explicit emulator
-  budget controls; record unqualified originals instead of repairing fixture
-  flakiness for QEMU. Follow the
+  contracts when failures arise only under emulation. Keep timing accommodations
+  temporary to the experiment and restore test code afterwards; do not retain
+  emulator-only timeout APIs. Record unqualified originals instead of repairing
+  fixture flakiness for QEMU. Follow the
   [original-test convention](docs/bazel/development/testing.md#required-test-selection).
 - Treat versions, flags, and patches as hypotheses until a command in this
   branch validates them. Pin accepted inputs in git and record why in PLAN.md.

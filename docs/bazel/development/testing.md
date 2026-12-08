@@ -158,10 +158,12 @@ test can pass while other requested targets fail analysis; the passing subset
 does not complete the module gate.
 
 Preserve source-owned test logic and initialization-wait strategies when a
-failure is caused only by emulation timing. Keep native deadlines unchanged;
-select emulator allowances through explicit, opt-in budget settings. Keep
-readiness handling in Bazel-owned companions instead of repairing upstream
-fixture flakiness for QEMU. Record retained failures as unqualified and keep
+failure is caused only by emulation timing. Keep native deadlines unchanged.
+Any timing accommodation used to investigate emulation must be temporary:
+restore the test code afterwards and retain the modified run only as historical
+experiment evidence. Do not maintain emulator-only timeout APIs in ordinary
+tests. Keep readiness handling in Bazel-owned companions instead of repairing
+upstream fixture flakiness for QEMU. Record retained failures as unqualified and keep
 their required module gates open; passing results from withdrawn fixture
 variants do not qualify the originals.
 

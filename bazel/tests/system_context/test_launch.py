@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise global parameters and the original core sensing/map/context launches."""
 
-import math
 import os
 from pathlib import Path
 import time
@@ -27,9 +26,6 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import PointCloud2
 
 SIMULATED = os.environ['CORE_CONTEXT_SIM_TIME'] == 'true'
-_TIMEOUT_SCALE = float(os.environ.get('CORE_CONTEXT_TEST_TIMEOUT_SCALE', '1'))
-if not math.isfinite(_TIMEOUT_SCALE) or _TIMEOUT_SCALE <= 0:
-    raise ValueError('CORE_CONTEXT_TEST_TIMEOUT_SCALE must be finite and positive')
 
 
 def share(package):
@@ -44,7 +40,7 @@ def include(package, filename, arguments=None):
 
 
 @pytest.mark.launch_test
-@launch_testing.ready_to_test_action_timeout(15 * _TIMEOUT_SCALE)
+@launch_testing.ready_to_test_action_timeout(15)
 def generate_test_description():
     fixture = Path(__file__).parent
     loader = include('autoware_global_parameter_loader', 'global_params.launch.py', {
@@ -65,8 +61,8 @@ def generate_test_description():
                      str(share('autoware_core_planning') / 'config/nearest_search.param.yaml'),
                  ])
     return launch.LaunchDescription([
-        launch.actions.SetLaunchConfiguration('sigterm_timeout', str(5 * _TIMEOUT_SCALE)),
-        launch.actions.SetLaunchConfiguration('sigkill_timeout', str(5 * _TIMEOUT_SCALE)),
+        launch.actions.SetLaunchConfiguration('sigterm_timeout', '5'),
+        launch.actions.SetLaunchConfiguration('sigkill_timeout', '5'),
         GroupAction(scoped=False, actions=[loader]),
         maps,
         include('autoware_core_sensing', 'autoware_core_sensing.launch.xml'),
@@ -84,7 +80,7 @@ class TestContext(unittest.TestCase):
         try:
             def wait(condition, publish=None, description=(
                     'Core context did not reach its declared configuration/data gate')):
-                deadline = time.monotonic() + 40 * _TIMEOUT_SCALE
+                deadline = time.monotonic() + 40
                 while time.monotonic() < deadline:
                     if condition():
                         return

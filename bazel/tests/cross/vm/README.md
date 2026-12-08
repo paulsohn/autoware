@@ -30,10 +30,12 @@ staging and boot; choose a bounded budget suitable for the selected suite.
 The full core behavior/shutdown gate is part of
 [Phase 8.3](../../../../docs/bazel/PLAN.md).
 
-Keep native test budgets unchanged and select fixture timeout scales explicitly
-for emulation. These are software-verification budgets; real-time qualification
-requires the physical target. Disabling Python traceback color keeps
-launch_testing failure XML free of terminal control bytes.
+Keep ordinary fixture deadlines unchanged. Temporary timing experiments belong
+in the journal, with their code restored afterwards; they do not qualify the
+original fixture's deadlines. See the [original-test convention](../../../../docs/bazel/development/testing.md#required-test-selection).
+These are software-verification checks; real-time qualification requires the
+physical target. Disabling Python traceback color keeps launch_testing failure
+XML free of terminal control bytes.
 
 ### Guest runtime launchers
 
@@ -66,12 +68,10 @@ data off the execution-configured controller's dependencies.
 
 ## Core system behavior
 
-Select `//bazel/tests:core_system_headless_launch_test` with the VM flags above,
-plus `--config=runtime --config=no-agnocast --test_timeout=1200` and
-`--test_env=CORE_SYSTEM_TEST_TIMEOUT_SCALE=10`. Its native defaults remain 15
-seconds for launch readiness, 45 for each behavior condition and 5 for each
-shutdown escalation interval; the explicit factor scales these to 150/450/50
-seconds. These are bounded software-test budgets, not real-time qualification.
+`//bazel/tests:core_system_headless_launch_test` retains its ordinary 15-second
+launch-readiness, 45-second behavior-condition and five-second shutdown
+escalation bounds. Its earlier scaled ARM run is historical experiment evidence;
+execution with these restored deadlines remains unqualified under emulation.
 
 Process start or ROS graph discovery can precede constructor completion. This
 gate requires parameter-service responses from all 28 selected application nodes
@@ -79,23 +79,19 @@ and complete `ListNodes` responses from both containers before behavior checks
 and shutdown. Container managers deliberately disable parameter services. Keep
 the normal output, API, parameter and clean-exit assertions under emulation.
 
-For `//bazel/tests:core_context_wall_launch_test` and
-`//bazel/tests:core_context_sim_launch_test`, use the graphics runner above with
-`--test_env=CORE_CONTEXT_TEST_TIMEOUT_SCALE=10 --test_timeout=1200`. Their native
-defaults are 15 seconds for launch readiness, 40 per condition and 5 per shutdown
-escalation interval. Both variants require all 17 context nodes, parameter
-responses from the 16 non-container nodes and the expected loaded component
-before checking parameters, maps, velocity relay and clean shutdown.
+`//bazel/tests:core_context_wall_launch_test` and
+`//bazel/tests:core_context_sim_launch_test` retain 15-second launch-readiness,
+40-second condition and five-second shutdown bounds. Both variants require all
+17 context nodes, parameter responses from the 16 non-container nodes and the
+expected loaded component before checking parameters, maps, velocity relay and
+clean shutdown.
 
-For `//bazel/tests:motion_velocity_planner_runtime_test`, select the graphics
-runner and `--test_env=MOTION_PLANNER_TEST_TIMEOUT_SCALE=10`. The native
-25-second condition and ten-second shutdown budgets remain the defaults;
-the selected emulated run uses 250/100 seconds without changing plugin checks.
-
-For `//bazel/tests:default_adapi_original_launch_test`, select the graphics
-runner and `--test_env=ADAPI_TEST_TIMEOUT_SCALE=10`. Its native process-startup,
-completion and service-discovery budgets remain 1/3/3 seconds; the emulated
-fixture uses 10/30/30 seconds. CMake's native test registration is unchanged.
+The motion-planner companion retains its 25-second condition and ten-second
+shutdown bounds. The original ADAPI launch fixture retains its 1/3/3-second
+process-startup, completion and service-discovery bounds. The context, planner
+and ADAPI fixtures' scaled ARM results are historical; they do not qualify
+execution with the restored deadlines. No timeout-scale environment variables
+are supported.
 
 ## Inputs and runtime contract
 
