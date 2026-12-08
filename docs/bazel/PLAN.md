@@ -3578,9 +3578,14 @@ The original [map-loader](JOURNAL.md#phase-83-map-fixtures-restored) and
 restored. Their three ARM runners remain unqualified; the other 65
 map/localization runners retain independent passing evidence. Earlier passing results
 for the modified fixtures are historical, not current completion evidence.
-Sensing/perception/control passes all 28 runners. Planning/API and composition
-have separate pending acceptance work; reuse unchanged plotting and
-headless-product evidence where the implementation/configuration is unchanged.
+Sensing/perception/control passes all 28 runners. Planning/API passes all 39
+after explicit [planner](JOURNAL.md#phase-83-motion-planner-budgets) and
+[ADAPI](JOURNAL.md#phase-83-adapi-client-budgets) emulation budget selection,
+with native defaults preserved. Composition passes 18 of 21 (including the
+unchanged headless-product gate); geometry, math and system-utility results
+remain unresolved. These and the three restored launch fixtures keep Phase 8.3
+open. Reuse unchanged plotting/product evidence where its implementation and
+configuration are unchanged.
 
 
 Before each package group, enumerate its full existing suite and the applicable

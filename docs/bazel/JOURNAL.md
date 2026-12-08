@@ -37665,3 +37665,33 @@ gate; 65 retain their independent passing evidence. The earlier modified-variant
 passes are historical. Phase 8.3 remains open. Apply the
 [original-test convention](development/testing.md#required-test-selection) to
 future emulation findings rather than silently changing or omitting a gate.
+
+
+<a id="phase-83-adapi-client-budgets"></a>
+
+## Phase 8.3 — opt-in ADAPI emulation budgets (2026-12-08)
+
+Purpose: execute the existing version-client fixture under emulation while
+preserving its ordinary native timing contract. Its three-second process
+budget expires while the ARM child imports message types. This observation
+does not establish a defect in the native timeout or justify changing CMake.
+
+Add a finite positive ADAPI_TEST_TIMEOUT_SCALE, default one, to the parent
+fixture and its child. Native process-startup/completion and service-discovery
+bounds remain 1/3/3 seconds. Select factor ten explicitly in the emulated test
+invocation for 10/30/30 seconds. Preserve the launch, client command, exact
+version 1.9.1 checks and original exit assertion. Add no readiness test or
+post-shutdown assertion to the source fixture. CMake and application code are
+byte-for-byte unchanged. The [VM guide](../../bazel/tests/cross/vm/README.md)
+owns the routine configuration. No upstream timing defect is claimed.
+
+Verification: the complete three-runner CPU gate passes all 18 cases on native
+x86-64 and in the ARM VM: 15 original C++ conversion cases, one original launch
+case and two global-context cases. Native runtime/no-agnocast uses the default
+factor one; the original fixture completes in 2.5 seconds. ARM adds
+linux-aarch64/qemu/expensive, the graphics VM runner and explicit factor ten;
+the fixture completes in 70.9 seconds including guest boot/staging. Both XML
+sets have no errors, failures or skips. Unchanged C++ actions reuse valid cached
+results. The separate restored map/visualizer fixtures also pass their five
+original native cases in the same six-runner native batch (23 cases total).
+Their unresolved original ARM gates remain independent and open.

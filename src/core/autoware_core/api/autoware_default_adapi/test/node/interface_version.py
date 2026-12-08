@@ -12,15 +12,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
+import os
+
 from autoware_adapi_version_msgs.srv import InterfaceVersion
 import rclpy
 import rclpy.node
+
+_TIMEOUT_SCALE = float(os.environ.get("ADAPI_TEST_TIMEOUT_SCALE", "1"))
+if not math.isfinite(_TIMEOUT_SCALE) or _TIMEOUT_SCALE <= 0:
+    raise ValueError("ADAPI_TEST_TIMEOUT_SCALE must be finite and positive")
 
 rclpy.init()
 node = rclpy.node.Node("test_client")
 
 client = node.create_client(InterfaceVersion, "/api/interface/version")
-if not client.wait_for_service(timeout_sec=3.0):
+if not client.wait_for_service(timeout_sec=3.0 * _TIMEOUT_SCALE):
     exit(1)
 
 request = InterfaceVersion.Request()

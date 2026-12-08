@@ -92,6 +92,11 @@ runner and `--test_env=MOTION_PLANNER_TEST_TIMEOUT_SCALE=10`. The native
 25-second condition and ten-second shutdown budgets remain the defaults;
 the selected emulated run uses 250/100 seconds without changing plugin checks.
 
+For `//bazel/tests:default_adapi_original_launch_test`, select the graphics
+runner and `--test_env=ADAPI_TEST_TIMEOUT_SCALE=10`. Its native process-startup,
+completion and service-discovery budgets remain 1/3/3 seconds; the emulated
+fixture uses 10/30/30 seconds. CMake's native test registration is unchanged.
+
 ## Inputs and runtime contract
 
 [`vm.MODULE.bazel`](../../../platforms/vm.MODULE.bazel) pins Ubuntu 24.04 ARM
