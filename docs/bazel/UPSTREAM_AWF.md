@@ -142,6 +142,12 @@ two pre-existing source-disabled cases remain unchanged. Both saved figures
 were inspected. Colcon and older source revisions were not executed.
 See the [source diagnosis and verification](JOURNAL.md#phase-9202-goal-example-source).
 
+Scope update, 2026-12-08: those optional C++ examples are deliberately excluded
+from current Bazel coverage. The prior diagnosis remains useful for upstream
+users enabling BUILD_EXAMPLES; the historical rendering gate is no longer a
+current target. A [future Python feature](PLAN.md#future-python-goal-planner-visualizations)
+is separate from the retained planner module gate.
+
 ### Smart MPC legacy whole-model checkpoints with current PyTorch
 
 - [ ] Associate an upstream issue or PR; a repository-scoped smart_mpc/weights_only

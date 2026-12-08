@@ -3572,8 +3572,8 @@ gate. The [dated audit](JOURNAL.md#third-party-portability-audit) inventories al
 local APIs; follow the [dependency maintenance convention](development/build-rules.md#build-support-languages).
 
 - [ ] Replace application-specific convenience APIs with standard dependency
-  targets and ordinary executable/test rules where practical. Start with
-  Matplotlib; assess the GNU Python, TensorRT/ONNX Runtime and Linux-tool
+  targets and ordinary executable/test rules where practical. Assess the
+  GNU Python, TensorRT/ONNX Runtime and Linux-tool
   launchers without losing indexed/direct invocation or native loader behavior.
 - [ ] Experiment with onnxruntime_prebuilt 0.2.0 using the exact current 1.32.0
   archive/checksum, then assess standard rules_python acquisition for SciPy,
@@ -3588,13 +3588,12 @@ local APIs; follow the [dependency maintenance convention](development/build-rul
 Keep commits at validated dependency/consumer boundaries. This task's affected
 module checks are required; unrelated new integration gates wait until it ends.
 
-The Matplotlib consumer/provider boundary now uses standard rules and passes its
-headless x86 consumer and ARM provider gates; see the
-[goal-planner change](JOURNAL.md#goal-planner-standard-plotting) and
-[provider cleanup](JOURNAL.md#matplotlib-standard-provider). Other launcher and
-acquisition replacements remain queued. The three ARM core plotting suites also
-pass their [complete module gates](JOURNAL.md#phase-83-plotting-runtime); other
-core CPU suites remain separate acceptance work.
+The optional goal-planner C++ plotting examples are now deliberately excluded
+from integration coverage, and their third-party provider is removed; see the
+[scope decision](#future-python-goal-planner-visualizations). Other launcher and
+acquisition replacements remain queued. The three ARM core plotting suites pass
+their [complete module gates](JOURNAL.md#phase-83-plotting-runtime); other core
+CPU suites remain separate acceptance work.
 
 <a id="phase-81-target-contract"></a>
 
@@ -3716,6 +3715,27 @@ criteria pass; run them only after explicit user approval.
 Potential topics such as OSQP compatibility, OpenMP, CMake parity,
 runtime-image deduplication, and remote caching will be evaluated when a current
 target requires them.
+
+### Future Python goal-planner visualizations
+
+Scope decision, 2026-12-08: deliberately exclude the optional C++
+plot_map_case1 and plot_map_case2 examples from this Bazel integration's coverage.
+Remove their build/index targets, standalone rendering companion and the sole-use
+matplotlibcpp17 provider. They are not failing, skipped or unfinished acceptance
+gates. Preserve upstream C++ examples and their default-OFF CMake BUILD_EXAMPLES
+option in the source snapshot. The goal-planner library/plugin, original unit
+suite and real plugin-loading companion remain in scope. Keep autoware_pyplot
+for its independent trajectory/route-handler consumers.
+
+- [ ] Design Python visualizations for the two example use cases, consuming
+  planner-produced geometry or suitable fixtures without duplicating planner
+  algorithms. Use Python Matplotlib directly, with standard Python dependencies
+  and portable indexed resources; do not restore a C++ plotting-wrapper SDK.
+- [ ] Define the new feature's headless command/rendering checks when implemented:
+  meaningful candidate paths, actual nonblank figures, arguments/resource lookup
+  and clean exit. This future feature is separate from current integration gates.
+
+See the [removal evidence](JOURNAL.md#goal-plotting-coverage-exclusion).
 
 ### Deferred Bazel/Pixi comparison
 

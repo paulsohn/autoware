@@ -302,12 +302,6 @@ local_path_override(
     path = "third_party/acados",
 )
 
-bazel_dep(name = "matplotlibcpp17")
-local_path_override(
-    module_name = "matplotlibcpp17",
-    path = "third_party/matplotlibcpp17",
-)
-
 bazel_dep(name = "cgal")
 local_path_override(
     module_name = "cgal",

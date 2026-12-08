@@ -13,7 +13,6 @@ third_party/linux_tools
 third_party/transforms3d
 third_party/cpprestsdk
 third_party/carla
-third_party/matplotlibcpp17
 third_party/onnxruntime
 third_party/pngpp
 third_party/typesafe_carla

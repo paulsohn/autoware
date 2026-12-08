@@ -2,6 +2,10 @@
 
 Status: 2026-12-01. The audit is complete with BEVFormer explicitly deferred under the [scope decision](JOURNAL.md#bevformer-scope-deferral). Scope: all **244 packages** in the [coverage census](UNIVERSE_COVERAGE.md). **243** have local MODULE/BUILD definitions; BEVFormer does not. This table reconciles inspected CMake/BUILD public surfaces, active original suites, root-owned companions and actual journal acceptance. Declaration presence and source-file matching are not passing module gates.
 
+Scope amended 2026-12-08: the optional goal-planner C++ plotting examples are
+[deliberately excluded](PLAN.md#future-python-goal-planner-visualizations).
+The planner package retains its library/plugin and unit-test gate.
+
 | State | Meaning |
 | --- | --- |
 | G | Explicit matching GNU-profile module evidence exists for the stated selected scope. Reuse remains valid only for unchanged code/configuration. |
@@ -182,7 +186,7 @@ Evidence links identify authoritative journal results. Public surfaces and limit
 | autoware_behavior_path_direction_change_module | Direction-change scene plugin; library, plugins | [9.11](JOURNAL.md#2026-11-26-phase-911--direction-change-scene-plugin) | **G**: [GNU refresh](JOURNAL.md#phase-9202-gnu-module-refresh), planning-1 |
 | autoware_behavior_path_dynamic_obstacle_avoidance_module | Dynamic obstacle-avoidance scene plugin; library, plugins | [9.11](JOURNAL.md#2026-11-26-phase-911--dynamic-obstacle-avoidance-scene-plugin) | **G**: [GNU refresh](JOURNAL.md#phase-9202-gnu-module-refresh), planning-1 |
 | autoware_behavior_path_external_request_lane_change_module | External-request lane-change scene managers; library, plugins | [9.11](JOURNAL.md#2026-11-26-phase-911--external-request-lane-change-scene-managers) | **G**: [GNU refresh](JOURNAL.md#phase-9202-gnu-module-refresh), planning-1 |
-| autoware_behavior_path_goal_planner_module | Goal-search/pull-over library/plugin and two native plotting examples | [9.20.2](JOURNAL.md#phase-9202-goal-examples) | **G**; original suite +plugin +both indexed plots |
+| autoware_behavior_path_goal_planner_module | Goal-search/pull-over library/plugin; optional C++ plotting examples deliberately excluded | [current scope](JOURNAL.md#goal-plotting-coverage-exclusion) | **G**; complete active original suite +plugin; [future Python feature](PLAN.md#future-python-goal-planner-visualizations) |
 | autoware_behavior_path_lane_change_module | Lane-change scene plugins; library, plugins | [7.3.2](JOURNAL.md#2026-11-22-phase-732--lane-change-scene-plugins) | **G**: [GNU refresh](JOURNAL.md#phase-9202-gnu-module-refresh), planning-1 |
 | autoware_behavior_path_planner | Behavior-path planner node; library, component/command | [7.3.2](JOURNAL.md#2026-11-22-phase-732--behavior-path-planner-node) | **G**: [GNU refresh](JOURNAL.md#phase-9202-gnu-module-refresh), planning-1 |
 | autoware_behavior_path_planner_common | Shared behavior-path planning library; library | [7.3.2](JOURNAL.md#2026-11-21-phase-732--shared-behavior-path-planning-library) | **G**: [GNU refresh](JOURNAL.md#phase-9202-gnu-module-refresh), planning-1 |

@@ -1,9 +1,6 @@
-load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
-load("@pip_ros//:requirements.bzl", "requirement")
-load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//ament:defs.bzl", "ament_index")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
-load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -69,72 +66,11 @@ cc_shared_library(
     deps = [":autoware_behavior_path_goal_planner_module"],
 )
 
-_PLOT_EXAMPLES = [
-    "plot_map_case1",
-    "plot_map_case2",
-]
-
-[
-    cc_binary(
-        name = name + "_native",
-        srcs = ["examples/" + name + ".cpp"],
-        copts = [
-            "-Wno-attributes",
-            "-Wno-unused-parameter",
-        ],
-        dynamic_deps = [
-            ":test_dynamic_deps",
-            "@autoware_route_handler//:runtime_dynamic_deps",
-        ],
-        deps = [
-            ":autoware_behavior_path_goal_planner_module",
-            "@autoware_behavior_path_planner",
-            "@autoware_route_handler",
-            "@autoware_test_utils",
-            "@rosdistro//cc:yaml-cpp_library",
-            "@matplotlibcpp17",
-        ],
-    )
-    for name in _PLOT_EXAMPLES
-]
-
-[
-    expand_template(
-        name = name + "_main",
-        template = "run_plot_example.py.in",
-        out = name + "_main.py",
-        substitutions = {"@NATIVE_RLOCATION@": repository_name().lstrip("@") + "/" + name + "_native"},
-    )
-    for name in _PLOT_EXAMPLES
-]
-
-[
-    py_binary(
-        name = name,
-        srcs = [":" + name + "_main"],
-        main = name + "_main.py",
-        data = [":" + name + "_native"],
-        precompile = "disabled",
-        deps = [requirement("matplotlib"), "@rules_python//python/runfiles"],
-    )
-    for name in _PLOT_EXAMPLES
-]
-
-register_ament_files(
-    name = "example_executables",
-    files = [
-        ":plot_map_case1",
-        ":plot_map_case2",
-    ],
-    prefix = "lib/autoware_behavior_path_goal_planner_module",
-    strip_prefix = "*",
-)
-
 ament_index(
     data = glob([
         "config/**",
         "test_data/**",
-    ]) + [":example_executables"],
+    ]),
     libraries = [":goal_planner_plugin"],
     package_xml = "package.xml",
     plugin_categories = {"plugins.xml": "autoware_behavior_path_planner"},

@@ -37020,6 +37020,9 @@ ARM Agnocast device behavior remain separate acceptance work.
 
 ## 2026-12-08: Goal-planner plotting commands with standard rules
 
+Historical experiment: these optional C++ examples were subsequently
+[deliberately excluded from coverage](#goal-plotting-coverage-exclusion).
+
 Purpose: remove a source consumer's dependency on a locally invented
 matplotlib_cc_binary API while preserving both original plotting examples.
 Inspect their C++ includes, CMakeLists.txt, existing Bazel registration and the
@@ -37059,6 +37062,9 @@ be removed independently.
 <a id="matplotlib-standard-provider"></a>
 
 ## 2026-12-08: Minimal matplotlibcpp17 provider
+
+Historical experiment: this sole-use provider was subsequently
+[removed with the optional C++ examples](#goal-plotting-coverage-exclusion).
 
 Purpose: retain the required C++ header dependency without a local executable
 rule family. Inspect the pinned source overlay, its single render regression
@@ -37177,3 +37183,39 @@ build-event summaries, logs and generated figures. The
 [developer procedure](development/build-rules.md#embedded-python-and-plotting-tests)
 owns routine commands. Other core CPU suites, kernel/GPU execution and deployment
 assembly remain separate Phase 8.3/8.4/8.5 acceptance work.
+
+<a id="goal-plotting-coverage-exclusion"></a>
+
+## 2026-12-08: Deliberate exclusion of optional goal-planner C++ plots
+
+Purpose and scope decision: deliberately remove plot_map_case1 and plot_map_case2
+from this integration's coverage. Their sole-use C++ plotting frontend does not
+justify maintaining a dedicated dependency module for the selected product.
+CMake already defaults BUILD_EXAMPLES to OFF; enabling it fetches the independent
+matplotlibcpp17 project. Retain the planner library/plugin and original unit
+suite. Exclude the optional C++ examples from current acceptance gates, and
+queue a separate future Python visualization feature in
+[PLAN.md](PLAN.md#future-python-goal-planner-visualizations).
+
+Remove their native/bootstrap targets, example_executables registration and the
+index data edge. Remove the associated root rendering companion and its capture
+backend, the component bootstrap template, third_party/matplotlibcpp17, root
+dependency/override and recursive-discovery exclusion. Remove the now-unused
+Skylib/Python/pip declarations from the goal-planner module. Keep its ordinary
+library, plugin, config/test data and unit declarations. Preserve the upstream
+C++ example sources, CMakeLists.txt and package.xml. Update both coverage ledgers
+and remove obsolete instructions from the steady-state developer topic; mark
+the earlier example/provider experiments as historical. Preserve their useful
+upstream API-drift finding with an explicit current-scope annotation.
+
+Verification: the retained original unit target passes all 15 active cases
+with the same two pre-existing disabled cases. The goal_planner_runtime_test
+passes real plugin loading, construction and shutdown with native runtime/
+no-agnocast and Cyclone DDS. Both execute freshly after removal. A configured
+cquery of the retained ament_index dependency closure has no plot_map_case or
+matplotlibcpp17 targets. Root/component declarations and current developer
+instructions contain no references to the removed provider. No disabled test
+or stub target substitutes for the excluded examples. No source implementation,
+Python-wheel version or unrelated core plotting input changes; reuse the
+unchanged core native/ARM results. The package keeps its selected library/plugin
+coverage, while a future Python feature will define its own command/render gate.
