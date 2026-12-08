@@ -37088,3 +37088,49 @@ All three affected goal-planner consumer runners also pass on their supported
 native profile, with only the two previously disabled original cases retained.
 No registered source consumer still loads the removed rule API. Interactive
 rendering and ARM goal-planner behavior remain unqualified by this provider gate.
+
+<a id="phase-83-unique-nearest-fixture"></a>
+
+## 2026-12-08: Architecture-independent nearest-point fixture
+
+Purpose: pass the complete original trajectory suite under both qualified CPU
+profiles without changing its search implementation or relaxing assertions.
+The native suite passes 293 cases, but ARM initially passes 292 and fails
+Trajectory.FindFirstNearestIndexLollipopTrajectory: s=16.205061501351132 differs
+from the expected 16.9315 by 0.726438498648868, exceeding the 0.005 m tolerance.
+Inspect the fixture constructor and constrained nearest-point search. The query
+is exactly at the circular loop's center. Arc positions have essentially the
+same radial distance; roundoff-sized differences select widely separated arc
+coordinates. Both observed coordinates satisfy the yaw constraint. A literal
+arc coordinate is not a portable assertion for this nearly flat objective.
+
+Move only the final query 0.1 m upward from the center. Its closest circular
+point is now the top of the loop, with yaw inside the existing constraint.
+Compute its expected arc length from the original 3 m entry segment, 3 m radius
+and angular travel: 3 + 3 * (2*pi - pi/12 - pi/2) = 16.35176877775662 m.
+Keep the five original query subcases, 5 mm tolerance, existence assertion and
+distance/yaw checks. Production code, interpolation and search policy are
+unchanged. For exact minimizer assertions, choose a uniquely constrained fixture;
+when testing ties intentionally, assert the permitted solution set/objective
+instead of one rounding-dependent coordinate.
+
+Verification: the focused ARM case passes with
+--test_arg=--gtest_filter=Trajectory.FindFirstNearestIndexLollipopTrajectory.
+Then the complete @autoware_trajectory//:test_autoware_trajectory passes all 293
+cases freshly on native x86-64 and in the ARM VM, with no errors, failures,
+disabled cases or skips. Native uses runtime/no-agnocast and the existing
+with_python launcher; ARM adds linux-aarch64/qemu/expensive and the
+[guest Python composition](../../bazel/tests/cross/vm/README.md#guest-runtime-launchers),
+local TestRunner and a 1200-second outer timeout. The ARM runner takes 322.0
+seconds. Retain the failing original XML/source alongside final reports; the
+filtered diagnostic alone is not module acceptance.
+
+Upstream checked 2026-12-08: main still contains the original fixture (blob
+67cad8030c9fdab15a69de8be1e098d802a0262d). PR
+[core#578](https://github.com/autowarefoundation/autoware_core/pull/578) contains
+the original expected literal, not this correction. The Lyrical tracker
+[autoware#7404](https://github.com/autowarefoundation/autoware/issues/7404) links
+[core#1574](https://github.com/autowarefoundation/autoware_core/pull/1574), whose
+trajectory changes address C++20 constructors, not this numerical fixture.
+No matching upstream fix is identified. This is cross-platform test robustness,
+not a Lyrical algorithm change or a physical ARM performance qualification.

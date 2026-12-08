@@ -134,6 +134,9 @@ only when your current target demonstrates the need.
 - [ ] Treat ABI/layout measurements as target data even when their driver is native;
   see the [platform convention](development/build-rules.md#target-and-execution-platforms)
   and [compile-only allocator probe](JOURNAL.md#phase-83-foonathan-layout).
+- [ ] Use well-posed numerical fixtures for exact minimizer assertions; test valid
+  result sets when ties matter, preserving meaningful tolerances. See the
+  [nearest-point fixture](JOURNAL.md#phase-83-unique-nearest-fixture).
 - [ ] Fix workload/budgets before runtime-load acceptance; verify input pace,
   observer overhead and delivery, inspecting wait-set work when needed, then
   retain every fresh trial. See

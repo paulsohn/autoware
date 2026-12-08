@@ -656,11 +656,13 @@ TEST(Trajectory, FindFirstNearestIndexLollipopTrajectory)
       traj, *s_opt, query, std::numeric_limits<double>::max(), M_PI / 3));
   }
   {
-    auto query = make_pose(-(3 * cos(M_PI / 12)), 0, -M_PI / 4);
+    // Offset from the circle center so the nearest point is unique across platforms.
+    auto query = make_pose(-(3 * cos(M_PI / 12)), 0.1, -M_PI / 4);
     auto s_opt =
       find_first_nearest_index(traj, query, std::numeric_limits<double>::max(), M_PI / 3);
     ASSERT_TRUE(s_opt.has_value());
-    EXPECT_NEAR(*s_opt, 16.9315, k_epsilon_distance);
+    const double expected_s = 3 + 3 * (2 * M_PI - M_PI / 12 - M_PI / 2);
+    EXPECT_NEAR(*s_opt, expected_s, k_epsilon_distance);
     EXPECT_TRUE(is_within_yaw_and_distance_constraint(
       traj, *s_opt, query, std::numeric_limits<double>::max(), M_PI / 3));
   }
