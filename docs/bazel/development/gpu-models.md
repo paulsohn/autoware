@@ -24,7 +24,10 @@ and hermetic Clang 21.1.8
 with libstdc++ 13.3.0. The default product GPU target is sm_120. Use the stock
 CUDA CRT and Eigen 5.0.1.bcr.1 headers; the selected GNU configuration does not
 need a libc++ policy override or the earlier CRT/invocation-trait patches.
-ARM/SBSA has not been validated.
+For supported generic CUDA targets, combine --config=linux-aarch64 with
+--config=jetpack-7.2.1 to select ARM/SBSA inputs and sm_110. CPU selection,
+GPU architecture and emulator execution remain separate; neither config runs
+an emulator or proves ARM GPU behavior. See the [cross-build scope](../PLAN.md#phase-84--gpu-cross-build-sequence).
 
 CUDA consumers of Eigen must declare @cuda//:libcudacxx as well as their
 Eigen/runtime providers. Run //third_party/cuda:eigen_test on a real GPU to
@@ -72,15 +75,22 @@ and device linking remain enabled.
 
 The frontend option is internal, not a vendor-supported API. Requalify on any
 compiler/toolchain upgrade, including distinct same-basename sources and
-cross-translation-unit device calls. Linux x86_64/sm_120 is qualified; do not
-infer Windows/MSVC or ARM coverage. Run the complete affected consumer suite
+cross-translation-unit device calls. Linux x86_64/sm_120 execution and
+x86-to-AArch64/sm_110 compile/device-link relocation are qualified. Do not infer
+Windows/MSVC or ARM GPU execution coverage. Run the complete affected consumer suite
 and //third_party/cuda:eigen_test plus :rdc_test on the real GPU.
 
 For the GPU-free relocation check, capture the fixture's declared actions and
 replay them under new physical roots. Starlark defines the actions; the Python
 checker exercises those compiler commands and inspects the untouched outputs.
 It requires an existing fixture build and a symbol reader such as the selected
-LLVM toolchain's llvm-nm (pass --nm), or nm on PATH. Its output directory must
+LLVM toolchain's llvm-nm (pass --nm), or nm on PATH. For cross actions, run the
+checker natively and preserve the target inputs before switching configurations.
+Bazel's active execroot can prune ARM-only external links during a native build.
+A temporary input view may link external to the materialized output-base external
+repositories, bazel-out to the actual outputs, and the queried source paths to
+their checkout. Keep the captured action arguments unchanged; see the
+[qualified cross replay](../JOURNAL.md#phase-841-cuda-cross). Its output directory must
 not exist. Run no concurrent Bazel invocation that changes the execution tree.
 
 ```sh

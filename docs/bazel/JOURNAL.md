@@ -38010,3 +38010,66 @@ implementation/API path. Record the portable finding in
 Together with the math correction, composition now has 19 of 21 passing ARM
 runners. The original stopwatch timing tests and eight restored launch timing
 runners remain unqualified; Phase 8.3 stays open.
+
+
+<a id="phase-841-cuda-cross"></a>
+
+## Phase 8.4.1 — CUDA execution tools and ARM target inputs (2026-12-08)
+
+Purpose: qualify the generic CUDA provider's complete existing Eigen/RDC
+fixture surfaces before application SDK consumers. Inspect rules_cuda 0.4.0's
+platform aliases, toolchain configuration and compile/device-link actions, the
+root SDK selection, both kernels/tests, LLVM cross flags and the existing
+relocation checker. The provider has two GPU tests (three active cases) and
+two kernel-library targets; retain their code and declarations. ARM GPU
+execution is unavailable and remains explicitly outside this cross-build gate.
+
+Add linux-sbsa beside linux-x86_64 in the existing checksum-pinned CUDA 13.2.2
+redist declaration. NVIDIA's [release manifest](https://developer.download.nvidia.com/compute/cuda/redist/redistrib_13.2.2.json)
+publishes SBSA inputs; the [Thor setup guide](https://docs.nvidia.com/jetson/agx-thor-devkit/user-guide/latest/setup_jetpack.html)
+uses the ARM64-SBSA package path. Keep the existing release/checksum and all
+component APIs. Multiple platforms activate the maintained alias mechanism: SDK
+headers/libraries follow the target platform while NVCC/NVVM follow execution.
+Add a root jetpack-7.2.1 GPU policy selecting sm_110; combine it explicitly with
+linux-aarch64. Keep the ordinary sm_120 default and CPU profiles independent.
+No toolchain upgrade, new facade, component source edit or rules implementation
+patch is required. Lockfile changes are confined to the CUDA toolchain extension.
+
+Query dependencies of both test executables when inspecting CUDA actions;
+querying only the test labels returns their C++ link actions. The complete graph
+declares six CudaCompile and two CudaDeviceLink actions across the Eigen/RDC
+libraries. Confirm x86 NVCC/NVVM paths, -Xcompiler -target aarch64-linux-gnu,
+ARM CRT/CCCL/cudart paths, compute_110/sm_110 and the existing RDC source-path
+feature. Build both libraries and both executables with linux-aarch64/
+jetpack-7.2.1/runtime/no-agnocast; do not execute ARM GPU tests in QEMU.
+
+Verification: all four cross targets build and link. Executables, host objects
+and the target libcudart have ELF machine 183; NVCC/cicc have machine 62. The
+linked programs request libcudart.so.13, GNU runtimes and the ARM GNU loader.
+Embedded cubins have CUDA machine 190 and sm_110 in the Blackwell-era flag
+field (LLVM ELF.h's mask 0xff00, shift eight). The linked RDC cubin contains
+both kernels and the shared cross-translation-unit device function.
+
+Run the existing six-action relocation checker against the queried ARM RDC
+actions: four PIC/non-PIC compile objects and two device-link objects. All six
+logical-source-path objects are byte-identical across physical roots; all six
+negative controls differ, and same-basename source registration names stay
+distinct. All 24 replayed host objects are AArch64. The first attempt reports
+cuda_runtime.h missing because switching to the native checker prunes ARM-only
+SDK symlinks from the active execroot. The pinned files still exist in the
+output-base repositories. Supply a temporary stable input view linking external
+to those repositories, bazel-out to the real outputs and third_party to the
+checkout, then replay the unchanged actions successfully. This is checker input
+composition, not a compiler/rule fix or binary normalization.
+
+The complete native runtime/no-agnocast GPU suite passes freshly: two Eigen
+cases and one RDC case, zero errors/failures/skips, on the RTX 5070 Laptop GPU
+with driver 595.99.02. Both requested build-event summaries pass; the probe uses
+the same execution environment as the tests. The existing checker and both
+programs retain their standard targets. Analysis/static diff checks pass, and
+all Bazel invocations finish with shutdown. Update the patch preface and
+[registry feedback](UPSTREAM_RCR.md#nvcc-rdc-source-path-identity) to state the
+new compile/link/relocation scope; GPU execution remains native-only. The
+[GPU guide](development/gpu-models.md) owns routine profiles and checker usage.
+Next qualify exact ARM TensorRT inputs and their complete consumer surfaces in
+8.4.2. Full product, physical Thor and ARM GPU behavior remain unverified.

@@ -1,5 +1,6 @@
 Affected module: rules_cuda 0.4.0, non-MSVC NVCC toolchain; qualified compiler
-CUDA redist 13.2.2 / nvcc V13.2.86, Linux x86_64/sm_120.
+CUDA redist 13.2.2 / nvcc V13.2.86: Linux x86_64/sm_120 execution, and
+x86_64 execution tools cross-compiling AArch64/sm_110 objects.
 
 Observed failure: RDC registration identifiers contain the CRC32 of NVCC's
 canonical source path, so independent builds differ despite --frandom-seed.
@@ -13,13 +14,16 @@ vendor-supported interface or post-build binary rewriting. Requalify on upgrades
 
 Verification: the two-root one-kernel probe has equal object hashes. The
 same-basename cross-TU fixture has equal PIC/non-PIC compile and device-link
-objects across physical roots; all six negative-control objects differ. Its real
+objects across physical roots; all six negative-control objects differ. Its native
 GPU behavior and the declared checker pass. All 37 selected generic runners
 and all eight occupancy-grid runners pass under Cyclone DDS/no-agnocast.
 Corrected Linux x86_64 native/OCI/OSTree identity, actual OSTree checkouts and
 both full native product replays pass (68 clean processes each, 2026-12-06).
 Each builder reruns all five CUDA compilations and its device link using only
 its own previously independent outputs; no artifact normalization is applied.
+AArch64/sm_110 compile/device-link objects also pass the same six-object
+positive/negative controls (2026-12-08); both cross-built fixtures link and the
+native CUDA suite passes all three cases. ARM GPU execution is unverified.
 
 Upstream: no associated fix or submitted issue; see docs/bazel/UPSTREAM_RCR.md
 section nvcc-rdc-source-path-identity for the original reproducer and limitations.

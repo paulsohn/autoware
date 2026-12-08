@@ -644,9 +644,15 @@ the [final product result](JOURNAL.md#phase-9223-build-reproducibility).
 This is a pinned-toolchain workaround, not a vendor-supported source-mapping
 API. The frontend option is absent from the public NVCC option reference, and
 NVIDIA documents that [compiler internals may change between releases](https://docs.nvidia.com/cuda/archive/13.2.0/cuda-compiler-driver-nvcc/index.html#nvcc-phases).
-Qualification is CUDA redist 13.2.2/nvcc V13.2.86, Linux x86_64/sm_120 and the
-recorded Clang/GNU runtime. Keep the feature disabled by default upstream;
-requalify compiler upgrades and do not infer MSVC, Windows or ARM coverage.
+Qualification is CUDA redist 13.2.2/nvcc V13.2.86 and the recorded Clang/GNU
+runtime. The 2026-12-08 x86-to-AArch64/sm_110 replay also has six equal logical
+objects and six differing negative controls, with distinct same-basename source
+identities. Cross-built Eigen/RDC executables link as ARM ELFs with sm_110 GPU
+code; all three native GPU cases pass. This extends compilation/device-link and
+relocation coverage, not ARM GPU execution. See the
+[cross qualification](JOURNAL.md#phase-841-cuda-cross). Keep the feature disabled
+by default upstream; requalify compiler upgrades and do not infer MSVC or Windows
+coverage.
 
 The contribution owner is [bazel-contrib/rules_cuda](https://github.com/bazel-contrib/rules_cuda),
 which is distributed through BCR. First discuss the minimal reproducer and the

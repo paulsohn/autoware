@@ -13,7 +13,7 @@ cuda.redist_json(
         "nvrtc",
         "nvvm",
     ],
-    platforms = ["linux-x86_64"],
+    platforms = ["linux-x86_64", "linux-sbsa"],
     sha256 = "89d93e6de640d47eb43c63437fe1be426ed21dd58cc79933a29acbca33c6eeb8",
     version = "13.2.2",
 )
