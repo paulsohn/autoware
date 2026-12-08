@@ -149,7 +149,9 @@ only when your current target demonstrates the need.
 - [ ] Separate external runtime fixtures from product dependencies. Require a
   dedicated instance, explicit endpoint and fresh live-test execution. See
   [external simulator fixtures](development/simulation.md#external-simulator-fixtures).
-- [ ] Separate build metadata/action declarations from executable processing.
+- [ ] Prefer standard/maintained rules before local test helpers; separate build
+  metadata/action declarations from executable processing. Minimize dependency
+  drift and keep components on standard APIs.
   See [build-support languages](development/build-rules.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
 - [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
@@ -3557,6 +3559,31 @@ unverified evidence; do not turn them into passing skips or claim that an ARM
 build proves the module's hardware behavior. Reuse existing targets and suites;
 do not create aggregate targets merely to batch work. Fast DDS still requires
 fresh explicit approval. BEVFormer retains its existing deferral.
+
+### Queued task: dependency portability cleanup
+
+After the already-running gate settles, prioritize this task before additional
+integration tests or dependency expansion. It does not invalidate or block that
+gate. The [dated audit](JOURNAL.md#third-party-portability-audit) inventories all
+40 third_party directories and distinguishes necessary patches from avoidable
+local APIs; follow the [dependency maintenance convention](development/build-rules.md#build-support-languages).
+
+- [ ] Replace application-specific convenience APIs with standard dependency
+  targets and ordinary executable/test rules where practical. Start with
+  Matplotlib; assess the GNU Python, TensorRT/ONNX Runtime and Linux-tool
+  launchers without losing indexed/direct invocation or native loader behavior.
+- [ ] Experiment with onnxruntime_prebuilt 0.2.0 using the exact current 1.32.0
+  archive/checksum, then assess standard rules_python acquisition for SciPy,
+  imageio, transforms3d and hilspy. Preserve the shared NumPy owner and ABI gate.
+- [ ] Evaluate BCR tensorrt_headers separately from proprietary runtime inputs.
+  Do not substitute TensorRT RTX or the library-only BCR systemd overlay for
+  the currently selected SDK/service-manager payloads.
+- [ ] Retain demonstrated compatibility patches. Remove one only after a
+  qualified upstream release or equivalent standard provider supplies its fix;
+  keep missing-provider definitions small and suitable for upstream porting.
+
+Keep commits at validated dependency/consumer boundaries. This task's affected
+module checks are required; unrelated new integration gates wait until it ends.
 
 <a id="phase-81-target-contract"></a>
 

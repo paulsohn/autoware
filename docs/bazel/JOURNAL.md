@@ -36906,3 +36906,76 @@ phase8.3-heaphook-platforms-2026-12-08 experiment cache.
 This completes the allocator module's CPU gate. The dependent wrapper/EKF gates
 and complete core suite remain separate acceptance work. Mock-backed allocator
 behavior does not qualify the physical ARM Agnocast kernel module or device.
+
+<a id="third-party-portability-audit"></a>
+
+## 2026-12-08: Dependency portability audit and queued cleanup
+
+Purpose: assess whether third_party definitions let source components consume
+standard dependencies with minimal local divergence. This is an inspection,
+not a dependency migration or a new runtime qualification. Retain the already
+running ARM gate; queue cleanup before additional integration tests or dependency
+expansion. The permanent rule is in
+[build-support languages](development/build-rules.md#build-support-languages).
+
+Inspect root MODULE selections, every third_party MODULE/BUILD/Starlark file,
+patch preambles, provider READMEs, and source consumers. Count directories and
+MODULE.bazel files separately: there are 40 directories, 17 standalone local
+modules, and 26 patch files across 17 directories. Fourteen directories contain
+registry-patch support without their own module. Directory count therefore does
+not measure the number of dependency forks.
+
+| Inspected owners | Finding and disposition |
+| --- | --- |
+| boost_process, boost_python, cv_bridge, foonathan_memory, lanelet2_python, launch, llvm, rclcpp_components, rclpy, rosdistro, rosidl_core_generators, rosidl_runtime_py, rules_cuda, tf_transformations | Registry releases plus scoped integration/compatibility patches and regressions. Retain demonstrated fixes. Their presence alone does not violate the convention; retirement requires a qualified replacement, not deletion to reduce the patch count. |
+| acados, cgal, cpprestsdk, grid_map, pngpp, spconv | Missing-provider/source definitions with ordinary library targets. acados_codegen performs an actual declared build transformation and is distinct from an environment-only test wrapper. cpprestsdk, pngpp and spconv also contain necessary compatibility patches. Keep these boundaries available; minimize their definitions and pursue upstream-portable support rather than remove working providers. |
+| matplotlibcpp17, tensorrt, onnxruntime | Highest-priority convenience-API review. Source packages call local executable/test macros for Python embedding or native SDK discovery. Keep library/header/runtime providers; seek ordinary rules and standard runtime composition, preserving direct/indexed execution and SDK dlopen behavior. Merely moving the same custom API elsewhere does not remove consumer coupling. No matplotlib_cc_test remains in the working tree. |
+| scipy, imageio, transforms3d, hilspy | Strong candidates for standard rules_python wheel acquisition instead of handwritten archive/BUILD packaging. The pinned RCR requirements do not supply these packages. Preserve existing versions, shared NumPy ownership, data/native-extension layout and complete import/numerical checks. These are replacement candidates, not validated deletions. |
+| python_ml, carla, typesafe_carla | Additional standard Python-acquisition candidates, with real GNU unwinder/native-library, repacking or client-backend requirements. Separate acquisition simplification from runtime initialization; replacing a wheel downloader does not remove those prerequisites. python_ml's GNU bootstrap is a generic runtime concern, but consumers currently depend on its local launcher API. |
+| cuda, deb_payloads, graphics_runtime, s6, systemd, ostree | Root-selected toolchain configuration and generic OS/runtime payload acquisition. They use maintained rules where available and do not reference Autoware/product labels. Keep required payload ownership; standard library-only modules are not necessarily replacements for a complete service runtime. |
+| runtime, ros2cli, rviz2, linux_tools | Generic runtime/index/metadata/tool adapters. No component/product labels appear in their Bazel definitions. Review standard provider support first; preserve SONAME conflict detection, Python import closure, CLI distribution metadata, registered executables and declared utility lookup. with_linux_tools is another source-visible local API to assess. |
+
+Quantify the immediate consumer surface by scanning source BUILD/.bzl call sites:
+matplotlib_cc_binary appears once in one file; gnu_py_binary eight times in five;
+tensorrt_cc_binary eighteen times in sixteen and tensorrt_cc_test once in one;
+onnxruntime_cc_binary once in one; with_linux_tools eleven times in one. Together
+these are 40 declarations across 25 source files, excluding acados_codegen's two
+real generation actions. This is cleanup scope, not proof that all wrappers are
+unnecessary. In particular, loader preparation and standalone registered-command
+behavior must continue to work after any replacement.
+
+Check public BCR/RCR module-directory indexes and candidate release MODULE,
+source metadata and BUILD overlays, not search results alone. On this date:
+
+- BCR [onnxruntime_prebuilt 0.2.0](https://github.com/bazelbuild/bazel-central-registry/tree/main/modules/onnxruntime_prebuilt/0.2.0)
+  is a strong acquisition replacement. Its
+  [version catalog](https://github.com/rimelabs/onnxruntime_prebuilt/blob/v0.2.0/onnxruntime/onnxruntime_redist_versions.json)
+  includes 1.32.0/linux-x64/gpu_cuda12 with exactly our existing NuGet URL and
+  SHA-512. Select that flavor explicitly: its CUDA-13 flavor is a different
+  archive, and the unversioned GPU alias chooses the newest flavor. This finding
+  permits a same-input experiment; it does not qualify its runtime closure or
+  eliminate our TensorRT/cuDNN discovery requirements.
+- BCR [tensorrt_headers 10.16](https://github.com/bazelbuild/bazel-central-registry/blob/main/modules/tensorrt_headers/10.16/overlay/BUILD.bazel)
+  provides public headers, not proprietary runtime libraries. It may simplify
+  the header provider after matching the selected SDK's API. rules_tensorrt_rtx
+  targets a different product and is not a drop-in replacement for this TensorRT.
+- BCR [systemd 260.1.bcr.2](https://github.com/bazelbuild/bazel-central-registry/blob/main/modules/systemd/260.1.bcr.2/overlay/BUILD.bazel)
+  builds libsystemd/libudev; it does not provide the service manager, helpers and
+  filesystem payload supplied by our Ubuntu runtime provider. Do not count its
+  existence as a removable local systemd provider.
+- RCR [onnxruntime_vendor 0.1.0-2.rcr.0](https://github.com/openrobotics/ros-central-registry/blob/main/modules/onnxruntime_vendor/0.1.0-2.rcr.0/overlay/BUILD.bazel)
+  exposes environment/CMake packaging, not a compiled ONNX Runtime library.
+  The inspected indexes have no exact acados, cgal, grid_map, matplotlibcpp17,
+  cpprestsdk or spconv implementation module to substitute directly. Missing
+  registry support justifies minimal local definitions; it does not justify
+  application-specific public rule families.
+
+Verification is read-only file/call-site inspection and public registry metadata
+comparison. No dependency pins, patches or runtime sources change in this audit;
+no new build/test was run for it. The bounded next task is Matplotlib/runtime API
+cleanup, followed by same-input ONNX acquisition and the four simpler Python
+providers. More involved SDK/runtime adapters follow with their complete existing
+consumer suites. Keep compatibility patches until equivalent upstream behavior
+is actually qualified. Do not promise a count of removable modules from metadata
+inspection alone, or count unchanged passing gates as validation of a future
+replacement.

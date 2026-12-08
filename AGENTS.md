@@ -160,8 +160,17 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   or patch when a current target exposes the need; do not pre-apply anticipated
   fixes.
 - Keep build metadata and action declarations in Starlark; use declared tools
-  for content processing and runtime behavior. Follow the
+  for content processing and runtime behavior. Prefer standard and maintained
+  test rules; local helpers require a demonstrated gap, with narrow reuse of an
+  existing launcher preferred over a new custom rule family. Keep application
+  libraries as dependencies/configuration rather than application-specific test
+  rule families; generic language/runtime adapters are a separate concern. Follow the
   [build-support language convention](docs/bazel/development/build-rules.md#build-support-languages).
+- Minimize changes under `third_party/`; prefer definitions matching pinned
+  BCR/RCR releases and keep necessary dependency fixes suitable for upstream
+  porting. Source components should consume standard dependency APIs rather than
+  newly invented APIs that require our vendored variant. Keep product/test runtime
+  composition in `bazel/`; see the linked build-support convention.
 - Define integration tasks at module/package scope and identify the complete
   existing test suite and required behavior checks before implementation.
   Declare a module task successful only after that whole suite passes in the

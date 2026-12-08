@@ -139,6 +139,22 @@ declarations. Generate metadata already known during analysis with
 `ctx.actions.symlink` for declared file links. Prefer established packaging rules
 over custom assembly scripts.
 
+Prefer standard rules and maintained upstream helpers for tests too. Add a local
+test macro or launcher only for a demonstrated gap that those rules do not cover;
+reuse an existing thin launcher where practical, preserve the ordinary compiled
+target and original assertions, and document the exception. Avoid adding custom
+test-rule families merely to supply environment settings.
+Keep application libraries such as Matplotlib in dependency and configuration
+declarations. A language/runtime boundary such as C++ embedding Python can
+justify a generic adapter; an application library does not justify its own
+test-rule family.
+Minimize changes under third_party/ and prefer the pinned BCR/RCR definitions.
+Keep necessary fixes narrowly scoped and suitable for upstream porting, preserving
+the dependency's public API whenever possible. Source components should consume
+standard dependency interfaces rather than become tied to a local fork's helper
+API. Put product/test runtime composition under bazel/; a useful upstream API
+proposal need not become an application dependency before upstream accepts it.
+
 Check provider metadata with a Starlark analysis test. Keep executable tests for
 generated-file contents, imports, serialization, resource lookup, and runtime
 behavior. For example, `//bazel/interfaces:descriptor_test` checks declared
