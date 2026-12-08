@@ -37863,3 +37863,42 @@ complete-suite rerun or source fix is performed for this inspection; Phase 8.3
 remains open. Next handle the geometry progress invariant and linspace endpoint
 contract as separate implementation tasks, preserving existing assertions and
 requiring each module's complete native and ARM suites before acceptance.
+
+
+<a id="phase-83-linspace-endpoint"></a>
+
+## Phase 8.3 — preserve the requested linspace endpoint (2026-12-08)
+
+Purpose: complete autoware_utils_math's CPU gate without weakening its original
+endpoint assertions. Inspect range.hpp, both original range fixtures and the
+[arithmetic diagnosis](#phase-83-utility-failure-inspection). CMake and Bazel
+both collect all original test/*.cpp sources into test_autoware_utils_math;
+there are 40 active cases and no hardware prerequisite. The existing descending
+1-to-0 fixtures, with six and eleven samples, provide the regression.
+
+With contraction, start + (num - 1) * step is a rounded approximation rather
+than the requested endpoint. The original ARM suite fails both zero-endpoint
+assertions, and a native actual-header FMA reducer independently returns
+-5.551115123125783e-17. For num >= 2, assign out.back() = stop_double after
+filling the vector. Keep the original num == 0/1 returns, interior calculation,
+output type, test literals and EXPECT_DOUBLE_EQ checks. No compiler flags,
+Bazel definitions or source tests change. This is an implementation correction
+independent of ROS version or emulator speed.
+
+Verification: the complete @autoware_utils_math//:test_autoware_utils_math suite
+passes freshly on native x86-64 with runtime/no-agnocast, and on ARM with
+linux-aarch64/runtime/no-agnocast/qemu/expensive, the graphics VM runner and
+LD_LIBRARY_PATH=lib. Both execute all 40 cases with zero errors, failures,
+skips or disabled cases. A third complete native run passes all 40 with the
+experiment-specific option
+--per_file_copt=external/autoware_utils_math.*/test/.*@-mfma, exercising the
+header's arithmetic through the original tests. No test filters are used.
+Build-event labels match the requested gate; ELF inspection confirms x86-64
+and AArch64 test binaries. Targeted clang-format and diff checks pass.
+
+Upstream main still has the original calculation on 2026-12-08 (range.hpp blob
+9828435d4a32734ca6c626ca2c40f3854d258401); scoped linspace/FMA PR searches
+find no matching correction. Record the reproducible finding in
+[AWF feedback](UPSTREAM_AWF.md#linspace-endpoint-under-fused-arithmetic).
+No colcon/older-distribution gate or real ARM hardware execution is claimed.
+Geometry and timing-sensitive utility/launch gates are separate module tasks.

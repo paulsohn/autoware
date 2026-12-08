@@ -4131,3 +4131,30 @@ the original expected literal. The Lyrical tracker's
 constructors for C++20 and is related toolchain work, not this fixture correction.
 This finding concerns portable numerical tests, not a Lyrical algorithm defect.
 See the [reproduction and complete module evidence](JOURNAL.md#phase-83-unique-nearest-fixture).
+
+
+## Linspace endpoint under fused arithmetic
+
+- [ ] Associate a matching upstream correction. Checked 2026-12-08: main
+  retains the original calculation; scoped linspace and FMA PR searches find
+  no matching fix. No upstream submission is recorded.
+
+The [upstream range.hpp](https://github.com/autowarefoundation/autoware_utils/blob/main/autoware_utils_math/include/autoware_utils_math/range.hpp),
+blob 9828435d4a32734ca6c626ca2c40f3854d258401, calculates every sample as
+start + i * step. Its existing descending 1-to-0 fixtures with six and eleven
+samples return -5.551115123125783e-17 at the final sample under fused arithmetic,
+failing the original EXPECT_DOUBLE_EQ-to-zero assertions. The failure occurs
+on ARM and in a native x86-64 actual-header reducer compiled with -O1 -mfma;
+it does not require QEMU or a ROS API change.
+
+For num >= 2, assign the final sample to the already converted stop_double.
+Preserve the zero/one-sample behavior, interior calculation and original tests;
+do not relax tolerances or disable contraction globally. The complete original
+40-case suite passes on native x86-64, native x86-64 with FMA enabled for test
+translation units, and AArch64 in the pinned Ubuntu VM. All reports have no
+errors, failures, skips or disabled cases. Toolchain: Clang 21.1.8/libstdc++
+13.3.0, C++23, runtime/no-agnocast and Cyclone DDS. No physical ARM or colcon
+qualification is claimed.
+
+This finding and its implementation correction share their signed-off source
+commit. See the [diagnosis and complete module evidence](JOURNAL.md#phase-83-linspace-endpoint).

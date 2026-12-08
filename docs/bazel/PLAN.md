@@ -3581,12 +3581,14 @@ restored; their three ARM runners remain unqualified. The [core-context](JOURNAL
 scaled budgets. Their five ARM runners remain unqualified with the restored
 ordinary deadlines; the earlier runs remain historical behavior evidence.
 Map/localization therefore retains 63 of 68 current passing runners,
-planning/API 37 of 39, and composition 17 of 21. Sensing/perception/control
-passes all 28. The [utility failure inspection](JOURNAL.md#phase-83-utility-failure-inspection)
-identifies FMA-sensitive geometry recursion and linspace endpoints; source fixes
-and complete-suite validation remain pending. The stopwatch failures remain
-unqualified timing checks, with original tests unchanged.
-These eleven unqualified runners keep Phase 8.3 open. Reuse unchanged
+planning/API 37 of 39, and composition 18 of 21. Sensing/perception/control
+passes all 28. The [linspace endpoint correction](JOURNAL.md#phase-83-linspace-endpoint)
+passes the complete native, native-FMA and ARM math suites. The
+[utility failure inspection](JOURNAL.md#phase-83-utility-failure-inspection)
+identifies FMA-sensitive geometry recursion; its source fix and complete-suite
+validation remain pending. The stopwatch failures remain unqualified timing
+checks, with original tests unchanged.
+These ten unqualified runners keep Phase 8.3 open. Reuse unchanged
 plotting/product evidence where implementation and configuration are unchanged.
 
 

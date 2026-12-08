@@ -69,6 +69,8 @@ std::vector<double> linspace(const T start, const T stop, const size_t num)
   for (size_t i = 0; i < num; i++) {
     out.push_back(start_double + static_cast<double>(i) * step);
   }
+  // Preserve the requested endpoint even when the arithmetic is contracted.
+  out.back() = stop_double;
 
   return out;
 }
