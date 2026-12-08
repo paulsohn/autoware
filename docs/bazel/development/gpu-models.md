@@ -132,9 +132,14 @@ CUDA-blackboard subscriber is not an Agnocast message peer.
 ## TensorRT SDK and native tests
 
 Consumers declare `@tensorrt` for the selected headers/shared libraries and the
-CUDA runtime explicitly. The current local SDK module pins TensorRT
-10.16.1.11-1+cuda13.2 on Linux x86_64; it has no ARM or JetPack 10.16.2 support
-claim. Vendor headers are system includes, leaving package warnings intact.
+CUDA runtime explicitly. The local provider selects between two pinned SDK
+bundles: TensorRT 10.16.1.11-1+cuda13.2 for Linux x86_64, and
+10.16.2.10-1+cuda13.2 for AArch64 targeting the JetPack 7.2.1 baseline. These are
+product SDK choices, not intrinsic CPU version requirements; the current
+provider uses CPU selection to distinguish the two supported bundles. Public
+component labels stay unchanged. ARM support covers API/build/link inputs;
+GPU behavior is qualified natively. Vendor headers are system includes,
+leaving package warnings intact. See [SDK evidence](../JOURNAL.md#phase-842-tensorrt-provider).
 Keep CMake-only finder logic out of Bazel when direct headers/libraries/version
 providers satisfy the actual consumer.
 

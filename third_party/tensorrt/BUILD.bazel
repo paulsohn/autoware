@@ -9,16 +9,37 @@ exports_files([
 
 alias(
     name = "tensorrt",
-    actual = "@tensorrt_artifacts//:tensorrt",
+    actual = select({
+        "@platforms//cpu:aarch64": "@tensorrt_artifacts_aarch64//:tensorrt",
+        "//conditions:default": "@tensorrt_artifacts//:tensorrt",
+    }),
 )
 
 filegroup(
     name = "runtime_libs",
     srcs = [
         "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
-        "@tensorrt_artifacts//:runtime_libs",
-        "@tensorrt_libgcc//:lib/libgcc_s.so.1",
-    ],
+        ":libgcc_runtime",
+    ] + select({
+        "@platforms//cpu:aarch64": ["@tensorrt_artifacts_aarch64//:runtime_libs"],
+        "//conditions:default": ["@tensorrt_artifacts//:runtime_libs"],
+    }),
+)
+
+alias(
+    name = "nvinfer_runtime",
+    actual = select({
+        "@platforms//cpu:aarch64": "@tensorrt_artifacts_aarch64//:usr/lib/aarch64-linux-gnu/libnvinfer.so.10",
+        "//conditions:default": "@tensorrt_artifacts//:usr/lib/x86_64-linux-gnu/libnvinfer.so.10",
+    }),
+)
+
+alias(
+    name = "libgcc_runtime",
+    actual = select({
+        "@platforms//cpu:aarch64": "@tensorrt_libgcc_aarch64//:lib/libgcc_s.so.1",
+        "//conditions:default": "@tensorrt_libgcc//:lib/libgcc_s.so.1",
+    }),
 )
 
 tensorrt_cc_test(

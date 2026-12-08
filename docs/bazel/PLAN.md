@@ -3615,8 +3615,8 @@ provider/component retains its own complete build gate and separate commit.
 | Subphase | Scope and exit gate | Status |
 | --- | --- | --- |
 | 8.4.1 | Qualify pinned CUDA 13.2.2 target SDK selection and x86 execution tools. Cross-build the existing Eigen and two-source RDC fixtures for AArch64/sm_110; inspect host ELF, embedded GPU code and device-link actions, and retain native GPU regression coverage. | Complete, 2026-12-08: both cross fixtures link; ARM relocation controls and all three native GPU cases pass. [Evidence](JOURNAL.md#phase-841-cuda-cross). No ARM GPU execution claim. |
-| 8.4.2 | Select exact JetPack-compatible ARM TensorRT inputs, qualify provider/API/link closure and build complete TensorRT common/plugins surfaces. Keep native SDK/runtime selection working. | Next: inspect exact ARM SDK availability. |
-| 8.4.3 | Cross-build the complete occupancy-grid module, including CUDA kernels and fusion executables/tests; inspect ARM/GPU outputs and dependencies. | Pending provider gates. |
+| 8.4.2 | Select exact JetPack-compatible ARM TensorRT inputs, qualify provider/API/link closure and build complete TensorRT common/plugins surfaces. Keep native SDK/runtime selection working. | Complete, 2026-12-08: [SDK/common/plugin evidence](JOURNAL.md#phase-842-tensorrt-provider) and [sparse prerequisite](JOURNAL.md#phase-842-spconv-cross). All 17 cross targets build; seven native runners cover 47 distinct active cases. ARM GPU execution remains unverified. |
+| 8.4.3 | Cross-build the complete occupancy-grid module, including CUDA kernels and fusion executables/tests; inspect ARM/GPU outputs and dependencies. | Next; provider gates are ready. |
 | 8.4.4 | Expand through the selected modular_replay closure, resolving only exposed architecture-specific dependencies and recording any unavailable provider precisely. | Pending component gates. |
 
 

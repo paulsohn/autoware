@@ -5,12 +5,13 @@ package(default_visibility = ["//visibility:public"])
 
 tensorrt_headers(
     name = "headers",
-    hdrs = glob(["usr/include/x86_64-linux-gnu/*.h"]),
+    include_dir = "usr/include/@MULTIARCH@",
+    hdrs = glob(["usr/include/@MULTIARCH@/*.h"]),
 )
 
 [cc_import(
     name = name,
-    shared_library = "usr/lib/x86_64-linux-gnu/lib" + name + ".so.10",
+    shared_library = "usr/lib/@MULTIARCH@/lib" + name + ".so.10",
 ) for name in [
     "nvinfer",
     "nvinfer_plugin",
@@ -20,7 +21,7 @@ tensorrt_headers(
 cc_library(
     name = "tensorrt",
     target_compatible_with = [
-        "@platforms//cpu:x86_64",
+        "@platforms//cpu:@CPU@",
         "@platforms//os:linux",
     ],
     deps = [
@@ -33,7 +34,7 @@ cc_library(
 
 filegroup(
     name = "runtime_libs",
-    srcs = glob(["usr/lib/x86_64-linux-gnu/*.so*"]),
+    srcs = glob(["usr/lib/@MULTIARCH@/*.so*"]),
 )
 
-exports_files(["usr/lib/x86_64-linux-gnu/libnvinfer.so.10"])
+exports_files(["usr/lib/@MULTIARCH@/libnvinfer.so.10"])

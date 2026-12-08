@@ -38123,3 +38123,71 @@ separate module commits. Update the patch preface with ARM compilation scope
 without changing its diff hunks. Static diff checks pass and Bazel is shut
 down after each gate. This qualifies source/API-preserving archive selection,
 not physical Thor execution.
+
+
+<a id="phase-842-tensorrt-provider"></a>
+
+## Phase 8.4.2 — target-selected TensorRT SDK provider (2026-12-08)
+
+Purpose: provide the exact ARM SDK baseline without changing native TensorRT
+inputs or component APIs. Inspect the local provider, native SDK helper/test,
+common/cache/plugin suites and product profile metadata. The
+[JetPack 7.2.1 archive](https://developer.nvidia.com/embedded/jetpack/downloads/archive-7.2.1)
+specifies TensorRT 10.16.2. The generic CUDA SBSA index does not carry that
+release, but NVIDIA's [Jetson common r39.2 index](https://repo.download.nvidia.com/jetson/common/dists/r39.2/main/binary-arm64/Packages.gz)
+publishes 10.16.2.10-1+cuda13.2 with filenames/checksums. Select libnvinfer10,
+both header packages, libnvinfer-plugin10, libnvonnxparsers10 and parser-dev;
+the six archives total 2,331,985,048 bytes. Pin every SHA-256 in pins.bzl and
+extract payloads through repository rules without installing packages.
+
+Retain native 10.16.1.11 and declare a separate lazy ARM artifact repository.
+Parameterize the existing repository rule's archive lists, multiarch path and
+CPU constraint; parameterize the header provider's system-include path. Select
+SDK/runtime artifacts at the public provider boundary using target constraints,
+including a checksum-pinned ARM build of the existing GNU unwinder 12.2.0.
+Keep @tensorrt, its test/binary helpers and component deps unchanged. The
+helper obtains nvinfer/unwinder files through logical provider aliases. Both
+bundles have ABI major ten. Different minor versions reflect preserved native
+and selected JetPack SDK baselines, not an architectural TensorRT requirement;
+CPU currently distinguishes these two supported bundles.
+
+Update the root-owned traffic_light_profile substitution with the selected
+SDK's complete version. Verify the generated JSON independently in both
+configurations: native 10.16.1.11-1+cuda13.2 and ARM 10.16.2.10-1+cuda13.2.
+Architecture-selecting libraries while retaining a native-only product version
+would mislabel engine-cache/preparation policy. Concrete policy remains in
+bazel/runtime; components retain parameterized compiler/library APIs.
+
+Verification: @tensorrt//:tensorrt, :runtime_libs and :runtime_abi_test, plus
+the product metadata target, build with linux-aarch64/jetpack-7.2.1/runtime/
+no-agnocast. The SDK DSO and ABI test's underlying executable are AArch64 ELFs.
+No ARM GPU test is executed. Native runtime/no-agnocast passes all five
+affected runners, without filters: SDK ABI one case; original common 13;
+common runtime/cache companion 11; original plugin reference kernels 18;
+plugin loading/serialization/execution companion two. All 45 cases pass with
+zero errors, failures, skips or disabled cases; build-event labels match.
+The existing native GPU probe remains valid in this execution environment.
+
+Build the complete common/plugin ARM surfaces and both root companions as a
+consumer check. All common targets, its original test executable and cache
+companion build, along with the plugin CUDA DSO/reference test. Their inspected
+ELFs are AArch64. Full plugin composition fails at the pre-existing x86
+libspconv.so import (ld.lld: incompatible with aarch64linux): eight of thirteen
+top-level targets finish. Resolve that dependency in the separate
+[sparse-provider boundary](#phase-842-spconv-cross), 77ad7f6fa, using the ARM
+assets from the same upstream release. Do not omit any sparse plugin.
+
+The corrected complete build passes all 17 sparse/common/plugin and root
+companion targets. The common, CUDA-ops and complete plugin DSOs and inspected
+test executables are AArch64 ELFs. Re-run both sparse native tests plus the
+entire 20-case plugin regression; all 22 cases pass with zero errors, failures
+or skips. Together with the unchanged SDK/common/cache receipts, seven native
+runners cover 47 distinct active cases. Both native and ARM metadata JSON
+versions match their respective pinned SDKs.
+
+The TensorRT provider and selected common/plugin API/build/native behavior
+gates are qualified; Phase 8.4.2 is complete with ARM GPU execution explicitly
+unverified. Proceed to the occupancy-grid cross-build in 8.4.3. No Autoware source/original test or
+CMake changes are made. Static diff checks and JSON/profile checks pass; all
+Bazel invocations finish with shutdown. SDK package acquisition and target
+selection are reusable independently of the product that consumes them.

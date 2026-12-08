@@ -41,9 +41,9 @@ def _native_program(name, srcs, deps, data, local_defines, dynamic_deps, run_und
         local_defines = local_defines,
     )
     runtime_files = [
-        Label("@tensorrt_artifacts//:usr/lib/x86_64-linux-gnu/libnvinfer.so.10"),
+        Label("//:nvinfer_runtime"),
         Label("@llvm//runtimes/libstdcxx:libstdcxx_shared_soname"),
-        Label("@tensorrt_libgcc//:lib/libgcc_s.so.1"),
+        Label("//:libgcc_runtime"),
     ] + runtime_libraries
     runner_args = ["--run-under", "$(rlocationpath " + str(run_under) + ")"] if run_under else []
     runner_data = [run_under] if run_under else []

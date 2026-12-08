@@ -14,7 +14,7 @@ cuda = use_extension("@rules_cuda//cuda:extensions.bzl", "toolchain")
 use_repo(cuda, "cuda")
 
 sdk = use_extension("//:repositories.bzl", "sdk")
-use_repo(sdk, "tensorrt_artifacts")
+use_repo(sdk, "tensorrt_artifacts", "tensorrt_artifacts_aarch64")
 
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
@@ -23,4 +23,11 @@ http_archive(
     build_file_content = "exports_files(glob([\"lib/libgcc_s.so*\"]))\n",
     sha256 = "f3899c26824cee023f1e360bd0859b0e149e2b3e8b1668bc6dd04bfc70dcd659",
     urls = ["https://conda.anaconda.org/conda-forge/linux-64/libgcc-ng-12.2.0-h65d4601_19.tar.bz2"],
+)
+
+http_archive(
+    name = "tensorrt_libgcc_aarch64",
+    build_file_content = "exports_files(glob([\"lib/libgcc_s.so*\"]))\n",
+    sha256 = "0dd30553f6f38b011c9c81471a50f85e98a79e4dd672fdc1fc97904b54b5419b",
+    urls = ["https://conda.anaconda.org/conda-forge/linux-aarch64/libgcc-ng-12.2.0-h607ecd0_19.tar.bz2"],
 )

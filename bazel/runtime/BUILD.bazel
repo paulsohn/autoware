@@ -1,5 +1,5 @@
 load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
-load("@tensorrt//:pins.bzl", "TENSORRT_VERSION")
+load("@tensorrt//:pins.bzl", "TENSORRT_AARCH64_VERSION", "TENSORRT_VERSION")
 load(":defs.bzl", "executable_template")
 load(":cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@launch_ros//:defs.bzl", "launch_ros_binary")
@@ -198,7 +198,10 @@ expand_template(
     name = "traffic_light_profile",
     template = "traffic_light_fp16.json.in",
     out = "traffic_light_fp16.json",
-    substitutions = {"@TENSORRT_VERSION@": TENSORRT_VERSION},
+    substitutions = select({
+        "@platforms//cpu:aarch64": {"@TENSORRT_VERSION@": TENSORRT_AARCH64_VERSION},
+        "//conditions:default": {"@TENSORRT_VERSION@": TENSORRT_VERSION},
+    }),
 )
 
 py_binary(
