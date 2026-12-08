@@ -9,6 +9,9 @@ crate.from_cargo(
     name = "heaphook_crates",
     cargo_toml = "//:Cargo.toml",
     cargo_lock = "//:Cargo.lock",
-    platform_triples = ["x86_64-unknown-linux-gnu"],
+    platform_triples = [
+        "x86_64-unknown-linux-gnu",
+        "aarch64-unknown-linux-gnu",
+    ],
 )
 use_repo(crate, "heaphook_crates")

@@ -36870,3 +36870,39 @@ The complete original CPU suites and their root companions are still separate
 unfinished Phase 8.3 acceptance work; their inventory is not a passing result.
 Kernel-dependent execution, GPU/device behavior, physical Thor performance and
 ARM deployable-image assembly remain outside this product behavior result.
+
+<a id="phase-83-heaphook-platforms"></a>
+
+## 2026-12-08: Phase 8.3 ARM heap-hook crate selection
+
+Purpose: make the declared allocator prerequisite available to ARM core tests.
+The wrapper unit suite and EKF companion fail analysis through runtime_index ->
+agnocast_heaphook -> heaphook_crates/libc: the generated crate target is explicitly
+incompatible with the ARM platform. Inspect agnocast_heaphook's MODULE/BUILD,
+Cargo manifest/lock and the generated crate constraints. Its from_cargo declaration
+lists only x86_64-unknown-linux-gnu. The Rust toolchain already supports ARM;
+crate target metadata is the missing prerequisite.
+
+Add aarch64-unknown-linux-gnu to that existing platform_triples list, retaining
+x86-64. Keep Cargo versions, features, Rust sources, the production glibc-floor
+configuration and allocator interposition unchanged. The list declares available
+crate configurations; root still selects the application platform independently
+of native execution tools. Do not disable the test prerequisite or substitute a
+host-built heap hook.
+
+Verification: the complete @agnocast_heaphook//:unit_tests suite passes all 26
+Rust tests freshly on native x86-64 and inside the ARM VM, with zero failed,
+ignored or filtered cases. Use runtime/no-agnocast, plus linux-aarch64/qemu/
+expensive and execution-configured VM run_under for ARM. The original
+@agnocastlib//:integration_heaphook also passes both ARM cases: allocation switches
+between ordinary and shared mappings with publisher borrowing, and forked child
+allocation remains private. Its declared initializer/shutdown mock avoids a
+kernel-module requirement while the actual ARM heap hook is preloaded into the
+final C++ process. The produced shared library is little-endian ELF64 AArch64.
+All three runner XML reports have no errors, failures or skips. Retain logs,
+XML, library hash/architecture and source diff in the dated
+phase8.3-heaphook-platforms-2026-12-08 experiment cache.
+
+This completes the allocator module's CPU gate. The dependent wrapper/EKF gates
+and complete core suite remain separate acceptance work. Mock-backed allocator
+behavior does not qualify the physical ARM Agnocast kernel module or device.
