@@ -37265,3 +37265,35 @@ launcher output and selected runtime inputs are unchanged. No simulator,
 deployment-export or Fast DDS rerun is required. This qualifies acquisition and
 runtime layout for the existing x86 profile, not new SDK versions, ARM providers
 or model-quality equivalence.
+
+<a id="python-provider-coverage-direction"></a>
+
+## 2026-12-08: Python provider interfaces and source-build coverage
+
+Purpose: distinguish preserving an upstream consumer interface from preserving
+or standardizing the provider's acquisition method. Inspect the current Hilspy
+module, its wheel overlay and the CARLA v2 Python dependency. CARLA imports
+Hilspy's public interface; it does not require pip.parse or know whether the
+native implementation was supplied by a wheel or compiled from source.
+
+Retain the qualified Hilspy provider: the proposed pip.parse conversion changes
+acquisition without increasing source-build coverage or improving its consumer
+contract. Drop that unvalidated conversion. Keep the existing wheel URL/hash,
+native extension, package metadata, public @hilspy target and CARLA definitions.
+No pip-based replacement was tested or accepted. Likewise, do not pursue
+SciPy/imageio/transforms3d acquisition-only conversions as a cleanup objective.
+
+Defer the wider strategy for Python-bundled native binaries. Prioritize broader
+build coverage and gradually replace prebuilt pip/pip_ros inputs with source-built
+providers where practical, preserving public imports, APIs and target contracts.
+A later source-build task must identify the native dependencies and ABI boundary
+and pass the complete affected module/consumer suites; the choice of a wheel or
+a source build remains internal to the provider. The
+[maintenance convention](development/build-rules.md#build-support-languages)
+owns this rule, and the adoption checklist links to it.
+
+Verification: Hilspy's tracked files match the accepted commit exactly, and the
+proposed requirements.txt is absent. The remaining changes are documentation
+only; no builds or runtime tests were run. Reuse the existing qualified provider
+and consumer evidence. Source-building Hilspy or other native Python dependencies
+is future work, not an acceptance claim from this decision.

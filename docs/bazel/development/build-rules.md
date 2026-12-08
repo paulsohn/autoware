@@ -152,7 +152,11 @@ Minimize changes under third_party/ and prefer the pinned BCR/RCR definitions.
 Keep necessary fixes narrowly scoped and suitable for upstream porting, preserving
 the dependency's public API whenever possible. Source components should consume
 standard dependency interfaces rather than become tied to a local fork's helper
-API. Put product/test runtime composition under bazel/; a useful upstream API
+API. Preserve consumer-facing imports, APIs and target contracts; acquisition
+and source-versus-wheel selection are provider implementation choices. Do not
+replace a qualified acquisition path solely to adopt pip or pip_ros when neither
+consumer behavior nor build coverage improves.
+Put product/test runtime composition under bazel/; a useful upstream API
 proposal need not become an application dependency before upstream accepts it.
 
 Check provider metadata with a Starlark analysis test. Keep executable tests for

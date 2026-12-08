@@ -154,7 +154,8 @@ only when your current target demonstrates the need.
   [external simulator fixtures](development/simulation.md#external-simulator-fixtures).
 - [ ] Prefer standard/maintained rules before local test helpers; separate build
   metadata/action declarations from executable processing. Minimize dependency
-  drift and keep components on standard APIs.
+  drift and keep components on standard APIs. Preserve consumer interfaces
+  without requiring a particular acquisition tool.
   See [build-support languages](development/build-rules.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
 - [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
@@ -3577,8 +3578,6 @@ local APIs; follow the [dependency maintenance convention](development/build-rul
 - [x] Adopt onnxruntime_prebuilt 0.2.0 using the exact current 1.32.0
   archive/checksum; preserve the complete provider and Diffusion Planner gate.
   See [maintained acquisition qualification](JOURNAL.md#onnxruntime-maintained-acquisition).
-- [ ] Assess standard rules_python acquisition for SciPy, imageio, transforms3d
-  and hilspy. Preserve the shared NumPy owner and ABI gate.
 - [ ] Evaluate BCR tensorrt_headers separately from proprietary runtime inputs.
   Do not substitute TensorRT RTX or the library-only BCR systemd overlay for
   the currently selected SDK/service-manager payloads.
@@ -3591,10 +3590,20 @@ module checks are required; unrelated new integration gates wait until it ends.
 
 The optional goal-planner C++ plotting examples are now deliberately excluded
 from integration coverage, and their third-party provider is removed; see the
-[scope decision](#future-python-goal-planner-visualizations). Other launcher and
-acquisition replacements remain queued. The three ARM core plotting suites pass
+[scope decision](#future-python-goal-planner-visualizations). Other launcher
+assessments remain queued. The three ARM core plotting suites pass
 their [complete module gates](JOURNAL.md#phase-83-plotting-runtime); other core
 CPU suites remain separate acceptance work.
+
+Defer the strategy for Python-bundled native binaries. Prioritize broader build
+coverage and gradually reduce reliance on prebuilt pip/pip_ros inputs through
+source-built providers where practical, while preserving public imports, APIs
+and Bazel targets. Retain the qualified SciPy, imageio, transforms3d and Hilspy
+providers; changing their acquisition helper alone is not a coverage improvement.
+CARLA consumes Hilspy's interface independently of whether its implementation
+comes from a wheel or a source build. A future provider change must qualify its
+native dependencies and complete affected consumer suite. See the
+[decision](JOURNAL.md#python-provider-coverage-direction).
 
 <a id="phase-81-target-contract"></a>
 
