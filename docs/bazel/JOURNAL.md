@@ -38073,3 +38073,53 @@ new compile/link/relocation scope; GPU execution remains native-only. The
 [GPU guide](development/gpu-models.md) owns routine profiles and checker usage.
 Next qualify exact ARM TensorRT inputs and their complete consumer surfaces in
 8.4.2. Full product, physical Thor and ARM GPU behavior remain unverified.
+
+
+<a id="phase-842-spconv-cross"></a>
+
+## Phase 8.4.2 — select the sparse-convolution SDK by target CPU (2026-12-08)
+
+Purpose: remove the x86-only sparse SDK import exposed by the TensorRT plugin
+ARM link. All plugin C++/CUDA sources compile, but ld.lld rejects libspconv.so
+as incompatible with aarch64linux. Inspect the provider and its two existing
+tests, the complete plugin surfaces and the
+[existing upstream release](https://github.com/autowarefoundation/spconv_cpp/releases/tag/spconv_v2.3.8%2Bcumm_v0.5.3%2Bcu130-rev1).
+No local spconv/cumm source snapshot is present. Release metadata publishes
+both arm64 packages and SHA-256 asset digests alongside the selected amd64
+packages; its Thor support is already included.
+
+Retain spconv 2.3.8/cumm 0.5.3 cu130-rev1, native hashes and the existing
+TensorView header correction. Add a lazy ARM artifact repository, parameterize
+the package/checksum lists and SDK CPU constraint, and select the library/header
+provider plus runtime-library file by target CPU. Preserve @spconv's standard
+public labels, CUDA dependencies and GNU runtime requirement. Declare platforms
+in this module before using its constraint labels: repository mappings do not
+inherit another module's direct dependencies. The first analysis exposes this
+missing declaration; adding it completes the graph. No application source or
+new test/helper rule is needed.
+
+ARM asset pins are cumm_0.5.3_arm64.deb, SHA-256
+47d1fdeeaf514933314c47c53d6bd043792ec81cf65ff7496cd3048b94fc3399, and
+spconv_2.3.8_arm64.deb, SHA-256
+6f01be6718fc1984c6458e6c34359808aa3ee5acd8465060e12c6c687057abeb.
+The published digests match the fetched inputs. Extraction and the unchanged
+header patch run inside the provider repository; no host installation occurs.
+
+Verification: @spconv//:all builds with linux-aarch64/jetpack-7.2.1/runtime/
+no-agnocast, including both existing test executables. SDK ELF inspection gives
+machine 183 for ARM and 62 for native. Both original native runners pass
+freshly: abi_test executes its GNU container, ownership, conversion rejection
+and actual GPU sort checks; point2voxel_test executes its borrowed-view/repeated
+voxelization case. Both exit zero, with no skips. The complete native plugin
+regression also passes all 18 original kernel cases and both loading/engine
+cases. Every expected test summary and XML report is present, without errors
+or failures. ARM GPU execution is not claimed.
+
+The selected provider fixes the linker cause without removing sparse plugins.
+Cross consumer evidence, using the separately prepared ARM TensorRT SDK,
+reaches all 17 sparse/common/plugin and root-companion build targets; the
+TensorRT-provider task records that complete combined closure. Keep these as
+separate module commits. Update the patch preface with ARM compilation scope
+without changing its diff hunks. Static diff checks pass and Bazel is shut
+down after each gate. This qualifies source/API-preserving archive selection,
+not physical Thor execution.

@@ -18,6 +18,7 @@ spconv_headers(
 
 cc_library(
     name = "spconv",
+    target_compatible_with = ["@platforms//cpu:@CPU@", "@platforms//os:linux"],
     deps = [
         ":headers",
         ":spconv_so",

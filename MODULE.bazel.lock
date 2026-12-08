@@ -5021,13 +5021,37 @@
     },
     "@@spconv+//:repositories.bzl%sdk": {
       "general": {
-        "bzlTransitiveDigest": "gB55t3h1+Dx6+prD1maP0BIz2CILdQd92fsAvNRwsR8=",
+        "bzlTransitiveDigest": "p5R8tU25Uae2slldfPeafeP6GP2lJ32EoWO8oD9bULU=",
         "usagesDigest": "zDOWk7MMFH7m1So+vcnZJYGdHE0ZLw3sxolP4XJgvQI=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
           "spconv_artifacts": {
             "repoRuleId": "@@spconv+//:repositories.bzl%_artifacts",
-            "attributes": {}
+            "attributes": {
+              "packages": [
+                "cumm_0.5.3_amd64.deb",
+                "spconv_2.3.8_amd64.deb"
+              ],
+              "sha256s": [
+                "30c776917c8082a5c54264293b9dbdfae15c858c390b99b4d55e61d82ade1833",
+                "24e08b4af087059dc5758627303356b441bd5e9296a2d25876f2a77c20acb0ff"
+              ],
+              "cpu": "x86_64"
+            }
+          },
+          "spconv_artifacts_aarch64": {
+            "repoRuleId": "@@spconv+//:repositories.bzl%_artifacts",
+            "attributes": {
+              "packages": [
+                "cumm_0.5.3_arm64.deb",
+                "spconv_2.3.8_arm64.deb"
+              ],
+              "sha256s": [
+                "47d1fdeeaf514933314c47c53d6bd043792ec81cf65ff7496cd3048b94fc3399",
+                "6f01be6718fc1984c6458e6c34359808aa3ee5acd8465060e12c6c687057abeb"
+              ],
+              "cpu": "aarch64"
+            }
           }
         }
       }

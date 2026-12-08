@@ -11,8 +11,10 @@ cc_library(
         "@cuda//:cuda_runtime",
         "@cuda//:curand",
         "@cuda//:nvrtc",
-        "@spconv_artifacts//:spconv",
-    ],
+    ] + select({
+        "@platforms//cpu:aarch64": ["@spconv_artifacts_aarch64//:spconv"],
+        "//conditions:default": ["@spconv_artifacts//:spconv"],
+    }),
 )
 
 cc_test(
@@ -34,7 +36,10 @@ exports_files([
 
 filegroup(
     name = "runtime_library",
-    srcs = ["@spconv_artifacts//:usr/local/lib/libspconv.so"],
+    srcs = select({
+        "@platforms//cpu:aarch64": ["@spconv_artifacts_aarch64//:usr/local/lib/libspconv.so"],
+        "//conditions:default": ["@spconv_artifacts//:usr/local/lib/libspconv.so"],
+    }),
 )
 
 cc_test(
