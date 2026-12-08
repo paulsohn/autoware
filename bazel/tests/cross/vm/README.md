@@ -38,6 +38,12 @@ that normally use `//bazel/agnocast:with_runtime`, including
 inside the guest. The EKF target keeps Python unpreloaded and selects its own
 RCLCPP backend; this does not require an Agnocast kernel module.
 
+For native embedding suites, use
+`--run_under=//bazel/tests/cross/vm:aarch64_with_python`. It runs the existing
+`//bazel/tests:with_python` launcher inside the guest, supplying declared Python
+imports, headless rendering, writable output/cache paths and the target GNU
+runtime. Keep plotting enabled in the original tests.
+
 The runner's optional `guest_launcher` is configured for the ARM application
 platform independently of the native controller/QEMU. Its executable and
 runfiles are declared VM inputs. It receives the unchanged test executable and

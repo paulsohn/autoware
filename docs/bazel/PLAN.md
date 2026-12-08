@@ -3592,8 +3592,9 @@ The Matplotlib consumer/provider boundary now uses standard rules and passes its
 headless x86 consumer and ARM provider gates; see the
 [goal-planner change](JOURNAL.md#goal-planner-standard-plotting) and
 [provider cleanup](JOURNAL.md#matplotlib-standard-provider). Other launcher and
-acquisition replacements remain queued. The separate ARM core plotting suites
-retain their complete module gates.
+acquisition replacements remain queued. The three ARM core plotting suites also
+pass their [complete module gates](JOURNAL.md#phase-83-plotting-runtime); other
+core CPU suites remain separate acceptance work.
 
 <a id="phase-81-target-contract"></a>
 

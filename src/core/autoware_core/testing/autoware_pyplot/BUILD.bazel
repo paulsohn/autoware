@@ -1,4 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("@pip_ros//:requirements.bzl", "requirement")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -7,6 +8,10 @@ cc_library(
     srcs = glob(["src/*.cpp"]),
     hdrs = glob(["include/**/*.hpp"]),
     strip_include_prefix = "include",
+    data = [
+        requirement("matplotlib"),
+        "@rules_python//python:current_py_toolchain",
+    ],
     deps = [
         "@rosdistro//cc:pybind11",
         "@rules_python//python/cc:current_py_cc_headers",

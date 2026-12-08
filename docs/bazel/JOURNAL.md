@@ -37134,3 +37134,46 @@ the original expected literal, not this correction. The Lyrical tracker
 trajectory changes address C++20 constructors, not this numerical fixture.
 No matching upstream fix is identified. This is cross-platform test robustness,
 not a Lyrical algorithm change or a physical ARM performance qualification.
+
+<a id="phase-83-plotting-runtime"></a>
+
+## 2026-12-08: Declared plotting inputs and shared native/ARM test launcher
+
+Purpose: run the original embedding suites with declared Python resources on
+both CPUs. Linking CPython headers/libraries does not supply its standard library
+or establish Matplotlib imports: the initial ARM trajectory run stops importing
+encodings because an embedded interpreter falls back to an unrelated installation
+prefix. Inspect autoware_pyplot's imports and its C++ consumers, the selected
+rules_python runtime and the existing root with_python launcher.
+
+Declare the existing pip_ros Matplotlib requirement and current_py_toolchain
+directly in autoware_pyplot's cc_library data. Expose no extra python_runtime
+target. Root test composition can independently request the same Matplotlib
+requirement; both resolve to the selected RCR hub, not separate version pins.
+Keep that existing selection fixed for this change. ROS-independent pybind/PyPI
+declarations and root-owned Python locks are separate dependency work, not a
+reason to silently change this experiment's wheels.
+
+Reuse //bazel/tests:with_python rather than add a duplicate launcher or a custom
+test-rule family. It supplies the selected prefix/import paths, disables user-site
+imports/bytecode writes, preserves GTest XML and uses writable output/font-cache
+directories. Keep the selected GNU runtime and existing native unwinder, but
+select the x86 Conda unwinder only for x86 targets. Resolve optional unwind
+libraries through declared logical runtime paths. Compose aarch64_with_python
+using the existing VM runner's guest_launcher: the bootstrap and its libraries
+are ARM inputs, while the VM controller/QEMU remain native. Do not run the ARM
+bootstrap on the worker or change original test assertions to avoid plotting.
+
+Verification: all original suites pass on native x86-64 and in the ARM VM:
+autoware_pyplot has one case, autoware_trajectory 293 and autoware_route_handler
+159, for 453 active cases per CPU, with no errors, failures or skips. Plotting
+stays enabled. The [unique nearest-point fixture](#phase-83-unique-nearest-fixture)
+is the separate source-test correction needed by ARM; it changes no production
+search code. ARM uses runtime/no-agnocast/linux-aarch64/qemu/expensive, the
+execution-configured guest Python runner, local TestRunner and a 1200-second
+outer timeout. Native uses the existing root Python runner. The complete module
+gates pass after removing the provisional python_runtime target. Retain XML,
+build-event summaries, logs and generated figures. The
+[developer procedure](development/build-rules.md#embedded-python-and-plotting-tests)
+owns routine commands. Other core CPU suites, kernel/GPU execution and deployment
+assembly remain separate Phase 8.3/8.4/8.5 acceptance work.

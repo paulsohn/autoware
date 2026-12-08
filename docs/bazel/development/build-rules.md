@@ -649,6 +649,8 @@ bazel test --local_test_jobs=1 --nocache_test_results --test_output=errors \
 The launcher supplies Bazel's Python and wheel paths, the root-selected GNU runtime,
 headless Agg rendering and a writable font cache. Use normal Python extension
 symbol lookup so wheel exceptions share the native process's runtime bindings.
+For ARM suites, use the [VM guest launcher](../../../bazel/tests/cross/vm/README.md#guest-runtime-launchers)
+instead of executing an ARM Python launcher on the native worker.
 Do not force RTLD_DEEPBIND here: mixing a wheel's GCC unwinder with the native
 LLVM exception-context accessors caused a plotting crash; see the
 [loader experiment](../JOURNAL.md#gnu-python-loader). Figures are retained in each

@@ -16,6 +16,8 @@ def main():
     env = dict(os.environ)
     env["PYTHONHOME"] = sys.base_prefix
     env["PYTHONPATH"] = os.pathsep.join(str(Path(p).resolve()) for p in sys.path)
+    env["PYTHONNOUSERSITE"] = "1"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["MPLBACKEND"] = "Agg"
     output = Path(env["TEST_UNDECLARED_OUTPUTS_DIR"])
     env["MPLCONFIGDIR"] = str(Path(env["TEST_TMPDIR"]) / "matplotlib")
@@ -25,13 +27,10 @@ def main():
                 str(Path(p).resolve()) for p in env[name].split(os.pathsep) if p
             )
     files = runfiles.Create()
-    runtime_dirs = [
-        str(Path(files.Rlocation(path)).resolve().parent)
-        for path in (
-            "_main/lib/libstdc++.so.6",
-            "python_libgcc_linux_x86_64/lib/libgcc_s.so.1",
-        )
-    ]
+    runtime_dirs = [str(Path(files.Rlocation("_main/lib/libstdc++.so.6")).resolve().parent)]
+    unwinder = files.Rlocation("_main/lib/libgcc_s.so.1")
+    if unwinder and Path(unwinder).is_file():
+        runtime_dirs.append(str(Path(unwinder).resolve().parent))
     env["LD_LIBRARY_PATH"] = os.pathsep.join(
         runtime_dirs + ([env["LD_LIBRARY_PATH"]] if env.get("LD_LIBRARY_PATH") else [])
     )

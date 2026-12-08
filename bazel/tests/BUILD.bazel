@@ -1202,14 +1202,17 @@ runtime_libraries(
     name = "embedded_python_runtime",
     libraries = [
         "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
-        "@python_libgcc_linux_x86_64//:runtime",
-    ],
+    ] + select({
+        "@platforms//cpu:x86_64": ["@python_libgcc_linux_x86_64//:runtime"],
+        "//conditions:default": [],
+    }),
 )
 
 # Supplies embedded Python and headless plotting to unchanged native test suites.
 py_binary(
     name = "with_python",
     srcs = ["with_python.py"],
+    precompile = "disabled",
     data = [
         ":embedded_python_runtime",
     ],

@@ -27,6 +27,14 @@ vm_runner(
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux"],
 )
 
+vm_runner(
+    name = "aarch64_with_python",
+    testonly = True,
+    controller = ":controller",
+    guest_launcher = "//bazel/tests:with_python",
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux"],
+)
+
 sh_test(
     name = "smoke_test",
     srcs = ["smoke_test.sh"],

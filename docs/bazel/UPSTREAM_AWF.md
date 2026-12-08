@@ -4100,3 +4100,28 @@ and shuts down cleanly. No older-distribution CMake build or complete bag-loop
 state-reset qualification is claimed. See the
 [experiment](JOURNAL.md#phase-9211-tracker-zero-clock). This finding and patch
 share their signed-off source-fix commit.
+
+## Architecture-dependent nearest-point test fixture
+
+- [ ] Associate a matching upstream correction. Checked 2026-12-08: upstream
+  main retains the original fixture; no matching fix was identified.
+
+Local source fix: `ef7724124`, autoware_trajectory's
+Trajectory.FindFirstNearestIndexLollipopTrajectory. The circular fixture queries
+its center but asserts one particular arc coordinate. Native x86-64 returns the
+expected 16.9315 m; ARM returns 16.205061501351132 m, failing the 5 mm tolerance.
+Nearly equal radial distances permit roundoff to select different coordinates.
+Move the final query slightly off-center and compute the unique expected arc
+analytically. Preserve the tolerance, all five query subcases and yaw/distance
+assertions; production search code is unchanged.
+
+Both complete original suites pass all 293 cases with Clang 21.1.8/libstdc++
+13.3.0: native x86-64 and AArch64 in the pinned Ubuntu VM, with no errors, failures
+or skips. The original [upstream test](https://github.com/autowarefoundation/autoware_core/blob/main/common/autoware_trajectory/test/test_utils_find_nearest.cpp)
+has blob 67cad8030c9fdab15a69de8be1e098d802a0262d on the inspection date.
+[core#578](https://github.com/autowarefoundation/autoware_core/pull/578) contains
+the original expected literal. The Lyrical tracker's
+[core#1574](https://github.com/autowarefoundation/autoware_core/pull/1574) changes
+constructors for C++20 and is related toolchain work, not this fixture correction.
+This finding concerns portable numerical tests, not a Lyrical algorithm defect.
+See the [reproduction and complete module evidence](JOURNAL.md#phase-83-unique-nearest-fixture).
