@@ -37171,9 +37171,10 @@ are ARM inputs, while the VM controller/QEMU remain native. Do not run the ARM
 bootstrap on the worker or change original test assertions to avoid plotting.
 
 Verification: all original suites pass on native x86-64 and in the ARM VM:
-autoware_pyplot has one case, autoware_trajectory 293 and autoware_route_handler
-159, for 453 active cases per CPU, with no errors, failures or skips. Plotting
-stays enabled. The [unique nearest-point fixture](#phase-83-unique-nearest-fixture)
+autoware_pyplot executes one case, autoware_trajectory 293 and
+autoware_route_handler 158, for 452 executed cases per CPU. Route-handler
+retains its one original disabled case (159 XML cases including that entry);
+there are no errors, failures or runtime skips. Plotting stays enabled. The [unique nearest-point fixture](#phase-83-unique-nearest-fixture)
 is the separate source-test correction needed by ARM; it changes no production
 search code. ARM uses runtime/no-agnocast/linux-aarch64/qemu/expensive, the
 execution-configured guest Python runner, local TestRunner and a 1200-second
@@ -37579,3 +37580,36 @@ Upstream main retains the timer (blob 6468b84ac94253647e38c0a85e009d3ed935b945).
 Inspected PRs core#1197, #1335 and #496 do not change this test; the general
 Lyrical tracker is related work, not a matching fix. See
 [AWF feedback](UPSTREAM_AWF.md) for the dated association.
+
+
+<a id="phase-83-motion-planner-budgets"></a>
+
+## Phase 8.3 — motion-planner lifecycle test budgets (2026-12-08)
+
+Purpose: run the existing motion planner/plugin lifecycle companion on ARM,
+retaining its complete behavior checks. The original planner C++ runners and
+full-core planning launch pass in the VM, but the standalone companion expires
+its 25-second service wait before the child finishes startup. Its output is
+still empty; cleanup interrupts initialization and returns -2. Inspect the
+shared fixture and every consumer before changing its timing contract.
+
+Add a finite positive MOTION_PLANNER_TEST_TIMEOUT_SCALE, default one, to the
+root-owned fixture. It scales the existing 25-second condition and ten-second
+shutdown bounds; the explicit ARM factor ten permits 250/100 seconds. Native
+defaults remain unchanged. Keep actual service responses, selected plugin DSOs,
+parameter values, duplicate-load detection, unload/reload behavior, retained
+parameters, absence of the heap hook and zero exit status. Applications and
+component build definitions remain unchanged. The fixture has ten native
+consumers: the core obstacle-stop case, eight individual Universe plugins and
+the combined nine-plugin profile. Validate all ten, plus the two original core
+planner C++ runners; ARM needs its selected core companion and original suite.
+
+Verification: the selected ARM companion passes its full lifecycle case in
+62.5 seconds with linux-aarch64/runtime/no-agnocast/qemu/expensive, the graphics
+VM runner and factor ten. Both unchanged original ARM C++ runners already pass
+all 14 cases. Native runtime/no-agnocast passes all ten fixture consumers and
+both original C++ runners: 12 runners, 24 cases, at the default factor one.
+XML has no errors, failures or skips. Keep module scope explicit: only the core
+obstacle-stop profile is ARM-qualified here; the extra plugin profiles are
+native regression coverage. The [VM guide](../../bazel/tests/cross/vm/README.md)
+owns routine flags. No application timing change or real-time claim follows.

@@ -10,6 +10,7 @@ ARM userspace and invokes the original Bazel test command there.
 ```sh
 bazel test --config=linux-aarch64 --config=runtime --config=qemu --config=expensive \
   --incompatible_bazel_test_exec_run_under \
+  --test_env=PYTHON_COLORS=0 \
   --run_under=//bazel/tests/cross/vm:aarch64 --strategy=TestRunner=local \
   --nocache_test_results --local_test_jobs=1 --test_timeout=600 --test_output=errors \
   //third_party/runtime:all //third_party/graphics_runtime:dispatch_test \
@@ -28,6 +29,11 @@ large immutable fixtures into a sandbox. The outer test timeout includes input
 staging and boot; choose a bounded budget suitable for the selected suite.
 The full core behavior/shutdown gate is part of
 [Phase 8.3](../../../../docs/bazel/PLAN.md).
+
+Keep native test budgets unchanged and select fixture timeout scales explicitly
+for emulation. These are software-verification budgets; real-time qualification
+requires the physical target. Disabling Python traceback color keeps
+launch_testing failure XML free of terminal control bytes.
 
 ### Guest runtime launchers
 
@@ -80,6 +86,11 @@ defaults are 15 seconds for launch readiness, 40 per condition and 5 per shutdow
 escalation interval. Both variants require all 17 context nodes, parameter
 responses from the 16 non-container nodes and the expected loaded component
 before checking parameters, maps, velocity relay and clean shutdown.
+
+For `//bazel/tests:motion_velocity_planner_runtime_test`, select the graphics
+runner and `--test_env=MOTION_PLANNER_TEST_TIMEOUT_SCALE=10`. The native
+25-second condition and ten-second shutdown budgets remain the defaults;
+the selected emulated run uses 250/100 seconds without changing plugin checks.
 
 ## Inputs and runtime contract
 

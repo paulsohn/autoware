@@ -210,6 +210,8 @@ only when your current target demonstrates the need.
   not only discovery, before whole-process shutdown; see the
   [core readiness contract](../../bazel/tests/cross/vm/README.md#core-system-behavior)
   and [experiment](JOURNAL.md#phase-83-core-behavior).
+  Preserve native test deadlines and select emulation allowances explicitly
+  in the harness, as described in the linked VM guide.
 - [ ] Distinguish Python commands from importable helpers and keep mutable
   outputs outside indexed source resources.
   [Python entrypoints and indexed resources](development/build-rules.md#python-entrypoints-and-indexed-resources);

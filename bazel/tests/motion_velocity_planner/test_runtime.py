@@ -3,6 +3,7 @@
 
 """Load selected plugin factories through the real motion planner."""
 
+import math
 import os
 from pathlib import Path
 import signal
@@ -17,6 +18,10 @@ from autoware_internal_planning_msgs.srv import LoadPlugin, UnloadPlugin
 from rcl_interfaces.srv import GetParameters, SetParameters
 from rclpy.parameter import Parameter
 import rclpy
+
+_TIMEOUT_SCALE = float(os.environ.get('MOTION_PLANNER_TEST_TIMEOUT_SCALE', '1'))
+if not math.isfinite(_TIMEOUT_SCALE) or _TIMEOUT_SCALE <= 0:
+    raise ValueError('MOTION_PLANNER_TEST_TIMEOUT_SCALE must be finite and positive')
 
 EXECUTABLE = str(Path(sys.argv.pop(1)).resolve())
 MODULES = sys.argv.pop(1).split(',') if len(sys.argv) > 1 else ['obstacle_stop']
@@ -71,7 +76,7 @@ class PlannerRuntime(unittest.TestCase):
                     return os.pread(log.fileno(), os.fstat(log.fileno()).st_size, 0).decode(errors='replace')
 
                 def wait(condition):
-                    deadline = time.monotonic() + 25
+                    deadline = time.monotonic() + 25 * _TIMEOUT_SCALE
                     while time.monotonic() < deadline:
                         self.assertIsNone(process.poll(), output())
                         if condition():
@@ -128,7 +133,7 @@ class PlannerRuntime(unittest.TestCase):
                     if process.poll() is None:
                         process.send_signal(signal.SIGINT)
                     try:
-                        process.wait(timeout=10)
+                        process.wait(timeout=10 * _TIMEOUT_SCALE)
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
