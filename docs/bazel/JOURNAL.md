@@ -37671,6 +37671,11 @@ future emulation findings rather than silently changing or omitting a gate.
 
 ## Phase 8.3 — opt-in ADAPI emulation budgets (2026-12-08)
 
+Withdrawn on 2026-12-08: the timeout-scale hooks from 601279449 are
+removed. The scaled ARM results below are historical experiment evidence;
+they do not qualify the restored fixture under its original deadlines. See
+[restoration and native verification](#phase-83-adapi-timeouts-restored).
+
 Purpose: execute the existing version-client fixture under emulation while
 preserving its ordinary native timing contract. Its three-second process
 budget expires while the ARM child imports message types. This observation
@@ -37682,8 +37687,8 @@ bounds remain 1/3/3 seconds. Select factor ten explicitly in the emulated test
 invocation for 10/30/30 seconds. Preserve the launch, client command, exact
 version 1.9.1 checks and original exit assertion. Add no readiness test or
 post-shutdown assertion to the source fixture. CMake and application code are
-byte-for-byte unchanged. The [VM guide](../../bazel/tests/cross/vm/README.md)
-owns the routine configuration. No upstream timing defect is claimed.
+byte-for-byte unchanged. Factor ten was specific to this experiment; the
+scale option is no longer supported. No upstream timing defect is claimed.
 
 Verification: the complete three-runner CPU gate passes all 18 cases on native
 x86-64 and in the ARM VM: 15 original C++ conversion cases, one original launch
@@ -37695,3 +37700,30 @@ sets have no errors, failures or skips. Unchanged C++ actions reuse valid cached
 results. The separate restored map/visualizer fixtures also pass their five
 original native cases in the same six-runner native batch (23 cases total).
 Their unresolved original ARM gates remain independent and open.
+
+
+<a id="phase-83-adapi-timeouts-restored"></a>
+
+## Phase 8.3 — restore original ADAPI test deadlines (2026-12-08)
+
+Purpose: remove an emulator-only accommodation from the source-owned version
+client fixture. Restore test/main.test.py and test/node/interface_version.py
+exactly to their contents before 601279449. This removes the environment
+variable, parsing and scale arithmetic; the original process-startup, completion
+and service-discovery bounds remain 1/3/3 seconds. Preserve the original
+version checks, launch registration, CMake and application implementation.
+
+The scaled ARM run established behavior with additional test time; it did not
+establish a native defect. Preserve that run as historical evidence rather
+than maintaining an emulator-specific source API for ordinary development.
+The restored original ARM launch gate remains unqualified; no QEMU rerun is
+needed to remove this accommodation.
+
+Verification: runtime/no-agnocast with Cyclone DDS passes the complete three-runner
+ADAPI gate: @autoware_default_adapi//:test_autoware_default_adapi,
+//bazel/tests:default_adapi_original_launch_test and
+//bazel/tests:default_adapi_global_context_launch_test. All 18 cases pass with no
+errors, failures, skips or disabled cases. Exact byte comparisons against
+601279449^ confirm both source files are restored. Python syntax and diff checks
+pass. Build-event summaries match every requested target; the native batch's
+other companions are recorded with their own restoration task.

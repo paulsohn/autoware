@@ -13,8 +13,6 @@
 # limitations under the License.
 
 import importlib.util
-import math
-import os
 import unittest
 
 from ament_index_python.packages import get_package_share_directory
@@ -23,10 +21,6 @@ import launch_testing.actions
 import launch_testing.markers
 import launch_testing.tools
 import pytest
-
-_TIMEOUT_SCALE = float(os.environ.get("ADAPI_TEST_TIMEOUT_SCALE", "1"))
-if not math.isfinite(_TIMEOUT_SCALE) or _TIMEOUT_SCALE <= 0:
-    raise ValueError("ADAPI_TEST_TIMEOUT_SCALE must be finite and positive")
 
 
 @pytest.mark.launch_test
@@ -50,6 +44,6 @@ class TestMain(unittest.TestCase):
         target = prefix + "/test/node/interface_version.py"
         action = launch.actions.ExecuteProcess(cmd=["python3", target])
         with launch_testing.tools.launch_process(launch_service, action, proc_info, proc_output):
-            proc_info.assertWaitForStartup(process=action, timeout=1 * _TIMEOUT_SCALE)
-            proc_info.assertWaitForShutdown(process=action, timeout=3 * _TIMEOUT_SCALE)
+            proc_info.assertWaitForStartup(process=action, timeout=1)
+            proc_info.assertWaitForShutdown(process=action, timeout=3)
         launch_testing.asserts.assertExitCodes(proc_info, process=action)
