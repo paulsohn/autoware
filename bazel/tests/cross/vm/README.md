@@ -44,10 +44,19 @@ For native embedding suites, use
 imports, headless rendering, writable output/cache paths and the target GNU
 runtime. Keep plotting enabled in the original tests.
 
+For headless native suites whose PCL/VTK dependencies load GL dispatch libraries,
+use `--run_under=//bazel/tests/cross/vm:aarch64_with_graphics` and
+`--test_env=LD_LIBRARY_PATH=lib`. This declares the existing ARM graphics payload
+in the guest runfiles without adding product labels to component packages.
+It supplies dispatch libraries, not a display or GPU vendor implementation.
+
 The runner's optional `guest_launcher` is configured for the ARM application
 platform independently of the native controller/QEMU. Its executable and
 runfiles are declared VM inputs. It receives the unchanged test executable and
 arguments; the controller still checks the exit status and process cleanup.
+Optional `guest_data` follows the same target-platform selection and preserves
+its providers' runfiles, including runtime SONAME aliases. Keep target runtime
+data off the execution-configured controller's dependencies.
 
 ## Core system behavior
 

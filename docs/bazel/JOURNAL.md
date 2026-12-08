@@ -37380,3 +37380,48 @@ No SDK pin, patch, source implementation, original assertion or Python provider
 changes in this closing review. Python native-binary policy remains deferred;
 the next acceptance work is Phase 8.3's remaining ARM core package suites, not
 another Hilspy/CARLA gate.
+
+<a id="phase-83-guest-graphics"></a>
+
+## 2026-12-08: Phase 8.3 declared guest graphics runtime for original suites
+
+Purpose: complete the object-recognition utility module's original CPU suite
+inside the ARM VM. Its first run stops in the dynamic loader before any case,
+reporting missing libGL.so.1. Inspect the module's PCL/VTK dependency closure,
+RCR's link-time GL stubs, the already qualified ARM graphics payload and VM
+runfiles composition. The headless product declares real dispatch libraries;
+the standalone original test does not acquire that product runtime implicitly.
+This is a missing execution payload, not an object-recognition implementation
+failure or a requirement to create a GPU context.
+
+Add optional guest_data to the existing vm_runner. Configure it with the same
+ARM transition as guest_launcher, merging both files and provider runfiles so
+SONAME aliases survive. Keep the controller, QEMU and their dependencies in
+execution configuration. Compose aarch64_with_graphics at the root with the
+existing //third_party/graphics_runtime:runtime and select LD_LIBRARY_PATH=lib
+for the test. Do not attach ARM data to the native controller, acquire host GL
+libraries, modify component assertions or add component-to-root dependencies.
+The [VM guide](../../bazel/tests/cross/vm/README.md#guest-runtime-launchers) owns
+the routine flags and runtime choices; the
+[platform convention](development/build-rules.md#target-and-execution-platforms)
+owns this target-versus-worker distinction.
+
+Verification: @autoware_object_recognition_utils//... passes its complete
+33-case original suite with linux-aarch64/runtime/qemu/no-agnocast/expensive,
+execution-configured aarch64_with_graphics, LD_LIBRARY_PATH=lib, local
+TestRunner, one test worker and a 1200-second outer timeout. The unchanged
+compiled test runs in 23.3 seconds including guest startup/staging. All nine
+existing CPU VM regression companions also pass freshly with that composition:
+six generic runtime runners, headless graphics dispatch, read-only-input/argument
+smoke and Cyclone DDS exchange/shutdown. All ten XML reports have zero errors,
+failures and skips. Retain logs, build events and XML in the dated core CPU
+experiment receipts. No kernel module, vendor graphics backend, display, GPU
+execution or physical ARM performance is qualified.
+
+The 35-runner foundation group is now covered across its recorded configurations:
+31 initial passes, the separate wrapper and EKF results, corrected trajectory
+with its Python launcher, and this object-recognition result. Reuse unchanged
+passing evidence rather than rerun the group solely to obtain one invocation.
+The separate plotting dependency also passes its original suite. The remaining
+Agnocast CPU, map/localization, sensing/perception/control, planning/API and
+composition groups remain Phase 8.3 acceptance work.

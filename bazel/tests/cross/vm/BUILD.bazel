@@ -20,6 +20,14 @@ vm_runner(
 )
 
 vm_runner(
+    name = "aarch64_with_graphics",
+    testonly = True,
+    controller = ":controller",
+    guest_data = ["//third_party/graphics_runtime:runtime"],
+    target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + ["@platforms//os:linux"],
+)
+
+vm_runner(
     name = "aarch64_with_runtime",
     testonly = True,
     controller = ":controller",

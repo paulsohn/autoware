@@ -48,6 +48,9 @@ exec "$root/%s" --config "$root/%s" --guest-env "$environment" "$@"
     if guest:
         runfiles = runfiles.merge(guest[DefaultInfo].default_runfiles)
         runfiles = runfiles.merge(ctx.runfiles(files = [guest[DefaultInfo].files_to_run.executable]))
+    for target in ctx.attr.guest_data:
+        runfiles = runfiles.merge(target[DefaultInfo].default_runfiles)
+        runfiles = runfiles.merge(ctx.runfiles(transitive_files = target[DefaultInfo].files))
     return [DefaultInfo(
         executable = launcher,
         runfiles = runfiles,
@@ -59,6 +62,7 @@ vm_runner = rule(
     attrs = {
         "controller": attr.label(executable = True, cfg = "exec", mandatory = True),
         "guest_launcher": attr.label(executable = True, cfg = _guest_platform),
+        "guest_data": attr.label_list(allow_files = True, cfg = _guest_platform),
         "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
         "qemu": attr.label(allow_single_file = True, cfg = "exec", default = "@qemu_prebuilts//:qemu-system-aarch64"),
         "qemu_img": attr.label(allow_single_file = True, cfg = "exec", default = "@qemu_prebuilts//:qemu-img"),

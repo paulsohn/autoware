@@ -131,6 +131,8 @@ only when your current target demonstrates the need.
   compiled targets and explicit test composition. Expose reusable fixtures
   without metarepository consumer paths; see the [layout rules](../../AGENTS.md#repository-layout) and
   [platform convention](development/build-rules.md#target-and-execution-platforms).
+  Select guest runtime data independently of native controllers; see the
+  [graphics-runtime composition evidence](JOURNAL.md#phase-83-guest-graphics).
 - [ ] Treat ABI/layout measurements as target data even when their driver is native;
   see the [platform convention](development/build-rules.md#target-and-execution-platforms)
   and [compile-only allocator probe](JOURNAL.md#phase-83-foonathan-layout).
@@ -3558,6 +3560,13 @@ Keep the existing x86 profile available throughout.
 | 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | In progress: [upstream QEMU composition](JOURNAL.md#phase-83-upstream-qemu), [ARM headless graphics](JOURNAL.md#phase-83-arm-graphics), [both target CPU companions](JOURNAL.md#phase-83-x86-qemu), [process-tree runner](JOURNAL.md#phase-83-arm-vm), [allocator layout probes](JOURNAL.md#phase-83-foonathan-layout) and [Foxglove target inputs](JOURNAL.md#phase-83-foxglove-target) pass their gates. The [ARM core product and behavior](JOURNAL.md#phase-83-core-behavior) pass; complete applicable package suites remain pending. |
 | 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
 | 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
+
+The 35-runner CPU foundation group now has complete passing evidence across
+the recorded runs, including the [object-recognition graphics closure](JOURNAL.md#phase-83-guest-graphics),
+[guest runtime composition](JOURNAL.md#phase-83-guest-runtimes) and
+[trajectory fixture correction](JOURNAL.md#phase-83-unique-nearest-fixture).
+Other package groups remain pending; reuse the already qualified plotting and
+headless-product gates for their unchanged configurations.
 
 Before each package group, enumerate its full existing suite and the applicable
 CPU, cross-compile and hardware-only cases. Preserve hardware-only cases as

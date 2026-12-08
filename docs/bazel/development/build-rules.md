@@ -1048,6 +1048,11 @@ entire subprocess tree without a demonstrated child-execution mechanism. The
 test command, environment and runfiles while executing its descendants natively
 inside the guest.
 
+Extra runtime payloads for unchanged component suites belong in caller-owned
+test composition. Select those inputs for the target CPU and preserve their
+runtime aliases; attaching them to an execution-configured controller selects
+the worker payload instead. See the [guest runtime composition](../../../bazel/tests/cross/vm/README.md#guest-runtime-launchers).
+
 For the selected CPU targets, use `--config=linux-x86_64` or
 `--config=linux-aarch64`. Both keep Clang 21.1.8, a GNU glibc 2.34 compile/link
 floor and libstdc++ 13.3.0. Their output suffixes keep native and cross artifacts
