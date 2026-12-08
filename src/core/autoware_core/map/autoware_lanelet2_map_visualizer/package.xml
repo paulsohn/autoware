@@ -35,6 +35,7 @@
   <test_depend>autoware_map_loader</test_depend>
   <test_depend>lanelet2_io</test_depend>
   <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>rclpy</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

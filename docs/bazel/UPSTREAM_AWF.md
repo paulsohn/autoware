@@ -4162,3 +4162,32 @@ is related compatibility work, not an association for this timing failure.
 No older-distribution colcon or physical ARM qualification is claimed.
 The signed-off source-fix commit containing this entry identifies the local
 patch; see the [experiment](JOURNAL.md#phase-83-map-loader-readiness).
+
+## Lanelet visualizer launch smoke test waits for both executors
+
+- [ ] Associate a matching upstream readiness fix. Checked 2026-12-08:
+  upstream main retains the two-second timer; no matching fix identified.
+
+The original launch fixture starts the lanelet loader and visualizer, runs no
+active case and immediately shuts down after its timer. Both processes return
+-2 under AArch64 TCG because initialization has not completed. Replace the
+timer with an active rclpy parameter-service request/response check for both
+nodes, bounded at 60 seconds per wait. Keep the original launch arguments and
+zero-exit assertions; declare the direct rclpy test dependency. No production
+visualization or map behavior changes.
+
+All five selected CPU runners pass on native x86-64 and in the pinned ARM VM:
+seven original C++ cases, two launch cases and one standalone behavior case,
+with no errors, failures or skips. Both use Clang 21.1.8/libstdc++ 13.3.0,
+Lyrical and Cyclone DDS. The changed ARM fixture runs freshly; unchanged ARM
+C++/behavior evidence is reused. All five native runners execute freshly.
+
+The inspected [upstream fixture](https://github.com/autowarefoundation/autoware_core/blob/main/map/autoware_lanelet2_map_visualizer/test/lanelet2_map_visualizer_launch.test.py)
+has blob 6468b84ac94253647e38c0a85e009d3ed935b945.
+[core#1197](https://github.com/autowarefoundation/autoware_core/pull/1197),
+[core#1335](https://github.com/autowarefoundation/autoware_core/pull/1335) and
+[core#496](https://github.com/autowarefoundation/autoware_core/pull/496) change
+Agnocast integration, node designs and launch composition respectively; their
+changed files do not include this readiness fix. The signed-off source-fix
+commit containing this entry identifies the local patch. See the
+[experiment](JOURNAL.md#phase-83-visualizer-readiness).

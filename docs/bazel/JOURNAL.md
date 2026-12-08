@@ -37549,3 +37549,33 @@ This is a launch-test lifecycle correction, not a map algorithm or Lyrical API
 fix. Inspect the current upstream fixture and related map-loader test PRs;
 record the association in [AWF feedback](UPSTREAM_AWF.md). No physical ARM or
 older-distribution colcon gate is claimed.
+
+<a id="phase-83-visualizer-readiness"></a>
+
+## Phase 8.3 — lanelet visualizer launch readiness (2026-12-08)
+
+Purpose: complete the visualizer's CPU module gate: its three original C++
+runners, original two-process launch smoke fixture and root RCLCPP behavior
+companion. The C++ suites and standalone behavior pass under ARM emulation,
+but the launch fixture waits two seconds, executes no active case and shuts
+down both loader and visualizer before either constructor completes. Both
+processes return -2; accepting this status would hide an initialization race.
+
+Replace the timer with an active readiness case. Use the standard rclpy
+AsyncParameterClient for /lanelet2_map_loader and /lanelet2_map_visualization;
+require each service's availability and empty response within separate
+60-second bounds. Keep both original processes, their arguments and the
+zero-exit assertion. Add the direct rclpy test dependency; no component
+implementation changes or root-label dependencies are needed.
+
+ARM verification passes the complete five-runner CPU module gate: seven
+original C++ cases, the two launch cases and one standalone behavior case,
+with no errors, failures or skips. Reuse unchanged passing C++/behavior
+receipts and rerun the changed launch fixture in linux-aarch64/runtime/
+no-agnocast/qemu/expensive with the graphics VM runner. The same five runners also pass natively with runtime/no-agnocast:
+all ten cases, with no errors, failures or skips.
+
+Upstream main retains the timer (blob 6468b84ac94253647e38c0a85e009d3ed935b945).
+Inspected PRs core#1197, #1335 and #496 do not change this test; the general
+Lyrical tracker is related work, not a matching fix. See
+[AWF feedback](UPSTREAM_AWF.md) for the dated association.
