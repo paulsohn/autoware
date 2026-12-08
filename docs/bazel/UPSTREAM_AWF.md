@@ -4158,3 +4158,38 @@ qualification is claimed.
 
 This finding and its implementation correction share their signed-off source
 commit. See the [diagnosis and complete module evidence](JOURNAL.md#phase-83-linspace-endpoint).
+
+
+## QuickHull recursion under fused arithmetic
+
+- [ ] Associate a matching upstream correction. Checked 2026-12-08: main
+  retains the original partition; scoped QuickHull and FMA PR searches find
+  no matching fix. No upstream submission is recorded.
+
+The [upstream alternative geometry implementation](https://github.com/autowarefoundation/autoware_utils/blob/main/autoware_utils_geometry/src/geometry/alt_geometry.cpp),
+blob 6034827a0bef01266fe03832def6903f1e34370d, partitions the selected
+farthest point along with all other points. Its original eleven-point
+convexHull fixture crashes on AArch64 with the selected Clang at -O1.
+Fused arithmetic can make a pivot's self-cross positive: for the fixture's
+(2.4, 1.7) pivot relative to (2.0, 1.3), the residual is
+8.88178419700126e-18. A reduced trace then repeats a one-point recursive
+partition instead of making progress. Disabling contraction makes the
+filtered original ARM case pass, which is diagnostic evidence rather than
+the proposed fix.
+
+Exclude the chosen pivot explicitly from both child partitions. Comparing
+the exact selected element's address preserves distinct near-coincident points
+and guarantees strictly smaller recursive inputs without changing predicates,
+tolerances or global compiler flags. The original complete geometry suite
+passes all 80 active cases on native x86-64 and AArch64 in the pinned Ubuntu
+VM, with Clang 21.1.8/libstdc++ 13.3.0 and C++23. Both retain the same two
+pre-existing disabled polygon-intersection cases; there are no errors,
+failures or skips. No source tests are changed.
+
+[utils#27](https://github.com/autowarefoundation/autoware_utils/pull/27),
+[utils#55](https://github.com/autowarefoundation/autoware_utils/pull/55) and
+[utils#58](https://github.com/autowarefoundation/autoware_utils/pull/58) concern
+Boost's convex-hull API/strategy compatibility, not this alternative QuickHull
+partition. This is a portable algorithm-progress defect, not a demonstrated
+Lyrical-only API issue. This finding and its correction share their signed-off
+source commit. See the [diagnosis and complete module evidence](JOURNAL.md#phase-83-quickhull-progress).

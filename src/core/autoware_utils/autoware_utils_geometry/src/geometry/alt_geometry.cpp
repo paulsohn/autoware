@@ -190,6 +190,10 @@ std::optional<alt::ConvexPolygon2d> convex_hull(const alt::Points2d & points)
 
       alt::Points2d subset1, subset2;
       for (const auto & point : points) {
+        // Remove the pivot explicitly so roundoff cannot prevent recursive progress.
+        if (&point == &farthest) {
+          continue;
+        }
         if (is_above(point, p1, farthest)) {
           subset1.push_back(point);
         } else if (is_above(point, farthest, p2)) {

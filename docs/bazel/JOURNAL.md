@@ -37902,3 +37902,48 @@ find no matching correction. Record the reproducible finding in
 [AWF feedback](UPSTREAM_AWF.md#linspace-endpoint-under-fused-arithmetic).
 No colcon/older-distribution gate or real ARM hardware execution is claimed.
 Geometry and timing-sensitive utility/launch gates are separate module tasks.
+
+
+<a id="phase-83-quickhull-progress"></a>
+
+## Phase 8.3 — guarantee QuickHull recursive progress (2026-12-08)
+
+Purpose: complete autoware_utils_geometry's CPU module gate after the original
+ARM convexHull case crashes. Inspect alt_geometry.cpp, Vector2d::cross,
+find_farthest/is_above, the existing eleven-point convexHull fixture and the
+[bounded arithmetic trace](#phase-83-utility-failure-inspection). Both CMake
+and Bazel expose the complete original test source set through one runner.
+There are 80 active cases and two pre-existing disabled polygon-intersection
+cases; retain their original selection. No device prerequisite is needed.
+
+The recursive QuickHull partition includes its selected farthest point. With
+ARM's fused arithmetic, the pivot's self-cross can be positive rather than
+exactly zero. It is then retained in a one-point child partition indefinitely.
+Skip that selected element explicitly, comparing its address with the const
+reference returned by find_farthest. Each child now has at most n - 1 elements,
+independently of the floating-point orientation predicate. Preserve all other
+points, including distinct elements with nearly equal coordinates, the
+existing predicate, vertex ordering and polygon correction. Add no epsilon,
+architecture branch, compiler workaround or test change. This fixes algorithm
+progress; it does not claim an exact orientation predicate for every input.
+
+Verification: @autoware_utils_geometry//:test_autoware_utils_geometry passes
+freshly and without filters on native x86-64 with runtime/no-agnocast, and on
+AArch64 with linux-aarch64/runtime/no-agnocast/qemu/expensive, the graphics VM
+runner and LD_LIBRARY_PATH=lib. All 80 active cases pass on each architecture,
+including the original crashing fixture and randomized hull tests. XML contains
+zero errors, failures or skips; DISABLED_intersectPolygon and
+DISABLED_intersectConcavePolygon are the same two original disabled cases.
+Build events match the requested complete runner, and ELF inspection confirms
+the respective target architectures. Original fixtures are byte-for-byte
+unchanged. Targeted clang-format and diff checks pass. No changed timeout,
+real-time claim or physical ARM qualification is involved.
+
+Upstream main retains the original partition on 2026-12-08 (alt_geometry.cpp
+blob 6034827a0bef01266fe03832def6903f1e34370d). Scoped QuickHull/FMA searches
+find no matching PR; Boost convex-hull PRs #27/#55/#58 concern a different
+implementation/API path. Record the portable finding in
+[AWF feedback](UPSTREAM_AWF.md#quickhull-recursion-under-fused-arithmetic).
+Together with the math correction, composition now has 19 of 21 passing ARM
+runners. The original stopwatch timing tests and eight restored launch timing
+runners remain unqualified; Phase 8.3 stays open.
