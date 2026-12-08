@@ -158,6 +158,8 @@ only when your current target demonstrates the need.
   without requiring a particular acquisition tool.
   See [build-support languages](development/build-rules.md#build-support-languages) and the
   [interface analysis-test experiment](JOURNAL.md#phase-920-interface-analysis).
+  The [dependency review](JOURNAL.md#dependency-portability-cleanup) records
+  retained runtime adapters and the limits of registry substitutions.
 - [ ] Select optional sources, definitions, SDK/runtime inputs, commands and installed
   components together; resolve indexed resources only for selected backends and
   verify enabled and default profiles. See the
@@ -3564,34 +3566,38 @@ build proves the module's hardware behavior. Reuse existing targets and suites;
 do not create aggregate targets merely to batch work. Fast DDS still requires
 fresh explicit approval. BEVFormer retains its existing deferral.
 
-### Dependency portability cleanup (in progress)
+### Dependency portability cleanup (complete, 2026-12-08)
 
-Prioritize this task before additional integration tests or dependency expansion.
-The [dated audit](JOURNAL.md#third-party-portability-audit) inventories all
-40 third_party directories and distinguishes necessary patches from avoidable
-local APIs; follow the [dependency maintenance convention](development/build-rules.md#build-support-languages).
+The [initial audit](JOURNAL.md#third-party-portability-audit) distinguishes
+necessary patches from avoidable local APIs. The
+[completed review](JOURNAL.md#dependency-portability-cleanup) records the accepted
+changes and retained providers; follow the
+[dependency maintenance convention](development/build-rules.md#build-support-languages).
 
-- [ ] Replace application-specific convenience APIs with standard dependency
-  targets and ordinary executable/test rules where practical. Assess the
-  GNU Python, TensorRT/ONNX Runtime and Linux-tool
-  launchers without losing indexed/direct invocation or native loader behavior.
+- [x] Review executable/test APIs. Remove the sole-use C++ plotting provider;
+  retain the generic GNU Python, TensorRT/ONNX Runtime and Linux-tool adapters
+  for their demonstrated initialization, dlopen and direct/indexed invocation
+  requirements. No additional custom rule family is introduced.
 - [x] Adopt onnxruntime_prebuilt 0.2.0 using the exact current 1.32.0
   archive/checksum; preserve the complete provider and Diffusion Planner gate.
   See [maintained acquisition qualification](JOURNAL.md#onnxruntime-maintained-acquisition).
-- [ ] Evaluate BCR tensorrt_headers separately from proprietary runtime inputs.
-  Do not substitute TensorRT RTX or the library-only BCR systemd overlay for
-  the currently selected SDK/service-manager payloads.
-- [ ] Retain demonstrated compatibility patches. Remove one only after a
-  qualified upstream release or equivalent standard provider supplies its fix;
-  keep missing-provider definitions small and suitable for upstream porting.
+- [x] Evaluate BCR tensorrt_headers separately from proprietary runtime inputs.
+  Retain the qualified SDK's matching headers; the registry candidate selects
+  a different header revision and supplies no proprietary runtime. TensorRT RTX
+  and the library-only BCR systemd overlay do not replace the selected payloads.
+- [x] Retain the 26 compatibility patches: no replacement has been qualified
+  to retire their behavior. Keep missing-provider definitions small and suitable
+  for upstream porting.
 
-Keep commits at validated dependency/consumer boundaries. This task's affected
-module checks are required; unrelated new integration gates wait until it ends.
+Changed provider/consumer boundaries have their complete acceptance evidence;
+unchanged adapters reuse their recorded passing configurations. The final review
+is documentation-only. Resume the remaining Phase 8.3 ARM core package suites
+before expanding to the Phase 8.4 GPU cross-build closure.
 
 The optional goal-planner C++ plotting examples are now deliberately excluded
 from integration coverage, and their third-party provider is removed; see the
-[scope decision](#future-python-goal-planner-visualizations). Other launcher
-assessments remain queued. The three ARM core plotting suites pass
+[scope decision](#future-python-goal-planner-visualizations). The three ARM core
+plotting suites pass
 their [complete module gates](JOURNAL.md#phase-83-plotting-runtime); other core
 CPU suites remain separate acceptance work.
 

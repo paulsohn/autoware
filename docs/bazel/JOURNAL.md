@@ -37297,3 +37297,86 @@ proposed requirements.txt is absent. The remaining changes are documentation
 only; no builds or runtime tests were run. Reuse the existing qualified provider
 and consumer evidence. Source-building Hilspy or other native Python dependencies
 is future work, not an acceptance claim from this decision.
+
+<a id="dependency-portability-cleanup"></a>
+
+## 2026-12-08: Completed dependency portability review
+
+Purpose: close the bounded dependency review before expanding the ARM core
+package gates. Inspect the [initial inventory](#third-party-portability-audit),
+current source call sites, provider definitions, patch preambles and candidate
+registry overlays. The accepted changes are the
+[optional C++ plotting exclusion](#goal-plotting-coverage-exclusion), declared
+[plotting runtime inputs](#phase-83-plotting-runtime) and
+[maintained ONNX acquisition](#onnxruntime-maintained-acquisition). The
+[Python provider decision](#python-provider-coverage-direction) defers bundled
+native-binary strategy and acquisition-only conversions; Hilspy remains unchanged.
+
+Retain these existing runtime adapters, with no new facade or rule family:
+
+- GNU Python: `gnu_py_binary` initializes the declared unwinder before native
+  imports and preserves source-directory imports, `__main__`, `__file__` and CLI
+  arguments. A data dependency or Bazel-only environment option does not
+  initialize an indexed command or direct child process. Reuse the
+  [fresh-cache rendering/native-exception and command-identity checks](#phase-9202-gnu-python-commands).
+- TensorRT/ONNX Runtime: keep ordinary native compilation targets with the
+  generic SDK launchers. TensorRT needs bare-name builder dlopen lookup and GNU
+  ABI initialization; ONNX Runtime needs its canonical core and adjacent matching
+  provider libraries. Bake standalone executable identity instead of relying on
+  Bazel-only args. Keep both aliases and canonical directories. The complete
+  [ONNX provider/Diffusion gate](#onnxruntime-maintained-acquisition) supplies
+  fresh acceptance for the changed acquisition layout, including direct indexed
+  commands and external component-container loading.
+- Linux utilities: `with_linux_tools` supplies private executable/library lookup
+  and C locale for an ordinary native command, resolving runfiles or an installed
+  ament prefix. A utility filegroup alone does not establish that process
+  environment. Reuse the unchanged
+  [tool startup, monitor subprocess and indexed-staging evidence](#phase-917-linux-tools).
+
+Evaluate headers separately from complete proprietary SDKs. BCR
+[tensorrt_headers 10.16](https://github.com/bazelbuild/bazel-central-registry/blob/main/modules/tensorrt_headers/10.16/source.json)
+selects NVIDIA v10.16. Its
+[NvInferVersion.h](https://github.com/NVIDIA/TensorRT/blob/v10.16/include/NvInferVersion.h)
+reports 10.16.0.72; the accepted SDK's
+usr/include/x86_64-linux-gnu/NvInferVersion.h reports 10.16.1.11. Reproduce the
+comparison by reading TRT_MAJOR_ENTERPRISE, TRT_MINOR_ENTERPRISE,
+TRT_PATCH_ENTERPRISE and TRT_BUILD_ENTERPRISE, then hashing each header with
+sha256sum. The respective SHA256 values are:
+
+```text
+da560c83ecc443b6e195959c2048ce6ba26e85b0347f5f905a63608635f7314e
+efa776cb7427fb349e158ea569f8f3b20de436156cc060fdcd68cb4ececb5c13
+```
+
+Retain the matching vendor headers. This is a revision comparison, not proof of
+incompatibility or a qualified substitution. The registry overlay provides a
+header-only cc_library, not TensorRT's proprietary DSOs; TensorRT RTX is a
+different product. Likewise, BCR
+[systemd 260.1.bcr.2](https://github.com/bazelbuild/bazel-central-registry/blob/main/modules/systemd/260.1.bcr.2/overlay/BUILD.bazel)
+provides libsystemd/libudev, not our manager/helper/filesystem payload. Retain
+that runtime provider and its existing product qualification.
+
+Retain all 26 compatibility patches across 17 owners. Their preambles and
+linked regressions explain the demonstrated gaps; no replacement release or
+provider has been qualified here to retire their behavior. This review does not
+repeat an upstream freshness audit or extend their acceptance to untested
+architectures. Missing-provider definitions continue to supply ordinary library,
+tool and runtime targets within the established dependency direction.
+
+Verification: the current inventory contains 39 third_party directories and 16
+standalone modules, following the C++ plotting provider's removal. Inspect
+MODULE/BUILD/Starlark dependency references with:
+
+```sh
+rg -n '(@autoware_|//bazel/|//src/)' third_party \
+  --glob '*.bzl' --glob '*BUILD.bazel' --glob '*MODULE.bazel'
+```
+
+There are no matches (rg exit status 1). These declarations do not reference
+Autoware components or root product labels. The final changes are documentation
+only; no build or runtime test is rerun. Reuse the unchanged providers' recorded
+passing configurations and the separate complete gates for accepted changes.
+No SDK pin, patch, source implementation, original assertion or Python provider
+changes in this closing review. Python native-binary policy remains deferred;
+the next acceptance work is Phase 8.3's remaining ARM core package suites, not
+another Hilspy/CARLA gate.
