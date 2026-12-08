@@ -4131,3 +4131,34 @@ the original expected literal. The Lyrical tracker's
 constructors for C++20 and is related toolchain work, not this fixture correction.
 This finding concerns portable numerical tests, not a Lyrical algorithm defect.
 See the [reproduction and complete module evidence](JOURNAL.md#phase-83-unique-nearest-fixture).
+
+## Map-loader launch smoke test waits for its executor
+
+- [ ] Associate a matching upstream readiness fix. Checked 2026-12-08:
+  upstream main still uses the one-second timer; no matching PR identified.
+
+The original lanelet-loader launch test executes no active case and sends
+SIGINT after a fixed one-second delay. In the pinned AArch64 TCG VM the loader
+is still starting and exits -2. Its complete C++ and standalone behavior suites
+pass. Replace the delay with an active rclpy AsyncParameterClient check:
+wait for services, request an empty parameter list and require the response
+before shutdown, each wait bounded at 60 seconds. Preserve the process,
+parameters and zero-exit assertion. Declare rclpy as a test dependency. Apply
+the same readiness prerequisite to the local point-cloud metadata regression
+before its unchanged publication and negative-topic assertions.
+
+The complete selected 17-runner CPU module gate passes all 63 cases on native
+x86-64 and AArch64 in the pinned Ubuntu VM, with no errors, failures or skips.
+Both use Clang 21.1.8/libstdc++ 13.3.0, Lyrical and Cyclone DDS. The ARM gate
+reuses unchanged C++/behavior receipts and freshly executes both repaired
+launch fixtures; the entire native suite executes freshly.
+
+The inspected [upstream fixture](https://github.com/autowarefoundation/autoware_core/blob/main/map/autoware_map_loader/test/lanelet2_map_loader_launch.test.py)
+has blob 4a3782d79f8c4b0d1eb60588ee30eda6e6bf0ee7.
+[core#1255](https://github.com/autowarefoundation/autoware_core/pull/1255) adds
+C++ characterization coverage and CMake registration, not this Python lifecycle
+fix. The [Lyrical tracker](https://github.com/autowarefoundation/autoware/issues/7404)
+is related compatibility work, not an association for this timing failure.
+No older-distribution colcon or physical ARM qualification is claimed.
+The signed-off source-fix commit containing this entry identifies the local
+patch; see the [experiment](JOURNAL.md#phase-83-map-loader-readiness).

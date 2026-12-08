@@ -37515,3 +37515,37 @@ The initial failing launch reports contain ANSI control bytes in colored Python
 tracebacks, so XML parsing itself also fails. Preserve the console and BEP
 failure statuses rather than treating an unreadable report as successful. The
 qualification reruns set PYTHON_COLORS=0 and produce clean XML.
+
+<a id="phase-83-map-loader-readiness"></a>
+
+## Phase 8.3 — map-loader launch readiness (2026-12-08)
+
+Purpose: qualify the complete CPU map-loader suite on AArch64 without confusing
+slow startup with broken map behavior. The selected source snapshot exposes
+12 original C++ runners, two source-owned Python launch fixtures and three
+root-owned behavior/hash companions. Keep the existing PCD, lanelet and indexed
+resource providers; no runtime implementation or model/SDK pin changes.
+
+The lanelet launch fixture delayed ReadyToTest by one second, ran no active
+cases, then signalled its still-starting process. Under the pinned TCG VM it
+returned -2. The existing metadata regression similarly started after one
+second and exhausted its ten-second observation budget before construction
+completed. Preserve assertExitCodes' zero-exit contract and all metadata/topic
+assertions. Replace the fixed delay with immediate test readiness, then use
+rclpy.parameter_client.AsyncParameterClient to await service availability and
+an actual empty GetParameters response, each bounded at 60 seconds. Only then
+exercise behavior or initiate shutdown. Declare rclpy as a package test
+dependency so the same fixture remains usable outside Bazel.
+
+ARM verification passes all 17 selected runners, reusing the unchanged C++
+and standalone behavior receipts from the 68-runner map/localization batch
+and rerunning both changed launch fixtures. All 55 original C++ cases, five
+launch cases and three behavior/hash cases pass, with no errors, failures or
+skips. The configuration is linux-aarch64/runtime/no-agnocast/qemu/expensive,
+using the graphics VM runner and LD_LIBRARY_PATH=lib. The same complete 17-runner CPU suite also passes natively
+with runtime/no-agnocast: all 63 cases, with no errors, failures or skips.
+
+This is a launch-test lifecycle correction, not a map algorithm or Lyrical API
+fix. Inspect the current upstream fixture and related map-loader test PRs;
+record the association in [AWF feedback](UPSTREAM_AWF.md). No physical ARM or
+older-distribution colcon gate is claimed.
