@@ -170,8 +170,10 @@ only when your current target demonstrates the need.
   [provider/index evidence](JOURNAL.md#phase-9202-onnxruntime-sdk);
   [CPU/window profiles](development/packages.md#classifier-cpu-and-window-tool-profiles).
 - [ ] Inventory required tests excluded by wildcard selection and pass their
-  labels explicitly. See [required test selection](development/testing.md#required-test-selection)
-  and [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge).
+  labels explicitly. Check exit status and expected runner results as well.
+  See [required test selection](development/testing.md#required-test-selection),
+  [CARLA dependency evidence](JOURNAL.md#phase-9182-cv-bridge) and
+  [ARM crate selection](JOURNAL.md#phase-83-configurator-platforms).
 - [ ] Select local dependency snapshots and inventory missing Bazel support.
   [Root dependency groups and adjacent overrides](development/build-rules.md#dependency-declarations);
   [evidence: declaration ownership groups](JOURNAL.md#2026-11-26-root-dependency-groups-and-deployment-fragment);
@@ -3565,8 +3567,10 @@ The 35-runner CPU foundation group now has complete passing evidence across
 the recorded runs, including the [object-recognition graphics closure](JOURNAL.md#phase-83-guest-graphics),
 [guest runtime composition](JOURNAL.md#phase-83-guest-runtimes) and
 [trajectory fixture correction](JOURNAL.md#phase-83-unique-nearest-fixture).
-Other package groups remain pending; reuse the already qualified plotting and
-headless-product gates for their unchanged configurations.
+The [15 Agnocast CPU runners](JOURNAL.md#phase-83-configurator-platforms) also
+pass, including the configurator's Rust transport. Other package groups remain
+pending; reuse the already qualified plotting and headless-product gates for
+their unchanged configurations.
 
 Before each package group, enumerate its full existing suite and the applicable
 CPU, cross-compile and hardware-only cases. Preserve hardware-only cases as

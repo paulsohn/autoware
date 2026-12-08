@@ -152,6 +152,11 @@ when they belong to the module's acceptance suite. A plain `xfail` target tag
 does not supply passing evidence or excuse a required failure. Inspect test
 logs and XML for the actual cases, failures and skips.
 
+For batched gates, check the command's exit status and compare expected test
+labels with the build-event test summaries. With --keep_going, every executed
+test can pass while other requested targets fail analysis; the passing subset
+does not complete the module gate.
+
 For feature-gated native dependency tests, preserve the original driver as well
 as its executable. Check that required backends actually ran: an exit-zero
 "unsupported" path does not satisfy the gate. Preserve driver contracts such as

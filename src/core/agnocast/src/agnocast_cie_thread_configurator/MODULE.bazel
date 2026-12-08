@@ -16,6 +16,9 @@ crate.from_cargo(
     name = "configurator_crates",
     cargo_lock = "//:rust/Cargo.lock",
     cargo_toml = "//:rust/Cargo.toml",
-    platform_triples = ["x86_64-unknown-linux-gnu"],
+    platform_triples = [
+        "x86_64-unknown-linux-gnu",
+        "aarch64-unknown-linux-gnu",
+    ],
 )
 use_repo(crate, "configurator_crates")

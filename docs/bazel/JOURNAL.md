@@ -37425,3 +37425,55 @@ passing evidence rather than rerun the group solely to obtain one invocation.
 The separate plotting dependency also passes its original suite. The remaining
 Agnocast CPU, map/localization, sensing/perception/control, planning/API and
 composition groups remain Phase 8.3 acceptance work.
+
+<a id="phase-83-configurator-platforms"></a>
+
+## 2026-12-08: Phase 8.3 ARM configurator Cargo target selection
+
+Purpose: qualify the complete agnocast_cie_thread_configurator module on ARM
+and preserve its native profile. The initial Agnocast CPU batch executes 13
+runners successfully but returns failure: both requested configurator Rust
+targets are incompatible through configurator_crates/libc. Inspect its MODULE,
+Cargo manifest/lock and generated crate constraints. The declaration lists only
+x86_64-unknown-linux-gnu although the existing Rust toolchain already supports
+ARM. The final build summary's passing test subset is not a complete gate.
+
+Add aarch64-unknown-linux-gnu to the existing from_cargo platform_triples,
+retaining x86-64. This exports another crate configuration; root still selects
+the application CPU independently of native execution tools. Preserve libc
+0.2.186, log 0.4.30, Cargo features/lock, Rust and C++ implementations, message
+encoding and test assertions. Build the complete module, including both daemon
+executables, rather than validating only its C++ client library. No new adapter
+or registry substitution is needed.
+
+Verification: the full module build and seven-runner suite pass with
+runtime/no-agnocast on native x86-64 and with linux-aarch64/qemu/expensive plus
+the execution-configured VM runner on ARM. The five original C++ runners have
+137 cases; Rust executes all six wire-format cases and the one transport case
+on each CPU, with none ignored or filtered. The latter binds the real abstract
+Unix datagram endpoint, verifies both announcement entrypoints and joins the
+spawned closure. Use --test_env=RUST_TEST_NOCAPTURE=1 to expose its existing
+early-return diagnostic; the endpoint is available and neither run reports
+"skipping: abstract name". Rust test XML wraps each harness as one case, so
+retain and inspect its console counts as well as XML. readelf/header inspection
+and SHA256 receipts confirm little-endian ELF64 AArch64 for both Rust tests and
+both daemon executables, and x86-64 for their native counterparts.
+
+The complete 15-runner ARM Agnocast CPU batch also passes: configurator seven,
+heap-hook Rust unit suite one and agnocastlib seven. These execute 647 active
+cases: 144 configurator cases, 26 allocator Rust cases and 477 agnocastlib
+cases, including both mocked allocator/interposition cases. All XML reports
+have zero errors, failures, skips and disabled cases. Keep runtime library
+lookup explicit with LD_LIBRARY_PATH=lib; the VM preserves the selected test
+environment. The [VM guide](../../bazel/tests/cross/vm/README.md) owns routine
+invocation flags. Logs, build events, per-runner XML and ELF hashes are retained
+in the dated core CPU experiment receipts.
+
+This completes these modules' selected CPU gates, not physical ARM kernel/device
+qualification. The 29 kernel/device-dependent core runners remain separately
+inventoried and unverified for execution. Check the overall command status and
+expected runner labels against build events before accepting a batch; see
+[required test selection](development/testing.md#required-test-selection).
+No source implementation, upstream patch, compiler pin or Python provider changes.
+Remaining map/localization, sensing/perception/control, planning/API and
+composition CPU gates are still Phase 8.3 work.
