@@ -1,17 +1,40 @@
+load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@rules_cc//cc:defs.bzl", "cc_import", "cc_library")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load(":defs.bzl", "onnxruntime_cc_test", "onnxruntime_native_runner", "shared_files", "soname_alias")
 
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
-    "BUILD.sdk.bazel",
     "provider_runner.py.in",
     "matmul.onnx",
 ])
 
-alias(
+copy_to_directory(
+    name = "headers",
+    srcs = ["@onnxruntime_sdk//:include"],
+    out = "include",
+    root_paths = ["include"],
+    include_external_repositories = ["**"],
+)
+
+soname_alias(
+    name = "core_soname",
+    library = "@onnxruntime_sdk//:shared_library",
+    soname = "libonnxruntime.so.1",
+)
+
+cc_import(
+    name = "core",
+    shared_library = ":core_soname",
+)
+
+cc_library(
     name = "onnxruntime",
-    actual = "@onnxruntime_sdk//:onnxruntime",
+    hdrs = [":headers"],
+    includes = ["include"],
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:linux"],
+    deps = [":core"],
 )
 
 soname_alias(
@@ -29,7 +52,7 @@ shared_files(
         "@cuda//:curand_all_files",
         "@cuda//:nvrtc_all_files",
         "@onnxruntime_cudnn//:runtime_libs",
-        "@onnxruntime_sdk//:runtime_libs",
+        "@onnxruntime_sdk//:lib",
         "@tensorrt//:runtime_libs",
         "@zlib//:zlib_shared",
     ],

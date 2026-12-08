@@ -37219,3 +37219,49 @@ or stub target substitutes for the excluded examples. No source implementation,
 Python-wheel version or unrelated core plotting input changes; reuse the
 unchanged core native/ARM results. The package keeps its selected library/plugin
 coverage, while a future Python feature will define its own command/render gate.
+
+<a id="onnxruntime-maintained-acquisition"></a>
+
+## 2026-12-08: Maintained ONNX Runtime acquisition with the existing SDK
+
+Purpose: replace private NuGet layout declarations with the maintained BCR
+onnxruntime_prebuilt 0.2.0 acquisition extension, preserving the qualified
+1.32.0 SDK and its full provider/consumer behavior. Compare the extension's
+version catalog with the existing module's URL and SHA512: the explicit
+1.32.0-linux-x64-gpu_cuda12 repository selects exactly the same official NuGet
+archive. The unversioned GPU alias selects a different flavor. The flavor name
+does not override the existing ELF evidence of CUDA 13 dependencies. Keep CUDA
+13.2.2, TensorRT 10.16.1.11, cuDNN 9.21.0.82 and the GNU runtime unchanged.
+
+Declare the maintained module at root and in the SDK module. Call its download
+extension for 1.32.0 and map the explicit repository to onnxruntime_sdk. Remove
+BUILD.sdk.bazel. Consume public :include, :shared_library and :lib filegroups
+rather than raw runtimes/linux-x64/native paths. The maintained rule normalizes
+include/lib directories and supplies versioned core/SONAME aliases. It does not
+supply CcInfo: use standard copy_to_directory to stage public headers under a
+local include root, cc_import for the SONAME alias, and cc_library for consumers.
+Keep the existing zlib/cuDNN/runtime-files and indexed component installation
+contracts. Change baked core references in launchers to :shared_library.
+
+An initial packaging analysis reports duplicate libonnxruntime.so.1 destinations:
+the maintained :lib already contains that alias. Keep our alias only for
+cc_import linkage, and export the maintained family once in runtime_libs. Do not
+delete the SDK's provider siblings or use a host library to bypass the conflict.
+The canonical core preload and both alias/canonical lookup directories remain
+necessary for adjacent provider discovery and indexed standalone invocation.
+
+Verification: the complete @onnxruntime//... suite passes its CPU, CUDA and
+TensorRT runners freshly. Then the enabled Diffusion Planner configuration passes
+all 15 runners with runtime/no-agnocast/Cyclone and
+--@autoware_diffusion_planner//:enable_onnxruntime=true: those three SDK checks,
+the original 122-case suite, all four backend runtime companions, all three
+real-model stage companions, public entrypoint, external component-container
+loading and both launch/model-resource checks. Twelve execute freshly; the
+three SDK checks reuse the immediately preceding passing run. No failures or
+dependency-related skips occur. The [routine consumer procedure](development/gpu-models.md#diffusion-optional-onnx-runtime-backends)
+owns the build/test command. Reuse the existing
+[default-off regression](#phase-9202-diffusion-ort): its source, SDK-disabled
+launcher output and selected runtime inputs are unchanged. No simulator,
+deployment-export or Fast DDS rerun is required. This qualifies acquisition and
+runtime layout for the existing x86 profile, not new SDK versions, ARM providers
+or model-quality equivalence.

@@ -3563,11 +3563,10 @@ build proves the module's hardware behavior. Reuse existing targets and suites;
 do not create aggregate targets merely to batch work. Fast DDS still requires
 fresh explicit approval. BEVFormer retains its existing deferral.
 
-### Queued task: dependency portability cleanup
+### Dependency portability cleanup (in progress)
 
-After the already-running gate settles, prioritize this task before additional
-integration tests or dependency expansion. It does not invalidate or block that
-gate. The [dated audit](JOURNAL.md#third-party-portability-audit) inventories all
+Prioritize this task before additional integration tests or dependency expansion.
+The [dated audit](JOURNAL.md#third-party-portability-audit) inventories all
 40 third_party directories and distinguishes necessary patches from avoidable
 local APIs; follow the [dependency maintenance convention](development/build-rules.md#build-support-languages).
 
@@ -3575,9 +3574,11 @@ local APIs; follow the [dependency maintenance convention](development/build-rul
   targets and ordinary executable/test rules where practical. Assess the
   GNU Python, TensorRT/ONNX Runtime and Linux-tool
   launchers without losing indexed/direct invocation or native loader behavior.
-- [ ] Experiment with onnxruntime_prebuilt 0.2.0 using the exact current 1.32.0
-  archive/checksum, then assess standard rules_python acquisition for SciPy,
-  imageio, transforms3d and hilspy. Preserve the shared NumPy owner and ABI gate.
+- [x] Adopt onnxruntime_prebuilt 0.2.0 using the exact current 1.32.0
+  archive/checksum; preserve the complete provider and Diffusion Planner gate.
+  See [maintained acquisition qualification](JOURNAL.md#onnxruntime-maintained-acquisition).
+- [ ] Assess standard rules_python acquisition for SciPy, imageio, transforms3d
+  and hilspy. Preserve the shared NumPy owner and ABI gate.
 - [ ] Evaluate BCR tensorrt_headers separately from proprietary runtime inputs.
   Do not substitute TensorRT RTX or the library-only BCR systemd overlay for
   the currently selected SDK/service-manager payloads.

@@ -23,6 +23,7 @@ use_repo(qemu, "qemu_prebuilts", "qemu_system_toolchains", "qemu_user_toolchains
 register_toolchains("@qemu_user_toolchains//:all")
 
 bazel_dep(name = "rules_pkg", version = "1.3.0")
+bazel_dep(name = "onnxruntime_prebuilt", version = "0.2.0")
 bazel_dep(name = "rules_img", version = "0.3.22")
 bazel_dep(name = "llvm", version = "0.8.25.rcr.0")
 single_version_override(

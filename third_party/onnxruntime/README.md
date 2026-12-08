@@ -9,8 +9,11 @@ is not a separate no-SDK build of Diffusion Planner.
 ## Pinned inputs
 
 - [Official ONNX Runtime 1.32.0 native NuGet archive](https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.gpu.linux/1.32.0/microsoft.ml.onnxruntime.gpu.linux.1.32.0.nupkg),
-  pinned by its published SHA512 integrity value. Headers and all four core/provider
-  DSOs come from the same archive, source revision
+  acquired through BCR `onnxruntime_prebuilt` 0.2.0 with the same published SHA512
+  integrity value. Select its explicit `1.32.0-linux-x64-gpu_cuda12` repository:
+  that catalog entry names this exact archive; the unversioned GPU alias selects
+  a different artifact. The catalog flavor is not an ELF ABI inspection.
+  Headers and all four core/provider DSOs come from the same archive, source revision
   fab30a46491a40f5e4c968b80e8a59acbbb91b53, C API 32.
 - [cuDNN 9.21.0.82 CUDA 13 redistribution](https://developer.download.nvidia.com/compute/cudnn/redist/redistrib_9.21.0.json),
   pinned by SHA256. Its [support matrix](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.21.0/reference/support-matrix.html)
@@ -29,8 +32,12 @@ GLIBCXX 3.4.22, within the selected platform/runtime boundary.
 ## Consumer contract
 
 Use `@onnxruntime` for C/C++ headers and core linkage. Its cc_import consumes a
-libonnxruntime.so.1 alias matching the actual SONAME; the vendor archive names
-the original file libonnxruntime.so. Keep all providers at the same release.
+libonnxruntime.so.1 alias matching the actual SONAME. The maintained acquisition
+rule normalizes the archive into include/ and lib/ and supplies the library
+family's aliases. Its public targets are filegroups, so this module adds a thin
+standard copy_to_directory/cc_import/cc_library adapter for CcInfo. Use the public
+SDK :include, :shared_library and :lib targets rather than NuGet-internal paths.
+Keep all providers at the same release.
 `runtime_libs` exports declared shared-library families and aliases, excluding
 headers, static archives and CUDA stubs. libz.so.1 resolves to the registry's
 source-built zlib owner rather than a host installation.
@@ -67,6 +74,7 @@ checks that cuDNN loaded the declared zlib library. Reproduce the fixture with
 3be9674c6167c2f785b8abbabe2ce48b04d3f7b26d4b873ae7f73f22ce036569.
 
 Real model-stage and planner behavior gates belong to the consumer, not this
-small SDK probe. See the [SDK experiment](../../docs/bazel/JOURNAL.md#phase-9202-onnxruntime-sdk)
-and the separate Diffusion Planner acceptance entry for supported configurations
+small SDK probe. See the [SDK experiment](../../docs/bazel/JOURNAL.md#phase-9202-onnxruntime-sdk),
+[maintained acquisition qualification](../../docs/bazel/JOURNAL.md#onnxruntime-maintained-acquisition)
+and [Diffusion Planner acceptance](../../docs/bazel/JOURNAL.md#phase-9202-diffusion-ort) for supported configurations
 and numerical/runtime limitations.

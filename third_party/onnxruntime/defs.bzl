@@ -57,7 +57,7 @@ _runner = rule(
 def onnxruntime_cc_test(name, srcs, deps, provider):
     """Run native inference and require the requested EP to execute a graph node."""
     runtime = [Label("//:runtime_libs")]
-    _runner(name = name + "_runner_src", core = Label("@onnxruntime_sdk//:runtimes/linux-x64/native/libonnxruntime.so"), runtime_files = runtime, fixture = Label("//:matmul.onnx"))
+    _runner(name = name + "_runner_src", core = Label("@onnxruntime_sdk//:shared_library"), runtime_files = runtime, fixture = Label("//:matmul.onnx"))
     py_binary(
         name = name + "_runner",
         srcs = [":" + name + "_runner_src.py"],
@@ -78,7 +78,7 @@ def onnxruntime_cc_test(name, srcs, deps, provider):
 def onnxruntime_native_runner(name):
     """Wrap an existing native program without adding fixture-specific arguments."""
     runtime = [Label("//:runtime_libs")]
-    _runner(name = name + "_src", core = Label("@onnxruntime_sdk//:runtimes/linux-x64/native/libonnxruntime.so"), runtime_files = runtime)
+    _runner(name = name + "_src", core = Label("@onnxruntime_sdk//:shared_library"), runtime_files = runtime)
     py_binary(
         name = name,
         srcs = [":" + name + "_src.py"],
@@ -105,7 +105,7 @@ def onnxruntime_cc_binary(name, srcs = [], deps = [], data = [], dynamic_deps = 
         tags = tags,
     )
     runtime = [Label("//:runtime_libs")]
-    core = Label("@onnxruntime_sdk//:runtimes/linux-x64/native/libonnxruntime.so")
+    core = Label("@onnxruntime_sdk//:shared_library")
     if sdk_enabled_condition:
         runtime = select({sdk_enabled_condition: runtime, "//conditions:default": []})
         core = select({sdk_enabled_condition: core, "//conditions:default": None})
