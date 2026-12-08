@@ -73,6 +73,14 @@ and complete `ListNodes` responses from both containers before behavior checks
 and shutdown. Container managers deliberately disable parameter services. Keep
 the normal output, API, parameter and clean-exit assertions under emulation.
 
+For `//bazel/tests:core_context_wall_launch_test` and
+`//bazel/tests:core_context_sim_launch_test`, use the graphics runner above with
+`--test_env=CORE_CONTEXT_TEST_TIMEOUT_SCALE=10 --test_timeout=1200`. Their native
+defaults are 15 seconds for launch readiness, 40 per condition and 5 per shutdown
+escalation interval. Both variants require all 17 context nodes, parameter
+responses from the 16 non-container nodes and the expected loaded component
+before checking parameters, maps, velocity relay and clean shutdown.
+
 ## Inputs and runtime contract
 
 [`vm.MODULE.bazel`](../../../platforms/vm.MODULE.bazel) pins Ubuntu 24.04 ARM

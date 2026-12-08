@@ -37477,3 +37477,41 @@ expected runner labels against build events before accepting a batch; see
 No source implementation, upstream patch, compiler pin or Python provider changes.
 Remaining map/localization, sensing/perception/control, planning/API and
 composition CPU gates are still Phase 8.3 work.
+
+<a id="phase-83-context-readiness"></a>
+
+## Phase 8.3 — complete core-context readiness (2026-12-08)
+
+Purpose: qualify both wall-clock and simulated-clock core-context launch
+fixtures. They compose map, sensing, perception and localization plus a vehicle
+parameter consumer. Their fixed 40-second service budget expires under TCG
+while 16 processes are still starting; shutdown then interrupts constructors.
+The already qualified full-core fixture establishes the appropriate pattern.
+
+Keep the native budgets and add a finite positive
+CORE_CONTEXT_TEST_TIMEOUT_SCALE, default one. Scale the 15-second launch,
+40-second condition and five-second shutdown-escalation budgets explicitly
+for emulation. Require all 17 declared graph nodes, real parameter responses
+from all 16 non-container nodes and a ListNodes response containing the one
+expected component before testing data or shutting down. Declare the direct
+composition_interfaces Python dependency in the root launch_test; components
+remain independent of root test labels.
+
+Both variants pass on ARM in linux-aarch64/runtime/no-agnocast/qemu/expensive
+with the graphics VM runner, LD_LIBRARY_PATH=lib and the explicit timeout
+factor ten. All four cases pass, including zero exits and no process leaks;
+XML has no errors, failures or skips. Both native variants also pass all four
+cases with runtime/no-agnocast and the default factor one. The combined affected native regression batch
+passes all 24 runners and 77 cases; the repaired ARM batch passes all five
+launch runners and 11 cases. No runtime reruns beyond these affected gates
+are needed for their source-readiness corrections.
+
+Preserve the original vehicle values, clock settings, indexed map payload,
+three-point cloud, velocity relay values, final graph liveness and zero exits.
+The [VM guide](../../bazel/tests/cross/vm/README.md) owns routine flags; no
+real-time or kernel-coupled ARM qualification follows from these CPU tests.
+
+The initial failing launch reports contain ANSI control bytes in colored Python
+tracebacks, so XML parsing itself also fails. Preserve the console and BEP
+failure statuses rather than treating an unreadable report as successful. The
+qualification reruns set PYTHON_COLORS=0 and produce clean XML.

@@ -908,6 +908,7 @@ launch_test(
     deps = [
         "@ament_index_python",
         "@launch_ros",
+        "@rclpy",
     ],
 )
 
@@ -1527,6 +1528,7 @@ launch_test(
             "@autoware_agnocast_wrapper//:python",
             "@autoware_map_msgs//:py",
             "@autoware_vehicle_msgs//:py",
+            "@composition_interfaces//:py",
             "@geometry_msgs//:py",
             "@launch_ros",
             "@launch_xml",
