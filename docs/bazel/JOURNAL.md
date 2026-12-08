@@ -37055,3 +37055,36 @@ This qualifies the existing headless x86 example profile, not ARM goal-planner
 execution or interactive display behavior. The ordinary dependency module is
 retained for the actual C++ headers; its obsolete public launcher API can now
 be removed independently.
+
+<a id="matplotlib-standard-provider"></a>
+
+## 2026-12-08: Minimal matplotlibcpp17 provider
+
+Purpose: retain the required C++ header dependency without a local executable
+rule family. Inspect the pinned source overlay, its single render regression
+and every source load of defs.bzl. After the goal-planner consumer uses standard
+rules, no application needs matplotlib_cc_binary. Keep the same upstream
+revision/archive hash, public @matplotlibcpp17 library target, Python embedding
+link inputs and header overlay. Remove defs.bzl and run_embedded.py.in rather
+than preserve unused public APIs. matplotlibcpp17 is an independent C++ frontend
+used by optional examples; Python Matplotlib's wheel already carries its own
+compiled extensions. No separate native Matplotlib backend is built here.
+
+Use ordinary cc_binary for the existing render fixture. Its standard py_test
+driver declares Matplotlib/Pillow, passes the selected interpreter prefix and
+import paths to the child and disables user-site imports. Allocate a fresh font
+cache and an output directory containing spaces. Preserve the assertions that
+the child exits successfully and writes a decodable, nonblank PNG larger than
+100 pixels in each dimension. These checks cover embedding, cache initialization
+and filename argument forwarding without a pixel-level golden image.
+
+Verification: the complete existing @matplotlibcpp17//:render_test passes on
+native x86-64 (2.9 seconds) and in the ARM VM (48.4 seconds), with runtime/
+no-agnocast and the standard declared Python wheels. ARM uses linux-aarch64/qemu/
+expensive, the execution-configured aarch64 runner, local TestRunner and the
+existing 1200-second outer budget. Both XML reports have no errors, failures or
+skips. The full nine-runner VM companion gate passes in the same ARM invocation.
+All three affected goal-planner consumer runners also pass on their supported
+native profile, with only the two previously disabled original cases retained.
+No registered source consumer still loads the removed rule API. Interactive
+rendering and ARM goal-planner behavior remain unqualified by this provider gate.

@@ -3585,6 +3585,13 @@ local APIs; follow the [dependency maintenance convention](development/build-rul
 Keep commits at validated dependency/consumer boundaries. This task's affected
 module checks are required; unrelated new integration gates wait until it ends.
 
+The Matplotlib consumer/provider boundary now uses standard rules and passes its
+headless x86 consumer and ARM provider gates; see the
+[goal-planner change](JOURNAL.md#goal-planner-standard-plotting) and
+[provider cleanup](JOURNAL.md#matplotlib-standard-provider). Other launcher and
+acquisition replacements remain queued. The separate ARM core plotting suites
+retain their complete module gates.
+
 <a id="phase-81-target-contract"></a>
 
 ### Phase 8.1: target contract and dependency audit (complete)
