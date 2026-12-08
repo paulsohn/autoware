@@ -37776,3 +37776,90 @@ the batch passes 18 runners and 48 cases. Python syntax and diff checks pass.
 No QEMU rerun, middleware change or real-time claim is involved. The five ARM
 root/source runners that used scale controls, three restored original map
 launch runners and three unresolved utility runners keep Phase 8.3 open.
+
+
+<a id="phase-83-utility-failure-inspection"></a>
+
+## Phase 8.3 — inspect utility failures without changing test contracts (2026-12-08)
+
+Purpose: distinguish numerical implementation defects from emulation timing
+limitations before choosing source fixes. Inspect the original composition
+batch's console/build events, geometry's alt_geometry.cpp/alt_geometry.hpp and
+convexHull fixture, math's range.hpp/range_linspace.cpp, and system's
+stop_watch.hpp/stop_watch.cpp. The geometry runner crashes during the second
+of its 80 selected cases; math executes 40 cases with two endpoint failures;
+system executes 17 cases with three stopwatch failures. Existing package-local
+BUILD declarations already expose each complete suite. No missing dependency
+or source-selection change explains these failures.
+
+Geometry: QuickHull chooses a farthest point but tests that same point when
+partitioning the next recursive input. Its Vector2d::cross expression is
+x * other.y - y * other.x. Clang 21.1.8 at -O1 emits an ARM fnmul/fmadd pair
+for this expression, whereas baseline x86-64 uses separate multiply/subtract
+instructions. Thus a vector crossed with itself can have a small positive
+residual: the two products do not undergo identical rounding. The existing
+11-point fixture reaches pivot (2.4, 1.7), relative to (2.0, 1.3). Its fused
+self-cross is 8.88178419700126e-18, so is_above admits the pivot into its own
+child partition. A bounded reduced trace using compiled FMA arithmetic detects
+an identical recursive state after four calls. Excluding the selected pivot
+terminates after six calls and recovers the fixture's expected hull. This
+explains a path to unbounded recursion; validation of the actual production
+fix and the complete geometry suite is still pending.
+
+Math: linspace computes every sample as start + i * step, including the last.
+The existing descending 1-to-0 fixtures with six and eleven samples produce
+-5.551115123125783e-17 instead of zero with contraction. A native diagnostic
+that includes the actual range.hpp and calls linspace reproduces both failures
+with the pinned Clang at -O1 -mfma. Baseline x86-64 and -mfma with
+-ffp-contract=off both return exactly zero. ARM assembly for the reduced
+endpoint expression uses fmadd. This is reproducible without QEMU and is not
+a timing issue. Assigning the requested stop explicitly for num >= 2 is a
+candidate implementation fix; retain num == 0/1 behavior and the original
+assertions. No patch is applied here.
+
+A small arithmetic reducer for both observations, runnable independently of
+ROS or the full graph, is:
+
+```python
+import ctypes
+
+m = ctypes.CDLL("libm.so.6")
+m.fma.argtypes = [ctypes.c_double] * 3
+m.fma.restype = ctypes.c_double
+x, y = 2.4 - 2.0, 1.7 - 1.3
+print(x * y - y * x, m.fma(x, y, -y * x))
+for n in (6, 11):
+    step = -1.0 / (n - 1)
+    print(n, 1.0 + (n - 1) * step, m.fma(n - 1, step, 1.0))
+```
+
+Expected output is zero versus 8.88178419700126e-18 for self-cross, and zero
+versus -5.551115123125783e-17 for both endpoints. Inspect compiler output for
+`return ax * by - ay * bx;` and
+`return start + (count - 1) * ((stop - start) / (count - 1));` with the selected
+Clang, -O1, -S and --target=aarch64-linux-gnu; repeat with
+-ffp-contract=off and with --target=x86_64-linux-gnu. Use double-valued
+arithmetic and a runtime count to avoid constant folding. These isolated
+expressions and a reduced trace are diagnostics, not complete module gates.
+The earlier filtered ARM convexHull run with contraction disabled passes,
+but its native FMA-enabled counterpart also passes: compiler context and which
+product is fused matter. Do not claim every FMA build reproduces the full
+geometry crash, or disable contraction globally to hide the defect.
+
+System: StopWatch measures steady-clock elapsed time; its original tests sleep
+twice for ten milliseconds and demand twenty milliseconds within one
+millisecond, including intervening test work. Recorded guest results are
+21.253–21.448 milliseconds, and the mixed case's ten-millisecond interval is
+12.578 milliseconds. These observations do not demonstrate a faulty stopwatch.
+Keep the original source fixture, assertions and timing bounds unchanged; do
+not apply a fake-clock rewrite or timeout scale for QEMU. Its ARM gate remains
+unqualified. The separate restored launch timing gates remain unchanged too.
+
+Verification scope: fresh low-cost arithmetic/assembly diagnostics and the
+actual-header native endpoint reproduction pass their stated A/B checks.
+Hash comparisons confirm geometry implementation, range header and original
+stopwatch tests remain byte-for-byte unchanged. No Bazel build, QEMU rerun,
+complete-suite rerun or source fix is performed for this inspection; Phase 8.3
+remains open. Next handle the geometry progress invariant and linspace endpoint
+contract as separate implementation tasks, preserving existing assertions and
+requiring each module's complete native and ARM suites before acceptance.
