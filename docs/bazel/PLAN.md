@@ -3588,8 +3588,11 @@ passes the complete native, native-FMA and ARM math suites; the
 all 80 active original geometry cases on native and ARM, retaining the same
 two pre-existing disabled cases. The stopwatch failures remain unqualified
 timing checks, with original tests unchanged.
-These nine unqualified runners keep Phase 8.3 open. Reuse unchanged
-plotting/product evidence where implementation and configuration are unchanged.
+A [fresh run of all nine restored-deadline runners](JOURNAL.md#phase-83-original-deadline-check)
+fails on the recorded startup/elapsed-time checks, with no compilation errors
+or fixture changes. These nine unqualified runners keep Phase 8.3 open at
+197 of 206 CPU runners. Reuse unchanged plotting/product evidence where
+implementation and configuration are unchanged.
 
 
 Before each package group, enumerate its full existing suite and the applicable

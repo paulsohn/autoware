@@ -37778,6 +37778,46 @@ root/source runners that used scale controls, three restored original map
 launch runners and three unresolved utility runners keep Phase 8.3 open.
 
 
+<a id="phase-83-original-deadline-check"></a>
+
+Follow-up ARM verification, 2026-12-08, after the math/geometry fixes at
+7bc0839e9: execute all nine remaining runners freshly with the restored fixtures
+and ordinary internal deadlines. Use linux-aarch64/runtime/no-agnocast/qemu/
+expensive, the graphics VM runner, local sequential TestRunner, LD_LIBRARY_PATH=lib
+and PYTHON_COLORS=0. Use no timeout-scale variables or test filters. The outer
+600-second runner allowance includes VM boot/staging; it does not change fixture
+deadlines, and no runner exhausts it.
+
+Every requested runner reports FAILED; none is omitted or counted as a passing
+skip. Compilation completes without errors, the batch exits 3 for test failures,
+and Bazel shutdown exits zero. Preserve all nine raw logs, XML reports, build
+events, the selected target list and fixture hashes. All XML parses, and hash
+checks confirm no fixture changed during execution.
+
+Root labels in the table have prefix //bazel/tests:.
+
+| Runner | Observed failure under its unchanged contract |
+| --- | --- |
+| map_loader_lanelet_launch_test | The one-second initialization timer permits shutdown before loader startup completes; the child exits -2. |
+| lanelet2_map_visualizer_launch_test | The two-second timer permits early shutdown; the exit assertion reports the map-loader child at -2. |
+| map_loader_pointcloud_launch_test | No metadata arrives within the original ten-second wait; metadata and exit assertions fail, with the child at -2. The unadvertised-topic assertion alone passes. |
+| core_context_sim_launch_test | Expected graph nodes remain absent after the 40-second condition budget; shutdown then interrupts initialization and its exit assertion fails. |
+| core_context_wall_launch_test | The same 40-second graph-condition timeout and interrupted-initialization exit failure occur with the wall clock. |
+| core_system_headless_launch_test | Launch reports startup timeout with its 15-second readiness allowance; both cases report launch stopped before active tests finished. Handle/process errors follow shutdown. |
+| default_adapi_original_launch_test | The child does not finish within the original three-second process-completion allowance. |
+| motion_velocity_planner_runtime_test | Load/unload/parameter services are not ready within 25 seconds; cleanup reports -2. The raw unittest log preserves the startup timeout that precedes the synthetic XML exit error. |
+| @autoware_utils_system//:test_autoware_utils_system | Sixteen of 17 original cases pass. StopWatch.Default measures 21.221 ms against 20 ms with a 1 ms tolerance. |
+
+These observations retain the existing timing diagnosis; they do not establish
+a new source defect or missing Bazel dependency. Make no source/CMake change,
+restore no timeout controls, and do not retry unchanged timing gates until a
+concrete new hypothesis warrants another run. Retain prior native and historical
+expanded-budget behavior evidence with their original scope. None of these
+nine ARM gates is qualified, so Phase 8.3 remains open at 197 of 206 CPU runners.
+This updates the incomplete restoration/verification task rather than creating
+a new integration milestone.
+
+
 <a id="phase-83-utility-failure-inspection"></a>
 
 ## Phase 8.3 — inspect utility failures without changing test contracts (2026-12-08)
