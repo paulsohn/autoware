@@ -630,9 +630,12 @@ targets each run two cases while Bazel's fallback XML records one invocation.
 Build native embedding code against `@rules_python//python/cc:current_py_cc_headers`
 and `:current_py_cc_libs`. Use `@autoware_pyplot` for the C++ plotting API and
 `@autoware_test_utils//:visualization` for its optional plotting helpers.
-Existing matplotlibcpp17 consumers use `@matplotlibcpp17//:defs.bzl`'s
-matplotlib_cc_binary. Its generated launcher preserves the declared interpreter
-and wheel paths when indexed commands are started directly. See the
+Depend on `@matplotlibcpp17` from ordinary C++ rules. Runnable embedding programs
+own their standard `py_binary` bootstrap and declared Python dependencies. The
+goal-planner examples use `expand_template` to retain the native executable's
+runfiles identity for direct/indexed invocation, where `py_binary.args` defaults
+do not apply. Keep application initialization with its source owner, without
+adding an application-specific dependency rule family. See the
 [provider contract](../../../third_party/matplotlibcpp17/README.md).
 
 Run the original suites with the root runtime launcher:

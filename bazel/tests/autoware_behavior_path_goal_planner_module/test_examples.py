@@ -17,7 +17,7 @@ class GoalExamples(unittest.TestCase):
     def test_both_indexed_map_examples_render_candidate_paths(self):
         prefix = Path(get_package_prefix('autoware_behavior_path_goal_planner_module'))
         for name in ('plot_map_case1', 'plot_map_case2'):
-            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+            with self.subTest(name=name), tempfile.TemporaryDirectory(prefix='plot example ') as directory:
                 output = Path(directory)
                 environment = dict(os.environ)
                 for variable in ('LD_LIBRARY_PATH', 'AMENT_PREFIX_PATH'):
@@ -42,7 +42,9 @@ class GoalExamples(unittest.TestCase):
                 self.assertTrue(figures)
                 self.assertTrue(any(len(axes) >= 2 and all(lines > 0 for lines in axes)
                                     for axes in figures), figures)
-                for image_path in output.glob('figure-*.png'):
+                images = list(output.glob('figure-*.png'))
+                self.assertTrue(images, figures)
+                for image_path in images:
                     shutil.copyfile(image_path, artifacts / image_path.name)
                     with Image.open(image_path) as image:
                         image.load()

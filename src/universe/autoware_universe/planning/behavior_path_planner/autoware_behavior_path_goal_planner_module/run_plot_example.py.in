@@ -1,0 +1,15 @@
+# Copyright 2026 Taeseung Sohn
+# SPDX-License-Identifier: Apache-2.0
+"""Start the native plotting example with its declared embedded Python runtime."""
+import os
+from pathlib import Path
+import sys
+
+from python.runfiles import runfiles
+
+binary = runfiles.Create().Rlocation('@NATIVE_RLOCATION@')
+environment = dict(os.environ)
+environment['PYTHONHOME'] = sys.base_prefix
+environment['PYTHONPATH'] = os.pathsep.join(str(Path(path).absolute()) for path in sys.path)
+environment['PYTHONNOUSERSITE'] = '1'
+os.execve(binary, [binary, *sys.argv[1:]], environment)

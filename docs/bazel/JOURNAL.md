@@ -37015,3 +37015,43 @@ DDS exchange/shutdown. Their XML reports have no errors, failures or skips.
 The [VM guide](../../bazel/tests/cross/vm/README.md#guest-runtime-launchers)
 owns routine invocation details. The broader core module suites and physical
 ARM Agnocast device behavior remain separate acceptance work.
+
+<a id="goal-planner-standard-plotting"></a>
+
+## 2026-12-08: Goal-planner plotting commands with standard rules
+
+Purpose: remove a source consumer's dependency on a locally invented
+matplotlib_cc_binary API while preserving both original plotting examples.
+Inspect their C++ includes, CMakeLists.txt, existing Bazel registration and the
+root example/plugin companions. CMake defaults BUILD_EXAMPLES to OFF and fetches
+soblin/matplotlibcpp17's master branch only when enabled. The normal planner
+plugin needs no plotting wrapper. Bazel exposes that optional example profile
+using the already pinned header-library snapshot; this is distinct from the
+compiled extensions bundled inside Python Matplotlib wheels.
+
+Declare ordinary cc_binary targets with the same native names, sources, flags
+and effective dependencies, including @matplotlibcpp17. Use maintained Skylib
+expand_template and ordinary py_binary targets for the two public commands.
+The component owns its small bootstrap template. Substitute the calling
+repository's runfiles identity during analysis, resolve the native executable
+with standard runfiles support, and pass the selected Python prefix/import
+paths into the embedded interpreter. Disable user-site imports and forward all
+arguments. Bake native identity into each generated main: py_binary.args alone
+does not cover direct invocation through a registered executable or subprocess.
+Keep the public names, ament registration, C++ implementations and original
+tests unchanged. No dependency-specific rule API is needed by the consumer.
+
+Verification: with native runtime/no-agnocast and Cyclone DDS, all 15 active
+original goal-planner cases pass; preserve its two original disabled map-utility
+cases explicitly. The root goal_planner_runtime_test passes real plugin lookup,
+construction and shutdown. examples_test resolves both commands through their
+ament index, starts them from unrelated directories containing spaces, requires
+nonempty candidate paths/figure metadata and validates actual nonblank PNGs.
+Require at least one image rather than let an empty glob satisfy rendering.
+The provider render_test also passes with a fresh cache and an output path
+containing spaces. A final affected native invocation reuses all four unchanged
+passing test actions after the Python runtime declaration is simplified.
+This qualifies the existing headless x86 example profile, not ARM goal-planner
+execution or interactive display behavior. The ordinary dependency module is
+retained for the actual C++ headers; its obsolete public launcher API can now
+be removed independently.
