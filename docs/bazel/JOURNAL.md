@@ -37818,6 +37818,29 @@ This updates the incomplete restoration/verification task rather than creating
 a new integration milestone.
 
 
+<a id="phase-83-emulation-limit-disposition"></a>
+
+Disposition, 2026-12-08: the nine unchanged timing contracts cannot be
+qualified using the current x86 builder's ARM QEMU environment. Close the
+current 8.3 experiment with this explicit execution-environment limitation and
+proceed to GPU cross-build work. Keep all nine failed results; do not describe
+them as passes, hide them through test selection or change source fixtures,
+CMake registration or ordinary developer deadlines. Retesting these contracts
+requires a suitable ARM execution environment; do not keep repeating the same
+TCG experiment on this device.
+
+Accepted evidence is the complete ARM build-only inventory (206 CPU and 29
+hardware-dependent runners), qualified core-product architecture/link/resource
+closure, 197 passing ARM CPU runners, native fixture results and the separately
+scoped historical behavior experiments. The nine timing-sensitive ARM runners
+and all 29 hardware-dependent execution gates remain unqualified. Carry these
+limitations forward into packaging and eventual hardware validation. This
+changes adoption sequencing, not the tests or the meaning of their results.
+The disposition is documentation-only and reuses recorded verification; it
+adds no runtime run. Phase 8.4.1 starts with the existing generic CUDA Eigen/RDC
+fixtures before TensorRT and application consumers.
+
+
 <a id="phase-83-utility-failure-inspection"></a>
 
 ## Phase 8.3 — inspect utility failures without changing test contracts (2026-12-08)

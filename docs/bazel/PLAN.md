@@ -3562,8 +3562,8 @@ Keep the existing x86 profile available throughout.
 | --- | --- | --- |
 | 8.1 | Define execution/target/runtime contracts, analyze explicit platforms and inventory architecture-bound inputs with their owning follow-up. | Complete, 2026-12-07; [audit evidence](JOURNAL.md#phase-81-target-contract). No application cross-build is qualified yet. |
 | 8.2 | Qualify the existing LLVM cross toolchain, target C/C++ runtime and a pinned QEMU user-mode runner. Cross-build the existing generic runtime probes and ROS talker/listener; inspect ELF and action inputs, then pass filesystem/exception/shared-library and Cyclone DDS message exchange checks under emulation. | Complete, 2026-12-07: both ARM runtime variants, the native tool prerequisite, fresh Cyclone DDS exchange/shutdown and all six native generic-runtime runners pass. [ROS/action evidence](JOURNAL.md#phase-82-ros-bootstrap). |
-| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | In progress: [upstream QEMU composition](JOURNAL.md#phase-83-upstream-qemu), [ARM headless graphics](JOURNAL.md#phase-83-arm-graphics), [both target CPU companions](JOURNAL.md#phase-83-x86-qemu), [process-tree runner](JOURNAL.md#phase-83-arm-vm), [allocator layout probes](JOURNAL.md#phase-83-foonathan-layout) and [Foxglove target inputs](JOURNAL.md#phase-83-foxglove-target) pass their gates. The ARM core product build passes; the [behavior experiment](JOURNAL.md#phase-83-core-behavior) used temporary timing allowances. Execution with restored deadlines and complete applicable package suites remain unqualified. |
-| 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | Pending CPU baseline. GPU execution remains explicitly unverified. |
+| 8.3 | Expand through CPU dependencies to core_headless, including its graphics dispatch payload and ARM Python/index closure. Cross-build the selected core package suites and run all applicable CPU checks, including the existing headless-core behavior/shutdown gate in an environment that supports its complete subprocess tree. | In progress: [upstream QEMU composition](JOURNAL.md#phase-83-upstream-qemu), [ARM headless graphics](JOURNAL.md#phase-83-arm-graphics), [both target CPU companions](JOURNAL.md#phase-83-x86-qemu), [process-tree runner](JOURNAL.md#phase-83-arm-vm), [allocator layout probes](JOURNAL.md#phase-83-foonathan-layout) and [Foxglove target inputs](JOURNAL.md#phase-83-foxglove-target) pass their gates. Closed with recorded environment limitations, 2026-12-08: ARM core/product builds and 197 CPU runners pass. Nine original timing-sensitive runners remain unqualified on this x86/QEMU device; retain their failures and native deadlines. See the [accepted scope](JOURNAL.md#phase-83-emulation-limit-disposition). |
+| 8.4 | Qualify CUDA cross compilation/device link for sm_110 and JetPack-compatible TensorRT inputs. Start with the existing generic RDC fixture, TensorRT common/plugins and occupancy grid; expand through the selected modular_replay product closure. Verify ARM host objects/DSOs, GPU code and complete link/resource closure. | In progress: start 8.4.1 with the generic CUDA cross-toolchain/RDC gate. GPU execution remains explicitly unverified. |
 | 8.5 | Assemble AArch64 native, OCI and application-only OSTree products for the selected core and modular replay closures. Verify architecture/payload parity, OCI platform/base and OSTree checkout identity. Execute the CPU core product and its behavior/shutdown checks under emulation; compile/assembly evidence alone covers the GPU-requiring replay product. | Pending dependency gates. No bootable Thor OS image or production OTA claim. |
 
 The 35-runner CPU foundation group now has complete passing evidence across
@@ -3590,9 +3590,13 @@ two pre-existing disabled cases. The stopwatch failures remain unqualified
 timing checks, with original tests unchanged.
 A [fresh run of all nine restored-deadline runners](JOURNAL.md#phase-83-original-deadline-check)
 fails on the recorded startup/elapsed-time checks, with no compilation errors
-or fixture changes. These nine unqualified runners keep Phase 8.3 open at
-197 of 206 CPU runners. Reuse unchanged plotting/product evidence where
-implementation and configuration are unchanged.
+or fixture changes. [Accept the current device's emulation timing limitation](JOURNAL.md#phase-83-emulation-limit-disposition):
+close 8.3 with 197 of 206 CPU runners qualified and these nine explicitly
+deferred. Their failed results remain failures; no source deadline changes,
+passing skips or full ARM module-qualification claim follow. Resume them in a
+suitable ARM execution environment. Carry this limit into product packaging,
+while proceeding with GPU cross compilation. Reuse unchanged plotting/product
+evidence where implementation and configuration are unchanged.
 
 
 Before each package group, enumerate its full existing suite and the applicable
@@ -3601,6 +3605,20 @@ unverified evidence; do not turn them into passing skips or claim that an ARM
 build proves the module's hardware behavior. Reuse existing targets and suites;
 do not create aggregate targets merely to batch work. Fast DDS still requires
 fresh explicit approval. BEVFormer retains its existing deferral.
+
+
+### Phase 8.4 — GPU cross-build sequence
+
+Keep the CPU target, GPU architecture and execution tools independent. Each
+provider/component retains its own complete build gate and separate commit.
+
+| Subphase | Scope and exit gate | Status |
+| --- | --- | --- |
+| 8.4.1 | Qualify pinned CUDA 13.2.2 target SDK selection and x86 execution tools. Cross-build the existing Eigen and two-source RDC fixtures for AArch64/sm_110; inspect host ELF, embedded GPU code and device-link actions, and retain native GPU regression coverage. | In progress. No ARM GPU execution claim. |
+| 8.4.2 | Select exact JetPack-compatible ARM TensorRT inputs, qualify provider/API/link closure and build complete TensorRT common/plugins surfaces. Keep native SDK/runtime selection working. | Pending CUDA gate. |
+| 8.4.3 | Cross-build the complete occupancy-grid module, including CUDA kernels and fusion executables/tests; inspect ARM/GPU outputs and dependencies. | Pending provider gates. |
+| 8.4.4 | Expand through the selected modular_replay closure, resolving only exposed architecture-specific dependencies and recording any unavailable provider precisely. | Pending component gates. |
+
 
 ### Dependency portability cleanup (complete, 2026-12-08)
 
@@ -3627,8 +3645,8 @@ changes and retained providers; follow the
 
 Changed provider/consumer boundaries have their complete acceptance evidence;
 unchanged adapters reuse their recorded passing configurations. The final review
-is documentation-only. Resume the remaining Phase 8.3 ARM core package suites
-before expanding to the Phase 8.4 GPU cross-build closure.
+is documentation-only. Phase 8.3's accepted emulation timing limitations remain
+recorded above; proceed to the Phase 8.4 GPU cross-build closure.
 
 The optional goal-planner C++ plotting examples are now deliberately excluded
 from integration coverage, and their third-party provider is removed; see the
