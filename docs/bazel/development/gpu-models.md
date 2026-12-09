@@ -143,8 +143,11 @@ leaving package warnings intact. See [SDK evidence](../JOURNAL.md#phase-842-tens
 Keep CMake-only finder logic out of Bazel when direct headers/libraries/version
 providers satisfy the actual consumer.
 
-For native GTest targets that build engines, load `tensorrt_cc_test` and
-`TENSORRT_VERSION_MAJOR` from `@tensorrt//:defs.bzl`. The helper supports source,
+Source version checks use the selected SDK headers' `NV_TENSORRT_*` macros,
+rather than a separately maintained Bazel compile definition.
+
+For native GTest targets that build engines, load `tensorrt_cc_test` from
+`@tensorrt//:defs.bzl`. The helper supports source,
 dependency/dynamic-dependency, data, local-definition and extra-tag inputs; its native
 binary uses the SDK-owned runtime launcher. Declare model fixtures with data and
 rootpath definitions. The launcher resolves runtime anchors through runfiles,

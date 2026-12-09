@@ -2,9 +2,7 @@
 
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
-load("//:pins.bzl", "TENSORRT_VERSION")
 
-TENSORRT_VERSION_MAJOR = TENSORRT_VERSION.split(".")[0]
 
 def _launcher_impl(ctx):
     paths = []

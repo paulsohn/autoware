@@ -3,7 +3,6 @@ load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
-load("@tensorrt//:defs.bzl", "TENSORRT_VERSION_MAJOR")
 load(":defs.bzl", "shape_estimation_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
@@ -123,7 +122,6 @@ cc_library(
     hdrs = ["src/shape_estimation_node.hpp"],
     includes = ["src"],
     defines = select({":cuda_enabled": ["USE_CUDA"], "//conditions:default": []}),
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [
         ":shape_estimator_library",
         "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",

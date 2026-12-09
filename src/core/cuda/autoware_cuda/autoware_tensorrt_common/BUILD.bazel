@@ -1,6 +1,6 @@
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
-load("@tensorrt//:defs.bzl", "TENSORRT_VERSION_MAJOR", "tensorrt_cc_test")
+load("@tensorrt//:defs.bzl", "tensorrt_cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -18,7 +18,6 @@ cc_library(
         "-Werror",
         "-Wno-deprecated-declarations",
     ],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     strip_include_prefix = "include",
     deps = [
         "@cuda//:cuda_runtime",

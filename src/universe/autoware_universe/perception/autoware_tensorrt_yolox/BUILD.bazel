@@ -3,7 +3,7 @@ load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_import", "cc_library", "cc_shared_library", "cc_test")
 load("@rules_cuda//cuda:defs.bzl", "cuda_library")
-load("@tensorrt//:defs.bzl", "TENSORRT_VERSION_MAJOR", "tensorrt_cc_binary")
+load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -47,7 +47,6 @@ cc_library(
         "-Wno-deprecated-declarations",
     ],
     includes = ["include"],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [
         ":engine_preparation_library",
         ":label_library",
@@ -96,7 +95,6 @@ cc_library(
     hdrs = ["include/autoware/tensorrt_yolox/tensorrt_yolox_node.hpp"],
     copts = ["-Wno-deprecated-declarations"],
     includes = ["include"],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [
         ":autoware_tensorrt_yolox_library",
         "@autoware_utils",
@@ -119,7 +117,6 @@ cc_library(
     name = "single_image_library",
     srcs = ["src/yolox_single_image_inference_node.cpp"],
     copts = ["-Wno-deprecated-declarations"],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [
         ":autoware_tensorrt_yolox_library",
         "@rclcpp_components//:rclcpp_components_library",
@@ -250,7 +247,6 @@ cc_library(
     ],
     copts = ["-Wno-deprecated-declarations"],
     includes = ["include"],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [
         ":label_library",
         "@autoware_tensorrt_common//:autoware_tensorrt_common_library",
@@ -273,7 +269,6 @@ cc_library(
     name = "prepare_engine_main",
     srcs = ["src/prepare_engine_main.cpp"],
     copts = ["-Wno-deprecated-declarations"],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [
         ":engine_preparation_library",
         "@ament_index_cpp//:ament_index_cpp_library",

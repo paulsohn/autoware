@@ -38191,3 +38191,34 @@ unverified. Proceed to the occupancy-grid cross-build in 8.4.3. No Autoware sour
 CMake changes are made. Static diff checks and JSON/profile checks pass; all
 Bazel invocations finish with shutdown. SDK package acquisition and target
 selection are reusable independently of the product that consumes them.
+
+<a id="tensorrt-unused-major-definition"></a>
+
+## Remove unused Bazel TensorRT major-version definitions (2026-12-09)
+
+Purpose: remove independently maintained compile metadata that no implementation
+reads. Inspect all tracked uses of TENSORRT_VERSION_MAJOR, the SDK's
+NvInferVersion.h, the five affected Bazel package definitions and upstream history.
+The local CUDA ee709ac98b4e5d6105288d7ace9062281d52dfb7 and Universe
+62a5739d4d5a34f27f6aa15702c8ff59fa4d862c snapshots already have no implementation
+reading this macro. Upstream [Universe PR #9762](https://github.com/autowarefoundation/autoware_universe/pull/9762)
+removed the common library's old version guards while establishing a TensorRT
+8.5 minimum. Current version checks use SDK-owned NV_TENSORRT_* header macros.
+
+Remove the exported constant from third_party/tensorrt/defs.bzl and the matching
+loads/local_defines in TensorRT common, classifier, YOLOX, PTv3 and shape
+estimation BUILD files. Preserve unrelated definitions, declaration order,
+implementation, original tests and CMake support. No replacement macro or
+runtime SDK selection is needed. Keep SDK discovery/version checks separate
+from the unused compiler definition. The [upstream finding](UPSTREAM_AWF.md#unused-tensorrt-major-definition)
+records the historical purpose and the remaining CMake cleanup candidate.
+
+Verification: a tracked-file symbol search finds remaining occurrences only in
+unchanged CMake files and this journal. Native runtime/no-agnocast compilation
+reports no errors. Four runners pass: //bazel/tests:tensorrt_classifier_test,
+:tensorrt_runtime_cache_test, :yolox_node_command_test and
+:yolox_single_image_save_test. Full acceptance remains pending: the complete
+25-runner native gate across the five modules and SDK/plugin companions has not
+finished, and the existing 17-target ARM common/plugin gate must be repeated.
+The partial results do not qualify the module suites as complete. Static diff
+checks pass. No colcon or ARM GPU execution is claimed.

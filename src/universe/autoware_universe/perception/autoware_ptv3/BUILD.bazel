@@ -3,7 +3,7 @@ load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
 load("@rules_cuda//cuda:defs.bzl", "cuda_library")
-load("@tensorrt//:defs.bzl", "TENSORRT_VERSION_MAJOR", "tensorrt_cc_binary")
+load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -30,7 +30,6 @@ cc_library(
     srcs = glob(["lib/**/*.cpp"]),
     hdrs = glob(["include/**/*.hpp"], exclude = _GPU_HEADERS + ["include/autoware/ptv3/ptv3_node.hpp"]),
     includes = ["include"],
-    local_defines = ["TENSORRT_VERSION_MAJOR=" + TENSORRT_VERSION_MAJOR],
     deps = [":kernels", "@autoware_cuda_utils", "@autoware_object_recognition_utils", "@autoware_perception_msgs//:cc", "@autoware_point_types", "@autoware_tensorrt_common//:autoware_tensorrt_common_library", "@autoware_utils", "@cuda_blackboard", "@pcl_conversions//:pcl_conversions_library", "@pcl_ros//:pcl_ros_tf_library", "@tf2_eigen//:tf2_eigen_library", "@tf2_ros//:tf2_ros_library", "@tf2_sensor_msgs//:tf2_sensor_msgs_library", "@rosdistro//cc:boost.optional", "@rosdistro//cc:pcl_common"],
 )
 

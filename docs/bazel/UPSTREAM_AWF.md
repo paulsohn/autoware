@@ -66,6 +66,45 @@ describes that review, not proof that no other upstream work exists.
 
 ## Findings
 
+<a id="unused-tensorrt-major-definition"></a>
+
+### Unused TensorRT major-version compile definitions
+
+- [ ] Associate with a specific upstream cleanup. Reviewed 2026-12-09:
+  [Autoware #5560](https://github.com/autowarefoundation/autoware/issues/5560)
+  documents the historical empty-macro failure; merged
+  [Universe #9762](https://github.com/autowarefoundation/autoware_universe/pull/9762)
+  removes the common library's old guards. These explain the history but do not
+  remove the leftover compile definition. Scoped issue/PR searches found no
+  matching cleanup proposal.
+
+In CUDA snapshot ee709ac98b4e5d6105288d7ace9062281d52dfb7 and Universe snapshot
+62a5739d4d5a34f27f6aa15702c8ff59fa4d862c, source no longer reads
+TENSORRT_VERSION_MAJOR. CMake still passes it as a compiler definition in
+TensorRT common and several perception packages. Local blame reaches the
+squashed imports; upstream history shows that #9762, merged 2025-01-10,
+requires TensorRT >=8.5 and deletes the common library's pre-8 guards without
+removing its CMake definition. Current
+[upstream CMake](https://github.com/autowarefoundation/autoware_cuda/blob/main/autoware_tensorrt_common/CMakeLists.txt#L53-L55)
+still exports it; the
+[implementation](https://github.com/autowarefoundation/autoware_cuda/blob/main/autoware_tensorrt_common/src/tensorrt_common.cpp)
+uses SDK-owned NV_TENSORRT_* macros for engine-version checks instead.
+
+Reproduce the static finding by searching implementation/header files for
+TENSORRT_VERSION_MAJOR, then comparing the CMake target_compile_definitions
+and the selected NvInferVersion.h. Propose removing only compiler definitions
+with no source readers. Preserve TensorRT discovery, version checks and library
+linking. Apply SDK header macros directly if a future source-level guard is
+needed; do not introduce another independent version pin.
+
+The Bazel cleanup removes these unused definitions from five packages without
+changing source or CMake. Compilation with Clang 21.1.8/libstdc++ 13.3.0,
+Lyrical, x86_64 and TensorRT 10.16.1.11 reports no errors; four affected
+integration runners pass. Full native acceptance and the ARM repeat remain
+pending in the [journal](JOURNAL.md#tensorrt-unused-major-definition). A separate
+upstream colcon build is not qualified, so this remains a cleanup candidate,
+not a validated CMake patch. No issue or PR is submitted.
+
 ### Vehicle-description command splits relocated paths containing spaces
 
 - [ ] Associate with a matching AWF change. Reviewed 2026-12-04: the
