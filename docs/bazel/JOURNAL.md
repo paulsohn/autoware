@@ -38313,3 +38313,73 @@ selected. A source-tree build-definition inspection finds no component choosing
 artifact repositories or the version flag. Documentation links and diff checks
 pass; the lockfile changes only the TensorRT extension digest and explicit x86
 repository name. No original source/test or CMake file is modified.
+
+<a id="phase-843-occupancy-cross"></a>
+
+## Phase 8.4.3 — occupancy-grid ARM cross-build (complete, 2026-12-09)
+
+Purpose: cross-build the complete autoware_probabilistic_occupancy_grid_map
+module, including its CUDA mapping/updater kernels, three indexed nodes and
+existing test surfaces. Prerequisites are the qualified CUDA 13.2.2 target/tool
+selection from 8.4.1 and root linux-aarch64/jetpack-7.2.1 settings. Inspect the
+package MODULE/BUILD, CUDA_FOUND and CUDA_SEPARABLE_COMPILATION branches in
+CMake, five kernel sources, original test registrations and the five root
+companions under bazel/tests/occupancy_grid. CMake comments out the original
+tests under issue #7724; the existing Bazel declarations expose their unchanged
+bodies, so their disabled CMake registration does not remove them from this gate.
+
+Retain the existing package-local rules and public dependency APIs. Compile the
+five kernels with rdc=True, nvcc_logical_source_path and the package's current
+C++17/relaxed-constexpr settings. Root selects AArch64 host code and sm_110 GPU
+code; the CUDA provider supplies native execution tools and ARM target SDK
+inputs. Retain USE_CUDA consistently across the common library and its consumers.
+No source, original-test, CMake, dependency pin or BUILD change is needed. In
+particular, retain the shared common implementation owner
+and its explicit autoware_utils_debug implementation dependency.
+
+With runtime/no-agnocast/linux-aarch64/jetpack-7.2.1, all 14 explicit targets build.
+The package-local targets are
+kernels, common, laserscan_based_occupancy_grid_map_node,
+pointcloud_based_occupancy_grid_map_node, synchronized_grid_map_fusion_node,
+test_utils, costmap_unit_tests, fusion_policy_unit_tests and ament_index. The
+root companions are launch_test, original_pointcloud_test, original_fusion_test,
+gpu_test and transport_test under bazel/tests/occupancy_grid. Their dependencies
+also build the three component DSOs and the indexed point-cloud preprocessing
+and pointcloud_to_laserscan launch providers. The closure compiles the required
+Nav2 interfaces/costmap support, grid_map, GMP/MPFR and preprocessing providers
+without an additional compatibility patch.
+
+Inspect the untouched outputs with the selected LLVM ELF/symbol tools. All five
+kernel objects and their device-link object have AArch64 ELF machine 183, as do
+all four module DSOs, three node executables and three original C++ test binaries.
+The device-link object and common DSO contain CUDA ELF machine 190 images with
+sm_110 encoded in e_flags bits 8–15. Extract the embedded device-link ELF using
+its section-table extent; llvm-nm --demangle finds the defined cross-file
+utils::raytrace symbol. This checks host/device selection and device linking;
+it does not demonstrate ARM GPU execution.
+
+Inspect the five ARM companions' complete runfiles trees before switching to
+native configuration. Follow directory symlinks and deduplicate resolved file
+paths when reading ELF headers. All 735 runtime ELF files are AArch64; no dangling
+file symlinks or unexpected ELF machines are found. Inspect the module DSOs'
+dynamic dependencies with llvm-readelf -d as well as their host headers and
+embedded GPU images. A successful executable link alone would not check the
+architecture of Python extensions and dynamically loaded libraries in runfiles.
+
+Freshly execute all eight native runners with runtime/no-agnocast and Cyclone
+DDS, retaining their complete suites and original timing contracts. The host
+probe identifies the RTX 5070 Laptop GPU and driver 595.99.02. All 17 cases pass:
+test_utils one, costmap_unit_tests two, fusion_policy_unit_tests two, CPU
+launch_test two, original_pointcloud_test four, original_fusion_test three,
+gpu_test two and transport_test one. Build inputs are cached; test results are
+fresh executions. Check their Bazel event summaries and copied XML receipts:
+zero failures, errors, skips or disabled cases. GPU coverage exercises fixed
+and projective maps, cross-file ray tracing, both Bayes updaters and point-cloud
+exchange through the selected ROS transport. No test filter, timeout extension
+or source-owned fixture change is used.
+
+This closes the module's cross-build gate and preserves its native GPU/ROS
+behavior without changing component code or dependency APIs. The existing
+target-aware providers supply the full launch closure, not only the directly
+linked kernel library. ARM GPU execution and ARM deployment qualification remain
+unverified; proceed to the selected modular_replay closure in 8.4.4.
