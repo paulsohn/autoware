@@ -38241,3 +38241,75 @@ linux-aarch64/jetpack-7.2.1/runtime/no-agnocast. The selected SDK headers and
 SDK/test ELFs retain their matching release and CPU identities. No original
 source, test initialization strategy or CMake file changes. Static diff and
 documentation checks pass. Colcon and ARM GPU execution remain unverified.
+
+<a id="tensorrt-version-catalog"></a>
+
+## Phase 8.4.2 — catalog TensorRT releases independently of CPU profiles (2026-12-09)
+
+Purpose: make SDK release selection explicit while preserving the two qualified
+artifact combinations. Inspect the TensorRT pins, artifact repository extension,
+public headers/runtime aliases, test launcher, root SDK/GPU configuration and
+traffic-light engine-profile metadata. Reuse the 8.4.2 SDK/common/plugin acceptance
+surfaces; no source, original test, engine policy or package payload changes are
+required for this selection experiment.
+
+Represent each release in pins.bzl by its complete package version and an
+artifacts dictionary keyed by supported target CPU. Each artifact owns its
+repository name, multiarch directory and existing URL/SHA-256 pairs. Initially
+10.16.1.11 contains only x86_64 and 10.16.2.10 only aarch64. Known availability
+of another architecture's package does not register it as qualified support.
+Keep all twelve URL/hash pairs unchanged. Name both artifact repositories with
+an explicit CPU suffix: tensorrt_artifacts_x86_64 and tensorrt_artifacts_aarch64;
+there is no unnamed/default architecture repository. The repository extension
+iterates the catalog; its repositories remain explicitly exposed by MODULE.bazel
+use_repo.
+
+Use Skylib's standard string_flag for @tensorrt//:version, limiting accepted
+values to catalog keys. Build config_settings combine the selected release
+with Linux/CPU constraints; public SDK and runtime aliases select only these
+registered pairs. With no fallback branch, an unsupported combination fails
+analysis with the supported matrix, while an unknown version fails the flag's
+allowed-values check. The separate [unused compile-definition cleanup](#tensorrt-unused-major-definition)
+keeps source version checks tied to SDK-owned header macros. Root policy
+explicitly selects 10.16.1.11 by default and selects
+10.16.2.10 in jetpack-7.2.1 alongside sm_110; CPU profiles remain independent.
+The product's engine-profile JSON uses the same release flag and catalog's
+package_version, replacing its previous CPU-to-version substitution.
+
+To add ARM support for 10.16.1.11 later, provide a separate artifact entry and
+repository exposure, then qualify the provider and affected complete consumer
+gates. SDK repository creation and public selection need no new CPU-to-release
+mapping. Keep SDK release and architecture selection out of component BUILD
+files and application-specific library APIs: components retain @tensorrt//:tensorrt and the
+existing runtime/helper APIs. Root selects the release/platform, and the provider
+resolves the artifact. Do not infer engine portability from matching SDK release
+numbers.
+
+Catalog selection verification: the twelve SDK URL/hash pairs match the
+preceding pins exactly. The native runtime/no-agnocast gate passes all five
+SDK/common/cache/plugin runners as part of the
+[complete cleanup gate](#tensorrt-unused-major-definition): SDK ABI one case; original TensorRT common 13; runtime/cache companion 11; original plugin
+reference kernels 18; plugin loading/serialization/execution companion two. All
+45 cases pass with zero failures, errors, skips or disabled cases. The complete
+ARM common/plugin surfaces, both root companions, SDK/provider ABI executable
+and product profile build successfully: 17 selected targets, with
+linux-aarch64/jetpack-7.2.1/runtime/no-agnocast. Native/ARM SDK headers report
+10.16.1.11 and 10.16.2.10 respectively; their SDK DSOs and ABI test executables
+have the matching x86_64/AArch64 ELF machine types. Generated profile JSONs
+record the matching complete package versions. ARM GPU execution remains
+unverified; unchanged device-code evidence from 8.4.1/8.4.2 is reused.
+
+Exercise the analysis-only negative controls against @tensorrt//:tensorrt:
+
+```sh
+bazel build --nobuild --config=linux-x86_64 --@tensorrt//:version=10.16.2.10 @tensorrt//:tensorrt
+bazel build --nobuild --config=linux-aarch64 --@tensorrt//:version=10.16.1.11 @tensorrt//:tensorrt
+bazel build --nobuild --@tensorrt//:version=0.0 @tensorrt//:tensorrt
+```
+
+Both unsupported-pair controls fail with the explicit supported matrix; the
+unknown release fails with the catalog's allowed values. No fallback SDK is
+selected. A source-tree build-definition inspection finds no component choosing
+artifact repositories or the version flag. Documentation links and diff checks
+pass; the lockfile changes only the TensorRT extension digest and explicit x86
+repository name. No original source/test or CMake file is modified.

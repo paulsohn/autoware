@@ -132,19 +132,38 @@ CUDA-blackboard subscriber is not an Agnocast message peer.
 ## TensorRT SDK and native tests
 
 Consumers declare `@tensorrt` for the selected headers/shared libraries and the
-CUDA runtime explicitly. The local provider selects between two pinned SDK
-bundles: TensorRT 10.16.1.11-1+cuda13.2 for Linux x86_64, and
-10.16.2.10-1+cuda13.2 for AArch64 targeting the JetPack 7.2.1 baseline. These are
-product SDK choices, not intrinsic CPU version requirements; the current
-provider uses CPU selection to distinguish the two supported bundles. Public
-component labels stay unchanged. ARM support covers API/build/link inputs;
-GPU behavior is qualified natively. Vendor headers are system includes,
-leaving package warnings intact. See [SDK evidence](../JOURNAL.md#phase-842-tensorrt-provider).
+CUDA runtime explicitly. `third_party/tensorrt/pins.bzl` catalogs releases first,
+then each release's supported target artifacts. Select a release independently
+of the target CPU with `--@tensorrt//:version=<version>`:
+
+| Release | Supported target CPU | Pinned package version |
+| --- | --- | --- |
+| 10.16.1.11 | x86_64 | 10.16.1.11-1+cuda13.2 |
+| 10.16.2.10 | aarch64 | 10.16.2.10-1+cuda13.2 |
+
+Root policy selects 10.16.1.11 by default. `--config=jetpack-7.2.1` selects
+10.16.2.10 and sm_110; combine it with `--config=linux-aarch64` for that target.
+A CPU profile alone never changes the TensorRT release. Unsupported release/CPU
+pairs and unknown releases fail analysis; no SDK version fallback is applied.
+Product engine-profile metadata follows the same release selection. Components
+use the public @tensorrt//:tensorrt and runtime/helper APIs; do not select an
+architecture-specific SDK repository or pass architecture options in component
+BUILD files. Root selects the release/platform; the provider resolves the
+artifact. Source version checks use the selected SDK headers' `NV_TENSORRT_*`
+macros, rather than a separately maintained Bazel compile definition.
+
+To support another architecture for a cataloged release, add its checksum-pinned
+artifact entry and expose its repository in the TensorRT module's `use_repo`.
+Use an explicit CPU suffix in artifact repository names, including x86_64.
+Repository creation and SDK selection derive from the catalog; no new CPU-to-version
+mapping is needed. Qualify the affected complete provider/consumer suites before
+advertising support. Package availability alone is not qualification. ARM support
+currently covers API/build/link inputs; GPU behavior is qualified natively.
+Vendor headers are system includes, leaving package warnings intact. See
+[SDK evidence](../JOURNAL.md#phase-842-tensorrt-provider) and the
+[version-catalog experiment](../JOURNAL.md#tensorrt-version-catalog).
 Keep CMake-only finder logic out of Bazel when direct headers/libraries/version
 providers satisfy the actual consumer.
-
-Source version checks use the selected SDK headers' `NV_TENSORRT_*` macros,
-rather than a separately maintained Bazel compile definition.
 
 For native GTest targets that build engines, load `tensorrt_cc_test` from
 `@tensorrt//:defs.bzl`. The helper supports source,

@@ -1,4 +1,6 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load(":defs.bzl", "tensorrt_cc_test")
+load(":pins.bzl", "TENSORRT_CATALOG")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -7,12 +9,41 @@ exports_files([
     "test_runner.py",
 ])
 
+string_flag(
+    name = "version",
+    build_setting_default = "10.16.1.11",
+    values = TENSORRT_CATALOG.keys(),
+)
+
+[config_setting(
+    name = "version_" + version.replace(".", "_"),
+    flag_values = {":version": version},
+) for version in TENSORRT_CATALOG]
+
+[config_setting(
+    name = "sdk_" + version.replace(".", "_") + "_" + cpu,
+    constraint_values = ["@platforms//cpu:" + cpu, "@platforms//os:linux"],
+    flag_values = {":version": version},
+) for version, release in TENSORRT_CATALOG.items() for cpu in release["artifacts"]]
+
+_SDK_SELECTIONS = {
+    ":sdk_" + version.replace(".", "_") + "_" + cpu: artifact
+    for version, release in TENSORRT_CATALOG.items()
+    for cpu, artifact in release["artifacts"].items()
+}
+
+_UNSUPPORTED_SDK = "Unsupported TensorRT version/target pair. Supported Linux pairs: " + ", ".join([
+    version + "/" + cpu
+    for version, release in TENSORRT_CATALOG.items()
+    for cpu in release["artifacts"]
+]) + ". Select --@tensorrt//:version=<version> and a matching target platform."
+
 alias(
     name = "tensorrt",
     actual = select({
-        "@platforms//cpu:aarch64": "@tensorrt_artifacts_aarch64//:tensorrt",
-        "//conditions:default": "@tensorrt_artifacts//:tensorrt",
-    }),
+        condition: "@" + artifact["repository"] + "//:tensorrt"
+        for condition, artifact in _SDK_SELECTIONS.items()
+    }, no_match_error = _UNSUPPORTED_SDK),
 )
 
 filegroup(
@@ -21,17 +52,17 @@ filegroup(
         "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
         ":libgcc_runtime",
     ] + select({
-        "@platforms//cpu:aarch64": ["@tensorrt_artifacts_aarch64//:runtime_libs"],
-        "//conditions:default": ["@tensorrt_artifacts//:runtime_libs"],
-    }),
+        condition: ["@" + artifact["repository"] + "//:runtime_libs"]
+        for condition, artifact in _SDK_SELECTIONS.items()
+    }, no_match_error = _UNSUPPORTED_SDK),
 )
 
 alias(
     name = "nvinfer_runtime",
     actual = select({
-        "@platforms//cpu:aarch64": "@tensorrt_artifacts_aarch64//:usr/lib/aarch64-linux-gnu/libnvinfer.so.10",
-        "//conditions:default": "@tensorrt_artifacts//:usr/lib/x86_64-linux-gnu/libnvinfer.so.10",
-    }),
+        condition: "@" + artifact["repository"] + "//:usr/lib/" + artifact["multiarch"] + "/libnvinfer.so.10"
+        for condition, artifact in _SDK_SELECTIONS.items()
+    }, no_match_error = _UNSUPPORTED_SDK),
 )
 
 alias(

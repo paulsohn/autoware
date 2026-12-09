@@ -1,6 +1,6 @@
-"""Fetch pinned SDK payloads for each target CPU without installing packages."""
+"""Fetch cataloged SDK payloads for each supported release/CPU pair without installing packages."""
 
-load("//:pins.bzl", "TENSORRT_AARCH64_DEBS", "TENSORRT_DEBS")
+load("//:pins.bzl", "TENSORRT_CATALOG")
 
 def _artifacts_impl(ctx):
     for i, url in enumerate(ctx.attr.urls):
@@ -28,16 +28,14 @@ _artifacts = repository_rule(
 )
 
 def _sdk_impl(_ctx):
-    for name, debs, multiarch, cpu in [
-        ("tensorrt_artifacts", TENSORRT_DEBS, "x86_64-linux-gnu", "x86_64"),
-        ("tensorrt_artifacts_aarch64", TENSORRT_AARCH64_DEBS, "aarch64-linux-gnu", "aarch64"),
-    ]:
-        _artifacts(
-            name = name,
-            urls = [entry[0] for entry in debs],
-            sha256s = [entry[1] for entry in debs],
-            multiarch = multiarch,
-            cpu = cpu,
-        )
+    for release in TENSORRT_CATALOG.values():
+        for cpu, artifact in release["artifacts"].items():
+            _artifacts(
+                name = artifact["repository"],
+                urls = [entry[0] for entry in artifact["debs"]],
+                sha256s = [entry[1] for entry in artifact["debs"]],
+                multiarch = artifact["multiarch"],
+                cpu = cpu,
+            )
 
 sdk = module_extension(implementation = _sdk_impl)

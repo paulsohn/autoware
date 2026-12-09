@@ -1,5 +1,5 @@
 load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
-load("@tensorrt//:pins.bzl", "TENSORRT_AARCH64_VERSION", "TENSORRT_VERSION")
+load("@tensorrt//:pins.bzl", "TENSORRT_CATALOG")
 load(":defs.bzl", "executable_template")
 load(":cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@launch_ros//:defs.bzl", "launch_ros_binary")
@@ -199,8 +199,8 @@ expand_template(
     template = "traffic_light_fp16.json.in",
     out = "traffic_light_fp16.json",
     substitutions = select({
-        "@platforms//cpu:aarch64": {"@TENSORRT_VERSION@": TENSORRT_AARCH64_VERSION},
-        "//conditions:default": {"@TENSORRT_VERSION@": TENSORRT_VERSION},
+        "@tensorrt//:version_" + version.replace(".", "_"): {"@TENSORRT_VERSION@": release["package_version"]}
+        for version, release in TENSORRT_CATALOG.items()
     }),
 )
 

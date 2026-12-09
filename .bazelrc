@@ -77,12 +77,14 @@ common --test_env=ENABLE_AGNOCAST=1
 common:no-agnocast --run_env=ENABLE_AGNOCAST=0
 common:no-agnocast --test_env=ENABLE_AGNOCAST=0
 
-# Product CUDA selection; packages consume the selected @cuda toolkit.
+# Product GPU SDK selection; packages consume the selected providers.
 build --@rules_cuda//cuda:compiler=nvcc
 build --@rules_cuda//cuda:archs=sm_120
+build --@tensorrt//:version=10.16.1.11
 
-# Thor GPU policy for the JetPack baseline; select the target CPU separately.
+# Thor GPU/SDK policy for the JetPack baseline; select the target CPU separately.
 build:jetpack-7.2.1 --@rules_cuda//cuda:archs=sm_110
+build:jetpack-7.2.1 --@tensorrt//:version=10.16.2.10
 
 # Machine-local resource limits belong here.
 try-import %workspace%/user.bazelrc

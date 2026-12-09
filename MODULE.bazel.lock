@@ -5058,11 +5058,11 @@
     },
     "@@tensorrt+//:repositories.bzl%sdk": {
       "general": {
-        "bzlTransitiveDigest": "0L/U9OdfIpWYEQA0odBq2wcmO8S2XV2lWYCV57Z9/m4=",
+        "bzlTransitiveDigest": "5VXl2CX+zPJgyW2CUzTKXyo+RkoLEPicGqP4WWx+Tg8=",
         "usagesDigest": "7purMKVCQYDGa/KdnE1dg9USqswqpx4psJYsOMjJLuo=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
-          "tensorrt_artifacts": {
+          "tensorrt_artifacts_x86_64": {
             "repoRuleId": "@@tensorrt+//:repositories.bzl%_artifacts",
             "attributes": {
               "urls": [

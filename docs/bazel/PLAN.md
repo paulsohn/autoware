@@ -137,6 +137,10 @@ only when your current target demonstrates the need.
   environment, runfiles and native timeout; distinguish launcher/XML evidence
   from Bazel test summaries. See [standalone execution](development/testing.md#run-a-built-local-test-after-bazel-exits)
   and its [experiment](JOURNAL.md#tensorrt-unused-major-definition).
+- [ ] Select vendor SDK releases independently of CPU profiles; catalog only
+  qualified release/target pairs and reject unsupported combinations. See the
+  [TensorRT selection convention](development/gpu-models.md#tensorrt-sdk-and-native-tests)
+  and [catalog evidence](JOURNAL.md#tensorrt-version-catalog).
 - [ ] Treat ABI/layout measurements as target data even when their driver is native;
   see the [platform convention](development/build-rules.md#target-and-execution-platforms)
   and [compile-only allocator probe](JOURNAL.md#phase-83-foonathan-layout).

@@ -140,6 +140,9 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   Group root inputs as BCR/RCR/Conda, third_party, core, universe, launcher,
   then bazel. Keep asset/model/sensor providers before source consumers and
   root product includes last, following the linked declaration convention.
+  Keep SDK release selection root-owned and architecture-specific artifact
+  resolution inside dependency providers; components consume public logical
+  SDK labels rather than architecture-specific artifact repositories.
   Select target SDKs/archives from explicit target platforms, independently of
   execution tools; follow the [cross-platform convention](docs/bazel/development/build-rules.md#target-and-execution-platforms).
   CPU profiles must not force the worker CPU; keep native tool execution and
