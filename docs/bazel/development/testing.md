@@ -8,6 +8,7 @@ Use the sections relevant to the target you are changing. These are development 
 - [Agnocast runtime tests](#agnocast-runtime-tests)
 - [Expensive targets](#expensive-targets)
 - [Validation and commits](#validation-and-commits)
+- [Standalone test execution](#run-a-built-local-test-after-bazel-exits)
 - [Original test source layout](#original-test-source-layout)
 
 ## Middleware configurations
@@ -144,6 +145,7 @@ or explicitly scoped milestones, and run Fast DDS only with approval. Reuse
 passing results when code and configuration are unchanged. Document the actual
 scope; an interrupted sweep is not a passing sweep.
 
+
 <a id="required-test-selection"></a>
 
 Check required test labels before relying on a wildcard package pattern. Bazel
@@ -188,6 +190,35 @@ not run pre-commit for this experiment.
 Use signed-off Conventional Commits. Keep source compatibility changes in a
 separate `fix(src/<repository>): ...` commit from Bazel build definitions. Do
 not commit `user.bazelrc`, Bazel output trees, or convenience symlinks.
+
+### Run a built local test after Bazel exits
+
+For a non-sharded local test, Bazel can export its standard launcher so build
+and runtime execution have separate process lifetimes:
+
+```bash
+bazel --batch run --config=runtime --config=no-agnocast \
+  --script_path=/tmp/yolox-cache-test.sh //bazel/tests:yolox_runtime_cache_test
+```
+
+After the batch process exits, inspect the generated arguments, environment and
+runfiles. Start with fresh owned TEST_TMPDIR and XML outputs; set test_tmpdir to
+the generated TEST_TMPDIR's absolute path. Match the normal test's HOME and
+preserve its declared timeout (900 seconds for this target):
+
+```bash
+env -i HOME="$test_tmpdir" /usr/bin/timeout --signal=TERM --kill-after=15s \
+  900s /tmp/yolox-cache-test.sh
+```
+
+Run the whole suite without filters and check its complete framework summary
+and exit status; retain fresh XML when the framework emits it. Bazel's fallback
+XML generation is not part of this launcher. Record standalone execution
+separately from Bazel test-summary/cache results.
+Bazel documents run's test environment as an approximation: verify required
+settings individually, and use ordinary bazel test when sharding, sandboxing or
+other test options are required. See the [Bazel manual](https://bazel.build/docs/user-manual#running-executables)
+and [qualified experiment](../JOURNAL.md#tensorrt-unused-major-definition).
 
 ## Original test source layout
 

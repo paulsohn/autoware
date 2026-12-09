@@ -38213,12 +38213,31 @@ runtime SDK selection is needed. Keep SDK discovery/version checks separate
 from the unused compiler definition. The [upstream finding](UPSTREAM_AWF.md#unused-tensorrt-major-definition)
 records the historical purpose and the remaining CMake cleanup candidate.
 
-Verification: a tracked-file symbol search finds remaining occurrences only in
-unchanged CMake files and this journal. Native runtime/no-agnocast compilation
-reports no errors. Four runners pass: //bazel/tests:tensorrt_classifier_test,
-:tensorrt_runtime_cache_test, :yolox_node_command_test and
-:yolox_single_image_save_test. Full acceptance remains pending: the complete
-25-runner native gate across the five modules and SDK/plugin companions has not
-finished, and the existing 17-target ARM common/plugin gate must be repeated.
-The partial results do not qualify the module suites as complete. Static diff
-checks pass. No colcon or ARM GPU execution is claimed.
+Verification: source/build-definition searches find no implementation readers
+or Bazel definitions of the removed macro; remaining code uses are confined to
+unchanged CMake files. Build the affected five modules in native runtime/
+no-agnocast configuration. Their complete original registered suites and
+SDK/plugin/integration companions qualify 25 distinct native check targets:
+23 pass through bazel test, with no reported failures, errors, skips or disabled
+cases. The full YOLOX cache suite (15 cases) and PTv3 runtime suite (two Python
+unittest cases) pass through Bazel-exported standard test launchers.
+
+To separate build and runtime process lifetimes, build with run --script_path,
+let the batch process exit, then execute its generated test-setup.sh command.
+Inspect the baked arguments, declared environment and runfiles; use fresh owned
+scratch/output paths and HOME matching TEST_TMPDIR. Both exported suites retain
+their original 900-second budget and run without filters or test-code changes.
+See the [reusable procedure](development/testing.md#run-a-built-local-test-after-bazel-exits).
+YOLOX emits fresh XML; PTv3's native unittest summary reports both cases OK and
+the launcher exits zero. Python unittest emits no XML itself: Bazel's fallback
+XML generator is outside the exported launcher, so the receipt checker must
+accept the complete framework summary instead of requiring nonexistent XML.
+Record these two standalone passes separately from Bazel test-summary/cache
+results; script generation or an interrupted test is not passing evidence.
+
+The existing ARM common/plugin, SDK/provider ABI executable, root companions
+and product profile gate builds all 17 selected targets with
+linux-aarch64/jetpack-7.2.1/runtime/no-agnocast. The selected SDK headers and
+SDK/test ELFs retain their matching release and CPU identities. No original
+source, test initialization strategy or CMake file changes. Static diff and
+documentation checks pass. Colcon and ARM GPU execution remain unverified.

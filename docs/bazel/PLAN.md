@@ -133,6 +133,10 @@ only when your current target demonstrates the need.
   [platform convention](development/build-rules.md#target-and-execution-platforms).
   Select guest runtime data independently of native controllers; see the
   [graphics-runtime composition evidence](JOURNAL.md#phase-83-guest-graphics).
+- [ ] When separating test build and execution, preserve the full suite,
+  environment, runfiles and native timeout; distinguish launcher/XML evidence
+  from Bazel test summaries. See [standalone execution](development/testing.md#run-a-built-local-test-after-bazel-exits)
+  and its [experiment](JOURNAL.md#tensorrt-unused-major-definition).
 - [ ] Treat ABI/layout measurements as target data even when their driver is native;
   see the [platform convention](development/build-rules.md#target-and-execution-platforms)
   and [compile-only allocator probe](JOURNAL.md#phase-83-foonathan-layout).

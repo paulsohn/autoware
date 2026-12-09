@@ -99,10 +99,13 @@ needed; do not introduce another independent version pin.
 
 The Bazel cleanup removes these unused definitions from five packages without
 changing source or CMake. Compilation with Clang 21.1.8/libstdc++ 13.3.0,
-Lyrical, x86_64 and TensorRT 10.16.1.11 reports no errors; four affected
-integration runners pass. Full native acceptance and the ARM repeat remain
-pending in the [journal](JOURNAL.md#tensorrt-unused-major-definition). A separate
-upstream colcon build is not qualified, so this remains a cleanup candidate,
+Lyrical, x86_64 and TensorRT 10.16.1.11 reports no errors. All 25 affected
+native check targets pass: 23 through bazel test and the complete YOLOX cache/
+PTv3 runtime suites through standard exported launchers. The existing ARM
+common/plugin gate builds all 17 targets; ARM GPU execution remains unverified.
+See the [journal](JOURNAL.md#tensorrt-unused-major-definition) for scope and
+execution modes. A separate upstream colcon build is not qualified, so this
+remains a cleanup candidate,
 not a validated CMake patch. No issue or PR is submitted.
 
 ### Vehicle-description command splits relocated paths containing spaces
