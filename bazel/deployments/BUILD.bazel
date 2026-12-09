@@ -26,7 +26,8 @@ pkg_tar(
     compression_level = 1,
     extension = "tar.gz",
     include_runfiles = True,
-    preserve_mode = True,
+    # Derive 0644/0755 from the executable bit; read/write modes are not Bazel input keys.
+    mode = "",
     stamp = 0,
     strip_prefix = "/bazel/runtime",
 )
@@ -165,7 +166,6 @@ image_manifest(
     layers = [":core_layer"],
     stop_signal = "SIGINT",
     target_compatible_with = [
-        "@platforms//cpu:x86_64",
         "@platforms//os:linux",
     ],
     user = "1000:1000",
@@ -209,6 +209,7 @@ image_manifest(
         ":s6_services_layer",
     ],
     stop_signal = "SIGTERM",
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:linux"],
     user = "1000:1000",
 )
 
@@ -256,6 +257,7 @@ image_manifest(
         ":systemd_services_layer",
     ],
     stop_signal = "SIGRTMIN+3",
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:linux"],
     user = "0:0",
 )
 
@@ -350,7 +352,7 @@ image_manifest(
     env = {"HOME": "/tmp", "LOGNAME": "autoware"},
     layers = [":modular_replay_layer"],
     stop_signal = "SIGINT",
-    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:linux"],
+    target_compatible_with = ["@platforms//os:linux"],
     user = "1000:1000",
     working_dir = "/",
 )

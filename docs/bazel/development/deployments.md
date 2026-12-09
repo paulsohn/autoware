@@ -14,6 +14,7 @@ Use the sections relevant to the target you are changing. These are development 
 - [Headless core composition](#headless-core-composition)
 - [Native core distribution](#native-core-distribution)
 - [OCI core distribution](#oci-core-distribution)
+- [AArch64 default product artifacts](#aarch64-default-product-artifacts)
 
 ## Native simulator distribution
 
@@ -87,6 +88,7 @@ The native bundle is the common executable tree for both deployment forms.
 Its regular files use canonical 0644/0755 permissions selected by executable
 status. Do not preserve incidental owner/group read-write modes from source
 archives: those permissions are not tracked by Bazel's file-content action keys.
+Apply the same canonical permission contract to the core bundle.
 Public assets must also export readable data at their provider boundary; see
 [public resource permissions](../../../assets/README.md#public-resource-permissions).
 
@@ -450,8 +452,9 @@ Keep its prefix, OS selection, user and entrypoint in bazel/deployments/,
 outside component BUILD files. The root selects rules_img and the pinned Ubuntu
 base through bazel/deployments/deployments.MODULE.bazel. Assembly downloads
 declared blobs with Bazel and requires no Docker daemon; image execution requires
-a compatible Linux host kernel and container engine. The supported product remains Ubuntu 24.04 x86_64,
-CPU/Cyclone DDS, with Agnocast disabled.
+a compatible Linux host kernel and container engine. Runtime qualification is
+Ubuntu 24.04 x86_64, CPU/Cyclone DDS, with Agnocast disabled. For cross-built
+artifacts, see [AArch64 default product artifacts](#aarch64-default-product-artifacts).
 
 ```sh
 bazel build --config=expensive --config=runtime --config=no-agnocast \
@@ -490,7 +493,31 @@ The image defaults to user 1000:1000, workdir / and HOME=/tmp. Its SIGINT stop
 signal lets docker stop --time 30 autoware-core terminate ROS launch and its
 children cleanly. Writable /tmp is ephemeral; persistent logs/state and
 device-specific configuration need explicit deployment mounts. This image does
-not establish GUI, GPU, enabled Agnocast, ARM, QEMU or OTA support.
+not establish GUI, GPU, enabled Agnocast or OTA support. ARM artifact assembly
+has a separate qualification boundary described below.
+
+### AArch64 default product artifacts
+
+Use the same core_bundle, core_oci and ostree:core_repository targets under
+//bazel/deployments, or their modular_replay counterparts. Add
+--config=linux-aarch64 --config=jetpack-7.2.1 to the existing
+runtime/no-agnocast/expensive build configuration. Build these costly artifacts
+sequentially. Explicit linux-x86_64 retains the native product selection.
+
+The target platform selects application binaries and the matching child of the
+pinned Ubuntu multiarch base. Image and OSTree assembly tools execute on the
+builder platform; their architecture does not determine the payload architecture.
+The OSTree archive contains an application repository, not a bootable OS image.
+Keep the verification companion separate from the shipped software tree.
+
+Native archives, exported OCI application layers and both OSTree checkouts must
+agree on file bytes, canonical regular-file modes and link targets; checkout
+release.json is additional provenance metadata. Check actual ELF headers and
+OCI platform/base metadata as well as successful build exits. See the
+[ARM packaging evidence and execution limits](../JOURNAL.md#phase-85-arm-packaging).
+Artifact qualification does not establish ARM GPU/device execution or native
+timing behavior. The s6/systemd core variants and planning-simulator image retain
+their x86 constraints pending separate qualification.
 
 ### s6 core image
 

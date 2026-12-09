@@ -13,7 +13,6 @@ genrule(
     name = "core_repository",
     srcs = [
         "//bazel/deployments:core_bundle",
-        "//third_party/ostree:runtime",
     ],
     outs = [
         "core_ostree.tar.gz",
@@ -21,10 +20,9 @@ genrule(
     ],
     cmd = "$(execpath :make_repository) --sdk $(location //third_party/ostree:runtime) --bundle $(location //bazel/deployments:core_bundle) --archive $(location core_ostree.tar.gz) --manifest $(location core_ostree.json)",
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + [
-        "@platforms//cpu:x86_64",
         "@platforms//os:linux",
     ],
-    tools = [":make_repository"],
+    tools = [":make_repository", "//third_party/ostree:runtime"],
 )
 
 filegroup(
@@ -36,7 +34,6 @@ genrule(
     name = "modular_replay_repository",
     srcs = [
         "//bazel/deployments:modular_replay_bundle",
-        "//third_party/ostree:runtime",
     ],
     outs = [
         "modular_replay_ostree.tar.gz",
@@ -44,10 +41,9 @@ genrule(
     ],
     cmd = "$(execpath :make_repository) --sdk $(location //third_party/ostree:runtime) --bundle $(location //bazel/deployments:modular_replay_bundle) --archive $(location modular_replay_ostree.tar.gz) --manifest $(location modular_replay_ostree.json) --ref-prefix modular-replay --subject-prefix 'Modular replay application'",
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY + [
-        "@platforms//cpu:x86_64",
         "@platforms//os:linux",
     ],
-    tools = [":make_repository"],
+    tools = [":make_repository", "//third_party/ostree:runtime"],
 )
 
 filegroup(

@@ -38558,3 +38558,152 @@ This closes 8.4.4 for the selected software profile. Carry forward 8.3's accepte
 emulation limits; full ARM replay, GPU/kernel/device behavior and deployment
 execution remain unverified. Continue with 8.5 native/OCI/application-only OSTree
 assembly, keeping those runtime boundaries explicit.
+
+<a id="phase-85-arm-packaging"></a>
+
+## Phase 8.5 — ARM default product packaging (artifact gates pass; runtime unqualified, 2026-12-09–10)
+
+Purpose: assemble the already cross-built core_headless and modular_replay
+closures through the existing native, OCI and application-only OSTree products.
+Inspect bazel/deployments BUILD/module declarations, the OSTree genrules and
+maker, maintained rules_img platform selection and the pinned Ubuntu index.
+Retain executable software trees, the existing entrypoints and indexed assets;
+archives remain transport/build intermediates. No application source, SDK pin,
+service graph or deployment-resource management changes are required here.
+
+The Ubuntu index pin
+sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8
+already contains both Ubuntu 24.04 variants. Preserve it and extend the existing
+pull's platform filter from linux/amd64 to include linux/arm64. Verify downloaded
+manifest/config metadata: the native child remains
+sha256:77eb101c607d6e3d4f5ad0c8a02c2136c689b98aba1f359e6502ba517e5c57ec;
+the ARM64/v8 child is
+sha256:c92376659a7f14cc1f51615d73c9f4b7d8e18d59f370e02b4ed683ab4485c66c.
+Removing the core and modular_replay image rules' x86-only constraints allows
+rules_img to select the base and image metadata from the explicit target
+platform. Keep their Linux constraints, non-root user, SIGINT shutdown and
+/opt/autoware entrypoints. The imported base constrains supported CPU variants.
+
+Core's broadened base would also broaden its service-image consumers. Retain
+explicit x86/Linux guards on core_s6 and core_systemd until their runtime
+payloads receive separate ARM qualification. Their ARM analysis controls fail
+as incompatible. The planning-simulator image keeps its existing x86 guard;
+GUI/service variants are outside this selected default-product task.
+
+OSTree assembly executes a native builder, even when its output tree is ARM.
+The existing genrules declared the x86 OSTree SDK archive in srcs and limited
+the complete rule to x86. Move that SDK archive into tools beside make_repository;
+retain only the application bundle in target-configured srcs. Remove the
+product rule's x86 constraint while retaining Linux and expensive opt-in.
+Keep the builder, ref names, provenance, deterministic timestamps and existing
+application-only manifest format unchanged.
+
+Analysis with runtime/no-agnocast/expensive passes the three artifact targets
+for each product on both linux-aarch64/jetpack-7.2.1 and linux-x86_64. The targets
+are core_bundle, core_oci and ostree:core_repository, plus modular_replay_bundle,
+modular_replay_oci and ostree:modular_replay_repository under bazel/deployments.
+No compilation or archive/image/repository assembly action is executed.
+
+Inspect declared actions with aquery, retaining analysis state rather than
+using discard_analysis_cache. Both OSTree commands use make_repository and the
+SDK archive from linux-opt-exec, while their input bundles and output archives
+use k8-fastbuild-linux-aarch64. Both image actions use the native amd64 img tool,
+select the pinned ARM child, and request --os linux --architecture arm64
+--variant v8. This verifies execution/target separation in the graph, not the
+resulting archive contents or application runtime behavior.
+
+All six ARM artifact targets subsequently build successfully. Read their build
+records and inspect the actual native archives, exported OCI layouts and OSTree
+repositories. Native archive validation checks safe/unique paths, closed relative
+links, content hashes and ELF headers. Core contains 29,174 entries with 2,013
+AArch64 ELF entries; replay contains 34,007 entries with 3,277 AArch64 ELF entries.
+These counts include logical archive copies, unlike the earlier deduplicated
+runfiles count. No application ELF has another CPU architecture.
+
+Hash every OCI blob and validate descriptor sizes, config and base identity.
+Both images record linux/arm64/v8, the pinned Ubuntu ARM child, the intended
+entrypoint, uid/gid 1000:1000, working directory / and SIGINT. Both actual
+application layers preserve their native archive's file bytes, modes and links
+under opt/autoware. The native-prefix comparison follows the existing
+bazel/tests/runtime/test_image_payload.py contract.
+
+Extract each OSTree archive into owned scratch space and use the declared native
+SDK, independently of its assembly invocation. The embedded manifest matches the
+separate JSON; bundle and SDK hashes match their actual inputs. Both repositories
+pass fsck, reject a deliberately corrupted file object and pass again after
+restoration. Resolve both refs, verify bundle provenance and check out A and B.
+Replay's two checkouts match all native software file bytes, ordinary file modes
+and link destinations, with only the declared release.json metadata added.
+Its artifact parity gate passes; GPU replay execution remains unverified.
+
+Core exposes a permission-only mismatch: each checkout differs at 5,171 regular
+files, comprising 5,021 cases of 0664 to 0644, 105 of 0775 to 0755 and 45 of 0666
+to 0644. No file-byte, link or executable-bit difference is found. The cause is
+core_bundle's preserve_mode=True, which preserves incidental archive read/write
+bits, while OSTree commits use canonical permissions. Those incidental bits are
+also absent from Bazel's file-content action keys. Replacing that setting with
+mode="" derives 0644/0755 from the tracked executable bit, matching the existing
+replay producer and the authoritative deployment permission convention. Fix the
+native archive producer instead of weakening the checkout comparison or repairing
+files after assembly. Application code and execution behavior are unchanged.
+
+Rebuild core_bundle, core_oci and ostree:core_repository with the corrected mode
+policy. Their complete artifact recheck passes: the exported OCI payload and
+both actual OSTree checkouts have zero byte/mode/link differences from the native
+archive. Reuse the unchanged passing replay evidence. The final core native
+archive SHA-256 is
+e139e187374b2cc665201dedd1d5849ba6b2cc11068fa22b227319bc11dcc394;
+replay is 7b167890ff50ff01b916ca66bc138ba55801b7a56ea1eebc121a315902385fc6.
+
+For independent verification, stream each native tar and its actual exported
+OCI application-layer blob into path/type/mode/link/content-hash manifests,
+following bazel/tests/runtime/test_image_payload.py. Validate every OCI blob
+digest and descriptor size, rather than trusting the intermediate layer target.
+For each extracted OSTree repository, use third_party.ostree.tool with the native
+SDK to run fsck, corrupt/restore an owned scratch file object, resolve both refs,
+inspect autoware.bundle-sha256 and checkout --user-mode --force-copy both commits.
+Compare checkout regular-file modes and content hashes plus symlink destinations
+against the native manifest; require exactly the additional release.json. Do not
+compare directory or symlink permission bits as regular-file modes. The existing
+archive-comparison helper's four regression cases also pass:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest bazel.tests.universe_distribution.test_compare
+```
+
+Exercise the corrected core checkout's run entrypoint with the unchanged
+bazel/tests/runtime/verify companion and the ARM-built
+core_system_headless_launch_test, through bazel/tests/cross/vm/controller.py.
+Prepare a temporary input manifest from the original test runfiles manifest,
+adding directory entries for the relocated application checkout and companion.
+Keep the companion executable and its .runfiles adjacent, as verify expects.
+Resolve the pinned VM tool/input paths from their declared runfiles to absolute
+paths in a scratch JSON configuration; use the QEMU data provider's share/qemu
+directory. Write a NUL-delimited guest environment containing TEST_SRCDIR,
+RUNFILES_MANIFEST_FILE, TEST_WORKSPACE=_main, writable HOME/TEST_TMPDIR,
+TEST_UNDECLARED_OUTPUTS_DIR, XML_OUTPUT_FILE and PYTHON_COLORS=0. TEST_TIMEOUT=600
+bounds staging/boot/execution externally; it does not alter fixture deadlines.
+From the scratch directory, invoke:
+
+```sh
+python3 "$workspace/bazel/tests/cross/vm/controller.py" \
+  --config "$scratch/config.json" --guest-env "$scratch/environment" \
+  "$checks/runtime/verify" "$checkout/run"
+```
+
+The packaged launcher starts all 26 selected processes, but node discovery does
+not satisfy the original 45-second behavior condition. Shutdown then exceeds
+the unchanged five-second grace period and the launcher exits on SIGTERM (-15).
+Both original cases fail (two failures, zero errors/skips); the runtime guard
+terminates 24 remaining children and the VM returns 1. The controller tears down
+its owned VM. No missing resource, wrong-architecture ELF or loader error appears
+in this run, but startup alone does not qualify behavior or clean shutdown.
+This is consistent with the accepted 8.3 emulation timing limitation; no waits,
+timeouts or original assertions are modified.
+
+All six selected ARM artifact builds and their integrity/parity gates pass.
+The required packaged CPU behavior/shutdown gate remains unqualified, so 8.5 is
+not a complete runtime qualification. Next action: repeat the unchanged companion
+on a sufficiently fast ARM execution environment. Full ARM replay, GPU/device
+behavior and bootable OS/production OTA remain outside this software artifact
+gate. Targeted diff and documentation-link checks pass.
