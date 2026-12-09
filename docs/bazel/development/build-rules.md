@@ -1018,6 +1018,10 @@ configuration transition: make required variants available as separate pinned
 inputs and select the appropriate provider in the configured graph. Keep root
 version/product selection and component dependency boundaries intact.
 
+Include preloaded libraries and native wheel payloads carried only through data
+or runfiles in that selection and audit. A successful link does not check their
+ELF architecture; inspect them and verify loading in matching target userspace.
+
 The existing //bazel/platforms:linux keeps the native host-derived CPU and pinned
 GNU ABI. //bazel/platforms:linux_x86_64 and //bazel/platforms:linux_aarch64 state
 explicit Linux CPU targets with the same initial GNU ABI selections.

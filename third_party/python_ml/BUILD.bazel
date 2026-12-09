@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@pip_ros//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_library", "py_test")
 load(":defs.bzl", "gnu_py_binary")
@@ -49,10 +50,21 @@ alias(
     ],
 )
 
+copy_file(
+    name = "libgcc_runtime",
+    src = select({
+        "@platforms//cpu:x86_64": "@libgcc_x86_64//:lib/libgcc_s.so.1",
+        "@platforms//cpu:aarch64": "@libgcc_aarch64//:lib/libgcc_s.so.1",
+    }),
+    out = "lib/libgcc_s.so.1",
+    allow_symlink = True,
+    target_compatible_with = ["@platforms//os:linux"],
+)
+
 filegroup(
     name = "gnu_runtime",
     srcs = [
-        "@libgcc//:lib/libgcc_s.so.1",
+        ":libgcc_runtime",
         "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
     ],
 )
@@ -60,7 +72,7 @@ filegroup(
 py_library(
     name = "runtime",
     srcs = ["python_ml_runtime.py"],
-    data = ["@libgcc//:lib/libgcc_s.so.1"],
+    data = [":libgcc_runtime"],
     imports = ["."],
     deps = ["@rules_python//python/runfiles"],
 )
@@ -69,11 +81,11 @@ py_test(
     name = "runtime_test",
     srcs = ["test_runtime.py"],
     args = [
-        "$(rlocationpath @libgcc//:lib/libgcc_s.so.1)",
+        "$(rlocationpath :libgcc_runtime)",
         "$(rlocationpath @llvm//runtimes/libstdcxx:libstdcxx_shared_soname)",
     ],
     data = [
-        "@libgcc//:lib/libgcc_s.so.1",
+        ":libgcc_runtime",
         "@llvm//runtimes/libstdcxx:libstdcxx_shared_soname",
     ],
     env = {

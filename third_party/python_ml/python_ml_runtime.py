@@ -9,7 +9,7 @@ from python.runfiles import runfiles
 
 def preload_gnu_unwinder():
     resolver = runfiles.CreateOrRaise()
-    path = resolver.Rlocation('libgcc/lib/libgcc_s.so.1')
+    path = resolver.Rlocation('python_ml/lib/libgcc_s.so.1')
     if not path:
         raise FileNotFoundError('The declared GNU unwinder is missing from runfiles')
     return ctypes.CDLL(str(Path(path).resolve(strict=True)), mode=ctypes.RTLD_GLOBAL)

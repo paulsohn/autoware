@@ -38456,3 +38456,105 @@ summary for the case count. Reuse unchanged core AD API conversion evidence.
 No source/test or timing-contract change is required. Product inspection exposes
 a separate GNU-bootstrap unwinder architecture issue, qualified in the next
 provider task; the web dependency fix alone does not close the product phase.
+
+<a id="phase-844-python-unwinder"></a>
+
+## Phase 8.4.4 — target-selected GNU Python unwinder and replay closure (complete, 2026-12-09)
+
+Purpose: qualify the runtime files of the cross-built modular_replay product,
+including dependencies that never pass through its C++ linker. Preserve the
+selected LiDAR/clustering launch, module boundaries and previously accepted
+core/occupancy behavior evidence. Inspect the complete runfiles tree before
+switching configurations, following directory symlinks and deduplicating resolved
+files. The first inspection finds 1,188 ELF files: 1,187 AArch64 and one x86_64
+libgcc_s.so.1 from python_ml's hardcoded linux-64 archive. The build succeeds
+because this file is Python runtime data, not an ARM linker input.
+
+Trace it to the GNU bootstrap used by planner helper scripts. The python_ml
+provider's :runtime and :gnu_runtime both carry that archive; preload_gnu_unwinder
+resolves it before native imports. Keep these public interfaces and gnu_py_binary
+unchanged. Rename the internal existing artifact repository libgcc_x86_64 and
+add libgcc_aarch64 with the same GNU 12.2.0 release already qualified by the ARM
+TensorRT provider: linux-aarch64/libgcc-ng-12.2.0-h607ecd0_19.tar.bz2, SHA-256
+0dd30553f6f38b011c9c81471a50f85e98a79e4dd672fdc1fc97904b54b5419b. Preserve the
+existing x86 archive URL/hash. Do not substitute LLVM's unwinder for the selected
+GNU preload behavior or broaden the numerical-wheel platform declarations.
+
+Use the maintained Skylib 1.9.2 copy_file rule with allow_symlink=True to expose
+one module-owned lib/libgcc_s.so.1. Select its input from explicit x86_64/AArch64
+constraints, restrict it to Linux and supply no unsupported-CPU fallback. Both
+existing runtime targets consume this logical file. The helper resolves
+python_ml/lib/libgcc_s.so.1 through repository mapping instead of naming an
+artifact repository. Consumers acquire no CPU selection or product labels; no
+new custom rule family is needed. The selected Skylib version was already in
+the resolved graph. Numerical-wheel targets retain their x86_64 constraints;
+this task qualifies the GNU adapter on ARM, not ARM Torch/Numba/sklearn inputs.
+
+Cross-build //bazel/runtime:modular_replay with
+runtime/no-agnocast/linux-aarch64/jetpack-7.2.1/expensive. The full initial build
+completes; the provider correction refreshes the product with six internal actions
+and 73,423 action-cache hits. No C++/CUDA recompilation is required for that
+refresh. Build the existing @python_ml//:gnu_import_probe and :gnu_runtime for
+the same ARM profile. Inspect both selected unwinder outputs: native ELF machine
+62 and ARM machine 183. Native libgcc bytes exactly match the original input
+(SHA-256 32c1665e07d55c9e26e5f2c6a58228d86d7fd0c7417d0b050c567a7bfd3fc798).
+
+The corrected product has 1,188 AArch64 runtime ELF files and no dangling file
+links. Its resource index contains 291 packages and 76 rclcpp_components markers.
+Check the required map, sensor, localization, perception, planning/control and
+API package markers and share directories. The occupancy common DSO retains its
+embedded sm_110 device-linked image. These checks qualify this product's build
+and indexed payload, not execution of every binary or arbitrary launch choices.
+
+Freshly run the complete python_ml native module suite with runtime/no-agnocast:
+runtime_test passes all four scientific/JIT/serialization cases;
+gnu_py_binary_test passes all three direct/symlink/help/native-exception cases.
+The AD API module's two runners also pass all eighteen cases as recorded above.
+All four Bazel summaries pass with no cached test success. Unittest emits only
+Bazel's fallback XML wrapper: retain its actual four/three/sixteen-test OK
+summaries, alongside the two-case launch XML. There are 25 framework cases with
+zero failures or skips. Generic C++ runtime and unchanged consumer evidence is
+reused; native compiler-runtime bytes, flags and consumer interfaces remain unchanged.
+
+For ARM behavior, reuse the pinned QEMU user runner and ARM loader/sysroot from
+8.2. Invoke the existing GNU probe through its generated standard stage2 bootstrap,
+retaining --value 17 and its original assertions. Resolve the stage2 path and ARM
+interpreter from the generated shell launcher. Supply the declared module unwinder
+directory, probe/product runtime libraries (including the product's libz.so.1
+alias), interpreter-private libraries and ARM userspace to --library-path. This
+composes target inputs in the caller; it does not add product dependencies to
+python_ml. Without the product's zlib alias, NumPy reports missing libz.so.1 in
+this minimal loader environment.
+
+When calling the ARM interpreter through the loader directly, initialize the
+probe's generated venv site-packages with site.addsitedir and call
+site.execsitecustomize before runpy.run_path of the stage2 bootstrap. This is the
+normal startup namespace-hook behavior; omitting it produces a missing Parameter
+export from rcl_interfaces.msg. Set RUNFILES_DIR/PYTHON_RUNFILES to the probe
+runfiles and PYTHONHOME to the selected ARM interpreter home. The command shape is:
+
+```sh
+RUNFILES_DIR="$probe_runfiles" PYTHON_RUNFILES="$probe_runfiles" \
+  PYTHONHOME="$arm_python_home" PYTHONNOUSERSITE=1 \
+  "$qemu" "$arm_loader" --library-path "$target_library_dirs" \
+  "$arm_python" -c "$venv_and_stage2"
+```
+
+The venv_and_stage2 code adds the generated site-packages, initializes
+sitecustomize, sets sys.argv to the stage2 path followed by --value 17, and
+executes it as __main__. Use a fresh writable HOME/TMPDIR and single-threaded
+numerical settings. If native configuration has pruned ARM execution-root links,
+materialize a temporary view from the ARM runfiles manifest: preserve relative
+venv symlinks and redirect external source inputs to the materialized output-base
+repositories. Preserve generated output bytes and the repository mapping file.
+
+The unchanged probe passes under AArch64 emulation: ROS-first imports, the real
+caught C++ font exception, a fresh-cache nonempty PNG (26,774 bytes), original
+main/file identity and argument delivery. The separate ARM Flask request also
+passes. These are standalone QEMU probe results, not ARM Bazel-test summaries
+or full product execution. Static diff, Python AST and documentation-link checks
+pass. No source-owned initialization wait or original timing contract changes.
+This closes 8.4.4 for the selected software profile. Carry forward 8.3's accepted
+emulation limits; full ARM replay, GPU/kernel/device behavior and deployment
+execution remain unverified. Continue with 8.5 native/OCI/application-only OSTree
+assembly, keeping those runtime boundaries explicit.

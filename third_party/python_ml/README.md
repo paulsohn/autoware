@@ -39,7 +39,13 @@ component entrypoint afterward. Do not replace this with a font-cache warmup,
 import-order workaround or host library. Smart MPC verifies ROS and fresh-cache
 Matplotlib in the same interpreter, including a deliberate native font exception.
 
-Run the provider's complete four-case gate and the affected generic runtime suite:
+The GNU bootstrap selects the pinned libgcc 12.2 archive for the target CPU
+(Linux x86_64 or AArch64) and exposes it at a stable module-owned runfiles path.
+Consumers keep using `:runtime`, `:gnu_runtime` and `gnu_py_binary`; they do not
+select an artifact repository. The numerical-wheel targets retain their separate
+x86_64 constraints; ARM bootstrap support does not qualify those wheel profiles.
+
+Run the provider's complete seven-case gate and the affected generic runtime suite:
 
 ```sh
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
