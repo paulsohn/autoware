@@ -38383,3 +38383,76 @@ behavior without changing component code or dependency APIs. The existing
 target-aware providers supply the full launch closure, not only the directly
 linked kernel library. ARM GPU execution and ARM deployment qualification remain
 unverified; proceed to the selected modular_replay closure in 8.4.4.
+
+<a id="phase-844-adapi-python"></a>
+
+## Phase 8.4.4 — ARM AD API Python dependencies (complete, 2026-12-09)
+
+Purpose: resolve architecture restrictions exposed by the selected modular_replay
+product closure, retaining its existing LiDAR/clustering profile and component
+boundaries. Inspect bazel/runtime's implementation/index list, the original module
+launchers and the completed 8.3/8.4 component evidence. The closure includes
+sensor decoders, preprocessing, NDT/EKF, occupancy, clustering/tracking/prediction,
+planning/control and system/API resources. Keep the external CARLA server and
+unselected camera/radar/neural profiles outside this product gate.
+
+Analyze //bazel/runtime:modular_replay with
+runtime/no-agnocast/linux-aarch64/jetpack-7.2.1/expensive and no build actions.
+The first analysis fails at pip_adapi//flask:_no_matching_repository: its
+available configurations cover only cp312_linux_x86_64 and cp314_linux_x86_64,
+while the product selects Python 3.14 on AArch64. The installed AD API web server
+is part of the package index even when a particular launch does not start it.
+Removing that indexed executable would hide the package-contract gap.
+
+The owner is autoware_default_adapi_universe. Its MODULE.bazel already declares
+a rules_python pip.parse hub for Python 3.12 and 3.14 and a complete hash-pinned
+Flask dependency closure. With no target_platforms declaration, this hub resolves
+only the builder's platform. Add the standard target_platforms list containing
+linux_x86_64 and linux_aarch64 to each existing parse invocation. This declares
+available dependency variants; the target platform still selects the variant.
+Retain all versions, artifact hashes, existing public requirement labels and
+both Python versions. No source, original-test or third-party-rule patch changes.
+MarkupSafe has native extensions, so a pure-Python Flask wheel alone is not
+sufficient evidence that the ARM web runtime is complete.
+
+The full product reanalysis succeeds: 2,754 packages, 282,788 configured targets
+and zero executed build actions. The subsequent AArch64/sm_110 product build
+also completes. Its installed web entrypoint selects the ARM CPython 3.14.10
+interpreter and MarkupSafe's cpython-314-aarch64-linux-gnu extension. Inspect the
+extension's ELF machine and DT_NEEDED: it is AArch64 and uses the target libc/
+pthread interfaces. The Python 3.12 variants are declared, not runtime-qualified.
+
+Use the pinned QEMU AArch64 runner and Ubuntu ARM loader/sysroot from 8.2 for an
+isolated import/request check. Resolve the interpreter from the generated web
+launcher's PYTHON_BINARY_ACTUAL and put all seven selected pip_adapi wheel
+site-packages directories on PYTHONPATH. Supply the interpreter's private lib
+directory, declared product libraries and ARM userspace to the target loader:
+
+```sh
+PYTHONHOME="$arm_python_home" PYTHONPATH="$adapi_wheel_paths" PYTHONNOUSERSITE=1 \
+  "$qemu" "$arm_loader" --library-path "$target_library_dirs" "$arm_python" -c '
+from flask import Flask
+from markupsafe import escape
+app = Flask(__name__)
+app.add_url_rule("/probe", view_func=lambda: {"value": str(escape("<ARM & GNU>"))})
+r = app.test_client().get("/probe")
+assert r.status_code == 200 and r.json == {"value": "&lt;ARM &amp; GNU&gt;"}
+'
+```
+
+The request succeeds with Flask 3.1.2 and MarkupSafe 3.0.3 on AArch64. This checks
+the actual native extension and web dependency closure; ROS/HTTP composition
+is qualified separately by the existing native module gate below.
+
+The changed AD API module has no registered original tests in its CMake
+BUILD_TESTING block. Its complete existing native companion gate is
+bazel/tests/universe_adapi:launch_test and :standalone_runtime_test with
+runtime/no-agnocast and Cyclone DDS. Both freshly pass: two original-composition/
+shutdown cases, including the installed web server's /interface/version response,
+and all sixteen standalone Universe profiles. Bazel summaries, launch XML and
+the unittest summary confirm eighteen cases with zero failures or skips. The
+standalone XML is Bazel's one-case fallback; use its actual sixteen-test framework
+summary for the case count. Reuse unchanged core AD API conversion evidence.
+No source/test or timing-contract change is required. Product inspection exposes
+a separate GNU-bootstrap unwinder architecture issue, qualified in the next
+provider task; the web dependency fix alone does not close the product phase.

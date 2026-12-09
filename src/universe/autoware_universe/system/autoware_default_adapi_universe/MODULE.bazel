@@ -41,6 +41,7 @@ pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
         hub_name = "pip_adapi",
         python_version = v,
         requirements_lock = "//:requirements_lock.txt",
+        target_platforms = ["linux_x86_64", "linux_aarch64"],
     )
     for v in ["3.12", "3.14"]
 ]
