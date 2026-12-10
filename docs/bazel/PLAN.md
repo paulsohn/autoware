@@ -4243,6 +4243,162 @@ ordering. This milestone covers build and behavior reproduction on this
 pipeline. Selecting a wrapper default requires separate workload evidence.
 [Colcon implementation, commands and measurements](https://github.com/paulsohn/autoware/blob/e1699e0e4c7654c01f6dcfa8436851e3d63aa295/experiments/rmw-agnocast/README.md#scope-the-agnocast-allocation-to-point-storage).
 
+<a id="phase-10-frozen-cache"></a>
+
+## Phase 10 — Frozen baseline cache and upstream-change builds (proposed)
+
+Measure how much a fresh consumer can reuse from a fixed, validated Autoware
+baseline when applying real upstream contributions with their required Bazel
+support, and how subsequent consumers benefit from newly published results.
+This is a separate experiment from source integration, communication performance
+and Phase 9.22's independent-build reproducibility. A cache hit demonstrates
+reuse, not independent compilation. Do not infer remote-execution performance:
+cache misses execute on the recorded builder.
+
+### Experiment contract
+
+- Candidate software baseline: the validated code at abf8bea29, after Phase 9.23.
+  Pin the exact seed revision after measurement-harness preparation. Record its full SHA,
+  dirty-tree check, source/model/asset revisions, module lockfiles, Bazel/toolchain
+  versions, target/execution platforms, effective output-affecting settings,
+  download policy and explicit target manifest. Harness/documentation commits
+  are recorded separately; if preparation changes build behavior or stamped
+  provenance, validate and identify the final baseline before seeding. Freeze before applying the
+  upstream cohort. Later revisions must not silently alter this identity.
+- Prefer explicit affected-package target sets as the primary workload, using
+  existing libraries, plugins, executables/resources and test binaries. Build
+  related packages in batches without introducing aggregate targets. Select
+  one existing OCI product as a secondary workload if its configured closure
+  includes the chosen changes. Fix both manifests before freezing the seed;
+  record supported alternatives and exclusions instead of an unrestricted
+  recursive target pattern.
+- Build coverage is the selected target/configuration manifest, not every
+  Autoware package or every optional profile. Include shared dependency outputs
+  reached by those targets. Newly introduced dependencies/targets can legitimately
+  miss the old cache. Keep ordinary Cyclone as the selected middleware; a new
+  Fast DDS check still requires explicit approval.
+- A fresh build consumer has an isolated checkout/output base, a fresh Bazel
+  server and no prior local action outputs or disk action cache. An unchanged
+  repeat in the same output base is a separate local-incremental measurement.
+  Fix the repository/tool download policy across comparisons. Primary cache
+  measurements may prefetch checksum-verified sources/tools, with fetch time
+  reported separately; label them fresh build state, not a fully cold machine.
+  Record a separate empty-download-cache first-use run if that total is claimed.
+- Hold compiler, SDK, platform, optimization, job/memory limits and output
+  materialization policy fixed. Ignore incidental user.bazelrc differences and
+  record the explicit experiment settings. Use identical full requested-output
+  materialization for matched cases; measure optional reduced downloads separately.
+
+### Cache ownership and initial backend
+
+Propose direct GCS HTTP caching first: it supports Bazel's action-cache (AC) and
+content-addressed-storage (CAS) protocol without maintaining a cache server.
+Project, region, authenticated identities, storage/transfer budget and access
+policy must be selected before provisioning. Estimate the seed and working-copy
+size during a small pilot before starting the full upload. Credentials remain
+outside git. The existing RCR public cache is read-only and is not our writable
+experiment cache; exclude it from timed comparisons unless an explicitly
+separate condition is defined.
+
+Use C0 for the frozen baseline and W_r for one working cache per repeated
+upstream-change series. Initially populate W_r by copying C0's AC and CAS
+objects, then permit new writes only to W_r. This simple initial design duplicates
+storage but avoids a custom multi-backend service. Bazel selects one remote-cache
+endpoint per invocation; multiple remote_cache settings do not compose a
+read-baseline/write-overlay hierarchy. A maintained layered backend is a later
+option if measured copy/storage cost justifies it, with its routing qualified
+before use. Cache namespaces identify experiments, not one isolated namespace
+per source commit within the rolling series.
+
+Freeze C0 operationally: use a named namespace with an inventory of object
+names, sizes, checksums and generations, revoke experiment-client write/delete
+access, and preserve the referenced AC/CAS objects throughout the study. Verify
+its inventory before/after trials. A client upload-disabled flag alone is not
+server-side immutability. Protect the baseline from lifecycle eviction during
+the experiment. No irreversible retention lock is required for this PoC.
+
+### Ordered tasks and exit gates
+
+| Subphase | Work and acceptance gate | Dependencies |
+| --- | --- | --- |
+| 10.1 — Contract and small pilot | Pin the baseline/configuration, choose package/product manifests and measurement conditions, qualify GCS authentication/upload/download on a small declared closure, estimate seed time/storage/transfer needs and retain a trial record. Establish what outputs/actions are cacheable and what must execute locally. | GCS project/region, identities and budget. |
+| 10.2 — Seed, verify and freeze C0 | Build the unchanged baseline into our cache from fresh build state with remote result reads disabled and local-result uploads enabled. Do not assume an existing local cache hit will be exported. Await completed uploads, then rebuild the same manifest from a separate clean consumer using only C0 read access. Account for every unexpected compile/link miss and enumerate deliberate noncacheable work. Verify outputs, retain the AC/CAS inventory and freeze client access. | 10.1. |
+| 10.3 — Prepare upstream cohort | Select a small ordered set of real upstream commits/PRs absent from the baseline: initially a local implementation change, a shared header/library change and an interface/dependency change where available. Pin their immutable revisions and application order. Apply required Bazel support transitively, prefer local sources and validate each affected module's complete suite. Keep upstream source changes separate from Bazel definitions in commits. These preparation builds use scratch caches, never C0 or a timed W_r. Freeze the resulting S1…Sn revision/checkpoint manifest before timed trials. | 10.2. |
+| 10.4 — Frozen-cache comparisons | For each selected package checkpoint Si, measure fresh builds with no action cache versus C0 read-only. Repeat read-only trials from new build state; all repetitions see the same frozen cache. Run the secondary product workload only at declared checkpoints, normally the baseline/final revision. Establish correctness and artifact comparisons before interpreting timing. | 10.3. |
+| 10.5 — Publish and reuse new results | Initialize a fresh W_r from C0 for each repeated series. Visit S1…Sn in the fixed order, each with fresh local build state, reading/writing W_r. Measure the first producer's build and upload-completion times, then a separate clean consumer of its results. Preserve the cumulative working cache within a series; never reuse an already warmed W_r as another independent series. Verify C0 did not change. | 10.4. |
+| 10.6 — Report and development convention | Publish raw per-run records, resource/configuration manifests, timing/action/transfer summaries, selected output identities and correctness results. Report seed/upload/copy/storage costs separately from recurring consumer builds. Document cache setup/use in an existing development topic after it is qualified; retain experiment design/results in PLAN/JOURNAL. | 10.5. |
+
+The seed includes both AC records and all CAS objects needed by the manifest.
+A manually copied bazel-out directory is not a remote-cache seed. For 10.2,
+first qualify an empty build-state producer against the intended write endpoint;
+if public-cache reuse is later allowed while populating C0, explicitly establish
+that every referenced object was materialized into C0 before it is frozen.
+
+Record Bazel adaptation effort and diff size separately from build timings;
+finishing the source integration is preparation, not a fast-build result.
+Choose candidate package areas before seeding, then select contributions within
+the fixed workload after freezing C0. Do not modify contributions just to improve
+hit rates. An expanded baseline requires a separately named seed; never add
+coverage to the original C0 after its freeze. Verify configured reachability of their changed code in each measured
+workload. Include necessary new source dependencies/Bazel declarations in the
+checkpoint identity. Explain any compatibility adaptation and preserve meaningful
+original tests. Required SDK/toolchain upgrades form a separately identified
+comparison rather than silently changing the primary cohort's environment.
+
+### Measurements and controls
+
+| Condition | Fresh local build state | Remote action-result access | Question |
+| --- | --- | --- | --- |
+| Uncached Si | Yes | None; local disk action cache disabled | How much local build work does this exact revision/workload require? |
+| Frozen-reference Si | Yes | C0 read-only | How much of the changed revision reuses the original baseline? |
+| Rolling producer Si | Yes | W_r read/write, starting from baseline plus earlier cohort checkpoints | What does publishing this next contribution cost? |
+| Shared consumer Si | Yes | Read the producer's completed W_r results | What does another clean worker need to execute/download? |
+
+At minimum retain wall time from Bazel invocation to requested outputs ready,
+startup/loading/analysis and execution/critical-path evidence, local execution
+counts, eligible remote hits/misses, transfer bytes/time, CPU and peak memory,
+output sizes/hashes and cache growth. Distinguish noncacheable/internal actions
+from failed cache coverage. Record network location, retries and unusual machine
+load. Capture BEP, profiles and cache/backend metrics as supported by the pinned
+versions; do not infer hit rates from action stdout, which can itself be cached.
+
+Measure complete upload/finalization time separately where it extends beyond
+output readiness. Do not start a shared-consumer trial until its producer's
+required objects are available. Source/tool acquisition, baseline seeding,
+working-cache copying and image export/materialization each have a visible cost;
+do not hide them in an unrelated setup total or compare a library output against
+a ready OCI image. Keep software build/test-binary time, actual test execution
+and image assembly/export as separate reported stages.
+
+Use at least three fresh remote trials per checkpoint where feasible, rotating
+condition order and reporting all observations, median and range. Bound the
+number of full uncached builds: use matched package-workload controls, and
+reserve complete product uncached runs for the baseline/final checkpoints.
+Label single expensive observations explicitly; do not present a stable tail
+percentile or causal speedup from too few unmatched runs. Where a checkpoint
+has no matched uncached control, report its duration without a speedup claim.
+
+For the same Si/configuration, compare cached and uncached requested outputs,
+using path/hash/mode/symlink maps where relevant and OCI descriptor identities
+for images. Do not require different source revisions to have identical output
+hashes. Rerun changed modules' complete required suites with fresh test results;
+device/environment-dependent success must not be inferred from another worker's
+cached test result. Existing unchanged simulator/deployment evidence can be
+reused. Broader behavior requalification is required only when the selected
+changes affect it, with costly products still explicitly opt-in.
+
+Completion requires a verified frozen baseline, a qualified replay cohort,
+clean-consumer reuse evidence, unchanged baseline inventory and reproducible
+per-condition measurements. There is no promised speedup before the pilot.
+Document misses and build/analysis/download bottlenecks even if they limit the
+benefit. This phase does not deploy a production cache service or broaden ARM,
+BEVFormer, remote-execution or communication acceptance.
+
+References checked while planning:
+[Bazel remote caching](https://bazel.build/remote/caching),
+[cache flags](https://bazel.build/reference/command-line-reference#flag--remote_cache)
+and [GCS retention controls](https://docs.cloud.google.com/storage/docs/using-bucket-lock).
+
 ## Commit and publication policy
 
 Use signed-off Conventional Commits and validate each task in proportion to its

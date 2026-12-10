@@ -38964,3 +38964,29 @@ The fixture README is the authoritative opt-in procedure; routine daily build
 commands remain in the developer guide. These results do not establish general
 RMW conformance, CUDA/shmem backend support, remote-host behavior or an application
 wrapper default. No Fast DDS or unrelated simulator/deployment gate is run.
+
+<a id="phase-10-cache-plan"></a>
+
+## 2026-12-10 — Phase 10 cache experiment plan (planning only)
+
+Purpose: separate frozen-baseline reuse and publication of subsequent upstream
+contributions from source integration and independent-rebuild evidence. Inspect
+the completed 9.22/9.23 records and current .bazelrc: the existing remote endpoint
+is the RCR public read-only cache, with local-result uploads disabled. It is not
+a writable cache for this experiment. Review Bazel's documented GCS/HTTP caching,
+single-endpoint selection, AC/CAS model and upload behavior; GCS retention locks
+are unnecessary for the proposed PoC freeze.
+
+Record the [dedicated Phase 10 plan](PLAN.md#phase-10-frozen-cache) as the
+authoritative design/task list. It proposes a verified read-only baseline C0,
+independent writable working copies, immutable upstream checkpoints and matched
+fresh-build comparisons. Separate preparation, first-producer uploads and later
+clean-consumer reuse so preparation/repeated trials cannot warm the measured
+baseline. Prefer package closures for matched controls, with an explicitly
+selected OCI closure at fewer checkpoints. Exact manifests, cohort and GCS
+project/region/identities/budget remain inputs to 10.1, before provisioning.
+
+Verification: documentation-only review of configuration, phase links and
+primary references; no runtime validation is required for this planning entry.
+No cache has been created/seeded and no timing result or implementation gate is
+claimed. Implementation begins with the small backend/measurement pilot.
