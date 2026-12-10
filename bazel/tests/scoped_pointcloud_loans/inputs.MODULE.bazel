@@ -1,0 +1,11 @@
+crop_fixture = use_repo_rule("//bazel/tests/scoped_pointcloud_loans:repositories.bzl", "crop_fixture")
+
+crop_fixture(
+    name = "scoped_crop_fixture",
+    build_file = "//bazel/tests/scoped_pointcloud_loans:fixture.BUILD.bazel",
+    buffer_header = "//bazel/tests/scoped_pointcloud_loans:buffer_io.hpp",
+    crop_patch = "//bazel/tests/scoped_pointcloud_loans:buffer-transport.patch",
+    filter_source = "@autoware_pointcloud_preprocessor//:src/filter.cpp",
+    publisher_patch = "//bazel/tests/scoped_pointcloud_loans:publisher-loan.patch",
+    wrapper_header = "@autoware_agnocast_wrapper//:include/autoware/agnocast_wrapper/publisher.hpp",
+)

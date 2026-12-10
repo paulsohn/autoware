@@ -1,0 +1,198 @@
+load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("@rosdistro//ament:defs.bzl", "ament_index")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
+
+package(default_testonly = True)
+
+exports_files([
+    "repositories.bzl",
+    "inputs.MODULE.bazel",
+    "fixture.BUILD.bazel",
+    "buffer_io.hpp",
+    "buffer-transport.patch",
+    "publisher-loan.patch",
+])
+
+bool_flag(
+    name = "enabled",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "experiment_enabled",
+    flag_values = {":enabled": "true"},
+)
+
+_COMPATIBILITY = EXPENSIVE_TARGET_COMPATIBILITY + select({
+    ":experiment_enabled": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+}) + ["@platforms//cpu:x86_64", "@platforms//os:linux"]
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@agnocastlib//:agnocast",
+        "@autoware_agnocast_wrapper//:test_dynamic_deps",
+        "@autoware_internal_msgs//:cc_shared",
+        "@autoware_planning_msgs//:cc_shared",
+        "@autoware_pointcloud_preprocessor//:filter_base_sdk_dynamic_deps",
+        "@class_loader//:class_loader",
+        "@geometry_msgs//:cc_shared",
+        "@nav_msgs//:cc_shared",
+        "@rclcpp//:rclcpp",
+        "@rclcpp_components//:rclcpp_components",
+        "@rmw_agnocast//:runtime_dynamic_deps",
+        "@sensor_msgs//:cc_shared",
+    ],
+)
+
+cc_library(
+    name = "endpoint_library",
+    srcs = ["endpoint.cpp"],
+    local_defines = ["UNIVERSE_BUFFER_MATRIX"],
+    deps = [
+        "@scoped_crop_fixture//:buffer_io",
+        "@scoped_crop_fixture//:wrapper_headers",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@sensor_msgs//:cc",
+    ],
+)
+
+[
+    cc_shared_library(
+        name = name,
+        shared_lib_name = "libuniverse_" + name + ".so",
+        dynamic_deps = [":runtime_dynamic_deps"],
+        deps = [dependency],
+        target_compatible_with = _COMPATIBILITY,
+    )
+    for name, dependency in [
+        ("endpoint_component", ":endpoint_library"),
+        ("crop_component", "@scoped_crop_fixture//:crop"),
+    ]
+]
+
+[
+    autoware_agnocast_node(
+        name = name,
+        package_name = "scoped_pointcloud_loans",
+        component = ":" + name + "_component",
+        plugin = plugin,
+        agnocast_only = True,
+        agnocast_executor = "single_threaded" if name == "endpoint" else "callback_isolated",
+    )
+    for name, plugin in [
+        ("endpoint", "benchmark::Endpoint"),
+        ("crop", "autoware::pointcloud_preprocessor::CropBoxFilterComponent"),
+    ]
+]
+
+cc_binary(
+    name = "crop_wait_runner",
+    srcs = ["crop_wait_runner.cpp", "fixed_scope.hpp"],
+    deps = ["@class_loader//:class_loader_library", "@rclcpp_components//:rclcpp_components_library"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    target_compatible_with = _COMPATIBILITY,
+)
+
+cc_binary(
+    name = "loadable_probe",
+    srcs = ["loadable_probe.cpp", "fixed_scope.hpp"],
+    deps = [
+        "@rmw_agnocast//:headers",
+        "@autoware_planning_msgs//:cc",
+        "@geometry_msgs//:cc",
+        "@nav_msgs//:cc",
+        "@rclcpp//:rclcpp_library",
+        "@sensor_msgs//:cc",
+    ],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    target_compatible_with = _COMPATIBILITY,
+)
+
+ament_index(
+    name = "runtime_index",
+    export_name = "scoped_pointcloud_loans",
+    libraries = [":runtime_dynamic_deps", "@agnocast_heaphook//:agnocast_heaphook"],
+    deps = ["@rmw_agnocast//:ament_index"],
+    target_compatible_with = _COMPATIBILITY,
+)
+
+py_test(
+    name = "loan_contract_test",
+    timeout = "long",
+    srcs = ["test_loans.py"],
+    args = ["$(rootpath :loadable_probe)", "$(rootpath @agnocast_heaphook)"],
+    data = [":loadable_probe", ":runtime_index", "@agnocast_heaphook"],
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "89"},
+    main = "test_loans.py",
+    precompile = "disabled",
+    tags = ["no-remote", "no-sandbox", "requires-agnocast-kmod"],
+    target_compatible_with = _COMPATIBILITY,
+)
+
+cc_binary(
+    name = "diagnostic_observer",
+    srcs = ["diagnostic_observer.cpp"],
+    deps = ["@autoware_internal_msgs//:cc", "@rclcpp//:rclcpp_library"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    target_compatible_with = _COMPATIBILITY,
+)
+
+ament_index(
+    name = "pipeline_index",
+    export_name = "scoped_pointcloud_pipeline",
+    libraries = [":endpoint_component", ":crop_component"],
+    deps = [":runtime_index"],
+    target_compatible_with = _COMPATIBILITY,
+)
+
+_CASE_ARGS = [
+    "--endpoint", "$(rootpath :endpoint)",
+    "--crop", "$(rootpath :crop)",
+    "--runner", "$(rootpath :crop_wait_runner)",
+    "--endpoint-component", "$(rootpath :endpoint_component)",
+    "--crop-component", "$(rootpath :crop_component)",
+    "--params", "$(rootpath @autoware_pointcloud_preprocessor//:config/crop_box_filter_node.param.yaml)",
+    "--hook", "$(rootpath @agnocast_heaphook)",
+]
+
+_CASE_DATA = [
+    ":endpoint", ":crop", ":crop_wait_runner", ":endpoint_component", ":crop_component",
+    ":pipeline_index", "@agnocast_heaphook",
+    "@autoware_pointcloud_preprocessor//:config/crop_box_filter_node.param.yaml",
+]
+
+py_library(
+    name = "case_helpers",
+    srcs = ["run_case.py"],
+)
+
+py_binary(
+    name = "run_case",
+    srcs = ["run_case.py"],
+    data = _CASE_DATA,
+    env = {"ROS_DOMAIN_ID": "91"},
+    main = "run_case.py",
+    precompile = "disabled",
+    target_compatible_with = _COMPATIBILITY,
+)
+
+py_test(
+    name = "pipeline_test",
+    timeout = "long",
+    srcs = ["test_pipeline.py"],
+    deps = [":case_helpers"],
+    args = ["$(rootpath :diagnostic_observer)", "$(rootpath :run_case)"] + _CASE_ARGS,
+    data = [":diagnostic_observer", ":run_case"] + _CASE_DATA,
+    env = {"ROS_DOMAIN_ID": "91"},
+    main = "test_pipeline.py",
+    precompile = "disabled",
+    tags = ["no-remote", "no-sandbox", "requires-agnocast-kmod"],
+    target_compatible_with = _COMPATIBILITY,
+)

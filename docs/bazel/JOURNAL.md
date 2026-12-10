@@ -38865,3 +38865,66 @@ pipeline. The unchanged 37-case C++ and 66-case Python suites retain their
 [existing module evidence](#phase-9202-constructor-shutdown); they do not exercise
 this Starlark selector. The added ROS-aware single-threaded constructor profile
 also passes with both runtime selections.
+
+<a id="phase-923-scoped-loans"></a>
+
+## Phase 9.23.2–3 — Scoped PointCloud2 crop pipeline (in progress, 2026-12-10)
+
+Purpose: qualify a same-host three-process Universe crop fixture with standard
+rclcpp calls, receiver-owned Buffer views and scoped shared point allocation.
+Keep it opt-in; ordinary product middleware and wrapper behavior stay unchanged.
+Inputs are pinned to paulsohn/autoware revision
+e1699e0e4c7654c01f6dcfa8436851e3d63aa295: universe_crop_benchmark endpoint,
+agnocast_rmw_loan_probe, fixed-wait runner and allocation/publication protocol.
+The RMW, [rclcpp lifetime change](#phase-923-rclcpp-loans),
+[runtime loader](#phase-923-rmw-loader) and
+[executor selection](#phase-923-wrapper-executor) have separate module evidence.
+
+Build the fixture under bazel/tests/scoped_pointcloud_loans. A local repository
+rule copies the current wrapper/preprocessor headers and two crop implementation
+files, then applies declared experiment patches using repository_ctx.patch.
+Expose only the needed source/header labels in component BUILD files. Keep Git
+file separators in multi-file patches: GNU patch --dry-run alone did not catch
+cross-file offset handling in Bazel's native patcher. No original component
+implementation or test is modified. The current crop reads its Buffer directly;
+route every copied point read through a CPU span, preserving selection, order,
+metadata and transformation logic. Scope the first output-vector resize under
+Agnocast's borrowed-publisher allocation counter, then move that shared storage
+through a short publisher loan. Keep ordinary native publication and the longer
+publisher loan as controls. Explicitly match the pinned endpoint single-threaded
+and crop callback-isolated native executors. Other buffer backends are excluded.
+
+A native control first crashed in FilterBase::is_valid: Buffer::size() invokes
+an implementation vtable from the publishing process. Even CPU Buffer readers
+must avoid that foreign virtual dispatch. In the test copy, use the same
+InputBytes adapter in validation and the crop loop; its native CPU-vector view
+reads shared storage directly, while the scoped path uses a receiver-local
+HostCloudView. The original native control fails before this change and the
+complete pipeline passes afterwards. This qualifies the adapted CPU fixture,
+not arbitrary production Buffer use with native object sharing.
+
+Keep runtime resources indexed. An empty root-module workspace name made an
+unnamed ament_index place a file at resource_index/packages itself, obscuring
+rmw_implementation and rmw_agnocast child markers. Give the two root indexes
+explicit nonempty export_name values. Runtime loading also requires the indexed
+lib directory in LD_LIBRARY_PATH. Resolve declared rootpaths through runfiles,
+including external ../repository paths, rather than relying on the caller's
+working directory. The scoped-loans profile keeps Cyclone interface generation
+and selects the dynamic loader/index independently. The full configured
+transport closure contains no Fast DDS or Zenoh implementation.
+
+The complete pipeline_test passes both cases: a cold ordinary Cyclone observer
+sees no diagnostic publisher before readiness, then receives all 60 nonzero,
+distinct, ordered PublishedTime stamps; separate native/scoped groups verify
+all 60 cropped frames byte-for-byte. Each scoped writer reports exactly 60
+publisher loans and zero private payload copies. The longer-loan control reports
+59 loans/zero private copies after its initial ordinary frame. Fixed readers
+verify native blocking wakes, zero native interrupts and one shutdown interrupt.
+Require clean SIGINT exits and fail on missing device, a dropped frame, wrong
+counts or a dead child. Keep the pinned two-second startup wait and original
+runtime deadlines. The controller bounds each fresh process group and cleans
+up its owned children on failure/interruption. No deadline or source-owned
+initialization strategy is relaxed.
+
+The pipeline correctness gate is complete; paired measurement evidence follows
+as a separate task boundary.

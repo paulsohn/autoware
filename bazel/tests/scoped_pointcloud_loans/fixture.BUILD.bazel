@@ -1,0 +1,63 @@
+load("@rosdistro//cc:defs.bzl", "ros_local_defines")
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "buffer_io",
+    hdrs = ["buffer_io.hpp"],
+    includes = ["."],
+    deps = ["@rmw_agnocast//:headers", "@agnocastlib//:agnocast_library"],
+)
+
+cc_library(
+    name = "wrapper_headers",
+    hdrs = glob(["wrapper/**/*.hpp"]),
+    defines = ["USE_AGNOCAST_ENABLED"],
+    strip_include_prefix = "wrapper",
+    deps = [
+        "@agnocastlib//:agnocast_library",
+        "@autoware_utils_rclcpp",
+        "@diagnostic_updater//:diagnostic_updater_library",
+        "@geometry_msgs//:cc",
+        "@message_filters//:message_filters_library",
+        "@rcl//:rcl_library",
+        "@rcl_interfaces//:cc",
+        "@rclcpp//:rclcpp_library",
+        "@tf2//:tf2_library",
+        "@tf2_ros//:tf2_ros_library",
+    ],
+)
+
+cc_library(
+    name = "crop",
+    srcs = ["src/filter.cpp", "src/crop_box_filter/crop_box_filter_node.cpp"],
+    hdrs = glob(["include/**/*.hpp"]),
+    includes = ["include"],
+    local_defines = ros_local_defines(),
+    deps = [
+        ":buffer_io",
+        ":wrapper_headers",
+        "@autoware_internal_debug_msgs//:cc",
+        "@autoware_internal_msgs//:cc",
+        "@autoware_point_types",
+        "@autoware_pointcloud_preprocessor//:pointcloud_layout_library",
+        "@autoware_utils",
+        "@autoware_utils_debug",
+        "@autoware_utils_diagnostics",
+        "@autoware_utils_geometry",
+        "@autoware_utils_system",
+        "@autoware_utils_visualization",
+        "@managed_transform_buffer//:managed_transform_buffer_library",
+        "@pcl_conversions//:pcl_conversions_library",
+        "@pcl_msgs//:cc",
+        "@pcl_ros//:pcl_ros_tf_library",
+        "@point_cloud_msg_wrapper",
+        "@rclcpp_components//:rclcpp_components_library",
+        "@rosdistro//cc:pcl_common",
+        "@rosdistro//cc:pcl_filters",
+        "@sensor_msgs//:cc",
+    ],
+)
+
+exports_files(glob(["include/**", "wrapper/**"]))

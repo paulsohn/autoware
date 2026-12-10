@@ -1,0 +1,138 @@
+Module/version: autoware_pointcloud_preprocessor 0.53.0; experiment-only copies.
+Observed failure: ordinary Buffer access/publication does not retain a remote
+view or allocate transferable CPU point storage for a scoped publisher loan.
+Native validation also crashes when size() invokes a foreign backend vtable;
+read the CPU vector/view through the adapter in validation as well as the loop.
+Rationale/scope: apply only to declared experiment copies. Original Autoware
+implementation and its default build targets remain unchanged.
+Verification (2026-12-10): both pipeline cases and all 18 rotated measurement
+groups pass, with 60 verified frames per group and no drops. Scoped writers
+report 60 loans/zero private payload copies; longer-loan writers report 59/zero.
+Upstream status: experimental fixture at paulsohn/autoware revision
+e1699e0e4c7654c01f6dcfa8436851e3d63aa295; no production adoption claim.
+
+diff --git a/include/autoware/pointcloud_preprocessor/filter.hpp b/include/autoware/pointcloud_preprocessor/filter.hpp
+--- a/include/autoware/pointcloud_preprocessor/filter.hpp
++++ b/include/autoware/pointcloud_preprocessor/filter.hpp
+@@ -52,6 +52,8 @@
+ #ifndef AUTOWARE__POINTCLOUD_PREPROCESSOR__FILTER_HPP_
+ #define AUTOWARE__POINTCLOUD_PREPROCESSOR__FILTER_HPP_
+ 
++#include "buffer_io.hpp"
++
+ #include "autoware/pointcloud_preprocessor/transform_info.hpp"
+ #include "autoware/pointcloud_preprocessor/utility/memory.hpp"
+ 
+@@ -181,6 +183,7 @@
+ 
+   /** \brief The input PointCloud2 subscriber. */
+   SubscriptionPtr sub_input_;
++  rclcpp::Subscription<PointCloud2>::SharedPtr buffer_input_;
+ 
+   /** \brief The output PointCloud2 publisher. */
+   PublisherPtr pub_output_;
+@@ -426,13 +429,14 @@
+     std::uint64_t expected_data_size =
+       static_cast<std::uint64_t>(cloud->height) * expected_row_step;
+ 
+-    if (expected_data_size != cloud->data.size()) {
++    const auto actual_data_size = benchmark::InputBytes(cloud->data).bytes.size();
++    if (expected_data_size != actual_data_size) {
+       RCLCPP_WARN_THROTTLE(
+         logger, clock, throttle_duration_ms,
+         "Invalid PointCloud: data size mismatch. "
+         "Expected: %zu (height %u * row_step %u), Got: %zu. "
+         "Frame: '%s', Stamp: %d.%09u",
+-        expected_data_size, cloud->height, cloud->row_step, cloud->data.size(),
++        expected_data_size, cloud->height, cloud->row_step, actual_data_size,
+         cloud->header.frame_id.c_str(), cloud->header.stamp.sec, cloud->header.stamp.nanosec);
+       return false;
+     }
+diff --git a/src/filter.cpp b/src/filter.cpp
+--- a/src/filter.cpp
++++ b/src/filter.cpp
+@@ -50,6 +50,7 @@
+  */
+ 
+ #include "autoware/pointcloud_preprocessor/filter.hpp"
++#include "buffer_io.hpp"
+ 
+ #include "autoware/pointcloud_preprocessor/utility/memory.hpp"
+ 
+@@ -186,6 +187,15 @@
+     // CAN'T use auto-type here.
+     std::function<void(const PointCloud2ConstPtr)> cb =
+       std::bind(callback, this, std::placeholders::_1, PointIndicesConstPtr());
++    if constexpr (kIsAgnocastNode) {
++      if (benchmark::explicit_subscription()) {
++        rclcpp::SubscriptionOptions options;
++        options.acceptable_buffer_backends = std::getenv("AGNOCAST_RMW_HOST_VIEW") ? "any" : benchmark::buffer_backend();
++        buffer_input_ = this->get_rclcpp_node()->template create_subscription<PointCloud2>(
++          "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb, options);
++        return;
++      }
++    }
+     sub_input_ = this->template create_subscription<PointCloud2>(
+       "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb);
+   }
+@@ -204,6 +214,7 @@
+       sync_input_indices_e_.reset();
+     }
+   } else {
++    buffer_input_.reset();
+     sub_input_.reset();
+   }
+ }
+diff --git a/src/crop_box_filter/crop_box_filter_node.cpp b/src/crop_box_filter/crop_box_filter_node.cpp
+--- a/src/crop_box_filter/crop_box_filter_node.cpp
++++ b/src/crop_box_filter/crop_box_filter_node.cpp
+@@ -50,6 +50,7 @@
+  */
+ 
+ #include "autoware/pointcloud_preprocessor/crop_box_filter/crop_box_filter_node.hpp"
++#include "buffer_io.hpp"
+ 
+ #include "autoware/pointcloud_preprocessor/diagnostics/crop_box_diagnostics.hpp"
+ #include "autoware/pointcloud_preprocessor/diagnostics/latency_diagnostics.hpp"
+@@ -141,17 +142,19 @@
+   int y_offset = input->fields[pcl::getFieldIndex(*input, "y")].offset;
+   int z_offset = input->fields[pcl::getFieldIndex(*input, "z")].offset;
+ 
+-  output.data.resize(input->data.size());
++  benchmark::InputBytes view(input->data);
++  const auto input_data = view.bytes;
++  benchmark::resize_point_payload(output.data, input_data.size());
+   size_t output_size = 0;
+ 
+   int skipped_count = 0;
+ 
+-  for (size_t global_offset = 0; global_offset + input->point_step <= input->data.size();
++  for (size_t global_offset = 0; global_offset + input->point_step <= input_data.size();
+        global_offset += input->point_step) {
+     Eigen::Vector4f point;
+-    std::memcpy(&point[0], &input->data[global_offset + x_offset], sizeof(float));
+-    std::memcpy(&point[1], &input->data[global_offset + y_offset], sizeof(float));
+-    std::memcpy(&point[2], &input->data[global_offset + z_offset], sizeof(float));
++    std::memcpy(&point[0], &input_data[global_offset + x_offset], sizeof(float));
++    std::memcpy(&point[1], &input_data[global_offset + y_offset], sizeof(float));
++    std::memcpy(&point[2], &input_data[global_offset + z_offset], sizeof(float));
+     point[3] = 1;
+ 
+     if (!std::isfinite(point[0]) || !std::isfinite(point[1]) || !std::isfinite(point[2])) {
+@@ -167,7 +170,7 @@
+                            point[1] > param_.min_y && point[1] < param_.max_y &&
+                            point[0] > param_.min_x && point[0] < param_.max_x;
+     if ((!param_.negative && point_is_inside) || (param_.negative && !point_is_inside)) {
+-      memcpy(&output.data[output_size], &input->data[global_offset], input->point_step);
++      memcpy(&output.data[output_size], &input_data[global_offset], input->point_step);
+ 
+       if (transform_info.need_transform) {
+         std::memcpy(&output.data[output_size + x_offset], &point[0], sizeof(float));
+@@ -186,6 +189,7 @@
+   }
+ 
+   output.data.resize(output_size);
++  benchmark::prepare_output(output.data);
+ 
+   // Note that tf_input_orig_frame_ is the input frame, while tf_input_frame_ is the frame of the
+   // crop box

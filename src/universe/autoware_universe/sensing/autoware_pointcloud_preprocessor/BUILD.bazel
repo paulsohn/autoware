@@ -6,6 +6,8 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files(["src/filter.cpp", "config/crop_box_filter_node.param.yaml"])
+
 _CORE_HEADERS = [
     "include/autoware/pointcloud_preprocessor/concatenate_data/cloud_collector_core.hpp",
     "include/autoware/pointcloud_preprocessor/concatenate_data/collector_info.hpp",
