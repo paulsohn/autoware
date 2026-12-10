@@ -196,3 +196,15 @@ py_test(
     tags = ["no-remote", "no-sandbox", "requires-agnocast-kmod"],
     target_compatible_with = _COMPATIBILITY,
 )
+
+py_binary(
+    name = "benchmark",
+    srcs = ["benchmark.py"],
+    deps = [":case_helpers"],
+    args = ["$(rootpath :run_case)"] + _CASE_ARGS,
+    data = [":run_case"] + _CASE_DATA,
+    env = {"ROS_DOMAIN_ID": "91"},
+    main = "benchmark.py",
+    precompile = "disabled",
+    target_compatible_with = _COMPATIBILITY,
+)

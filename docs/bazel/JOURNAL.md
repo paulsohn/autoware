@@ -38868,7 +38868,7 @@ also passes with both runtime selections.
 
 <a id="phase-923-scoped-loans"></a>
 
-## Phase 9.23.2–3 — Scoped PointCloud2 crop pipeline (in progress, 2026-12-10)
+## Phase 9.23.2–3 — Scoped PointCloud2 crop pipeline (complete, 2026-12-10)
 
 Purpose: qualify a same-host three-process Universe crop fixture with standard
 rclcpp calls, receiver-owned Buffer views and scoped shared point allocation.
@@ -38926,5 +38926,41 @@ runtime deadlines. The controller bounds each fresh process group and cleans
 up its owned children on failure/interruption. No deadline or source-owned
 initialization strategy is relaxed.
 
-The pipeline correctness gate is complete; paired measurement evidence follows
-as a separate task boundary.
+Use the declared benchmark target following the
+[fixture procedure](../../bazel/tests/scoped_pointcloud_loans/README.md).
+Use a fresh output directory. All six rotated forward/reverse orderings run
+native Agnocast, longer loan and scoped allocation in fresh process groups:
+18 groups, 60 verified frames each. Exclude ten warmup frames only from latency;
+retain all correctness frames and resource accounting. Use nearest-rank p95,
+matching the pinned protocol. Measure group child CPU and largest-child peak RSS
+in the fresh controller so earlier groups cannot contaminate cumulative usage.
+This is not total simultaneous process memory. Report per-round/per-direction,
+paired and pooled values; use the predetermined 1.20× native median/p95 target
+as an engineering milestone, not a transport default decision.
+
+Measurements on the x86_64 AMD Ryzen 9 8940HX worker use the pinned Clang
+21.1.8/libstdc++ toolchain, O1 fastbuild and Agnocast 2.4.1. All 1,080 frames
+verify with zero drops: 360 correctness/300 steady-state samples per mode.
+
+| Mode | Pooled median / p95 (ms) | Relative median / p95 | Median child CPU (s/group) | Median largest-child peak (MiB) |
+| --- | --- | --- | --- | --- |
+| Native Agnocast | 0.391416 / 0.696661 | 1.000× / 1.000× | 1.282 | 157.12 |
+| Longer publisher loan | 0.479901 / 0.697984 | 1.226× / 1.002× | 1.420 | 158.47 |
+| Scoped point allocation | 0.462855 / 0.789324 | 1.183× / 1.133× | 1.412 | 160.29 |
+
+Scoped allocation meets both pooled 1.20× thresholds. Its paired median ratios
+range from 1.144× to 1.291× and p95 ratios from 0.893× to 1.377×; three of six
+paired medians and two paired p95 values exceed 1.20×. Forward-only pooled
+p95 is 1.322× native, versus 1.188× in reverse ordering. The longer-loan control
+misses the pooled median target at 1.226×. Scoped versus longer-loan differences
+do not establish a stable improvement across statistics/orderings. Preserve
+that variation rather than selecting a favorable ordering or claiming readiness
+from pooled thresholds alone. The scoped engineering milestone is met; wrapper
+default selection still needs separate workload evidence.
+
+Raw frame/resource data and summary are retained with the
+[measurement record](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-10/README.md).
+The fixture README is the authoritative opt-in procedure; routine daily build
+commands remain in the developer guide. These results do not establish general
+RMW conformance, CUDA/shmem backend support, remote-host behavior or an application
+wrapper default. No Fast DDS or unrelated simulator/deployment gate is run.

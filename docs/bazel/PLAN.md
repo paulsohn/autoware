@@ -4210,7 +4210,7 @@ References reviewed during the discussion:
 
 <a id="phase-923-scoped-loans"></a>
 
-## Phase 9.23 — Scoped PointCloud2 loan experiment (in progress)
+## Phase 9.23 — Scoped PointCloud2 loan experiment (complete, 2026-12-10)
 
 Keep this experiment opt-in and preserve the default Cyclone product behavior.
 The experimental RMW is a pinned source component; crop/wrapper adaptations
@@ -4223,7 +4223,7 @@ Cyclone build configuration. Do not build unrelated Fast DDS dependencies.
 | --- | --- | --- |
 | 9.23.1 | Integrate the pinned RMW and rclcpp loan-lifetime change. Preserve existing RCR fixes, validate the complete functional rclcpp suite with Cyclone, original RMW loader test and loadable lifetime/copy/view/pressure probes with Agnocast. Enumerate manual benchmarks separately. | Complete: [110 functional rclcpp runners and three static controls](JOURNAL.md#phase-923-rclcpp-loans), [four loader cases with explicit/fallback selection](JOURNAL.md#phase-923-rmw-loader), and [all three device-backed ownership cases](JOURNAL.md#phase-923-rmw-agnocast) pass. |
 | 9.23.2 | Compose the same three-process crop fixture from declared experiment copies. Pass the 60-frame scoped run and separate cold Cyclone diagnostic observer, with clean shutdown and exact loan/copy counts. | Complete: [cold diagnostic and native/scoped pipeline cases](JOURNAL.md#phase-923-scoped-loans) pass; 60 frames/diagnostics, exact loan/copy checks and clean shutdown. |
-| 9.23.3 | Run rotated forward/reverse native, longer-loan and scoped-allocation controls; retain raw frames/resources and compare pooled latency and run-to-run spread. | Pending the paired measurement harness and retained result record. |
+| 9.23.3 | Run rotated forward/reverse native, longer-loan and scoped-allocation controls; retain raw frames/resources and compare pooled latency and run-to-run spread. | Complete: [18 groups / 1,080 verified frames](JOURNAL.md#phase-923-scoped-loans), no drops. Scoped pooled median/p95 are 1.183×/1.133× native, meeting 1.20×; paired/directional variation prevents a wrapper-default conclusion. |
 
 Reproduce the Lyrical colcon result on a provisioned x86_64 Agnocast worker
 as an opt-in communication experiment. Use the same three-process Universe

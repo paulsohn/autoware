@@ -1,8 +1,8 @@
 # Scoped PointCloud2 loan fixture
 
 This opt-in experiment is tracked in [Phase 9.23](../../../docs/bazel/PLAN.md#phase-923-scoped-loans).
-Its build, lifetime and cold-start gates pass. Paired measurements remain
-a separate experiment gate.
+Its build, lifetime, cold-start and paired-measurement gates pass;
+[results](results/2026-12-10/README.md) retain the observed variation.
 
 The source protocol is pinned to
 [paulsohn/autoware at e1699e0e](https://github.com/paulsohn/autoware/tree/e1699e0e4c7654c01f6dcfa8436851e3d63aa295).
@@ -67,3 +67,27 @@ The original RMW functional target has four cases. Repeat that target with
 a cold Cyclone diagnostic observer plus native/scoped crop payloads; each group
 must preserve all 60 frames, required loan/copy/wait counts and clean shutdown.
 The generated-main companion checks ten native/ROS child profiles.
+
+## Paired measurements
+
+```bash
+bazel run --config=runtime --config=scoped-loans --config=expensive \
+  --config=linux-x86_64 //bazel/tests/scoped_pointcloud_loans:benchmark -- \
+  --output /tmp/scoped-pointcloud-results
+```
+
+Use a fresh output directory. The benchmark executes six rotated forward/reverse
+orders, three modes per order, each in a fresh process group. It saves the raw
+60-frame CSV, role logs and child-resource JSON per group plus `summary.json`.
+Only frames 10–59 contribute latency statistics; p95 uses nearest rank, matching
+the pinned protocol. All 60 frames still contribute correctness and resource
+checks. Child CPU includes startup/teardown; peak RSS is the largest individual
+child, not aggregate simultaneous memory. Scoped writers must each report 60
+loans and zero private payload copies; the longer-loan control expects 59/zero
+after one ordinary warmup publication.
+
+Compare pooled and per-order results, including paired spread. The 1.20× native
+median/p95 threshold is a pooled engineering milestone. Passing it does not
+establish a stable performance advantage or select an application default.
+See the [journal](../../../docs/bazel/JOURNAL.md#phase-923-scoped-loans) for
+module prerequisites, diagnosed failures and complete acceptance evidence.

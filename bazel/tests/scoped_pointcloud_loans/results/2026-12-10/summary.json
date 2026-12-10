@@ -1,0 +1,252 @@
+{
+  "agnocast": {
+    "verified_frames": 360,
+    "steady_state_frames": 300,
+    "median_ms": 0.391416,
+    "p95_ms": 0.696661,
+    "median_child_cpu_s": 1.2822965000000002,
+    "median_largest_child_peak_mib": 157.119140625,
+    "rounds": [
+      {
+        "direction": "forward",
+        "round": 1,
+        "median_ms": 0.3841875,
+        "p95_ms": 0.734091
+      },
+      {
+        "direction": "forward",
+        "round": 2,
+        "median_ms": 0.414885,
+        "p95_ms": 0.587547
+      },
+      {
+        "direction": "forward",
+        "round": 3,
+        "median_ms": 0.3973125,
+        "p95_ms": 0.758988
+      },
+      {
+        "direction": "reverse",
+        "round": 1,
+        "median_ms": 0.38192349999999997,
+        "p95_ms": 0.732448
+      },
+      {
+        "direction": "reverse",
+        "round": 2,
+        "median_ms": 0.403028,
+        "p95_ms": 0.747085
+      },
+      {
+        "direction": "reverse",
+        "round": 3,
+        "median_ms": 0.33862800000000004,
+        "p95_ms": 0.696661
+      }
+    ],
+    "directions": {
+      "forward": {
+        "median_ms": 0.3965155,
+        "p95_ms": 0.597266
+      },
+      "reverse": {
+        "median_ms": 0.38853099999999996,
+        "p95_ms": 0.715206
+      }
+    }
+  },
+  "scope": {
+    "verified_frames": 360,
+    "steady_state_frames": 300,
+    "median_ms": 0.4628545,
+    "p95_ms": 0.789324,
+    "median_child_cpu_s": 1.411512,
+    "median_largest_child_peak_mib": 160.29296875,
+    "rounds": [
+      {
+        "direction": "forward",
+        "round": 1,
+        "median_ms": 0.454554,
+        "p95_ms": 0.655374
+      },
+      {
+        "direction": "forward",
+        "round": 2,
+        "median_ms": 0.4745315,
+        "p95_ms": 0.809271
+      },
+      {
+        "direction": "forward",
+        "round": 3,
+        "median_ms": 0.459909,
+        "p95_ms": 0.867521
+      },
+      {
+        "direction": "reverse",
+        "round": 1,
+        "median_ms": 0.4691465,
+        "p95_ms": 0.929205
+      },
+      {
+        "direction": "reverse",
+        "round": 2,
+        "median_ms": 0.488668,
+        "p95_ms": 0.849597
+      },
+      {
+        "direction": "reverse",
+        "round": 3,
+        "median_ms": 0.437117,
+        "p95_ms": 0.748127
+      }
+    ],
+    "directions": {
+      "forward": {
+        "median_ms": 0.463671,
+        "p95_ms": 0.789324
+      },
+      "reverse": {
+        "median_ms": 0.459994,
+        "p95_ms": 0.849597
+      }
+    },
+    "median_over_native": 1.1825129785190183,
+    "p95_over_native": 1.1330101728100181,
+    "meets_pooled_1_20_milestone": true,
+    "paired_ratios": [
+      {
+        "direction": "forward",
+        "round": 1,
+        "median_over_native": 1.1831566617862372,
+        "p95_over_native": 0.892769425044034
+      },
+      {
+        "direction": "forward",
+        "round": 2,
+        "median_over_native": 1.143766344890753,
+        "p95_over_native": 1.377372363402417
+      },
+      {
+        "direction": "forward",
+        "round": 3,
+        "median_over_native": 1.1575497876356773,
+        "p95_over_native": 1.1429969907297612
+      },
+      {
+        "direction": "reverse",
+        "round": 1,
+        "median_over_native": 1.2283781961570839,
+        "p95_over_native": 1.2686293088383065
+      },
+      {
+        "direction": "reverse",
+        "round": 2,
+        "median_over_native": 1.2124914398007087,
+        "p95_over_native": 1.1372159794400905
+      },
+      {
+        "direction": "reverse",
+        "round": 3,
+        "median_over_native": 1.2908471833398298,
+        "p95_over_native": 1.0738752420474234
+      }
+    ]
+  },
+  "loan": {
+    "verified_frames": 360,
+    "steady_state_frames": 300,
+    "median_ms": 0.4799015,
+    "p95_ms": 0.697984,
+    "median_child_cpu_s": 1.4196625,
+    "median_largest_child_peak_mib": 158.474609375,
+    "rounds": [
+      {
+        "direction": "forward",
+        "round": 1,
+        "median_ms": 0.49679249999999997,
+        "p95_ms": 0.818268
+      },
+      {
+        "direction": "forward",
+        "round": 2,
+        "median_ms": 0.4909075,
+        "p95_ms": 0.671805
+      },
+      {
+        "direction": "forward",
+        "round": 3,
+        "median_ms": 0.4811035,
+        "p95_ms": 0.71209
+      },
+      {
+        "direction": "reverse",
+        "round": 1,
+        "median_ms": 0.461843,
+        "p95_ms": 0.740924
+      },
+      {
+        "direction": "reverse",
+        "round": 2,
+        "median_ms": 0.48990500000000003,
+        "p95_ms": 0.689227
+      },
+      {
+        "direction": "reverse",
+        "round": 3,
+        "median_ms": 0.462569,
+        "p95_ms": 0.674239
+      }
+    ],
+    "directions": {
+      "forward": {
+        "median_ms": 0.48997,
+        "p95_ms": 0.71209
+      },
+      "reverse": {
+        "median_ms": 0.46892049999999996,
+        "p95_ms": 0.689227
+      }
+    },
+    "median_over_native": 1.2260651072005233,
+    "p95_over_native": 1.0018990585090886,
+    "meets_pooled_1_20_milestone": false,
+    "paired_ratios": [
+      {
+        "direction": "forward",
+        "round": 1,
+        "median_over_native": 1.293099072718399,
+        "p95_over_native": 1.1146683449327126
+      },
+      {
+        "direction": "forward",
+        "round": 2,
+        "median_over_native": 1.1832375236511323,
+        "p95_over_native": 1.1434063998284392
+      },
+      {
+        "direction": "forward",
+        "round": 3,
+        "median_over_native": 1.2108944470662262,
+        "p95_over_native": 0.9382098267693297
+      },
+      {
+        "direction": "reverse",
+        "round": 1,
+        "median_over_native": 1.2092552566155266,
+        "p95_over_native": 1.0115721525623662
+      },
+      {
+        "direction": "reverse",
+        "round": 2,
+        "median_over_native": 1.2155607054596704,
+        "p95_over_native": 0.9225549970886847
+      },
+      {
+        "direction": "reverse",
+        "round": 3,
+        "median_over_native": 1.3660093081493554,
+        "p95_over_native": 0.9678150492133191
+      }
+    ]
+  }
+}
