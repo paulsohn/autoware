@@ -38707,3 +38707,54 @@ not a complete runtime qualification. Next action: repeat the unchanged companio
 on a sufficiently fast ARM execution environment. Full ARM replay, GPU/device
 behavior and bootable OS/production OTA remain outside this software artifact
 gate. Targeted diff and documentation-link checks pass.
+
+<a id="phase-923-rclcpp-loans"></a>
+
+## Phase 9.23.1 — rclcpp retained-loan ownership (complete, 2026-12-10)
+
+Purpose: allow typed subscription callbacks to retain an incoming middleware
+loan beyond callback return without reading released storage. Keep the pinned
+rclcpp 32.0.3-1.rcr.1 source and apply the four-file ownership change from
+paulsohn/autoware commit 8ba38dc6af9680711ec3d2f43d877a01e22a1ca7.
+Retain the registry overlay's separate executor-cancellation fix: importing the
+entire older executor.cpp would discard it. No version upgrade is required.
+
+The executor creates one shared return-on-last-release owner around a successful
+loaned take, retaining its original subscription handle. A scoped thread-local
+dispatch slot makes that owner available to the existing raw virtual handler;
+typed dispatch shares it with the callback. Restore the previous slot on nested
+calls and exceptions. Keep the node handle/context alive through final release.
+The base-class layout, raw-handler API and ordinary non-loaned path remain
+unchanged. Subscriber loans still require ROS_DISABLE_LOANED_MESSAGES=0, and
+typed consumers must be compiled with the patched headers. Root selects the
+patch with single_version_override; no application-specific C++ API is added.
+
+Enumerate @rclcpp//test/... before validation: 110 functional runners and seven
+manual benchmark targets. All 110 functional runners pass with Cyclone DDS through the experiment's
+selected dynamic loader: 1,300 completed framework cases, zero failures/errors
+and 12 existing source-guarded skips. Seven guard instances concern upstream
+executor/warmup restrictions; five concern content filtering unsupported by the
+selected Cyclone backend. Preserve those original guards and do not count their
+cases as passed; none is a missing-dependency skip introduced by this task. The ordinary static-Cyclone
+configuration separately passes test_subscription, test_executor and
+test_loaned_message. Both use runtime/linux-x86_64 and LD_LIBRARY_PATH=lib;
+set RMW_IMPLEMENTATION=rmw_cyclonedds_cpp explicitly for the dependency suite.
+Manual benchmarks are outside this functional gate, not passing skipped tests.
+
+The device-backed loan_contract_test companion also passes all three unittest
+cases: six flat/nested loan/copy groups, three CPU cloud copy/view/publisher-loan
+groups, and pressure/restart retention. It validates retained samples, a throwing
+callback, cross-thread final release, independent copy mutation and serialized
+fallback. The publisher-loan cloud probe deliberately includes one private
+prebuilt payload to exercise the copy fallback; it is not the later scoped
+pipeline's zero-copy acceptance measurement. Prerequisites are the matching
+Agnocast 2.4.1 device/heap hook and pinned experimental RMW/fixture source at
+e1699e0e4c7654c01f6dcfa8436851e3d63aa295. These checks do not establish general
+RMW conformance or select an application wrapper default.
+
+Two harness setup failures are diagnosed and corrected without source changes:
+dynamic loading requires LD_LIBRARY_PATH=lib even though the dependency already
+exists in runfiles; ordinary receiver-view address comparison additionally
+requires the pinned fixture's AGNOCAST_VIEW_ADDRESS_FILE=view-address setting.
+The complete affected suites pass after those corrections. Reuse this source
+fix evidence for the next loader/pipeline gates; their own tests remain separate.

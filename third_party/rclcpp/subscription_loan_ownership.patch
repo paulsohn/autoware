@@ -1,0 +1,196 @@
+Module/version: rclcpp 32.0.3-1.rcr.1 (upstream 32.0.3).
+Observed failure: the executor returns a subscription loan at callback exit,
+even when a typed callback retains its shared_ptr. Such a view can outlive its
+underlying sample.
+Rationale/scope: carry return-on-last-release ownership through the existing
+raw virtual dispatch and retain the original subscription handle/context. The
+ordinary non-loaned path and SubscriptionBase layout are unchanged. Subscriber
+loans remain opt-in through ROS_DISABLE_LOANED_MESSAGES=0.
+Verification: 110 functional rclcpp runners pass with dynamic Cyclone; the
+static-Cyclone subscription/executor/loaned-message controls and all three
+device-backed ownership companion cases pass (2026-12-10). Framework evidence:
+1,300 completed cases and 12 preserved upstream/backend-guarded skips, no failures.
+Upstream status: experimental change from paulsohn/autoware commit
+8ba38dc6af9680711ec3d2f43d877a01e22a1ca7, pinned through
+e1699e0e4c7654c01f6dcfa8436851e3d63aa295. No upstream adoption claim.
+
+diff --git a/include/rclcpp/subscription.hpp b/include/rclcpp/subscription.hpp
+index 1f0a1c51a..f5c0ce286 100644
+--- a/include/rclcpp/subscription.hpp
++++ b/include/rclcpp/subscription.hpp
+@@ -390,31 +390,8 @@ public:
+     void * loaned_message,
+     const rclcpp::MessageInfo & message_info) override
+   {
+-    if (matches_any_intra_process_publishers(&message_info.get_rmw_message_info().publisher_gid)) {
+-      // In this case, the message will be delivered via intra process and
+-      // we should ignore this copy of the message.
+-      return;
+-    }
+-
+-    auto typed_message = static_cast<ROSMessageType *>(loaned_message);
+-    // message is loaned, so we have to make sure that the deleter does not deallocate the message
+-    auto sptr = std::shared_ptr<ROSMessageType>(
+-      typed_message, [](ROSMessageType * msg) {(void) msg;});
+-
+-    std::chrono::time_point<std::chrono::system_clock> now;
+-    if (subscription_topic_statistics_) {
+-      // get current time before executing callback to
+-      // exclude callback duration from topic statistics result.
+-      now = std::chrono::system_clock::now();
+-    }
+-
+-    any_callback_.dispatch(sptr, message_info);
+-
+-    if (subscription_topic_statistics_) {
+-      const auto nanos = std::chrono::time_point_cast<std::chrono::nanoseconds>(now);
+-      const auto time = rclcpp::Time(nanos.time_since_epoch().count());
+-      subscription_topic_statistics_->handle_message(message_info.get_rmw_message_info(), time);
+-    }
++    auto owner = share_dispatched_loan(loaned_message);
++    Subscription::handle_message(owner, message_info);
+   }
+ 
+   /// Return the borrowed message.
+diff --git a/include/rclcpp/subscription_base.hpp b/include/rclcpp/subscription_base.hpp
+index 178d677eb..b58e1f43b 100644
+--- a/include/rclcpp/subscription_base.hpp
++++ b/include/rclcpp/subscription_base.hpp
+@@ -638,6 +638,11 @@ public:
+   // ===============================================================================================
+ 
+ protected:
++  /// Share the executor's return-on-last-release owner during loaned dispatch.
++  RCLCPP_PUBLIC
++  static std::shared_ptr<void>
++  share_dispatched_loan(void * message);
++
+   template<typename EventCallbackT>
+   void
+   add_event_handler(
+diff --git a/src/rclcpp/executor.cpp b/src/rclcpp/executor.cpp
+index 90f3277bc..66f89011b 100644
+--- a/src/rclcpp/executor.cpp
++++ b/src/rclcpp/executor.cpp
+@@ -45,6 +45,20 @@ using namespace std::chrono_literals;
+ 
+ using rclcpp::Executor;
+ 
++// The virtual loaned handler accepts a raw pointer. Carry its owner through
++// synchronous dispatch without changing that interface or SubscriptionBase's layout.
++static thread_local const std::shared_ptr<void> * dispatched_loan = nullptr;
++
++std::shared_ptr<void>
++rclcpp::SubscriptionBase::share_dispatched_loan(void * message)
++{
++  if (dispatched_loan && dispatched_loan->get() == message) {
++    return *dispatched_loan;
++  }
++  // A direct caller of the raw handler remains responsible for its storage.
++  return std::shared_ptr<void>(message, [](void *) {});
++}
++
+ /// Mask to indicate to the waitset to only add the subscription.
+ /// The events and intraprocess waitable are already added via the callback group.
+ static constexpr rclcpp::SubscriptionWaitSetMask kDefaultSubscriptionMask = {true, false, false};
+@@ -564,19 +578,15 @@ Executor::execute_subscription(const rclcpp::SubscriptionBase::SharedPtr & subsc
+     case rclcpp::DeliveredMessageKind::ROS_MESSAGE:
+       {
+         if (subscription->can_loan_messages()) {
+-          // This is the case where a loaned message is taken from the middleware via
+-          // inter-process communication, given to the user for their callback,
+-          // and then returned.
++          auto handle = subscription->get_subscription_handle();
+           void * loaned_msg = nullptr;
+-          // TODO(wjwwood): refactor this into methods on subscription when LoanedMessage
+-          //   is extened to support subscriptions as well.
+           take_and_do_error_handling(
+             "taking a loaned message from topic",
+             subscription->get_topic_name(),
+             [&]()
+             {
+               rcl_ret_t ret = rcl_take_loaned_message(
+-                subscription->get_subscription_handle().get(),
++                handle.get(),
+                 &loaned_msg,
+                 &message_info.get_rmw_message_info(),
+                 nullptr);
+@@ -588,20 +598,19 @@ Executor::execute_subscription(const rclcpp::SubscriptionBase::SharedPtr & subsc
+               }
+               return true;
+             },
+-            [&]() {subscription->handle_loaned_message(loaned_msg, message_info);});
+-          if (nullptr != loaned_msg) {
+-            rcl_ret_t ret = rcl_return_loaned_message_from_subscription(
+-              subscription->get_subscription_handle().get(), loaned_msg);
+-            if (RCL_RET_OK != ret) {
+-              RCLCPP_ERROR(
+-                rclcpp::get_logger("rclcpp"),
+-                "rcl_return_loaned_message_from_subscription() failed for subscription on topic "
+-                "'%s': %s",
+-                subscription->get_topic_name(), rcl_get_error_string().str);
+-              rcl_reset_error();
+-            }
+-            loaned_msg = nullptr;
+-          }
++            [&]() {
++              std::shared_ptr<void> owner(loaned_msg, [handle](void * msg) {
++                if (rcl_return_loaned_message_from_subscription(handle.get(), msg) != RCL_RET_OK) {
++                  RCLCPP_ERROR(
++                    rclcpp::get_logger("rclcpp"), "Failed to return subscription loan: %s",
++                    rcl_get_error_string().str);
++                  rcl_reset_error();
++                }
++              });
++              auto previous = std::exchange(dispatched_loan, &owner);
++              RCPPUTILS_SCOPE_EXIT(dispatched_loan = previous;);
++              subscription->handle_loaned_message(loaned_msg, message_info);
++            });
+         } else {
+           // This case is taking a copy of the message data from the middleware via
+           // inter-process communication.
+diff --git a/src/rclcpp/subscription_base.cpp b/src/rclcpp/subscription_base.cpp
+index 35188477d..6a61cbf13 100644
+--- a/src/rclcpp/subscription_base.cpp
++++ b/src/rclcpp/subscription_base.cpp
+@@ -54,7 +54,9 @@ SubscriptionBase::SubscriptionBase(
+   type_support_(type_support_handle),
+   delivered_message_kind_(delivered_message_kind)
+ {
+-  auto custom_deletor = [node_handle = this->node_handle_](rcl_subscription_t * rcl_subs)
++  auto custom_deletor =
++    [node_handle = this->node_handle_, context = node_base_->get_context()](
++    rcl_subscription_t * rcl_subs) mutable
+     {
+       if (rcl_subscription_fini(rcl_subs, node_handle.get()) != RCL_RET_OK) {
+         RCLCPP_ERROR(
+@@ -64,6 +66,10 @@ SubscriptionBase::SubscriptionBase(
+         rcl_reset_error();
+       }
+       delete rcl_subs;
++      // A retained subscription loan may outlive the C++ node and executor.
++      // Finalize the node handle before releasing its context.
++      node_handle.reset();
++      context.reset();
+     };
+ 
+   subscription_handle_ = std::shared_ptr<rcl_subscription_t>(
+@@ -332,16 +338,10 @@ SubscriptionBase::can_loan_messages() const
+ {
+   bool retval = rcl_subscription_can_loan_messages(subscription_handle_.get());
+   if (retval) {
+-    // TODO(clalancette): The loaned message interface is currently not safe to use with
+-    // shared_ptr callbacks.  If a user takes a copy of the shared_ptr, it can get freed from
+-    // underneath them via rcl_return_loaned_message_from_subscription().  The correct solution is
+-    // to return the loaned message in a custom deleter, but that needs to be carefully handled
+-    // with locking.  Warn the user about this until we fix it.
+     RCLCPP_WARN_ONCE(
+       this->node_logger_,
+-      "Loaned messages are only safe with const ref subscription callbacks. "
+-      "If you are using any other kind of subscriptions, "
+-      "set the ROS_DISABLE_LOANED_MESSAGES environment variable to 1 (the default).");
++      "Retaining subscription loans requires typed subscriptions built with shared loan ownership. "
++      "Legacy raw loan handlers must finish using the sample before returning.");
+   }
+   return retval;
+ }
