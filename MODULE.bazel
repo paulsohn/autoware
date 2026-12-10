@@ -616,6 +616,12 @@ local_path_override(
     path = "src/core/agnocast/src/agnocastlib",
 )
 
+bazel_dep(name = "rmw_agnocast")
+local_path_override(
+    module_name = "rmw_agnocast",
+    path = "src/core/rmw_agnocast",
+)
+
 bazel_dep(name = "agnocast_components")
 local_path_override(
     module_name = "agnocast_components",

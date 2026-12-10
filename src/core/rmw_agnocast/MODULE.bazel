@@ -1,0 +1,10 @@
+module(name = "rmw_agnocast", version = "0.1.0")
+
+bazel_dep(name = "agnocastlib", version = "0.0.0")
+bazel_dep(name = "rclcpp", version = "0.0.0")
+bazel_dep(name = "rmw", version = "0.0.0")
+bazel_dep(name = "rmw_cyclonedds_cpp", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rosidl_typesupport_introspection_cpp", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "sensor_msgs", version = "0.0.0")

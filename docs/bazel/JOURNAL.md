@@ -38803,3 +38803,38 @@ subscription/executor/loan controls pass as recorded in the
 
 This is a version-bound registry overlay, not a new middleware implementation.
 The component uses standard public C++ targets; root owns plugin selection.
+
+<a id="phase-923-rmw-agnocast"></a>
+
+## Phase 9.23.1 — Experimental Agnocast RMW module (complete, 2026-12-10)
+
+Purpose: expose a pinned same-host loan transport as a source-owned Bazel
+module, without changing the ordinary product's middleware default. Import the
+five original source/build files from paulsohn/autoware revision
+e1699e0e4c7654c01f6dcfa8436851e3d63aa295, src/rmw_agnocast/, unchanged into
+src/core/rmw_agnocast. PROVENANCE.md identifies the source; byte comparison
+against that revision passes. Add MODULE/BUILD locally and an immediate root
+local_path_override. Public headers use a logical rmw_agnocast include prefix.
+
+Build librmw_agnocast.so against the declared Agnocast, Cyclone, rclcpp, sensor
+message and introspection providers. Preserve delegated RMW symbols in the
+plugin's ELF dependencies. Publish the plugin and typesupport resource through
+a minimal runtime ament_index; keep the development ament_package separate.
+Use the [retained-loan rclcpp fix](#phase-923-rclcpp-loans) and
+[selectable runtime loader](#phase-923-rmw-loader). Probe /dev/agnocast from the
+actual native test environment: module 2.4.1 and the declared heap hook are
+prerequisites; an isolated sandbox's absent device is not a host diagnosis.
+
+The imported component has no original CMake test suite. Its declared acceptance
+companion is //bazel/tests/scoped_pointcloud_loans:loan_contract_test. All three
+cases pass, covering ten protocol variants: flat/nested Point/Path/Trajectory
+loan/copy pairs, CPU cloud copy/view/publisher-loan paths, and retained ownership
+under pressure/reader restart. Check throwing callbacks, cross-thread final
+release, mutation-independent copies and serialized fallback. View-address
+comparison requires AGNOCAST_VIEW_ADDRESS_FILE=view-address, matching the
+probe's writer/reader rendezvous. The deliberate private cloud sample exercises
+copy fallback; it must not be confused with the pipeline's zero-copy criterion.
+
+Only this transport/probe contract is qualified. General RMW conformance,
+remote-host delivery, all message/backend combinations and changing the wrapper
+default remain outside the experiment.

@@ -1,0 +1,70 @@
+load("@rosdistro//ament:defs.bzl", "ament_index", "ament_package", "register_ament_resource")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps", "ros_local_defines")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+_DYNAMIC_DEPS = [
+    "@agnocastlib//:agnocast",
+    "@rclcpp//:rclcpp",
+    "@rmw//:rmw",
+    "@rmw_cyclonedds_cpp//:rmw_cyclonedds_cpp",
+    "@rosidl_typesupport_introspection_cpp//:rosidl_typesupport_introspection_cpp",
+    "@sensor_msgs//:cc_shared",
+]
+
+cc_library(
+    name = "headers",
+    hdrs = ["host_cloud.hpp", "host_cloud_view.hpp"],
+    include_prefix = "rmw_agnocast",
+    deps = ["@sensor_msgs//:cc"],
+)
+
+cc_library(
+    name = "rmw_agnocast_library",
+    srcs = ["rmw.cpp"],
+    hdrs = ["host_cloud.hpp", "host_cloud_view.hpp"],
+    local_defines = ros_local_defines(),
+    linkopts = ["-ldl"],
+    deps = [
+        "@agnocastlib//:agnocast_library",
+        "@rclcpp//:rclcpp_library",
+        "@rmw//:rmw_library",
+        "@rmw_cyclonedds_cpp//:rmw_cyclonedds_cpp_library",
+        "@rosidl_typesupport_introspection_cpp//:rosidl_typesupport_introspection_cpp_library",
+        "@sensor_msgs//:cc",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = _DYNAMIC_DEPS,
+)
+
+cc_shared_library(
+    name = "rmw_agnocast",
+    # Delegated RMW symbols must remain reachable through the plugin's ELF deps.
+    user_link_flags = ["-Wl,--no-as-needed"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    shared_lib_name = "librmw_agnocast.so",
+    deps = [":rmw_agnocast_library"],
+)
+
+register_ament_resource(
+    name = "rmw_typesupport",
+    category = "rmw_typesupport",
+    content = "rosidl_typesupport_introspection_c;rosidl_typesupport_introspection_cpp\n",
+)
+
+ament_index(
+    name = "ament_index",
+    libraries = [":rmw_agnocast"],
+    deps = [":rmw_typesupport"],
+)
+
+ament_package(
+    name = "ament_package",
+    libraries = [":rmw_agnocast"],
+    package_xml = "package.xml",
+    deps = [":rmw_typesupport", "@rmw_cyclonedds_cpp//:ament_package"],
+)
