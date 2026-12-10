@@ -7,7 +7,9 @@ import subprocess
 import sys
 import unittest
 
-WRAPPER, ROS, THROW, SPINNING, LIBRARY, HEAP = [Path(sys.argv.pop(1)).resolve() for _ in range(6)]
+WRAPPER, ROS, THROW, SPINNING, LIBRARY, HEAP, ROS_SINGLE = [
+    Path(sys.argv.pop(1)).resolve() for _ in range(7)
+]
 
 
 class ConstructorShutdown(unittest.TestCase):
@@ -20,6 +22,7 @@ class ConstructorShutdown(unittest.TestCase):
                 ('ros', ROS, 0, 'constructor shutdown complete'),
                 ('throw', THROW, 1, 'Failed to load node class: expected constructor failure'),
                 ('spinning', SPINNING, 0, 'timer callback reached'),
+                ('ros_single', ROS_SINGLE, 0, 'constructor shutdown complete'),
             ]:
                 with self.subTest(mode=mode, kind=kind):
                     env = dict(os.environ, ENABLE_AGNOCAST=mode, AGNOCAST_BRIDGE_MODE='off')

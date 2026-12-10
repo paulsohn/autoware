@@ -38838,3 +38838,30 @@ copy fallback; it must not be confused with the pipeline's zero-copy criterion.
 Only this transport/probe contract is qualified. General RMW conformance,
 remote-host delivery, all message/backend combinations and changing the wrapper
 default remain outside the experiment.
+
+<a id="phase-923-wrapper-executor"></a>
+
+## Phase 9.23.2 — Explicit native endpoint executor (complete, 2026-12-10)
+
+Purpose: match the declared crop protocol's native executor choices. Inspect the
+pinned universe_crop_benchmark CMakeLists.txt: endpoints use
+AgnocastOnlySingleThreadedExecutor, while crop uses
+AgnocastOnlyCallbackIsolatedExecutor. The existing Bazel generator selects only
+callback-isolated execution, so silently using its default for both would
+confound the paired comparison.
+
+Extend autoware_agnocast_node with an optional agnocast_executor setting.
+callback_isolated preserves the existing generated includes/types;
+single_threaded selects the standard Agnocast executor, with the existing
+agnocast_only switch determining its node interface. ROS executor selection
+and the shared source template remain unchanged. Export the existing publisher
+header for declared experiment copies; no wrapper implementation is patched.
+
+The constructor_shutdown_test companion passes all ten native/ROS child
+profiles, retaining successful shutdown, ordinary callback execution and error
+propagation through the default generated mains. The new Agnocast-only
+single-threaded endpoint passes the full native 60-frame crop/payload/shutdown
+pipeline. The unchanged 37-case C++ and 66-case Python suites retain their
+[existing module evidence](#phase-9202-constructor-shutdown); they do not exercise
+this Starlark selector. The added ROS-aware single-threaded constructor profile
+also passes with both runtime selections.

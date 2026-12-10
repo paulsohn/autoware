@@ -1,4 +1,4 @@
-"""Bazel entry point for callback-isolated nodes with a ROS executor fallback."""
+"""Bazel entry point with selectable native and ROS executors."""
 
 load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_nodes")
 load("@rosdistro//ament:defs.bzl", "register_ament_resource")
@@ -9,7 +9,14 @@ load("@rules_cc//cc/common:cc_shared_library_info.bzl", "CcSharedLibraryInfo")
 def _main_impl(ctx):
     library = ctx.attr.component[CcSharedLibraryInfo].linker_input.libraries[0].dynamic_library
     output = ctx.actions.declare_file(ctx.label.name + ".cpp")
-    if ctx.attr.agnocast_only:
+    if ctx.attr.agnocast_executor == "single_threaded":
+        if ctx.attr.agnocast_only:
+            executor_include = "agnocast/node/agnocast_only_single_threaded_executor.hpp"
+            executor_type = "agnocast::AgnocastOnlySingleThreadedExecutor"
+        else:
+            executor_include = "agnocast/agnocast_single_threaded_executor.hpp"
+            executor_type = "agnocast::SingleThreadedAgnocastExecutor"
+    elif ctx.attr.agnocast_only:
         executor_include = "agnocast/node/agnocast_only_callback_isolated_executor.hpp"
         executor_type = "agnocast::AgnocastOnlyCallbackIsolatedExecutor"
     else:
@@ -36,6 +43,10 @@ _node_main = rule(
     attrs = {
         "component": attr.label(mandatory = True, providers = [CcSharedLibraryInfo]),
         "agnocast_only": attr.bool(default = True),
+        "agnocast_executor": attr.string(
+            default = "callback_isolated",
+            values = ["callback_isolated", "single_threaded"],
+        ),
         "plugin": attr.string(mandatory = True),
         "node_name": attr.string(mandatory = True),
         "ros2_executor": attr.string(
@@ -49,11 +60,12 @@ _node_main = rule(
     },
 )
 
-def autoware_agnocast_node(name, component, plugin, package_name, data = [], ros2_executor = "SingleThreadedExecutor", agnocast_only = True, binary_rule = cc_binary):
-    """Use callback-isolated execution with the selected ROS executor fallback.
+def autoware_agnocast_node(name, component, plugin, package_name, data = [], ros2_executor = "SingleThreadedExecutor", agnocast_only = True, binary_rule = cc_binary, agnocast_executor = "callback_isolated"):
+    """Use the selected native executor and ROS executor fallback.
 
-    Set agnocast_only=False for rclcpp::Node components, matching the ROS-aware
-    CallbackIsolatedAgnocastExecutor. The default requires wrapper::Node.
+    Set agnocast_only=False for rclcpp::Node components and a ROS-aware executor.
+    The default requires wrapper::Node.
+    Set agnocast_executor="single_threaded" for the native single-threaded executor.
     Set binary_rule for a command that needs a declared native SDK launcher.
     Emits <name>_components and <name>_plugin for the caller's ament index.
     """
@@ -73,6 +85,7 @@ def autoware_agnocast_node(name, component, plugin, package_name, data = [], ros
         node_name = name,
         ros2_executor = ros2_executor,
         agnocast_only = agnocast_only,
+        agnocast_executor = agnocast_executor,
         component = component,
         plugin = plugin,
     )

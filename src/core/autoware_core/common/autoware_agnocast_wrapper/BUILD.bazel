@@ -10,6 +10,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "defs.bzl",
     "templates/node_main_switchable.cpp.in",
+    "include/autoware/agnocast_wrapper/publisher.hpp",
 ])
 
 _DYNAMIC_DEPS = [

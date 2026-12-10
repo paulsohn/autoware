@@ -596,7 +596,10 @@ records to the package's ament_index; register the executable under lib/<package
 with register_ament_files. For a component deriving from rclcpp::Node, set
 `agnocast_only = False` to select CallbackIsolatedAgnocastExecutor and its
 get_node_base_interface contract; do not cast it to wrapper::Node. Other
-executor pairs need explicit support before use.
+executor pairs need explicit support before use. Set
+`agnocast_executor = "single_threaded"` for AgnocastOnlySingleThreadedExecutor
+(or SingleThreadedAgnocastExecutor with `agnocast_only = False`); the default
+remains `"callback_isolated"`.
 
 For a component requiring an SDK-aware native launcher, pass its binary factory
 as `binary_rule`, for example `binary_rule = tensorrt_cc_binary`. The factory
