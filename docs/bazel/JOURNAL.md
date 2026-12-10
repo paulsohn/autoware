@@ -38708,6 +38708,7 @@ on a sufficiently fast ARM execution environment. Full ARM replay, GPU/device
 behavior and bootable OS/production OTA remain outside this software artifact
 gate. Targeted diff and documentation-link checks pass.
 
+
 <a id="phase-923-rclcpp-loans"></a>
 
 ## Phase 9.23.1 — rclcpp retained-loan ownership (complete, 2026-12-10)
@@ -38758,3 +38759,47 @@ exists in runfiles; ordinary receiver-view address comparison additionally
 requires the pinned fixture's AGNOCAST_VIEW_ADDRESS_FILE=view-address setting.
 The complete affected suites pass after those corrections. Reuse this source
 fix evidence for the next loader/pipeline gates; their own tests remain separate.
+
+<a id="phase-923-rmw-loader"></a>
+
+## Phase 9.23.1 — Selectable RMW runtime plugins (complete, 2026-12-10)
+
+Purpose: load an experimental RMW without changing Cyclone-only interface
+code generation or building unrelated middleware. Inspect rmw_implementation
+3.1.6-1.rcr.0, its public aliases, plugin bundle/index and original test package.
+A static Cyclone build cannot switch RMW through RMW_IMPLEMENTATION alone;
+the registry's global dynamic setting also selects other middleware inputs.
+
+Patch only Bazel declarations. Forward the public rmw_implementation and
+rmw_implementation_library aliases through label flags, keeping the existing
+selections as defaults. Expose dynamic_plugins as a separate runtime-input flag.
+Root composition can select the existing dynamic loader and a Cyclone-only
+runtime index while keeping @rosdistro//:rmw=rmw_cyclonedds_cpp. The helper under
+third_party/rmw_implementation consumes Cyclone's public shared library and its
+three typesupport resources. Libraries without this discovery metadata are not
+an adequate loader fallback. Do not pull the complete development ament_package
+into a minimal runtime merely to acquire the shared library.
+
+Keep one owner of the rmw_implementation package marker. The default plugin
+bundle is a filegroup carrying library files and backend indexes in runfiles;
+another same-package ament_index would declare the same marker output. Merge
+the selected index through deps rather than treating its resource markers as
+libraries. Before/after runfiles inspection preserves all 290 shared-library
+links and 12 share-resource links in the selected pipeline; only four bogus
+lib/ aliases for index/resource marker files disappear.
+
+The original test_functions target contains four functional cases; four manual
+backend benchmarks are separate. Its old compatibility guard recognizes only
+the global dynamic switch. Add a guard for direct dynamic-loader selection and
+run the unchanged source/assertions. All four cases pass with explicit Cyclone
+selection and again with RMW_IMPLEMENTATION empty, exercising index discovery
+when the compiled default backend is absent. The ownership and pipeline
+companions also pass after the index correction. Configured transport closure
+inspection excludes Fast DDS and Zenoh implementations. No Fast DDS runtime or
+all-backend build qualification is claimed; those require a separate approved
+gate. Ordinary static Cyclone uses its original target selections; its existing
+subscription/executor/loan controls pass as recorded in the
+[rclcpp prerequisite](#phase-923-rclcpp-loans).
+
+This is a version-bound registry overlay, not a new middleware implementation.
+The component uses standard public C++ targets; root owns plugin selection.

@@ -1,0 +1,15 @@
+load("@rosdistro//ament:defs.bzl", "ament_index")
+
+exports_files(["dynamic_plugins.patch"])
+
+ament_index(
+    name = "cyclonedds_runtime",
+    export_name = "rmw_cyclonedds_cpp",
+    libraries = ["@rmw_cyclonedds_cpp//:rmw_cyclonedds_cpp"],
+    deps = [
+        "@rmw_cyclonedds_cpp//:res_rmw_typesupport",
+        "@rmw_cyclonedds_cpp//:res_rmw_typesupport_c",
+        "@rmw_cyclonedds_cpp//:res_rmw_typesupport_cpp",
+    ],
+    visibility = ["//visibility:public"],
+)
