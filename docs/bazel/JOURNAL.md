@@ -39012,3 +39012,34 @@ bazel test --config=runtime --config=no-agnocast --nocache_test_results --test_o
 All five runners executed and passed. The SDK ran ten C++ and seven Python
 cases, explicitly including its manual targets. The consumer ran four cases
 including six JPEG camera inputs decoded and combined into a ROS image.
+
+<a id="rosidl-rcr7-retirement"></a>
+
+## 2026-12-11 — Replace local transitive interface indexes with RCR's generator
+
+Select rosidl_core_generators 0.4.3-3.rcr.7 directly and remove the .rcr.5
+override. RCR #274 puts each declared dependency's C/C++ index in the generated
+:ament_index_cc. Both :cc and the full :ament_index carry it. The previous
+patch carried full language indexes through every dependency. Verify both
+resource lookup and native Python type support with the original consumer
+tests. The release declares rosdistro .rcr.6, while this experiment's existing
+root override selects .rcr.4. Exercise that exact combination.
+
+```sh
+bazel test --config=runtime --config=no-agnocast --nocache_test_results --test_output=errors \
+  //third_party/rosidl_core_generators:dependency_indexes_test \
+  //bazel/interfaces:python_interfaces_test //bazel/interfaces:descriptor_test \
+  @tf2_ros//:static_transform_publisher
+share=bazel-bin/external/tf2_ros+/static_transform_publisher.runfiles/_main/share
+for pair in tf2_msgs/TFMessage geometry_msgs/TransformStamped; do
+  pkg=${pair%/*}
+  msg=${pair#*/}
+  test -s "$share/$pkg/msg/$msg.msg" && \
+    grep -Fx "msg/$msg.msg" "$share/ament_index/resource_index/rosidl_interfaces/$pkg" || exit 1
+done
+```
+
+All three test runners executed and passed on x86_64 with Cyclone DDS. The C++
+binary built and both runfiles checks found the .msg file and the corresponding
+marker entry. The upstream release covers these consumers with the existing
+rosdistro pin.

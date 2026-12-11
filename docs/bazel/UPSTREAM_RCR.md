@@ -387,7 +387,7 @@ with its [suite prerequisite](JOURNAL.md#2026-11-23-phase-76--component-sdk-benc
 
 ### Generated interface indexes omit declared dependency indexes
 
-- [ ] Associate transitive interface-index forwarding with an upstream RCR change.
+- [x] [RCR #274](https://github.com/openrobotics/ros-central-registry/pull/274) ships transitive C/C++ interface resources in 0.4.3-3.rcr.7.
 
 Verified 2026-11-23 with rosidl_core_generators 0.4.3-3.rcr.5. A consumer of
 nav_msgs:ament_index can locate Odometry.msg but cannot find its referenced
@@ -396,15 +396,14 @@ macro forwards generated language dependencies but not their ament indexes.
 Python importability and C++ link closure therefore do not establish schema
 introspection closure.
 
-The [one-line dependency correction](../../third_party/rosidl_core_generators/dependency_indexes.patch)
-passes the already-declared dependencies through the macro's existing
-_dependency_label mapping into ament_index.deps. It adds no package inventory
-or source discovery. The generic regression, whose only data dependency is
+The original correction passed the declared dependencies through the macro's
+existing _dependency_label mapping into ament_index.deps. The generic regression, whose only data dependency is
 nav_msgs:ament_index, resolves all three package manifests and message resources.
 The Autoware collection consumer also imports native Trajectory/Pose type support
 and resolves their schemas. No registered SDK tests exist in this pinned module;
-the consumer suite supplies the acceptance evidence. No matching upstream
-association is recorded for the inspected published version.
+the consumer suite supplies the acceptance evidence. RCR now forwards the
+resource-only ament_index_cc through both :cc and :ament_index. See the
+[release regression](JOURNAL.md#rosidl-rcr7-retirement).
 
 ```sh
 bazel test --config=runtime --config=no-agnocast --test_output=errors \

@@ -84,15 +84,7 @@ single_version_override(
 )
 
 bazel_dep(name = "rosidl_generator_py", version = "0.0.0")
-bazel_dep(name = "rosidl_core_generators", version = "0.0.0")
-# Introspection needs the resource indexes of declared interface dependencies.
-single_version_override(
-    module_name = "rosidl_core_generators",
-    patch_strip = 1,
-    patches = ["//third_party/rosidl_core_generators:dependency_indexes.patch"],
-    version = "0.4.3-3.rcr.5",
-)
-
+bazel_dep(name = "rosidl_core_generators", version = "0.4.3-3.rcr.7")
 bazel_dep(name = "rosidl_default_generators", version = "0.0.0")
 bazel_dep(name = "std_msgs", version = "0.0.0")
 bazel_dep(name = "geometry_msgs", version = "0.0.0")
