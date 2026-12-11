@@ -1762,7 +1762,9 @@ pass in both backends. The original composed image pipeline preserves pixels
 and metadata after a separately validated demo-header fix. CUDA-utils' 17 and
 TensorRT's 13 original GPU cases pass on NVIDIA 595.99.02. Direct Agnocast tests
 use the declared heap hook with the bridge off; no bridge matrix is claimed.
-Select cv_bridge 4.1.0-3.rcr.2 at root: its 0.0.0 placeholder has no BUILD rules.
+Select cv_bridge 4.1.0-3.rcr.3 for the registry-provided NumPy dtype comparison.
+Keep the NumPy 2 source backport for this release archive. See the
+[release regression](JOURNAL.md#cv-bridge-rcr3-retirement).
 The library/examples remain CPU-only; real GPU gates belong to CUDA consumers.
 
 Keep each validated package boundary and its evidence in a separate commit.

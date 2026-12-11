@@ -38990,3 +38990,25 @@ Verification: documentation-only review of configuration, phase links and
 primary references; no runtime validation is required for this planning entry.
 No cache has been created/seeded and no timing result or implementation gate is
 claimed. Implementation begins with the small backend/measurement pilot.
+
+<a id="cv-bridge-rcr3-retirement"></a>
+
+## 2026-12-11 — Retire the cv_bridge dtype overlay patch
+
+RCR #261 ships the generated pybind11 value comparison in 4.1.0-3.rcr.3.
+Select that module and remove dtype_equality.patch. The separate NumPy 2
+source backport still applies to the release's core.py and conversions.py.
+Its upstream merge into Lyrical did not change this pinned source archive.
+
+On Linux x86_64 with the branch's Cyclone DDS and NumPy 2 environment, run:
+
+```sh
+bazel test --config=runtime --config=no-agnocast --nocache_test_results --test_output=errors \
+  @cv_bridge//test:cv_bridge-utest @cv_bridge//test:conversions \
+  @cv_bridge//test:enumerants @cv_bridge//test:python_bindings \
+  //bazel/tests/autoware_carla_interface:runtime_test
+```
+
+All five runners executed and passed. The SDK ran ten C++ and seven Python
+cases, explicitly including its manual targets. The consumer ran four cases
+including six JPEG camera inputs decoded and combined into a ROS image.
