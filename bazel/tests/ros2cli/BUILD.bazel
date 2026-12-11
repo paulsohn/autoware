@@ -1,0 +1,56 @@
+load("@launch_testing//:defs.bzl", "launch_test")
+load("@rules_python//python:defs.bzl", "py_binary")
+
+package(default_testonly = True)
+
+py_binary(
+    name = "ros2",
+    srcs = ["//bazel/runtime:debug/cli.py"],
+    main = "//bazel/runtime:debug/cli.py",
+    deps = ["//bazel/runtime:planning_simulator_cli", "@test_msgs//:py"],
+)
+
+# The RCR pytest targets for these launch descriptions omit the launch runner.
+# Run the original sources with their sibling fixtures and Cyclone's index.
+_LAUNCH_TESTS = [
+    ("ros2node", "cli"),
+    ("ros2node", "cli_duplicate_node_names"),
+    ("ros2param", "verb_delete"),
+    ("ros2param", "verb_dump"),
+    ("ros2param", "verb_get"),
+    ("ros2param", "verb_list"),
+    ("ros2param", "verb_load"),
+    ("ros2param", "verb_set"),
+    ("ros2service", "cli"),
+    ("ros2service", "echo"),
+]
+
+_FIXTURES = {
+    "ros2node": ["complex_node.py"],
+    "ros2param": ["parameter_delete_node.py", "parameter_node.py", "param_list_hang_node.py"],
+    "ros2service": ["echo_server.py", "introspectable.py"],
+}
+
+[
+    launch_test(
+        name = package + "_" + test,
+        src = "@%s//test:test_%s.py" % (package, test),
+        data = ["@%s//test:fixtures/%s" % (package, src) for src in _FIXTURES[package]] + [
+            "//third_party/rmw_implementation:cyclonedds_runtime",
+        ],
+        deps = [
+            ":ros2",
+            "@" + package,
+            "@launch_testing_ros",
+            "@test_msgs//:py",
+        ],
+        env = {
+            "LD_LIBRARY_PATH": "lib",
+            "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+            "RMW_IMPLEMENTATIONS": "rmw_cyclonedds_cpp",
+            "ROS_DOMAIN_ID": str(135 + index),
+        },
+        tags = ["no-remote", "no-sandbox"],
+    )
+    for index, (package, test) in enumerate(_LAUNCH_TESTS)
+]

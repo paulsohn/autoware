@@ -377,7 +377,7 @@ only when your current target demonstrates the need.
   [evidence: composed interpreter](JOURNAL.md#2026-11-23-phase-76--python-providers-through-product-runtime-edges);
   [Shared native activation](JOURNAL.md#2026-11-23-phase-76--shared-native-launcher-activation);
   [Native bootstrap path quoting](JOURNAL.md#2026-11-23-phase-76--native-python-bootstrap-path-quoting);
-  [Dependency-owned plugin metadata](JOURNAL.md#2026-11-23-phase-76--dependency-owned-ros-cli-extension-metadata);
+  [Registry-owned CLI metadata and remaining adapters](JOURNAL.md#cli-rcr1-retirement);
   [distribution convention](development/deployments.md#native-core-distribution);
   [Sourceable runtime and package-install contracts](development/deployments.md#sourceable-native-debugging-environment);
   [evidence: native runtime closure](JOURNAL.md#2026-11-20-phase-71--native-headless-core-distribution).

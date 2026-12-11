@@ -317,7 +317,8 @@ uses std::invoke_result; no broader current-upstream-fix claim is made.
 
 ### Standard ROS CLI runtime discovery needs distribution metadata and package-qualified executables
 
-- [ ] Associate missing CLI distribution metadata with an upstream RCR change.
+- [x] [RCR #262](https://github.com/openrobotics/ros-central-registry/pull/262) supplies metadata for ros2launch, ros2node, ros2param, ros2run and ros2service.
+- [ ] ros2action, ros2component and ros2lifecycle still need distribution metadata.
 - [ ] Associate package-qualified executable aliases with an upstream RCR change.
 
 Inspected and reproduced 2026-11-23 on Ubuntu 24.04 x86_64, Bazel 9.3.2,
@@ -330,8 +331,10 @@ ros2node, ros2param, ros2run and ros2service 0.40.9-1.rcr.0, plus ros2launch
 A CLI containing those dependencies rejects node as an unknown command; the
 already registered bag/doctor/interface/pkg/topic commands remain visible.
 Python importability alone does not establish importlib.metadata discovery.
-The local `//third_party/ros2cli:entry_points` compatibility provider generates
-metadata with pinned setuptools from each dependency's declared setup.py.
+The original compatibility provider generated metadata with pinned setuptools
+from each dependency's setup.py. After adopting the five registry overlays,
+`//third_party/ros2cli:entry_points` generates only the three outstanding sets.
+See the [release regression](JOURNAL.md#cli-rcr1-retirement).
 All eight version/plugin-table comparisons pass, and the consuming CLI loads
 all thirteen selected command families. No SDK source/BUILD patch is needed
 for that local adapter. Upstream could generate metadata once from authoritative

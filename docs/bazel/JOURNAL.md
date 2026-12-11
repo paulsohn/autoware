@@ -39043,3 +39043,63 @@ All three test runners executed and passed on x86_64 with Cyclone DDS. The C++
 binary built and both runfiles checks found the .msg file and the corresponding
 marker entry. The upstream release covers these consumers with the existing
 rosdistro pin.
+
+<a id="cli-rcr1-retirement"></a>
+
+## 2026-12-11 — Use RCR metadata for five ROS CLI packages
+
+RCR #262 adds distribution metadata to the public Python libraries of ros2launch
+0.29.9-1.rcr.1 and ros2node, ros2param, ros2run and ros2service 0.40.9-1.rcr.1.
+Select those releases and generate local metadata only for ros2action,
+ros2component and ros2lifecycle. Compare the eight installed distribution
+names, versions and entry points with their own setup.py, then load each
+declared CLI command through ROS discovery. The product already depends on
+the public Python libraries.
+
+Enumerate the upstream suites including manual targets before testing on
+Linux x86_64 with Cyclone DDS:
+
+```sh
+bazel query 'kind(".*_test rule", @ros2node//... + @ros2launch//... + @ros2run//... + @ros2param//... + @ros2service//...)' \
+  --output=label > /tmp/cli-release-tests
+bazel test --config=runtime --config=no-agnocast --nocache_test_results --keep_going \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_env=RMW_IMPLEMENTATIONS=rmw_cyclonedds_cpp \
+  --test_env=AMENT_PREFIX_PATH=. --test_env=LD_LIBRARY_PATH=lib --test_env=ROS_DOMAIN_ID=117 \
+  --test_output=errors --target_pattern_file=/tmp/cli-release-tests
+```
+
+Of 35 upstream targets, 25 lint/API runners passed. The ten manual/xfail
+targets use plain pytest for launch descriptions. It calls setUpClass without
+the launch service, process handles or middleware parameter. Keep their
+original sources and assertions. Use RCR's launch_test with the sibling node
+fixtures, test_msgs and Cyclone's indexed resources. Supply the product's
+actual CLI main and plugin set: the launch runner's fallback invokes python
+-c, which argparse prints as the program name in a missing-arguments error.
+The original ros2param test expects the installed executable name, ros2.
+Use separate ROS domain IDs for these process tests.
+
+```sh
+bazel test --config=runtime --config=no-agnocast --nocache_test_results --test_output=errors \
+  //third_party/ros2cli:metadata_test //bazel/tests/ros2cli/...
+ros2_executable="$PWD/bazel-bin/bazel/tests/ros2cli/ros2"
+(
+  cd "$ros2_executable.runfiles/_main" || exit 1
+  export AMENT_PREFIX_PATH="$PWD" LD_LIBRARY_PATH="$PWD/lib" ROS_DISTRO=lyrical RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+  for family in node topic service param pkg interface run launch bag component lifecycle action doctor; do
+    "$ros2_executable" "$family" --help >/dev/null || exit 1
+  done
+)
+```
+
+The 25 direct runners passed 46 lint/API cases. All ten original launch
+sources passed through the launch runner (58 XML cases, zero skips). The
+metadata test passed all eight distribution comparisons and command-class
+loads. All thirteen command families returned help successfully using the
+same entry point and plugin set as the debug product. This qualifies the
+CLI changes on native x86_64 with Cyclone DDS. The upstream plain-pytest
+labels still have the fixture failure described above.
+
+With all three retirement changes selected together, rerunning the five
+[cv_bridge and camera checks](#cv-bridge-rcr3-retirement) and the three
+[interface checks and C++ runfiles inspection](#rosidl-rcr7-retirement)
+also passed with fresh test results.
