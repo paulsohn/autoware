@@ -410,7 +410,7 @@ resource-only ament_index_cc through both :cc and :ament_index. See the
 
 ```sh
 bazel test --config=runtime --config=no-agnocast --test_output=errors \
-  //third_party/rosidl_core_generators:dependency_indexes_test \
+  //bazel/tests/third_party/rosidl_core_generators:dependency_indexes_test \
   //bazel/interfaces:python_interfaces_test
 ```
 

@@ -105,6 +105,7 @@ Adoption sequencing, experiments, and milestones belong in PLAN.md and JOURNAL.m
   under `bazel/` (normally `bazel/tests/<package>/`), not inside original source packages.
   Keep original upstream tests in place and expose them through package-local
   Bazel rules. Compose added tests at the root without component-to-root labels.
+  Put standalone consumer checks for registry rules under `bazel/tests/third_party/<module>/`.
   Generic dependency test/runtime helpers belong with their third-party owner.
   Expose reusable fixtures through public testonly targets; do not hardcode
   metarepository consumer paths in the reusable layer's visibility declarations.

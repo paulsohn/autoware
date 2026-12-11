@@ -194,7 +194,8 @@ Keep:
 - workspace-wide Bazel support under `bazel/`;
 - package-owned `MODULE.bazel` and BUILD files beside package source;
 - original upstream tests in their existing package directories;
-- all newly added tests, adapters and fixtures under `bazel/tests/<package>/`;
+- newly added component tests, adapters and fixtures under `bazel/tests/<package>/`;
+- standalone consumer checks for BCR/RCR rules under `bazel/tests/third_party/<module>/`, including checks retained after a local patch is retired;
 - root-level integration test targets and verification archives under `bazel/tests/`;
 - runnable product composition, launchers and runtime configuration under `bazel/runtime/`;
 - native bundles, OCI/OSTree assembly, install layouts and service definitions under `bazel/deployments/`;

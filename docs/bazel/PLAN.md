@@ -251,6 +251,7 @@ only when your current target demonstrates the need.
   [Canonical interface identity](development/build-rules.md#interface-declarations-and-bridge-plugins);
   [mixed-package product selection](development/build-rules.md#editing-interface-packages);
   [same-list Python/index projection](JOURNAL.md#2026-11-23-phase-76--python-view-of-the-selected-interface-collection);
+  [standalone registry test placement](development/build-rules.md#source-and-package-layout);
   [registry-provided transitive schema indexes](JOURNAL.md#rosidl-rcr7-retirement);
   [evidence: nested source categories](JOURNAL.md#2026-11-21-phase-732--nested-interface-source-namespaces).
   [Native plugin registration and utility SDK ownership](development/build-rules.md#native-plugin-libraries);

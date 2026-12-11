@@ -18444,8 +18444,8 @@ each package.xml and representative .msg resource. Command:
 ```sh
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
   bazel test --config=runtime --config=no-agnocast --test_output=errors \
-  //third_party/rosidl_core_generators:dependency_indexes_test
-python3 -m flake8 --max-line-length=150 third_party/rosidl_core_generators/test_dependency_indexes.py
+  //bazel/tests/third_party/rosidl_core_generators:dependency_indexes_test
+python3 -m flake8 --max-line-length=150 bazel/tests/third_party/rosidl_core_generators/test_dependency_indexes.py
 git diff --check
 ```
 
@@ -39027,7 +39027,7 @@ root override selects .rcr.4. Exercise that exact combination.
 
 ```sh
 bazel test --config=runtime --config=no-agnocast --nocache_test_results --test_output=errors \
-  //third_party/rosidl_core_generators:dependency_indexes_test \
+  //bazel/tests/third_party/rosidl_core_generators:dependency_indexes_test \
   //bazel/interfaces:python_interfaces_test //bazel/interfaces:descriptor_test \
   @tf2_ros//:static_transform_publisher
 share=bazel-bin/external/tf2_ros+/static_transform_publisher.runfiles/_main/share
@@ -39043,6 +39043,14 @@ All three test runners executed and passed on x86_64 with Cyclone DDS. The C++
 binary built and both runfiles checks found the .msg file and the corresponding
 marker entry. The upstream release covers these consumers with the existing
 rosdistro pin.
+
+After patch retirement, the generator directory contained only the consumer
+test. Move its BUILD file and Python source together under
+`bazel/tests/third_party/rosidl_core_generators/`. The target still takes only
+the nav_msgs index as data. Running
+`bazel test --config=runtime --config=no-agnocast --nocache_test_results --test_output=errors //bazel/tests/third_party/...`
+discovered and executed the relocated test. All three package/resource lookups
+passed under Cyclone DDS.
 
 <a id="cli-rcr1-retirement"></a>
 
