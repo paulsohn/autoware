@@ -195,7 +195,9 @@ Keep:
 - package-owned `MODULE.bazel` and BUILD files beside package source;
 - original upstream tests in their existing package directories;
 - newly added component tests, adapters and fixtures under `bazel/tests/<package>/`;
-- standalone consumer checks for BCR/RCR rules under `bazel/tests/third_party/<module>/`, including checks retained after a local patch is retired;
+- regression tests for a local dependency patch or rule definition may stay with it in `third_party/<module>/`;
+- use `bazel/tests/third_party/<module>/` for consumer contract tests of BCR/RCR rules used as published.
+  A typical example is a regression test retained after the registry ships a fix and the local patch is retired;
 - root-level integration test targets and verification archives under `bazel/tests/`;
 - runnable product composition, launchers and runtime configuration under `bazel/runtime/`;
 - native bundles, OCI/OSTree assembly, install layouts and service definitions under `bazel/deployments/`;
