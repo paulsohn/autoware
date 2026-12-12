@@ -18,7 +18,7 @@ def read(path, arm):
         markers[name, int(stamp)] = int(ns)
     events = sorted((int(ns), name, thread) for name, ns, thread in re.findall(
         r'^(\w+),(\d+),-?\d+,(\d+)$', records, re.M))
-    standalone = arm == 'standalone'
+    standalone = arm != 'native'
     assert sum(name == 'cloud' for _, name, _ in events) == 104
     assert sum(name == 'cloud_take' for _, name, _ in events) == 104 * standalone
     assert sum(name == 'take_out' for _, name, _ in events) == 104 * (1 + standalone)
@@ -33,13 +33,25 @@ def read(path, arm):
         end = markers['out_start', stamps[seq + 1]] if seq < 103 else sink + 100000000
         group = [(t, name, tid) for t, name, tid in events if start <= t < end]
         (invoke, worker), = [(t, tid) for t, name, tid in group if name == 'cloud']
-        wake = max(t for t, name, tid in group if name == 'epoll' and tid == worker and t <= invoke)
+        # Direct polling blocks in ppoll on the executor thread and then
+        # uses a nonblocking epoll lookup to acquire the ready route.
+        direct = arm in ('direct', 'fast')
+        poll = 'ppoll' if direct else 'epoll'
+        wake = max(t for t, name, tid in group if name == poll and tid == worker and t <= invoke)
         assert start <= wake <= invoke <= sink
         frame = dict(seq=seq, return_to_wake=wake - returned, wake_to_invoke=invoke - wake,
                      invoke_to_sink=sink - invoke, wake_to_sink=sink - wake, final_hop=sink - start)
+        if arm == 'direct':
+            lookup = max(t for t, name, tid in group
+                         if name == 'epoll' and tid == worker and wake <= t <= invoke)
+            frame.update(poll_to_lookup=lookup - wake, lookup_to_invoke=invoke - lookup)
+        if arm == 'fast':
+            assert not any(name == 'epoll' and tid == worker and wake <= t <= invoke
+                           for t, name, tid in group)
         if standalone:
             (label, executor), = [(t, tid) for t, name, tid in group if name == 'cloud_take']
-            assert worker != executor and invoke <= label <= sink
+            assert (worker == executor) == direct, path
+            assert invoke <= label <= sink
             thread = [(t, name) for t, name, tid in group if tid == executor]
             takes = [t for t, name in thread if name == 'take_out']
             assert len(takes) == 2
@@ -56,7 +68,12 @@ def read(path, arm):
 
 
 rows = []
-for arm in ('native', 'standalone'):
+arms = ('native', 'standalone')
+if '--direct' in sys.argv:
+    arms += ('direct',)
+elif '--fast' in sys.argv:
+    arms = ('standalone', 'fast')
+for arm in arms:
     for n in range(1, 7):
         frames = list(read(Path(sys.argv[1]) / f'double-{arm}-{n}.log', arm))
         for window, lo, hi in [('early', 4, 24), ('late', 72, 104)]:
@@ -67,7 +84,7 @@ for arm in ('native', 'standalone'):
                     row[key] = sum(f[key] for f in full)
                 elif key != 'seq':
                     row[key + '_us'] = round(median(f[key] for f in full) / 1000, 3)
-            if arm == 'standalone':
+            if arm != 'native':
                 for first, label in enumerate(('cloud', 'metadata')):
                     subset = [f for f in full if f['metadata_first'] == first]
                     for key in ('invoke_to_sink', 'wake_to_sink', 'final_hop'):

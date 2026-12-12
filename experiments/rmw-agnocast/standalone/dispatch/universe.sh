@@ -40,7 +40,7 @@ if [[ $1 == inside ]]; then
     sed -i "s|/ws/src/universe_sync_benchmark/launch/three_lidar.launch.py|/ws/$u/$fixture/sink.launch.py|" "$prefix/run.sh"
   fi
   if [[ ${5:-} == reuse-*trace ]]; then
-    sed -i "s|^exec ros2 launch [^ ]*|exec bash $s/dispatch/buffered-launch.sh standalone $6|" "$prefix/run.sh"
+    sed -i "s|^exec ros2 launch [^ ]*|exec bash $s/dispatch/buffered-launch.sh ${7:-standalone} $6|" "$prefix/run.sh"
   fi
   # Check the live processes once, without polling throughout the measurement.
   python3 "$s/dispatch/universe-maps.py" "$lib" &

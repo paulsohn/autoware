@@ -50,6 +50,23 @@ for ((round=1; round<=rounds; ++round)); do
   arms=(native standalone)
   if ((round % 2 == 0)); then rates=(double nominal); arms=(standalone native); fi
   if [[ ${3:-} == reuse-receiver-trace ]]; then rates=(double); fi
+  if [[ ${3:-} == reuse-direct-trace ]]; then
+    rates=(double)
+    # Use all permutations so each stack runs twice in each position.
+    case $round in
+      1) arms=(native standalone direct) ;;
+      2) arms=(direct standalone native) ;;
+      3) arms=(standalone direct native) ;;
+      4) arms=(native direct standalone) ;;
+      5) arms=(direct native standalone) ;;
+      6) arms=(standalone native direct) ;;
+    esac
+  fi
+  if [[ ${3:-} == reuse-fast-trace ]]; then
+    rates=(double)
+    arms=(standalone fast)
+    if ((round % 2 == 0)); then arms=(fast standalone); fi
+  fi
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE
     if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
@@ -61,18 +78,20 @@ for ((round=1; round<=rounds; ++round)); do
     for mode in "${modes[@]}"; do
       folder=$out
       if [[ $mode != original ]]; then folder=$out/$mode; fi
+      if [[ $mode == buffered && ( ${3:-} == reuse-receiver-trace || ${3:-} == reuse-direct-trace || ${3:-} == reuse-fast-trace ) ]]; then
+        mode=receiver
+      fi
       for arm in "${arms[@]}"; do
-        if [[ ${3:-} == reuse-receiver-trace && $mode == buffered ]]; then mode=receiver; fi
         log="$folder/$rate-$arm-$round.log"
         (
           isolate=()
           command=(bash "$0" native "$backend" "${3:-}" "$mode")
-          if [[ $arm == standalone ]]; then
+          if [[ $arm != native ]]; then
             export SYNC_TYPED_CROP_CONTROL=1 SYNC_STANDALONE_OWNERSHIP=crop-view
             export SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
             export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
             isolate=(--stripped)
-            command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}" "$mode")
+            command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}" "$mode" "$arm")
           fi
           bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" "${isolate[@]}" \
             timeout -k 8 65 "${command[@]}"

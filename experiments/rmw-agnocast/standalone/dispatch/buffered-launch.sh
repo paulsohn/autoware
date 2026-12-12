@@ -16,6 +16,13 @@ if [[ $mode != control ]]; then
     sed -i '/^    sink = Node/i\    sink_env.update(PATH_STACK_LOG="/tmp/receiver.csv", LD_PRELOAD=env["LD_PRELOAD"] + ":/ws/build/dispatch/universe/tagged/receiver.so:/ws/build/dispatch/universe/tagged/libagnocast.so")' "$launch"
   fi
 fi
+if [[ $arm == direct ]]; then
+  sed '/^    sink = Node/i\    sink_env["AGNOCAST_RMW_POLL_TOPIC"] = "/output"' "$launch" > /tmp/direct.launch.py
+  launch=/tmp/direct.launch.py
+elif [[ $arm == fast ]]; then
+  sed '/^    sink = Node/i\    sink_env.update(AGNOCAST_RMW_POLL_TOPIC="/output", AGNOCAST_RMW_READY_ROUTE="1", AGNOCAST_RMW_REUSE_WAIT_FD="drain")' "$launch" > /tmp/fast.launch.py
+  launch=/tmp/fast.launch.py
+fi
 if [[ $arm == native ]]; then
   export LD_LIBRARY_PATH="$u/native-stages:$LD_LIBRARY_PATH"
 fi

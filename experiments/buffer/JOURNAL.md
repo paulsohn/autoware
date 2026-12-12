@@ -6982,3 +6982,105 @@ randomized. Worker timing may influence both order and latency.
 The interval after take is a small target here. Next compare ordinary
 and direct polling of /output on the same standalone sink, keeping
 metadata enabled, and check the order distribution alongside T1/T2.
+
+## 2026-12-12 — Poll the output cloud directly on the receiver thread
+
+Does moving cloud acquisition into the existing wait set shorten
+delivery in the 20 Hz graph? Use the preceding tagged receiver
+builds, source, synchronizer, reusable copy, metadata subscription
+and single-threaded standalone receiver unchanged. Compare native,
+ordinary standalone and standalone with AGNOCAST_RMW_POLL_TOPIC
+set to /output only on the sink. Leave READY_ROUTE and REUSE_WAIT_FD
+unset to isolate the basic polling path. This is a blocking wait.
+Use all six permutations of the three stacks, each twice in every
+position, and alternate control and trace blocks as before.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+p=$u/native-dual-history-reuse/poll-output
+bash "$e/compare-history.sh" poll-output dual reuse-direct-trace
+for mode in control buffered; do
+  python3 "$e/compare-history.py" "$p/$mode" --double --dual --direct > "$e/poll-output-$mode.csv"
+done
+python3 "$e/receiver.py" "$p/buffered" --direct > "$e/poll-output.csv"
+```
+
+Match each tagged cloud invocation to the thread taking /output.
+Require different threads for ordinary standalone and the same thread
+for direct polling. Measure from successful ppoll return for direct
+polling, including the subsequent nonblocking epoll lookup. The
+ordinary and native workers wait in epoll. A signed publish-return
+interval may include concurrent execution and is not scheduling
+latency alone. Compare pooled age percentiles on untraced launches
+and per-launch stage medians on traced launches separately.
+
+The 36 launches verified 3,744 output groups and 9,360 input views.
+Minimum host MemAvailable was 14,514 MiB. All 624 traced direct cloud
+acquisitions ran on the executor thread. Metadata remained enabled.
+
+Untraced late complete groups, 96 per arm. Medians and p95s in ms.
+
+| Receiver | Shared view | Private copy ready | Median graph CPU s |
+|---|---|---|---|
+| Native | 1.157 / 1.425 | 1.200 / 1.488 | 2.303 |
+| Ordinary | 1.293 / 1.507 | 1.321 / 1.566 | 3.371 |
+| Direct | 1.307 / 1.603 | 1.347 / 1.650 | 3.479 |
+
+In paired untraced comparisons direct improved the shared-view median
+in three rounds and p95 in two. Graph CPU time increased in all six
+(median paired difference +91 ms). On the traced graph, direct reduced
+the median signed publish-return to poll-return span by 6.6 µs and
+the loan invocation to sink span by 9.2 µs across pairs. Poll return
+to loan invocation increased in every round (median +6.8 µs), including
+a second lookup whose own median was 2.9 µs. The complete final hop
+improved in three rounds. Metadata came first in 13 of 96 groups vs
+29 of 96 on ordinary reception. These separate medians do not add.
+
+Test the existing route lookup and wait descriptor reuse options
+together. Keep ordinary reception as the concurrent control and reverse
+stack order each round. The fast arm selects only /output on the sink,
+sets AGNOCAST_RMW_READY_ROUTE=1 to use the ready route directly and
+AGNOCAST_RMW_REUSE_WAIT_FD=drain to reuse the signal descriptor after
+draining stale notifications. Verify no second epoll lookup between
+ppoll and invocation on that thread. This comparison measures the
+combined configuration and cannot isolate the effect of either option.
+
+```bash
+p=$u/native-dual-history-reuse/poll-fast
+bash "$e/compare-history.sh" poll-fast dual reuse-fast-trace
+for mode in control buffered; do
+  python3 "$e/compare-history.py" "$p/$mode" --double --dual --fast > "$e/poll-fast-$mode.csv"
+done
+python3 "$e/receiver.py" "$p/buffered" --fast > "$e/poll-fast.csv"
+```
+
+All 24 follow-up launches verified 2,496 output groups and 6,240 input
+views. Minimum host MemAvailable was 14,373 MiB. The fast path had
+624 traced cloud acquisitions on the executor thread with no extra
+epoll lookup. All six new reports and the earlier tagged receiver
+reports reproduced byte for byte. No control emitted trace records.
+
+In the traced late complete window, ordinary vs fast medians of the
+six launch medians were 43.8 vs 23.6 µs from poll return to sink and
+104.5 vs 81.4 µs from output publish start to sink. Fast saved 21.2 µs
+and 20.9 µs respectively by median paired difference, winning six and
+five rounds. The loan invocation to wait return span fell from 18.4
+to 4.0 µs. The take itself remained near 2.6 µs. Metadata came first
+in 45 of 96 ordinary groups vs 2 of 96 fast groups. Check metadata
+age separately before interpreting the new order as a benefit.
+
+Untraced shared-view median / p95 was 1.228 / 1.402 ms ordinary vs
+1.202 / 1.492 ms fast. Private-ready age was 1.264 / 1.431 ms vs
+1.234 / 1.540 ms. Both medians improved in four rounds, both p95s
+in two. The paired shared-view median change was only −5 µs.
+Graph CPU time rose in all six pairs (median 3.057 vs 3.152 s).
+This second series has its own ordinary control. Do not use the
+first series' native times to calculate a fast/native ratio.
+Keep ordinary reception as default. The next useful measurement
+is paired cloud and metadata completion plus CPU per receiver thread
+to see whether the shorter handoff shifts work to the other callback.

@@ -12,6 +12,10 @@ rates = ('double',) if '--double' in sys.argv[2:] else ('nominal', 'double')
 windows = {'startup': (0, 4), 'early': (4, 24), 'middle': (24, 72),
            'late': (72, 104), 'after_four': (4, 104)}
 arms = ('native', 'standalone')
+if '--direct' in sys.argv:
+    arms += ('direct',)
+elif '--fast' in sys.argv:
+    arms = ('standalone', 'fast')
 
 
 def read(rate, arm, number):
@@ -90,10 +94,11 @@ for rate in rates:
         if dual:
             keys.extend(['full_ready_median_ms', 'full_ready_p95_ms', 'full_copy_median_ms'])
         for key in keys:
-            ratios = [r[key] / n[key] for n, r in zip(paired['native'], paired['standalone'])]
-            print(rate, window, key, 'pooled', round(pooled['standalone'][key] /
-                  pooled['native'][key], 3), 'paired', round(median(ratios), 3),
-                  'within 1.2', sum(x <= 1.2 for x in ratios), '/6', file=sys.stderr)
+            for arm in arms[1:]:
+                ratios = [r[key] / n[key] for n, r in zip(paired[arms[0]], paired[arm])]
+                print(rate, window, arm, key, 'pooled', round(pooled[arm][key] /
+                      pooled[arms[0]][key], 3), 'paired', round(median(ratios), 3),
+                      'within 1.2', sum(x <= 1.2 for x in ratios), '/6', file=sys.stderr)
 writer = csv.DictWriter(sys.stdout, rows[0].keys(), lineterminator='\n')
 writer.writeheader()
 writer.writerows(rows)
