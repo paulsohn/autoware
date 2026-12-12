@@ -1,8 +1,18 @@
-#include "agnocast/agnocast.hpp"
+#include "agnocast/agnocast_init.hpp"
+#include "agnocast/agnocast_utils.hpp"
+
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#include <sstream>
 
 #include "agnocast/agnocast_ioctl.hpp"
 #include "agnocast/agnocast_version.hpp"
+#ifndef AGNOCAST_RMW_ONLY
+#include "agnocast/agnocast.hpp"
 #include "agnocast/bridge/agnocast_bridge_manager.hpp"
+#endif
 
 #include <dlfcn.h>
 #include <sys/stat.h>
@@ -148,6 +158,7 @@ void map_read_only_area(const pid_t pid, const uint64_t shm_addr, const uint64_t
   }
 }
 
+#ifndef AGNOCAST_RMW_ONLY
 // Initializes the child allocator for bridge functionality.
 // Note: This function must only be called in a forked child process before TLSF initialization.
 // Calling it after initialization will result in double initialization.
@@ -204,6 +215,7 @@ initialize_agnocast_result acquire_agnocast_resources_for_bridge()
     add_process_args.ret_shm_size,
   };
 }
+#endif
 
 void poll_for_unlink()
 {
@@ -248,6 +260,7 @@ void poll_for_unlink()
   exit(0);
 }
 
+#ifndef AGNOCAST_RMW_ONLY
 void poll_for_bridge_manager()
 {
   try {
@@ -261,6 +274,7 @@ void poll_for_bridge_manager()
   }
   exit(0);
 }
+#endif
 
 struct semver
 {
@@ -506,12 +520,14 @@ struct initialize_agnocast_result initialize_agnocast(
 
   registered_domain_id = domain_id;
 
+#ifndef AGNOCAST_RMW_ONLY
   bool should_spawn_bridge = false;
   // The standalone RMW owns its graph. An ordinary native endpoint must never
   // start the native ROS bridge manager as a side effect.
   const char * rmw = std::getenv("RMW_IMPLEMENTATION");
   const bool standalone_rmw = rmw && std::strcmp(rmw, "rmw_agnocast") == 0;
   auto bridge_mode = standalone_rmw ? BridgeMode::Off : get_bridge_mode();
+#endif
 
   // Create a shm_unlink daemon process if it doesn't exist in its ipc namespace.
   // ret_unlink_daemon_exist is only an early-out hint: poll_for_unlink() makes the singleton
@@ -519,6 +535,7 @@ struct initialize_agnocast_result initialize_agnocast(
   if (!add_process_args.ret_unlink_daemon_exist) {
     spawn_daemon_process([]() { poll_for_unlink(); });
   }
+#ifndef AGNOCAST_RMW_ONLY
   if (bridge_mode == BridgeMode::On && !add_process_args.ret_bridge_daemon_exist) {
     should_spawn_bridge = true;
   }
@@ -526,6 +543,7 @@ struct initialize_agnocast_result initialize_agnocast(
   if (should_spawn_bridge) {
     spawn_daemon_process([]() { poll_for_bridge_manager(); });
   }
+#endif
 
   void * mempool_ptr =
     map_writable_area(getpid(), add_process_args.ret_addr, add_process_args.ret_shm_size);

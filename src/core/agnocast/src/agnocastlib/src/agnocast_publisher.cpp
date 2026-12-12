@@ -1,5 +1,6 @@
 #include "agnocast/agnocast_publisher.hpp"
 
+#ifndef AGNOCAST_RMW_ONLY
 #include "agnocast/bridge/agnocast_bridge_node.hpp"
 #include "agnocast/node/agnocast_node.hpp"
 #include "rclcpp/detail/qos_parameters.hpp"
@@ -11,6 +12,7 @@
 #include <rmw/rmw.h>
 #include <rmw/serialized_message.h>
 #include <sys/types.h>
+#endif
 
 #include <new>
 
@@ -129,6 +131,7 @@ uint32_t get_same_process_subscription_count_core(const std::string & topic_name
   return get_subscriber_count_args.ret_same_process_subscriber_num;
 }
 
+#ifndef AGNOCAST_RMW_ONLY
 template <typename NodeT>
 void PublisherBase::init_base(
   NodeT * node, const std::string & topic_name, const std::string & type_name,
@@ -177,6 +180,7 @@ template void PublisherBase::init_base<rclcpp::Node>(
 template void PublisherBase::init_base<agnocast::Node>(
   agnocast::Node *, const std::string &, const std::string &, const rclcpp::QoS &,
   const PublisherOptions &, PublisherRole);
+#endif
 
 void PublisherBase::generate_gid()
 {
@@ -225,6 +229,7 @@ PublisherBase::~PublisherBase()
   }
 }
 
+#ifndef AGNOCAST_RMW_ONLY
 TypeErasedPublisher::TypeErasedPublisher(
   rclcpp::Node * node, const std::string & topic_name, const std::string & topic_type,
   const rclcpp::QoS & qos, const agnocast::PublisherOptions & options, const PublisherRole role)
@@ -248,6 +253,17 @@ TypeErasedPublisher::TypeErasedPublisher(
     static_cast<const void *>(get_node_base_address(node)), topic_name_.c_str(),
     actual_qos_.depth());
 }
+#endif
+
+TypeErasedPublisher::TypeErasedPublisher(
+  const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos)
+{
+  topic_name_ = topic;
+  actual_qos_ = qos;
+  validate_publisher_qos(qos);
+  id_ = initialize_publisher(topic, node_name, qos, false, {});
+  generate_gid();
+}
 
 ipc_shared_ptr<void> TypeErasedPublisher::borrow_loaned_message(size_t size)
 {
@@ -265,6 +281,7 @@ ipc_shared_ptr<void> TypeErasedPublisher::borrow_loaned_message(size_t size)
   }
 }
 
+#ifndef AGNOCAST_RMW_ONLY
 void GenericPublisher::load_type_support(const std::string & topic_type)
 {
   // The typesupport functions may throw exceptions if the shared libraries
@@ -349,5 +366,6 @@ void GenericPublisher::publish(const rclcpp::SerializedMessage & serialized_msg)
 
   TypeErasedPublisher::publish(std::move(message), deleter);
 }
+#endif
 
 }  // namespace agnocast

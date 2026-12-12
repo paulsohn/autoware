@@ -77,9 +77,8 @@ enum class PublisherRole : uint8_t {
 // bridge registration.
 class PublisherBase
 {
-  void generate_gid();
-
 protected:
+  void generate_gid();
   topic_local_id_t id_ = -1;
   std::string topic_name_;
   rmw_gid_t gid_;
@@ -303,6 +302,10 @@ class TypeErasedPublisher : public PublisherBase
 {
 public:
   using SharedPtr = std::shared_ptr<TypeErasedPublisher>;
+
+  /// Register an already resolved IPC route without a native node or bridge.
+  TypeErasedPublisher(
+    const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos);
 
   TypeErasedPublisher(
     rclcpp::Node * node, const std::string & topic_name, const std::string & topic_type,

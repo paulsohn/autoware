@@ -15,7 +15,13 @@ def trace(path):
 def read(path, family, grid, arm):
     data = json.loads((path/"result.json").read_text())
     assert data["grid"] == grid and bool(data["edge"]) == (family == "cpp")
-    assert data["candidate"] == (arm == "candidate")
+    if "--ros" in sys.argv:
+        assert data["prefix"] == "/ws/build/ipc-stage/ros/install"
+    elif "--ipc" in sys.argv:
+        profile = "B" if arm == "candidate" else "baseline"
+        assert data["prefix"] == f"/ws/build/ipc-stage/{profile}/install"
+    else:
+        assert data["candidate"] == (arm == "candidate")
     assert data["mode"] == (("paired" if family == "cpp" else "standalone")
                             if arm in ("candidate", "baseline") else arm)
     stats = data["stats"]
@@ -61,6 +67,10 @@ for grid in ("coarse", "fine"):
     for family in ("cpp", "python"):
         for order in ("forward", "reverse"):
             for arm in ("native", "baseline", "candidate", "cyclone", "zenoh"):
+                if "--ros" in sys.argv and (grid, order, arm) != ("coarse", "forward", "candidate"):
+                    continue
+                if "--ipc" in sys.argv and (grid == "fine" or arm not in ("baseline", "candidate")):
+                    continue
                 if family == "python" and arm == "native":
                     continue
                 name = f"{order}-{family}-{grid}-{arm}"

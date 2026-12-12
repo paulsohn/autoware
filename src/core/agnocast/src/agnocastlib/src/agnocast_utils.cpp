@@ -1,6 +1,8 @@
 #include "agnocast/agnocast_utils.hpp"
 
+#ifndef AGNOCAST_RMW_ONLY
 #include "agnocast/node/agnocast_node.hpp"
+#endif
 
 #include <sys/stat.h>
 
@@ -127,6 +129,7 @@ uint64_t agnocast_get_timestamp()
   return std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
 }
 
+#ifndef AGNOCAST_RMW_ONLY
 const void * get_node_base_address(agnocast::Node * node)
 {
   return static_cast<const void *>(node->get_node_base_interface().get());
@@ -137,5 +140,6 @@ const void * get_node_base_address(rclcpp::Node * node)
   return static_cast<const void *>(
     node->get_node_base_interface()->get_shared_rcl_node_handle().get());
 }
+#endif
 
 }  // namespace agnocast

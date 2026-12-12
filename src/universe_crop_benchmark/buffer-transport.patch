@@ -19,7 +19,7 @@
 
  #include "autoware/pointcloud_preprocessor/utility/memory.hpp"
 
-@@ -184,6 +186,29 @@
+@@ -184,6 +186,32 @@
      // CAN'T use auto-type here.
      std::function<void(const PointCloud2ConstPtr)> cb =
        std::bind(callback, this, std::placeholders::_1, PointIndicesConstPtr());
@@ -37,19 +37,22 @@
 +        profile->measure(rclcpp::Time(msg->header.stamp).nanoseconds(), [&] { inner(msg); });
 +      };
 +    }
-+    if constexpr (kIsAgnocastNode) {
-+      if (benchmark::explicit_subscription()) {
-+        rclcpp::SubscriptionOptions options;
-+        options.acceptable_buffer_backends = std::getenv("AGNOCAST_RMW_HOST_VIEW") ? "any" : benchmark::buffer_backend();
++    if (benchmark::explicit_subscription()) {
++      rclcpp::SubscriptionOptions options;
++      options.acceptable_buffer_backends = std::getenv("AGNOCAST_RMW_HOST_VIEW") ? "any" : benchmark::buffer_backend();
++      const auto qos = rclcpp::SensorDataQoS().keep_last(max_queue_size_);
++      if constexpr (kIsAgnocastNode) {
 +        buffer_input_ = this->get_rclcpp_node()->template create_subscription<PointCloud2>(
-+          "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb, options);
-+        return;
++          "input", qos, cb, options);
++      } else {
++        buffer_input_ = this->template create_subscription<PointCloud2>("input", qos, cb, options);
 +      }
++      return;
 +    }
      sub_input_ = this->template create_subscription<PointCloud2>(
        "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb);
    }
-@@ -202,6 +219,7 @@
+@@ -202,6 +228,7 @@
        sync_input_indices_e_.reset();
      }
    } else {

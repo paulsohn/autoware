@@ -98,6 +98,7 @@ rclcpp::CallbackGroup::SharedPtr get_valid_callback_group(
 class SubscriptionBase
 {
 protected:
+  explicit SubscriptionBase(const std::string & topic) : topic_name_(topic) {}
   topic_local_id_t id_{-1};
   const std::string topic_name_;
   int notify_eventfd_ = -1;  // publish-notification eventfd (-1 for take subscriptions)
@@ -156,6 +157,26 @@ public:
 
     close_notify_eventfd(notify_eventfd_);
   }
+};
+
+/// A single resolved IPC route. The RMW owns scheduling and admission to its queue.
+class IpcSubscription final : public SubscriptionBase
+{
+public:
+  using Loan = ipc_shared_ptr<const void>;
+  IpcSubscription(
+    const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos,
+    bool ignore_local);
+  IpcSubscription(const IpcSubscription &) = delete;
+  IpcSubscription & operator=(const IpcSubscription &) = delete;
+
+  /// Poll this descriptor for a publication or a pending batch of retained samples.
+  int fd() const noexcept { return notify_eventfd_; }
+  /// Process at most one kernel batch, rearming the descriptor for any remainder.
+  void receive(const std::function<void(Loan)> & admit);
+
+private:
+  void notify();
 };
 
 /**

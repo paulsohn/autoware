@@ -96,7 +96,8 @@ if(CROP_STANDALONE_CIE)
   target_link_options(crop_standalone_cie PRIVATE -Wl,--export-dynamic-symbol=rcl_publisher_init)
   target_link_libraries(crop_standalone_cie callback_isolated_executor::callback_isolated_executor)
 endif()
-if(UNIVERSE_BUFFER_MATRIX OR NOT "$ENV{ENABLE_AGNOCAST}" STREQUAL "1")
+if(NOT "$ENV{AGNOCAST_RMW_ONLY}" STREQUAL "1" AND
+   (UNIVERSE_BUFFER_MATRIX OR NOT "$ENV{ENABLE_AGNOCAST}" STREQUAL "1"))
   # ROS-only crop process using the CIE shipped with our pinned Agnocast.
   rclcpp_components_register_node(universe_crop
     PLUGIN "autoware::pointcloud_preprocessor::CropBoxFilterComponent" EXECUTABLE crop_cie

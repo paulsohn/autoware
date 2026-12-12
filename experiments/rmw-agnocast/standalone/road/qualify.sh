@@ -3,6 +3,12 @@
 set -eu
 x=$(dirname "$0")
 dest=${1:?fresh output directory under build/road}
+profile=${2:-all}
+case "$profile" in
+  ros) export BENCH_ROAD_ROS_ONLY=1 ;;
+  ipc|all) unset BENCH_ROAD_ROS_ONLY ;;
+  *) exit 2 ;;
+esac
 mkdir -m 775 "$dest"
 export BENCH_ROAD_CIE=1
 run_case() {
@@ -13,7 +19,13 @@ run_case() {
       args=(--stripped)
       mode=standalone
       if [[ $family == cpp ]]; then mode=paired; fi
-      if [[ $arm == candidate ]]; then option=(candidate); fi ;;
+      if [[ $arm == candidate ]]; then option=(candidate); fi
+      if [[ ${profile:-} == ipc ]]; then
+        export BENCH_ROAD_APP=/ws/build/ipc-stage/app/install
+        export BENCH_ROAD_PREFIX=/ws/build/ipc-stage/baseline/install
+        if [[ $arm == candidate ]]; then export BENCH_ROAD_PREFIX=/ws/build/ipc-stage/B/install; fi
+        option=(candidate)
+      fi ;;
     cyclone|zenoh)
       if [[ $family == cpp ]]; then option=(network-edge); fi ;;
     native) [[ $family == cpp ]] || return 2 ;;
@@ -34,11 +46,21 @@ run_case() {
 }
 for order in forward reverse; do
   for grid in coarse fine; do
+    if [[ $profile != all && $grid == fine ]]; then continue; fi
     cpp=(native baseline candidate cyclone zenoh)
     python=(baseline candidate cyclone zenoh)
     if [[ $order == reverse ]]; then
       cpp=(zenoh cyclone candidate baseline native)
       python=(zenoh cyclone candidate baseline)
+    fi
+    if [[ $profile == ros ]]; then
+      if [[ $order == reverse ]]; then continue; fi
+      cpp=(candidate)
+      python=(candidate)
+    elif [[ $profile == ipc ]]; then
+      cpp=(baseline candidate)
+      if [[ $order == reverse ]]; then cpp=(candidate baseline); fi
+      python=("${cpp[@]}")
     fi
     for family in cpp python; do
       cases=("${cpp[@]}")

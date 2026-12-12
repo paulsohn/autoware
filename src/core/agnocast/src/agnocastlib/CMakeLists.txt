@@ -25,6 +25,28 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(Python3 REQUIRED)
+
+execute_process(
+  COMMAND ${Python3_EXECUTABLE} -c "import xml.etree.ElementTree as ET; print(ET.parse('${CMAKE_CURRENT_SOURCE_DIR}/package.xml').getroot().find('version').text)"
+  OUTPUT_VARIABLE PACKAGE_VERSION
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/agnocast/agnocast_version.hpp.in
+  ${CMAKE_CURRENT_BINARY_DIR}/include/agnocast/agnocast_version.hpp
+)
+
+include_directories(${CMAKE_CURRENT_BINARY_DIR}/include)
+
+# A separate install prefix is required: the heap hook loads libagnocast.so by name.
+if("$ENV{AGNOCAST_RMW_ONLY}" STREQUAL "1")
+  include(cmake/ipc.cmake)
+  ament_package()
+  return()
+endif()
+
 find_package(rclcpp_components REQUIRED)
 find_package(rcl_yaml_param_parser REQUIRED)
 find_package(rcpputils REQUIRED)
@@ -156,21 +178,6 @@ install(
   DIRECTORY include/
   DESTINATION include
 )
-
-find_package(Python3 REQUIRED)
-
-execute_process(
-  COMMAND ${Python3_EXECUTABLE} -c "import xml.etree.ElementTree as ET; print(ET.parse('${CMAKE_CURRENT_SOURCE_DIR}/package.xml').getroot().find('version').text)"
-  OUTPUT_VARIABLE PACKAGE_VERSION
-  OUTPUT_STRIP_TRAILING_WHITESPACE
-)
-
-configure_file(
-  ${CMAKE_CURRENT_SOURCE_DIR}/include/agnocast/agnocast_version.hpp.in
-  ${CMAKE_CURRENT_BINARY_DIR}/include/agnocast/agnocast_version.hpp
-)
-
-include_directories(${CMAKE_CURRENT_BINARY_DIR}/include)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gmock REQUIRED)

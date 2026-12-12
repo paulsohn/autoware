@@ -160,8 +160,8 @@ node = rclpy.create_node("road_adapters")
 if mode in ("standalone", "paired"):
     maps = Path("/proc/self/maps").read_text()
     if os.getenv("ROAD_C_CLOUD"):
-        assert "/c-cloud/install/rmw_agnocast/lib/librmw_agnocast.so" in maps
-        assert "/c-cloud/install/agnocastlib/lib/libagnocast.so" in maps
+        assert f"{os.environ['ROAD_PREFIX']}/rmw_agnocast/lib/librmw_agnocast.so" in maps
+        assert f"{os.environ['ROAD_PREFIX']}/agnocastlib/lib/libagnocast.so" in maps
     else:
         assert "/pending/baseline/librmw_agnocast.so" in maps
 cluster = node.create_publisher(PointCloud2, "/input", qos_profile_sensor_data)
@@ -183,7 +183,8 @@ try:
           "--ros-args", "-r", "output:=/output_clusters", "--params-file",
           "src/universe/autoware_universe/perception/autoware_euclidean_cluster/config/euclidean_cluster.param.yaml")
     start("tracker", *tracker("tracker"))
-    for pkg, prefix in [("gyro_odometer", "build/road/install"), ("stop_filter", "install")]:
+    gyro_prefix = os.getenv("GYRO_PREFIX", "build/road/install")
+    for pkg, prefix in [("gyro_odometer", gyro_prefix), ("stop_filter", "install")]:
         name = "autoware_"+pkg
         start(pkg, f"{prefix}/{name}/lib/{name}/{name}_node", "--ros-args", "--params-file",
               f"src/core/autoware_core/localization/{name}/config/{pkg}.param.yaml")
@@ -191,7 +192,8 @@ try:
           "0", "--disable-keyboard-controls", "-o", out/"bag")
     if edge:
         for name in ("road_lidar", "road_handoff"):
-            start(name, "build/road/edge-"+("native" if mode == "native" else "standalone"), name, out)
+            edge_root = os.getenv("IPC_ROOT", "build/road")
+            start(name, edge_root+"/edge-"+("native" if mode == "native" else "standalone"), name, out)
     start("source", sys.executable, here/"source.py", out, count)
     spin_until(lambda: (out/"ready").exists() and all(p.get_subscription_count() for p in pubs)
                and (not edge or ((out/"edge-ready").exists() and (out/"handoff-ready").exists()))
@@ -201,11 +203,17 @@ try:
     checked = ["source", "cluster"]
     if edge and mode != "native":
         checked.extend(["road_lidar", "road_handoff"])
+    if os.getenv("IPC_ROOT"):
+        checked.extend(["tracker", "gyro_odometer"])
     for name in checked:
         maps = Path(f"/proc/{procs[name].pid}/maps").read_text()
+        if os.getenv("IPC_ROOT"):
+            assert "libagnocast_thread_configurator" not in maps
+            if name in ("tracker", "gyro_odometer"):
+                assert f"{os.environ['IPC_ROOT']}/install/autoware_" in maps
         if os.getenv("ROAD_C_CLOUD"):
-            assert "/c-cloud/install/rmw_agnocast/lib/librmw_agnocast.so" in maps
-            assert "/c-cloud/install/agnocastlib/lib/libagnocast.so" in maps
+            assert f"{os.environ['ROAD_PREFIX']}/rmw_agnocast/lib/librmw_agnocast.so" in maps
+            assert f"{os.environ['ROAD_PREFIX']}/agnocastlib/lib/libagnocast.so" in maps
         elif mode in ("standalone", "paired") and not os.getenv("ROAD_CLEAN_DIRECT") and not os.getenv("ROAD_PUBLISH_TRACE"):
             assert "/pending/baseline/librmw_agnocast.so" in maps
         if mode == "cyclone":
@@ -241,7 +249,8 @@ try:
     peak = int(Path("/sys/fs/cgroup/memory.peak").read_text())
     (out/"result.json").write_text(json.dumps(dict(
         grid=grid, stats=stats, frames=frames, cpu_us=used, peak_bytes=peak,
-        mode=mode, edge=edge, candidate=bool(os.getenv("ROAD_C_CLOUD")))))
+        mode=mode, edge=edge, prefix=os.getenv("ROAD_PREFIX"),
+        candidate=bool(os.getenv("ROAD_C_CLOUD")))))
     assert stop("bag") == 0
 finally:
     for name in list(reversed(procs)):

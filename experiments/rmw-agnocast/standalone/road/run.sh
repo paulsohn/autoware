@@ -2,6 +2,9 @@
 # Inside the existing Lyrical memory guard.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 set -e
+if [[ ${BENCH_ROAD_ROS_ONLY:-0} == 1 ]]; then
+  exec bash "$(dirname "$0")/../ipc/road.sh" "$@"
+fi
 source build/agnocast-lyrical/install/local_setup.bash
 source build/rmw-agnocast/install/local_setup.bash
 source build/rmw-agnocast/load-install/local_setup.bash
@@ -45,8 +48,14 @@ if [[ $1 == native ]]; then
 fi
 if [[ ${5:-} == candidate ]]; then
   [[ $1 == standalone || $1 == paired ]] || exit 2
+  if [[ -n ${BENCH_ROAD_APP:-} ]]; then
+    source "$BENCH_ROAD_APP/local_setup.bash"
+    export SYNC_CROP_COMPONENT_PREFIX="$BENCH_ROAD_APP/universe_crop_benchmark"
+    export LD_LIBRARY_PATH="/ws/install/autoware_agnocast_wrapper/lib:$LD_LIBRARY_PATH"
+  fi
   export ROAD_C_CLOUD=1
-  export LD_LIBRARY_PATH="/ws/build/road/c-cloud/install/rmw_agnocast/lib:/ws/build/road/c-cloud/install/agnocastlib/lib:$LD_LIBRARY_PATH"
+  export ROAD_PREFIX=${BENCH_ROAD_PREFIX:-/ws/build/road/c-cloud/install}
+  export LD_LIBRARY_PATH="$ROAD_PREFIX/rmw_agnocast/lib:$ROAD_PREFIX/agnocastlib/lib:$LD_LIBRARY_PATH"
   set -- "$1" "$2" "$3" "$4"
 fi
 case $1 in

@@ -3,6 +3,7 @@
 #include "agnocast/agnocast_callback_info.hpp"
 #include "agnocast/agnocast_callback_isolated_executor.hpp"
 #include "agnocast/agnocast_client.hpp"
+#include "agnocast/agnocast_init.hpp"
 #include "agnocast/agnocast_multi_threaded_executor.hpp"
 #include "agnocast/agnocast_public_api.hpp"
 #include "agnocast/agnocast_publisher.hpp"
@@ -53,14 +54,6 @@ struct node_pointer_traits<T, std::void_t<typename T::element_type>>
   using type = typename T::element_type;
 };
 
-struct initialize_agnocast_result
-{
-  void * mempool_ptr;
-  uint64_t mempool_size;
-};
-
-extern "C" struct initialize_agnocast_result initialize_agnocast(
-  const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len);
 
 /// @brief Create an Agnocast publisher (Stage 1 free function, QoS overload).
 /// @tparam MessageT ROS message type.

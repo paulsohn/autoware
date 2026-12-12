@@ -1,9 +1,9 @@
 #include "endpoints.hpp"
 
-#include <agnocast/agnocast_executor.hpp>
 #include <rclcpp/typesupport_helpers.hpp>
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
 
+#include <rmw/error_handling.h>
 #include <rcutils/sha256.h>
 #include <rosidl_runtime_c/type_description/type_description__struct.h>
 #include <sys/random.h>
@@ -161,11 +161,11 @@ Endpoint::Endpoint(
             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
   if (cdr_wire) route += "/cdr_v1";
   if (host_cloud) route += "/cpu_cloud_v1";
-  static std::once_flag once;
-  std::call_once(once, [] { agnocast::init(0, nullptr); });
-  rclcpp::NodeOptions options;
-  options.use_global_arguments(false).start_parameter_services(false).use_clock_thread(false);
-  node = std::make_shared<agnocast::Node>(owner->name, owner->namespace_, options);
+  // Route names are already absolute and domain-qualified. No second node or
+  // native name remapping is needed for endpoint registration.
+  node_name = owner->namespace_;
+  if (node_name.empty() || node_name.back() != '/') node_name += '/';
+  node_name += owner->name;
 }
 
 Endpoint::~Endpoint()
@@ -323,10 +323,10 @@ Writer::Writer(
   const rmw_qos_profile_t & q, const rmw_publisher_options_t & options, bool rpc)
 : Endpoint(owner, ts, name, q, rpc),
   native(
-    node.get(),
+    node_name,
     route + (qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE ? "/r" : "/b") +
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
-    type, ros_qos(), {}, agnocast::PublisherRole::AgnocastOnly)
+    ros_qos())
 {
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
@@ -337,37 +337,52 @@ Writer::Writer(
   handle = {id, this, topic.c_str(), options, (!library && typed_wire()) || cloud_loans};
 }
 
-void PollExecutor::acquire_ready(const std::pair<uint32_t, agnocast::CallbackInfo> & registration)
+void Reader::admit(Loan sample)
 {
-  const auto & [id, info] = registration;
-  eventfd_t count;
-  while (eventfd_read(info.notify_eventfd, &count) < 0) {
-    if (errno == EINTR) continue;
-    if (errno == EAGAIN) return;  // A concurrent take already drained this notification.
-    throw std::runtime_error("cannot read ready Agnocast route");
+  bool rejected = false;
+  {
+    std::lock_guard lock(context->mutex);
+    SampleHeader header;
+    std::memcpy(
+      &header, static_cast<const char *>(sample.get()) + wire_size(), sizeof(header));
+    if (header.offered_deadline > deadline_period) return;
+    if (header.expiry && monotonic_ns() >= header.expiry) return;
+    if (filter.matches && !filter.matches(sample.get())) return;
+    if (deadline) deadline->sample();
+    if (admission_loss && ready() && pending.size() >= keep_all_sample_limit) {
+      ++admission_loss->added;
+      ++admission_loss->total;
+      admission_loss->pending = true;
+      rejected = true;
+    } else {
+      if (!admission_loss && pending.size() == qos.depth) pending.pop_front();
+      pending.push_back({std::move(sample), header, system_ns(), ++sequence});
+    }
   }
-  agnocast::receive_and_execute_message(
-    id, my_pid_, info, ready_agnocast_executables_mutex_, ready_agnocast_executables_);
-  // A kernel receive may schedule a continuation for a coalesced burst.
-  agnocast::AgnocastExecutable next;
-  while (get_next_ready_agnocast_executable(next)) execute_agnocast_executable(next);
-}
-
-void PollExecutor::prepare()
-{
-  add_callback_groups_from_nodes_associated_to_executor();
-  epoll_manager_->prepare_epoll(
-    [this](const auto & group) { return is_callback_group_associated(group); });
-}
-
-void PollExecutor::acquire()
-{
-  agnocast::AgnocastExecutable executable;
-  if (get_next_agnocast_executable(executable, 0)) {
-    do {
-      execute_agnocast_executable(executable);
-    } while (get_next_ready_agnocast_executable(executable));
+  if (direct && !rejected && !deadline) {
+    // A wait set watching a direct reader always polls its native descriptors.
+    // Other pollers may need the queued sample after this worker drains the route.
+    std::lock_guard lock(context->signals_mutex);
+    for (int fd : context->signals) {
+      while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+      }
+    }
+  } else {
+    context->notify();
   }
+  if (rejected) {
+    std::lock_guard lock(admission_loss->callback_mutex);
+    if (admission_loss->callback)
+      admission_loss->callback(admission_loss->data, 1);
+    else
+      ++admission_loss->unreported;
+    return;
+  }
+  std::lock_guard callback_lock(callback_mutex);
+  if (callback)
+    callback(callback_data, 1);
+  else
+    ++unreported;
 }
 
 Reader::Reader(
@@ -393,58 +408,8 @@ Reader::Reader(
     throw std::runtime_error("cloud filters unsupported");
   if (options.content_filter_options) filter = Filter(*members, *options.content_filter_options);
   auto attach = [&](const std::string & suffix) {
-    agnocast::SubscriptionOptions opt;
-    opt.ignore_local_publications = options.ignore_local_publications;
-    routes.push_back(
-      std::make_shared<PollSubscription>(
-        node.get(), route + suffix, type, ros_qos(true),
-        [this](Loan sample) {
-          bool rejected = false;
-          {
-            std::lock_guard lock(context->mutex);
-            SampleHeader header;
-            std::memcpy(
-              &header, static_cast<const char *>(sample.get()) + wire_size(), sizeof(header));
-            if (header.offered_deadline > deadline_period) return;
-            if (header.expiry && monotonic_ns() >= header.expiry) return;
-            if (filter.matches && !filter.matches(sample.get())) return;
-            if (deadline) deadline->sample();
-            if (admission_loss && ready() && pending.size() >= keep_all_sample_limit) {
-              ++admission_loss->added;
-              ++admission_loss->total;
-              admission_loss->pending = true;
-              rejected = true;
-            } else {
-              if (!admission_loss && pending.size() == qos.depth) pending.pop_front();
-              pending.push_back({std::move(sample), header, system_ns(), ++sequence});
-            }
-          }
-          if (direct && !rejected && !deadline) {
-            // A wait set watching a direct reader always polls its native descriptors.
-            // Other pollers may need the queued sample after this worker drains the route.
-            std::lock_guard lock(context->signals_mutex);
-            for (int fd : context->signals) {
-              while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
-              }
-            }
-          } else {
-            context->notify();
-          }
-          if (rejected) {
-            std::lock_guard lock(admission_loss->callback_mutex);
-            if (admission_loss->callback)
-              admission_loss->callback(admission_loss->data, 1);
-            else
-              ++admission_loss->unreported;
-            return;
-          }
-          std::lock_guard callback_lock(callback_mutex);
-          if (callback)
-            callback(callback_data, 1);
-          else
-            ++unreported;
-        },
-        opt, agnocast::SubscriptionRole::AgnocastOnly));
+    routes.push_back(std::make_shared<agnocast::IpcSubscription>(
+      node_name, route + suffix, ros_qos(true), options.ignore_local_publications));
   };
   auto attach_durabilities = [&](const std::string & reliability) {
     attach(reliability + "/t");
@@ -460,43 +425,88 @@ Reader::Reader(
   handle.is_cft_enabled = bool(filter.matches);
   handle.is_cft_supported = typed_wire();
   if (!rpc) lease.announce(owner, 'S', topic, type, ts->get_type_hash_func(ts), &qos);
-  executor.add_node(node);
   const char * selected = std::getenv("AGNOCAST_RMW_POLL_TOPIC");
   direct = !rpc && selected && topic == selected;
-  if (direct) {
-    executor.prepare();
-    const char * exact_route = std::getenv("AGNOCAST_RMW_READY_ROUTE");
-    if (exact_route && std::string_view(exact_route) == "1") {
-      // Each registration belongs to this reader's private native node. Its callback only
-      // admits a loan to the RMW queue. ROS callback-group dispatch stays with rclcpp.
-      std::lock_guard lock(agnocast::id2_callback_info_mtx);
-      for (const auto & route : routes) {
-        const auto & registry = agnocast::id2_callback_info;
-        auto it = std::find_if(registry.begin(), registry.end(), [&](const auto & entry) {
-          return entry.second.notify_eventfd == route->fd();
-        });
-        if (it == registry.end()) throw std::runtime_error("missing Agnocast route registration");
-        ready_routes.push_back(*it);
-      }
+  if (!direct) {
+    stop_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (stop_fd < 0) throw std::system_error(errno, std::generic_category(), "create reader stop fd");
+    try {
+      thread = std::thread(&Reader::run, this);
+    } catch (...) {
+      close(stop_fd);
+      throw;
     }
-  } else
-    thread = std::thread([this] { executor.spin(); });
+  }
 }
 
-void Reader::acquire()
-{
-  std::lock_guard lock(acquire_mutex);
-  executor.acquire();
-}
-
-void Reader::before_take()
-{
-  if (!direct) return;
+void Reader::run() try {
+  // At most four routes (reliability x durability). Poll in place so that
+  // cancellation cannot be starved by a continuously readable route.
+  std::vector<pollfd> descriptors(routes.size() + 1);
+  const auto n = routes.size();
+  for (size_t i = 0; i < n; ++i) descriptors[i] = {routes[i]->fd(), POLLIN, 0};
+  descriptors[n] = {stop_fd, POLLIN, 0};
+  for (;;) {
+    if (poll(descriptors.data(), n + 1, -1) < 0) {
+      if (errno == EINTR) continue;
+      throw std::system_error(errno, std::generic_category(), "poll IPC routes");
+    }
+    if (descriptors[n].revents) return;
+    for (size_t i = 0; i < n; ++i) {
+      if (descriptors[i].revents & (POLLERR | POLLHUP | POLLNVAL))
+        throw std::runtime_error("invalid IPC route descriptor");
+    }
+    acquire(descriptors.data());
+  }
+} catch (...) {
   {
     std::lock_guard lock(context->mutex);
-    if (ready()) return;
+    failure = std::current_exception();
   }
-  acquire();
+  context->notify();
+}
+
+rmw_ret_t Reader::report_failure() const
+{
+  try {
+    std::rethrow_exception(failure);
+  } catch (const std::bad_alloc &) {
+    RMW_SET_ERROR_MSG("IPC reader allocation failed");
+    return RMW_RET_BAD_ALLOC;
+  } catch (const std::exception & error) {
+    RMW_SET_ERROR_MSG(error.what());
+  } catch (...) {
+    RMW_SET_ERROR_MSG("unknown IPC reader failure");
+  }
+  return RMW_RET_ERROR;
+}
+
+void Reader::acquire(const pollfd * descriptors)
+{
+  // Several ROS wait sets may observe the same direct reader. Serialize the
+  // drain and queue insertion so two batches cannot be delivered out of order.
+  std::lock_guard lock(acquire_mutex);
+  for (size_t i = 0; i < routes.size(); ++i) {
+    if (!descriptors || (descriptors[i].revents & POLLIN))
+      routes[i]->receive([this](Loan sample) { admit(std::move(sample)); });
+  }
+}
+
+rmw_ret_t Reader::before_take()
+{
+  if (!direct) return RMW_RET_OK;
+  {
+    std::lock_guard lock(context->mutex);
+    if (ready()) return RMW_RET_OK;
+  }
+  try {
+    acquire();
+  } catch (...) {
+    std::lock_guard lock(context->mutex);
+    failure = std::current_exception();
+    return report_failure();
+  }
+  return RMW_RET_OK;
 }
 
 bool Reader::ready()
@@ -509,8 +519,12 @@ bool Reader::ready()
 
 Reader::~Reader()
 {
-  executor.cancel();
-  if (thread.joinable()) thread.join();
+  if (thread.joinable()) {
+    while (eventfd_write(stop_fd, 1) < 0 && errno == EINTR) {
+    }
+    thread.join();
+    close(stop_fd);
+  }
 }
 }  // namespace standalone::endpoints
 
@@ -525,17 +539,11 @@ void standalone::append_routes(void * sub, std::vector<pollfd> & descriptors)
 void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
 {
   auto & reader = *static_cast<Reader *>(sub);
-  for (size_t i = 0; i < count; ++i) {
-    if (!(descriptors[i].revents & POLLIN)) continue;
-    std::lock_guard lock(reader.acquire_mutex);
-    if (reader.ready_routes.empty()) {
-      reader.executor.acquire();
-      return;
-    }
-    reader.executor.acquire_ready(reader.ready_routes[i]);
-  }
+  if (count != reader.routes.size()) throw std::logic_error("IPC wait set route mismatch");
+  reader.acquire(descriptors);
 }
 bool standalone::ready(void * sub)
 {
-  return static_cast<Reader *>(sub)->ready();
+  auto & reader = *static_cast<Reader *>(sub);
+  return reader.failure || reader.ready();
 }

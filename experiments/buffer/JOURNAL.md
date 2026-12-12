@@ -8647,3 +8647,160 @@ Compared the committed Git trees for all seven shared packages, including
 the rclcpp package inside its source repository. They matched exactly.
 Reused the runtime checks above for unchanged source. Repeating the
 report from saved traces reproduced the original output byte for byte.
+
+## 2026-12-13 — Separate the RMW transport from native Agnocast application support
+
+Use 503078aff as the original full build. Stage A removes the native
+containers, tf2, diagnostic updater and message filter dependencies from a
+disposable archive. The native bridge manager still uses bundled CIE, even
+when the RMW disables its startup. Removing those targets alone therefore
+leaves most of the library intact.
+
+Stage B gives the RMW resolved publisher and subscriber routes directly.
+It no longer constructs a private Agnocast node or spins a native executor.
+A reader normally polls its route eventfds and a cancellation eventfd on
+one thread. The selected direct reader instead uses the ROS wait set.
+Both paths process one kernel batch per ready route and rearm for retained
+data or a continuation. The mapping lock covers the receive ioctl and mmap.
+A retained cloud owns the registrations until its last loan is released.
+
+Native CIE workers need access to Agnocast subscriptions and timers outside
+the ROS wait set. Standalone CIE uses ordinary ROS callback groups, so it
+works with this RMW independently of the native CIE packages. The full build
+still includes both native executor variants and all native application APIs.
+
+For a transport-only workspace export `AGNOCAST_RMW_ONLY=1` before dependency
+resolution and colcon configuration. Leave it unset for native applications.
+Use clean, separate build and install directories. Both profiles provide
+`libagnocast.so` for the same packaged heap hook. The reduced library cannot
+serve a native application and the new RMW needs the corresponding new
+library even in the full profile. The kernel module and heap hook were unchanged.
+The profile still uses rclcpp QoS and logging and the existing tracing support.
+
+Reused the Lyrical Docker root, patched rclcpp, packaged hook, guarded runtime
+launcher, compiled probes and road inputs from the preceding qualification.
+Run from the experiment root with a fresh build/ipc-stage directory.
+
+```bash
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+x=experiments/rmw-agnocast/standalone/road
+i=experiments/rmw-agnocast/standalone/ipc
+q=build/ipc-stage
+bash "$i/rebuild.sh" baseline
+bash "$i/rebuild.sh" A
+bash "$i/rebuild.sh" full
+bash "$i/rebuild.sh" B
+bash build/dispatch/runtime.sh --stripped bash "$i/check.sh" B
+bash build/dispatch/runtime.sh --stripped bash "$i/check.sh" full
+bash "$i/gateway.sh" B
+```
+
+Clang 21 Release (-O3), sequential builds. Wall time sums two package
+invocations. The counts are direct ELF NEEDED entries from readelf -d,
+including transitive link inputs, and do not measure runtime work.
+RSS comes from round 512 of one mixed cloud probe per build.
+
+| Profile | Build s | libagnocast bytes / NEEDED | librmw_agnocast bytes / NEEDED | RSS KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 198.4 | 2759408 / 139 | 600552 / 148 | 65772 |
+| A | 168.4 | 2630456 / 85 | 600552 / 109 | 62740 |
+| Full with new RMW | 208.0 | 2764720 / 139 | 562768 / 147 | 64140 |
+| B | 43.9 | 156600 / 73 | 558672 / 98 | 59264 |
+
+The generated agnocastlib manifest went from 21 build dependencies to six.
+All four passed the topic, service, graph, QoS, deadline, filter, serialized,
+nested message, allocation recovery and 512 padded C/C++ round-trip probes.
+The two updated builds also passed the direct wait probe in all three
+descriptor reuse modes, including a burst over two durability routes, RPC,
+shutdown and deadlines. Both passed cross-process view and loan retention,
+independent mutation and final release. These are RMW checks. Native
+application test suites were not run.
+
+The same eight single-host gateway cases passed with B. Cyclone DDS and
+Zenoh each delivered 20/20 on String export, PointCloud2 export and import,
+and inferred PointCloud2 export. The gateway stayed a separate process.
+
+### Application boundary
+
+The original road fixture selected a native-enabled crop component and
+managed_transform_buffer. Loading the latter against the reduced library
+failed on agnocast::id2_callback_info. A runtime switch cannot change
+compiled symbol references. Rebuilding those two packages with the wrapper
+disabled exposed a second issue. The benchmark patch only requested a host
+view on the wrapper path. The plain ROS path correctly received a CPU buffer
+and failed the host-view assertion. Apply the same explicit backend request
+on both paths. This is a fixture change, outside Autoware Universe.
+
+With the same rebuilt crop and transform components on both arms, the
+coarse-grid replay checked eight launches in build/ipc-stage/clean. Run
+`python3 "$x/qualification-report.py" "$q/clean" --ipc` on those traces.
+All 285 frame signatures matched across both orders and both source types.
+Each C++ run reported 855 synchronizer views with zero input copies. I edited
+a running launcher, causing a shell read error after one baseline run and
+an EOF diagnostic after the final loop. The automatic retry replaced the
+unchecked baseline. The independent report required a successful MCAP check
+and checksums for every selected launch.
+
+| C++ handoff, ms | Original forward / reverse | B forward / reverse |
+| --- | ---: | ---: |
+| Readable median | 2.962 / 2.979 | 4.826 / 4.928 |
+| Readable p95 | 6.263 / 6.243 | 6.822 / 6.749 |
+| Copy complete median | 3.127 / 3.113 | 5.002 / 5.089 |
+| Tracking median | 24.167 / 24.276 | 25.257 / 26.194 |
+| Tracking p95 | 32.567 / 32.491 | 31.753 / 33.276 |
+
+The increase precedes the private copy. This interval includes crop, sync
+and dispatch, so it cannot identify the reader as the cause. Python
+tracking p95 varied from 32.37 to 47.80 ms on the original and 33.46 to
+51.90 ms on B. These controls compare two RMW builds, not native Agnocast.
+Do not promote B on footprint measurements alone. Stage A is independently
+reproducible from the archive and does not depend on this reader change.
+
+### Fresh ROS-only overlay
+
+Use the existing ROS-only base message/buffer install, patched rclcpp,
+standalone CIE, packaged heap hook and ancillary road fixtures. Start a
+new build and install tree under build/ipc-stage/ros. Keep the old full
+install out of the application environment. No native wrapper build is
+needed. Only use the resume argument for a partial build of this profile.
+
+```bash
+experiments/buffer/run-lyrical.sh bash "$i/application.sh"
+experiments/buffer/run-lyrical.sh bash "$i/consumers.sh"
+bash build/dispatch/runtime.sh --stripped bash "$i/check.sh" ros
+mkdir -m 775 "$q/lifecycle"
+bash build/dispatch/runtime.sh --stripped bash "$i/churn.sh" "$q/lifecycle/ros"
+bash "$i/gateway.sh" ros
+bash "$x/qualify.sh" "$q/ros-road" ros
+python3 "$x/qualification-report.py" "$q/ros-road" --ros
+```
+
+The first stripped launch inherited Cyclone DDS before its first ROS CLI
+prefix check. Select rmw_agnocast before that check. The first road run
+also revealed DT_NEEDED entries for libagnocast_thread_configurator.so
+on the previous gyro and tracker libraries despite no undefined native
+Agnocast API symbols. Rebuild both consumers against the ROS-only wrapper
+and verify their CMake cache paths and ELF dependencies. The separate
+consumers.sh step uses the staged tracking source with the same timestamp
+instrumentation as the reference. No original Universe files changed.
+
+The fresh ten-package overlay passed the stripped checks, including the
+ownership and direct wait probes. The dynamic graph saw all 78 raw clouds,
+three loaded ranges and idle shutdown in 63.6 ms. All eight network cases
+passed again. The two checked road runs (final output directory ros-final)
+matched the original 285 per-stamp width, cluster and object counts. The
+C++ readable median was 2.768 ms and p95 was 6.846 ms. This single run
+did not reproduce the earlier median penalty. The application binaries
+changed and the cgroup memory peak reached the 1200 MiB cap on both runs.
+Host MemAvailable stayed above 13 GiB during the fresh builds and checks.
+Treat these results as functional evidence only. A new paired control with
+the same fresh application binaries and memory headroom is needed before
+attributing a latency change to the IPC code.
+
+The conditional build is an experiment for comparing library contents.
+A dedicated RMW tree can expose just the initialization ABI and drop the
+native umbrella header. Keeping the original revision as a control avoids
+having to maintain dual modes. Keep the executor replacement separate
+from any deletion of native application adapters. No standalone changes
+or upstream proposal were made here.

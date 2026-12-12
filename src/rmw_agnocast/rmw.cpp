@@ -313,6 +313,7 @@ static rmw_ret_t take_locked(
     if (!plan || plan->type != r.members || r.library) return RMW_RET_INVALID_ARGUMENT;
   }
   *taken = false;
+  if (r.failure) return r.report_failure();
   if (!r.ready()) return RMW_RET_OK;
   auto & sample = r.pending.front().loan;
   try {
@@ -335,7 +336,7 @@ static rmw_ret_t take_locked(
       wire.restore_metadata(cloud);
       if (r.host_view) {
         auto owner =
-          std::make_shared<Reader::ViewOwner>(Reader::ViewOwner{r.node, r.routes, sample});
+          std::make_shared<Reader::ViewOwner>(Reader::ViewOwner{r.routes, sample});
         // The Buffer exposes just the bytes. Its owner keeps the loan and its native routes alive.
         std::shared_ptr<const std::vector<uint8_t>> bytes(owner, &wire.bytes);
         cloud.data =
@@ -383,7 +384,7 @@ static rmw_ret_t take(
   if (loan && !sub->can_loan_messages) return RMW_RET_UNSUPPORTED;
   if ((!msg && !loan) || !taken) return RMW_RET_INVALID_ARGUMENT;
   auto & r = *static_cast<Reader *>(sub->data);
-  r.before_take();
+  if (auto ret = r.before_take(); ret != RMW_RET_OK) return ret;
   std::lock_guard lock(r.context->mutex);
   return take_locked(r, msg, loan, taken, info, allocation);
 }
@@ -443,7 +444,7 @@ rmw_ret_t rmw_take_sequence(
     }
   }
   auto & reader = *static_cast<Reader *>(sub->data);
-  reader.before_take();
+  if (auto ret = reader.before_take(); ret != RMW_RET_OK) return ret;
   std::lock_guard lock(reader.context->mutex);
   *taken = 0;
   while (*taken < count) {
@@ -722,9 +723,10 @@ rmw_ret_t rmw_take_serialized_message_with_info(
   if (auto ret = check_initialized_handle(sub); ret != RMW_RET_OK) return ret;
   if (!msg || !taken || !info) return RMW_RET_INVALID_ARGUMENT;
   auto & reader = *static_cast<Reader *>(sub->data);
-  reader.before_take();
+  if (auto ret = reader.before_take(); ret != RMW_RET_OK) return ret;
   std::lock_guard lock(reader.context->mutex);
   *taken = false;
+  if (reader.failure) return reader.report_failure();
   if (!reader.ready()) return RMW_RET_OK;
   auto & sample = reader.pending.front();
   rmw_ret_t ret;
