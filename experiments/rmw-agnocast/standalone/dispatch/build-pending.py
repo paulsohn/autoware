@@ -20,6 +20,8 @@ if '--observed' in sys.argv:
     variants = {'observed': ('pending', 'index', 'universe')}
 if '--faults' in sys.argv:
     variants = {'faults': ('faults',)}
+if '--selective' in sys.argv:
+    variants = {'selective': ('selective',)}
 for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)

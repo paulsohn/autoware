@@ -1,0 +1,129 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -45,16 +45,44 @@
+   }
+   return true;
+ }
++// Only non-polling waits register here. The context mutex protects the
++// intrusive list and the borrowed arrays until rmw_wait starts filtering.
++struct BlockedWait
++{
++  const rmw_subscriptions_t * subs;
++  std::condition_variable & changed;
++  BlockedWait * next;
++  bool watches(const void * reader) const
++  {
++    if (!reader) return true;
++    if (subs)
++      for (size_t i = 0; i < subs->subscriber_count; ++i)
++        if (subs->subscribers[i] == reader) return true;
++    return false;
++  }
++};
+ struct Context
+ {
+   std::mutex mutex;
+-  std::condition_variable changed;
++  BlockedWait * blocked = nullptr;
+   std::mutex signals_mutex;
+   std::list<int> signals;
+   /// Wake context waiters, including wait sets blocked on native descriptors.
+   void notify()
+   {
+-    changed.notify_all();
++    {
++      std::lock_guard lock(mutex);
++      wake_locked(nullptr);
++    }
++    notify_pollers();
++  }
++  void wake_locked(const void * reader)
++  {
++    for (auto * w = blocked; w; w = w->next)
++      if (w->watches(reader)) w->changed.notify_one();
++  }
++  void notify_pollers()
++  {
+     std::lock_guard lock(signals_mutex);
+     for (int fd : signals) {
+       while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+--- a/context.cpp
++++ b/context.cpp
+@@ -280,6 +280,7 @@
+ struct LocalWaitSet : rmw_wait_set_t
+ {
+   WaitSignal signal;
++  std::condition_variable changed;
+   bool reuse = false;
+   bool drain = false;
+   /// Associate the wait set with its context and select the eventfd reuse policy.
+@@ -417,11 +418,28 @@
+         awake = active();
+         if (awake || (timeout && Clock::now() >= end)) break;
+       }
+-    } else if (timeout)
+-      awake = s->changed.wait_for(
+-        lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);
+-    else
+-      s->changed.wait(lock, active);
++    } else if (!active()) {
++      auto & changed = static_cast<LocalWaitSet *>(set)->changed;
++      BlockedWait current{subs, changed, s->blocked};
++      s->blocked = &current;
++      // wait and wait_for reacquire lock before returning or throwing.
++      struct Unregister
++      {
++        Context & context;
++        BlockedWait * wait;
++        ~Unregister()
++        {
++          auto ** link = &context.blocked;
++          while (*link != wait) link = &(*link)->next;
++          *link = wait->next;
++        }
++      } unregister{*s, &current};
++      if (timeout)
++        awake = changed.wait_for(
++          lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);
++      else
++        changed.wait(lock, active);
++    }
+   } catch (const std::bad_alloc &) {
+     RMW_SET_ERROR_MSG("native wait allocation failed");
+     return RMW_RET_BAD_ALLOC;
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -382,7 +382,7 @@
+     routes.push_back(
+       std::make_shared<PollSubscription>(
+         node.get(), route + suffix, type, ros_qos(true),
+-        [this](Loan sample) {
++        [this, rpc](Loan sample) {
+           bool rejected = false;
+           {
+             std::lock_guard lock(context->mutex);
+@@ -402,18 +402,13 @@
+               if (!admission_loss && pending.size() == qos.depth) pending.pop_front();
+               pending.push_back({std::move(sample), header, system_ns(), ++sequence});
+             }
++            // RPC readiness and events can belong to a wait with no subscription.
++            if (rpc || rejected || deadline)
++              context->wake_locked(nullptr);
++            else if (!direct)
++              context->wake_locked(this);
+           }
+-          if (direct && !rejected && !deadline) {
+-            // A wait set watching a direct reader always polls its native descriptors.
+-            // Other pollers may need the queued sample after this worker drains the route.
+-            std::lock_guard lock(context->signals_mutex);
+-            for (int fd : context->signals) {
+-              while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+-              }
+-            }
+-          } else {
+-            context->notify();
+-          }
++          context->notify_pollers();
+           if (rejected) {
+             std::lock_guard lock(admission_loss->callback_mutex);
+             if (admission_loss->callback)

@@ -7279,3 +7279,92 @@ completion to immediate CIE at less CPU cost. CIE remains useful for
 independent callbacks that must run during other work. This comparison
 uses one laptop and synthetic processing, with no real-time priorities
 or CPU pinning. It does not establish a universal executor ranking.
+
+## 2026-12-12 — Wake only wait sets watching the admitted subscription
+
+Test whether the ordinary RMW broadcast wakes unrelated executor
+threads. Build a private Release variant across the entire graph.
+Use the preceding executors fixture with ordinary reception, no
+direct-poll configuration and no application changes. Compare CIE
+with immediate checks and single with deferred checks separately
+against their unchanged counterparts. The upstream graph includes a
+CIE synchronizer in both cases. Reverse library order each round.
+
+The selective patch places a condition variable on each wait set.
+Register non-polling waits under the context mutex, before sleeping.
+The registration borrows subscription pointers only until the wait
+returns or unwinds, before readiness filtering can modify the array.
+An ordinary successful admission scans the blocked sets while holding
+the same mutex, notifying every set that contains that reader. RPC,
+rejections, deadline-enabled admissions and general notifications
+remain broad. Keep existing direct descriptor signaling. This avoids
+new per-message allocations but introduces a linear search under the
+context mutex. The private Context layout changes, so rebuild the
+whole candidate library. Compare the saved baseline sources with
+src/rmw_agnocast first. Use the previous build-pending baseline and
+executors fixture, stripped Lyrical root and Docker runtime wrapper.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/pending
+p=build/dispatch/universe/native-dual-history-reuse/selective
+for f in src/rmw_agnocast/*.{cpp,hpp}; do cmp "$f" "$d/baseline/${f##*/}"; done
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --selective
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" selective
+bash "$e/selective.sh"
+python3 "$e/executors.py" "$p" --selective > "$e/selective.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-waiters.py" --selective
+for arm in baseline selective; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" "$arm" waiters
+done
+```
+
+The candidate passed topic event, coalescing, unread teardown,
+overflow, typed take and deadline checks. Both direct routes with
+three descriptor policies each passed timeout, simultaneous guard and
+data, independent take, burst ordering, RPC, deadline and shutdown.
+
+All 24 graph launches verified 2,496 output groups and 6,240 input
+views. Minimum host MemAvailable was 14,665 MiB during graph runs
+and 14,356 MiB across builds. The new CSV and the earlier executor
+matrix reproduced byte for byte.
+
+Late complete groups, median / p95 in ms pooled over 96 samples per
+row. CPU is the median sink process time per 104-group launch.
+
+| Receiver and work | Library | Both inputs | Work done | CPU ms |
+|---|---|---|---|---:|
+| CIE immediate | Baseline | 1.347 / 1.650 | 1.744 / 2.048 | 98.7 |
+| CIE immediate | Selective | 1.268 / 1.527 | 1.662 / 1.960 | 97.1 |
+| Single deferred | Baseline | 1.360 / 1.751 | 1.746 / 2.149 | 77.9 |
+| Single deferred | Selective | 1.322 / 1.659 | 1.709 / 2.048 | 77.3 |
+
+With CIE the paired late median completion time fell in four of six
+rounds (median difference −89 µs) and CPU fell in five (−4.9 ms).
+Across all complete groups after four outputs the completion median
+fell in only three rounds (−13 µs). For single the late completion
+median fell in three rounds (+8 µs median difference), and the longer
+window improved in four (−72 µs). Each graph includes multiple RMW
+processes, so these results do not isolate the final hop.
+
+The separate waiter probe intercepts pthread_cond_wait on the three
+test threads. Two independent wait sets block on the same reader and
+a third on an idle reader. Both interested waits must report ready
+before a single take. Empty the queue and check for duplicates each
+time. Repeat the last two commands above in reverse then original
+order. All three runs per library delivered 64 samples, passed 128
+matching waits and released all three waiters on shutdown. The idle
+thread returned from the condition variable 66 times on baseline
+and twice on selective in every run, including shutdown. The probe
+does not attribute the two residual returns.
+
+Keep this as an experimental patch. The wakeup reduction is repeatable,
+but latency evidence is mixed. Before promotion, measure the cost of
+scanning larger overlapping wait sets and stress concurrent teardown,
+timeouts and mixed descriptor waits. The current private variant also
+checks readiness twice before blocking. No new production policy or
+executor requirement follows from this run.

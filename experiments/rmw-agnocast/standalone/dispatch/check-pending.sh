@@ -10,8 +10,13 @@ out=/ws/build/dispatch/pending
 export LD_LIBRARY_PATH="$out/$1:/ws/build/dispatch/control:$LD_LIBRARY_PATH"
 probe=check
 if [[ $1 == index ]]; then probe=check-index; fi
-if [[ $1 != baseline ]]; then export CHECK_PENDING_COUNT=1; fi
+if [[ $1 != baseline && $1 != selective ]]; then export CHECK_PENDING_COUNT=1; fi
 run=(timeout -k 2 20 env LD_PRELOAD=/ws/build/rehearsal-confirm/libagnocast_heaphook.so)
+if [[ ${2:-} == waiters ]]; then
+  unset AGNOCAST_RMW_POLL_TOPIC
+  ROS_DISABLE_LOANED_MESSAGES=1 "${run[@]}" "$out/waiters"
+  exit
+fi
 ROS_DISABLE_LOANED_MESSAGES=1 "${run[@]}" "$out/$probe" topics
 export ROS_DISABLE_LOANED_MESSAGES=0 AGNOCAST_RMW_POLL_TOPIC=/poll_check_topic
 "${run[@]}" build/rehearsal-confirm/contract-probes/deadline_check /contract_deadline
