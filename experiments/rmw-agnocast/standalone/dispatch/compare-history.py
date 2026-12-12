@@ -7,7 +7,8 @@ from statistics import median
 import sys
 
 root = Path(sys.argv[1])
-dual = sys.argv[2:] == ['--dual']
+dual = '--dual' in sys.argv[2:]
+rates = ('double',) if '--double' in sys.argv[2:] else ('nominal', 'double')
 windows = {'startup': (0, 4), 'early': (4, 24), 'middle': (24, 72),
            'late': (72, 104), 'after_four': (4, 104)}
 arms = ('native', 'standalone')
@@ -76,7 +77,7 @@ def summarize(rate, arm, number, runs, window):
 
 
 rows = []
-for rate in ('nominal', 'double'):
+for rate in rates:
     runs = {arm: [read(rate, arm, n) for n in range(1, 7)] for arm in arms}
     for window in windows:
         paired, pooled = {}, {}

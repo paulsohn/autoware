@@ -25,7 +25,7 @@ if [[ ${1:-} == native ]]; then
   if [[ ${3:-} == stages ]]; then
     sed -i '/^ros2 launch/i export LD_LIBRARY_PATH=/ws/build/dispatch/universe/native-stages:$LD_LIBRARY_PATH' "$script"
   fi
-  if [[ ${3:-} == reuse-trace ]]; then
+  if [[ ${3:-} == reuse-*trace ]]; then
     sed -i "s|^ros2 launch [^ ]*|bash $s/dispatch/buffered-launch.sh native $4|" "$script"
   fi
   TIMEFORMAT="graph_cpu %U %S"
@@ -44,16 +44,17 @@ if [[ ${3:-} == stages ]]; then
 fi
 out="$u/${1:-results}"
 mkdir "$out"
-if [[ ${3:-} == reuse-trace ]]; then mkdir "$out"/{buffered,control}; fi
+if [[ ${3:-} == reuse-*trace ]]; then mkdir "$out"/{buffered,control}; fi
 for ((round=1; round<=rounds; ++round)); do
   rates=(nominal double)
   arms=(native standalone)
   if ((round % 2 == 0)); then rates=(double nominal); arms=(standalone native); fi
+  if [[ ${3:-} == reuse-receiver-trace ]]; then rates=(double); fi
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE
     if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
     modes=(original)
-    if [[ ${3:-} == reuse-trace ]]; then
+    if [[ ${3:-} == reuse-*trace ]]; then
       modes=(control buffered)
       if ((round % 4 == 2 || round % 4 == 3)); then modes=(buffered control); fi
     fi
@@ -61,6 +62,7 @@ for ((round=1; round<=rounds; ++round)); do
       folder=$out
       if [[ $mode != original ]]; then folder=$out/$mode; fi
       for arm in "${arms[@]}"; do
+        if [[ ${3:-} == reuse-receiver-trace && $mode == buffered ]]; then mode=receiver; fi
         log="$folder/$rate-$arm-$round.log"
         (
           isolate=()

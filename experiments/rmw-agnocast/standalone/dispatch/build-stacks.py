@@ -10,7 +10,7 @@ out = root / 'build/dispatch/stacks'
 if '--detail' in sys.argv:
     out = out / 'detail'
 out.mkdir(parents=True, exist_ok=True)
-if '--self' not in sys.argv and '--pending' not in sys.argv:
+if '--self' not in sys.argv and '--pending' not in sys.argv and '--receiver' not in sys.argv:
     subprocess.run(['gcc', '-O3', '-shared', '-fPIC', '-Wall', '-Wextra',
                     Path(__file__).with_name('stack-hooks.c'), '-o', out / 'hooks.so', '-ldl'], check=True)
 
@@ -45,6 +45,18 @@ def instrument(build, target, sources, changes):
     subprocess.run(link, cwd=build, check=True)
 
 
+if '--receiver' in sys.argv:
+    out = root / 'build/dispatch/universe/tagged'
+    out.mkdir(exist_ok=True)
+    instrument('tutorial-clean-03baee9/build/agnocastlib', 'agnocast',
+               'src/core/agnocast/src/agnocastlib', {
+        'src/agnocast_callback_info.cpp': [
+            ('#define RECEIVE_MARK(stage) ((void)0)', '#define RECEIVE_MARK(stage) path_mark(stage, 0, 0)'),
+            ('RECEIVE_MARK("invoke");', '''const auto & topic = callback_info.topic_name;
+    const bool cloud = topic == "/output" || topic.find("/output/") != std::string::npos;
+    path_mark(cloud ? "cloud" : "other", entry_id, entry_addr);''')],
+    })
+    sys.exit(0)
 if '--self' not in sys.argv and '--pending' not in sys.argv:
     instrument('tutorial-clean-03baee9/build/agnocastlib', 'agnocast',
                'src/core/agnocast/src/agnocastlib', {

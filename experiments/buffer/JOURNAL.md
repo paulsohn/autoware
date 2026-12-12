@@ -6900,3 +6900,85 @@ These intervals overlap. Their medians cannot be summed or attributed
 solely to rclcpp. Next isolate one steady-state receiver with markers
 around wakeup, take and callback dispatch before changing either
 executor. Keep the early publication behavior separate.
+
+## 2026-12-12 — Follow the output cloud through one receiver at 20 Hz
+
+Keep the three-LiDAR workload and reusable private copy. Focus on
+the final hop at the higher rate, where buffered and control results
+differed most. Only the output sink loads the extra receiver probe.
+The native sink uses bundled CIE. The standalone sink spins a
+single-threaded rclcpp executor with both /output and /output_info.
+The standalone CIE setting in this graph selects the synchronizer.
+
+An initial trace had two Agnocast callbacks per output on standalone.
+A timestamp alone cannot distinguish the cloud from metadata. Editing
+the running launch script also interrupted that preliminary series.
+Discard the trial, label the native cloud invocation by route and the
+successful rcl_take by ROS topic, and repeat all controls. Use the
+earlier native stage components, reusable receiver builds, stage buffer
+and the Release agnocastlib object tree used by build-stacks.py.
+Recompile only the callback object in a private library. Capture worker
+identity with each event and use the same system clock as the stage
+markers. Alternate launch and probe order as above.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+p=$u/native-dual-history-reuse/tagged
+experiments/buffer/run-lyrical.sh bash "$e/build-receiver.sh"
+bash "$e/compare-history.sh" tagged dual reuse-receiver-trace
+for mode in control buffered; do
+  python3 "$e/compare-history.py" "$p/$mode" --double --dual > "$e/receiver-$mode.csv"
+done
+python3 "$e/receiver.py" "$p/buffered" > "$e/receiver.csv"
+```
+
+Join each output publication to its sink by header stamp. Within each
+publication interval match the cloud callback to the preceding successful
+epoll_wait on that worker. This is userspace return, not the scheduler's
+wakeup timestamp. The invoke marker precedes the native application
+adapter or the standalone RMW queue callback. For standalone, locate the
+cloud's successful take and preceding wait returns on the executor thread.
+The signed interval to rmw_wait return can include queue admission, thread
+scheduling and work on metadata. Native calls the adapter directly and
+has no equivalent cloud rcl_take. The tag check after take is included
+in the final dispatch interval.
+
+All 24 launches verified 2,496 output groups and 6,240 input views.
+Minimum host MemAvailable was 14,958 MiB. All three reports reproduced
+byte for byte, as did the previous dual-rate control and buffered
+reports. Controls emitted no stage or receiver events.
+
+For the 96 late complete clouds per stack the untraced pooled T1
+median / p95 ratios were 1.132 / 0.985. T2 ratios were 1.122 / 0.987.
+Each metric met 1.2× in five of six pairs. Traced T1 ratios were
+1.148 / 1.090. Treat the trace as diagnostic.
+
+Median of six per-launch medians in µs, indices 72–103, complete only.
+
+| Interval | Native | Standalone |
+|---|---:|---:|
+| Output publish return to worker epoll return | 3.19 | 15.68 |
+| Worker epoll return to loan callback invocation | 16.98 | 13.75 |
+| Loan callback invocation to sink entry | 2.98 | 26.43 |
+| Worker epoll return to sink entry | 20.56 | 44.87 |
+| Output publish start to sink entry | 72.65 | 120.94 |
+
+On standalone the median interval from loan invocation to the wait
+return preceding the cloud take was 16.35 µs. The subsequent intervals
+were 0.32 µs to rcl_wait return, 1.79 µs to rcl_take entry, 2.61 µs
+inside rcl_take and 0.60 µs from take return to sink entry. The
+medians describe separate distributions and do not add up.
+
+Metadata was taken first in 32 of 96 late complete groups. In all
+five rounds with both orders, the loan-to-sink median was higher
+when metadata came first (31.1–43.8 µs vs 15.7–24.1 µs). The sixth
+cloud-only-first round measured 25.6 µs. Order was observed, not
+randomized. Worker timing may influence both order and latency.
+The interval after take is a small target here. Next compare ordinary
+and direct polling of /output on the same standalone sink, keeping
+metadata enabled, and check the order distribution alongside T1/T2.
