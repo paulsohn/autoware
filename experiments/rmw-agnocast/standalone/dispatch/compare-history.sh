@@ -34,7 +34,7 @@ if [[ ${1:-} == native ]]; then
 fi
 bash "$s/check-universe-o3.sh" lidar --cie-regression
 export BUFFER_RUNTIME_ONLY=1 SYNC_SHORT_WAIT=1 ROS_DOMAIN_ID=173
-unset SYNC_STAGE_TRACE SYNC_EXTENDED SYNC_DRAIN_TOP SYNC_RECORDER_DEEP_HISTORY
+unset SYNC_COMPLETION SYNC_STAGE_TRACE SYNC_EXTENDED SYNC_DRAIN_TOP SYNC_RECORDER_DEEP_HISTORY
 unset AGNOCAST_RMW_POLL_TOPIC AGNOCAST_RMW_READY_ROUTE AGNOCAST_RMW_REUSE_WAIT_FD
 unset SYNC_TYPED_CROP_CONTROL SYNC_STANDALONE_OWNERSHIP SYNC_CIE_EXECUTABLE
 if [[ ${3:-} == stages ]]; then
@@ -42,9 +42,16 @@ if [[ ${3:-} == stages ]]; then
   export SYNC_STAGE_TRACE=1
   rounds=2
 fi
+if [[ ${3:-} == reuse-completion-trace || ${3:-} == reuse-pair-trace ]]; then
+  export SYNC_COMPLETION=completion
+  if [[ $3 == reuse-pair-trace ]]; then export SYNC_COMPLETION=completion-pair; fi
+  set -- "$1" "$backend" reuse-fast-trace
+fi
 out="$u/${1:-results}"
 mkdir "$out"
-if [[ ${3:-} == reuse-*trace ]]; then mkdir "$out"/{buffered,control}; fi
+second=buffered
+if [[ ${SYNC_COMPLETION:-} == completion-pair ]]; then second=deferred; fi
+if [[ ${3:-} == reuse-*trace ]]; then mkdir "$out/control" "$out/$second"; fi
 for ((round=1; round<=rounds; ++round)); do
   rates=(nominal double)
   arms=(native standalone)
@@ -72,8 +79,8 @@ for ((round=1; round<=rounds; ++round)); do
     if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
     modes=(original)
     if [[ ${3:-} == reuse-*trace ]]; then
-      modes=(control buffered)
-      if ((round % 4 == 2 || round % 4 == 3)); then modes=(buffered control); fi
+      modes=(control "$second")
+      if ((round % 4 == 2 || round % 4 == 3)); then modes=("$second" control); fi
     fi
     for mode in "${modes[@]}"; do
       folder=$out

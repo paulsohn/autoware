@@ -8,6 +8,12 @@ src = Path('/ws/src/universe_sync_benchmark')
 build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
 target = Path('CMakeFiles/sync_fixture.dir')
 out = Path('/ws/build/dispatch/universe/sink')
+paired = '--paired' in sys.argv
+if paired:
+    sys.argv.remove('--paired')
+completion = '--completion' in sys.argv
+if completion:
+    sys.argv.remove('--completion')
 reuse = '--reuse' in sys.argv
 if reuse:
     sys.argv.remove('--reuse')
@@ -34,6 +40,10 @@ if reuse:
 if probe:
     assert dual
     out = out.with_name(out.name + '-faults')
+if completion:
+    assert reuse and not native and not probe
+    out = out.with_name('completion-pair' if paired else 'completion')
+assert not paired or completion
 out.mkdir()
 text = (src / 'fixture.cpp').read_text()
 sub = '  auto sub = node->create_subscription<Cloud>("/output", qos, receive);'
@@ -101,6 +111,45 @@ if probe:
     text = text.replace('    std::cout << "copied,"',
                         '    std::cout << "faults," << seq << "," << faults.at(stamp) << std::endl;\n'
                         '    std::cout << "copied,"')
+if completion:
+    text = '#include <unistd.h>\n' + text
+    for marker, addition in [
+        ('  auto status = node->create_subscription<Info>', '  std::map<int64_t, int64_t> metadata;'),
+        ('    check(infos.emplace', '    const auto seen = node->now().nanoseconds();'),
+        ('    ++info_count;', '    metadata.emplace(rclcpp::Time(m->header.stamp).nanoseconds(), seen);'),
+        ('    std::ofstream(path / "sink-ready")', Path(__file__).with_name('completion.inc').read_text()),
+        ('    std::ifstream in(path / "stamps");', Path(__file__).with_name('completion-end.inc').read_text()),
+        ('    std::cout << "copied,"', '    std::cout << "metadata," << seq << "," << metadata.at(stamp) - stamp << std::endl;'),
+    ]:
+        assert text.count(marker) == 1, marker
+        text = text.replace(marker, addition + '\n' + marker)
+if paired:
+    # Both arms validate the same private bytes. Release the loan in the
+    # cloud callback even if the point checks run in the metadata callback.
+    start = text.index('    auto & offsets = verified[stamp];')
+    end = text.index('  // The verifier consumes', start)
+    checks = text[start:end]
+    text = text[:start] + '  };\n' + text[end:]
+    marker = '  auto receive = [&](Cloud::ConstSharedPtr c) {'
+    assert text.count(marker) == 1
+    text = text.replace(marker, '''  const bool defer = std::getenv("SYNC_DEFER_POINTS") != nullptr;
+  std::cout << "defer_points=" << defer << std::endl;
+  int64_t pending = 0;
+  auto check_points = [&](int64_t stamp) {
+    if (pending != stamp || (defer && !infos.count(stamp))) return;
+    const auto & c = *local;
+    const auto & bytes = static_cast<const std::vector<uint8_t> &>(c.data);
+    const int seq = sequence.at(stamp);
+    pending = 0;
+''' + checks + marker + '''
+    check(!pending, "unverified private buffer would be overwritten");''')
+    marker = '    verify_payload(*c, cloud_count.load(), stamp);'
+    assert text.count(marker) == 1
+    text = text.replace(marker, marker + '\n    pending = stamp;\n    check_points(stamp);')
+    text = text.replace('    ++info_count;', '''    check_points(rclcpp::Time(m->header.stamp).nanoseconds());
+    ++info_count;''')
+    text = text.replace('  const auto spin_ns =', '''  check(!pending && verified.size() == size_t(sets), "missing point checks");
+  const auto spin_ns =''')
 (out / 'fixture.cpp').write_text(text)
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)

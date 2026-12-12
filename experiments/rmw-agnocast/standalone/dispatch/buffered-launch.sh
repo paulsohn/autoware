@@ -7,6 +7,12 @@ arm=$1
 mode=$2
 shift 2
 launch=$u/dual-history-reuse/sink.launch.py
+if [[ -n ${SYNC_COMPLETION:-} ]]; then launch=$u/$SYNC_COMPLETION/sink.launch.py; fi
+unset SYNC_DEFER_POINTS
+if [[ $mode == deferred ]]; then
+  export SYNC_DEFER_POINTS=1
+  mode=control
+fi
 if [[ $arm == native ]]; then launch=$u/native-dual-history-reuse/sink.launch.py; fi
 if [[ $mode != control ]]; then
   export SYNC_STAGE_TRACE=1
@@ -14,6 +20,9 @@ if [[ $mode != control ]]; then
   launch=/tmp/buffered.launch.py
   if [[ $mode == receiver ]]; then
     sed -i '/^    sink = Node/i\    sink_env.update(PATH_STACK_LOG="/tmp/receiver.csv", LD_PRELOAD=env["LD_PRELOAD"] + ":/ws/build/dispatch/universe/tagged/receiver.so:/ws/build/dispatch/universe/tagged/libagnocast.so")' "$launch"
+    if [[ ${SYNC_COMPLETION:-} == completion ]]; then
+      sed -i 's@universe/tagged/receiver.so@universe/completion/receiver.so@' "$launch"
+    fi
   fi
 fi
 if [[ $arm == direct ]]; then
