@@ -109,6 +109,8 @@ struct Writer : Endpoint
   void publish_bytes(const rmw_serialized_message_t & bytes);
   /// Construct the host representation of a point cloud in a native loan and publish it.
   void publish_cloud(const Cloud & cloud);
+  /// Publish a validated C cloud whose data is an ordinary byte sequence.
+  void publish_cloud(const sensor_msgs__msg__PointCloud2 & cloud);
   /// Destroy the message according to its wire representation and release its storage.
   void destroy(void * p);
   /// Return an unpublished loan and destroy its application-side contents.

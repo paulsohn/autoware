@@ -1,10 +1,17 @@
 #pragma once
 #include <sensor_msgs/msg/point_cloud2.hpp>
+#include <sensor_msgs/msg/detail/point_cloud2__struct.h>
 
 // Same-host CPU transport. Only strings, vectors and values cross processes.
 using Cloud = sensor_msgs::msg::PointCloud2;
 struct HostCloud
 {
+  /// Check generated C string and sequence storage before publication.
+  static bool valid_c_input(const sensor_msgs__msg__PointCloud2 & msg);
+  /// Copy a validated plain C cloud into the active shared-memory loan.
+  explicit HostCloud(const sensor_msgs__msg__PointCloud2 & msg);
+  /// Restore a private, independently owned C message for a plain sequence reader.
+  void restore_c(sensor_msgs__msg__PointCloud2 & dst) const;
   /// Copy cloud metadata and payload into the host transport representation.
   explicit HostCloud(const Cloud & msg)
   : header(msg.header),

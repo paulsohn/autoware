@@ -240,20 +240,36 @@ void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
   send(std::move(loan));
 }
 
+/// Construct all owned fields while the thread is allocating from the publisher pool.
+template<class Message>
+static void send_cloud(Writer & writer, const Message & cloud)
+{
+  auto loan = writer.native.borrow_loaned_message(writer.wire_size() + sizeof(SampleHeader));
+  HostCloud * wire = nullptr;
+  try {
+    wire = new (loan.get()) HostCloud(cloud);
+    if (const char * path = std::getenv("AGNOCAST_VIEW_ADDRESS_FILE"))
+      std::ofstream(path) << reinterpret_cast<uintptr_t>(wire->bytes.data());
+  } catch (...) {
+    writer.native.cancel_message(std::move(loan), [wire](void * p) {
+      if (wire) wire->~HostCloud();
+      ::operator delete(p);
+    });
+    throw;
+  }
+  writer.send(std::move(loan));
+}
+
 void Writer::publish_cloud(const Cloud & cloud)
 {
   if (cloud.data.get_backend_type() != "cpu")
     throw std::runtime_error("standalone cloud transport currently requires CPU data");
-  auto loan = native.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
-  try {
-    auto wire = new (loan.get()) HostCloud(cloud);
-    if (const char * path = std::getenv("AGNOCAST_VIEW_ADDRESS_FILE"))
-      std::ofstream(path) << reinterpret_cast<uintptr_t>(wire->bytes.data());
-  } catch (...) {
-    native.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
-    throw;
-  }
-  send(std::move(loan));
+  send_cloud(*this, cloud);
+}
+
+void Writer::publish_cloud(const sensor_msgs__msg__PointCloud2 & cloud)
+{
+  send_cloud(*this, cloud);
 }
 
 void Writer::destroy(void * p)
