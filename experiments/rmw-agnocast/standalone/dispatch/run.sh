@@ -6,10 +6,12 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle or matched} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail or reference} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
+  detail) rounds=4 ;;
+  stacks|reference) rounds=6 ;;
   matched) rounds=8 ;;
   timed) rounds=3 ;;
   *) exit 2 ;;
@@ -36,6 +38,11 @@ for ((round=1; round<=rounds; ++round)); do
   elif [[ $2 == idle ]]; then
     arms=(remote nearby)
     if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=(nearby remote); fi
+  elif [[ $2 == detail ]]; then
+    arms=(separate)
+  elif [[ $2 == stacks || $2 == reference ]]; then
+    arms=(native_separate separate)
+    if ((round%2==0)); then arms=(separate native_separate); fi
   elif [[ $2 == matched ]]; then
     # Balance position and immediate predecessor, then reverse the order of rounds.
     case $round in
@@ -106,9 +113,18 @@ for ((round=1; round<=rounds; ++round)); do
           rcl="$dispatch/rcl/${1%-timed}"
           export LD_LIBRARY_PATH="$rcl:$LD_LIBRARY_PATH" ;;
       esac
+      if [[ $3 == stacks || $3 == detail ]]; then
+        cpp=control-timed
+        export PATH_BENCH_STACK="$dispatch/stacks"
+        if [[ $3 == detail ]]; then PATH_BENCH_STACK="$PATH_BENCH_STACK/detail"; fi
+        export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
+      fi
       export LD_LIBRARY_PATH="$dispatch/$cpp:$LD_LIBRARY_PATH"
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
       ldd "$probe" | grep -F "librclcpp.so => $dispatch/$cpp/"
+      if [[ $3 == stacks || $3 == detail ]]; then
+        ldd "$probe" | grep -F "libagnocast.so => $PATH_BENCH_STACK/"
+      fi
       if [[ -n ${rcl:-} ]]; then ldd "$probe" | grep -F "librcl.so => $rcl/"; fi
       python3 experiments/rmw-agnocast/path-case.py "$probe" \
         /ws/build/rehearsal-confirm/libagnocast_heaphook.so "$mode" "$2"

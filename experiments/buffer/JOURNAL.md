@@ -5334,3 +5334,86 @@ idle suppression as a way to close the relative gap. The intervention also
 changes frequency and sibling contention. It cannot identify which
 mechanism dominates. Next compare route acquisition and work after wakeup
 on both stacks under matched placement before changing executor code.
+
+## 2026-12-12 — From publish ioctl to the Path callback
+
+The [idle report](../rmw-agnocast/standalone/dispatch/IDLE.md) covers CPU
+placement separately. For this comparison pin writer and reader processes
+to CPUs 4 and 5. Use no auxiliary timer. Compare bundled native CIE with
+standalone CIE on the same 10 Hz Path. Keep direct blocking wait, ready
+routes and drained eventfd. Use the preceding Lyrical Docker runner,
+private control and control-timed rclcpp builds and the float-copy-adoption
+RMW. The agnocastlib object tree in tutorial-clean-03baee9 matches the
+installed gateway-index-lookup library build ID d35c10c499b82705a75949ba6f40c6bcee57125e.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+d=build/dispatch/stacks
+e=experiments/rmw-agnocast/standalone/dispatch
+experiments/buffer/run-lyrical.sh python3 "$e/build-stacks.py"
+bash "$e/run.sh" "$d/pairs" stacks
+bash "$e/run.sh" "$d/reference" reference
+experiments/buffer/run-lyrical.sh python3 "$e/build-stacks.py" --detail
+bash "$e/run.sh" "$d/breakdown" detail
+python3 "$e/stacks.py" "$d/pairs" "$d/reference" "$d/breakdown" > "$d/stacks.csv"
+```
+
+Recompile private Release objects and relink in the guarded container.
+Record monotonic timestamps on either side of the publish ioctl, at
+epoll_wait or ppoll return, in receive_and_execute_message, at standalone
+queue insertion and in executor dispatch. Use the writer address and
+Agnocast entry ID to associate the loan with its publication. Verify
+matching clock and latency records, monotonic order, and exact coverage of
+each frame by contiguous intervals. Six alternating pairs per batch,
+50 steady frames per launch after ten warmups. Retain all outliers.
+
+| Median / p95 µs | Native | Standalone |
+| --- | ---: | ---: |
+| No probes | 44.42 / 59.69 | 66.97 / 100.87 |
+| Probes enabled | 42.30 / 62.40 | 73.13 / 112.30 |
+| Publish stamp to blocking wait return | 18.82 / 31.95 | 28.38 / 41.37 |
+| Wait return to common receive function | 10.21 / 17.67 | 5.89 / 7.89 |
+| Receive ioctl | 7.27 / 10.33 | 8.13 / 11.38 |
+| Loan creation to invocation marker | 0.71 / 1.26 | 1.10 / 1.75 |
+| Wait return to invocation marker | 20.53 / 33.31 | 19.02 / 28.60 |
+| Invocation marker to application callback | 0.53 / 0.86 | 26.16 / 40.48 |
+
+The invocation marker follows native loan creation just before the
+registered callback. Native enters the application. Standalone enters the
+queue admission callback. The publisher ioctl signals eventfds in the
+kernel, so exact signal time is unavailable. The median lower and upper
+bounds on signal-to-wait-return are 8.02–17.29 µs native and 12.53–23.66 µs
+standalone. These overlap. A difference before wakeup cannot be assigned
+to the scheduler alone.
+
+The uninstrumented standalone median and p95 were 1.51× and 1.69× native.
+Five of 300 standalone samples exceeded 200 µs, including one at 2.35 ms.
+One native sample exceeded 200 µs. The traced and reference batches ran
+separately. Probe effects and host variation can change the gap. Use
+traces to rank candidates, without adding medians or promising a speedup.
+
+Standalone post-loan medians were 2.37 µs to queue the sample, 9.80 µs
+from there until the executor's wait returned, 7.84 µs to enter take,
+3.01 µs in take, 0.30 µs to prepare shared ownership and 2.80 µs until
+callback entry. The last ownership interval includes the take tracepoint.
+The final callback return and last-owner release occur outside this metric.
+
+Four further standalone runs measured 9.88 µs from queue insertion to
+executor wait return. In [the interval data](../rmw-agnocast/standalone/dispatch/stacks.csv),
+signal_signalled covers the loop over context eventfds (2.24 µs),
+admitted_routes covers unwinding the admission callback and acquisition
+(1.26 µs), routes_active covers relocking and readiness (1.70 µs),
+active_filtered includes filtering the ready set (0.34 µs), and
+filtered_wait spans RMW cleanup through RCL and the C++ wait return
+(3.63 µs). These traces do not isolate any one cleanup operation.
+
+All 28 launches verified 60 frames. Minimum host MemAvailable during
+launches was 15902 MiB. Investigate self-notification first: determine
+whether the current waiter needs its own eventfd write when it just
+admitted this sample. Preserve all other waiters, callbacks, deadlines,
+concurrent takes and lost-wakeup protection. No change to transport,
+executor policy or production libraries was adopted.

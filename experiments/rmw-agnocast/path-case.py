@@ -73,6 +73,10 @@ with tempfile.TemporaryDirectory() as directory:
 
     if wakeup := os.environ.get("PATH_BENCH_WAKEUP"):
         reader_env["LD_PRELOAD"] = wakeup + ":" + reader_env["LD_PRELOAD"]
+    if stack := os.environ.get("PATH_BENCH_STACK"):
+        for role, child in (("reader", reader_env), ("writer", env)):
+            child["LD_PRELOAD"] = stack + "/hooks.so:" + child["LD_PRELOAD"]
+            child["PATH_STACK_LOG"] = str(Path(prefix + "." + role).resolve())
     reader = spawn("reader", mode, reader_env)
     try:
         if mode == "standalone-cie" and (subject := env.get("BUFFER_BENCHMARK_SUBJECT")):
@@ -117,7 +121,7 @@ with tempfile.TemporaryDirectory() as directory:
         return [list(map(int, line.split())) for line in lines]
 
     tx, rx = records("writer"), records("reader")
-    if prefix_trace:
+    if prefix_trace or stack:
         with open(prefix + ".clocks", "x") as f:
             csv.writer(f, lineterminator="\n").writerows((a[0], b[0], a[1]) for a,b in zip(tx,rx))
     if wakeup or os.environ.get("PATH_TIMING_FILE"):

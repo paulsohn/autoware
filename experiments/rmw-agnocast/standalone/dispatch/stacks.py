@@ -1,0 +1,113 @@
+"""Compare the same publication and receive boundaries on native and standalone CIE."""
+import csv
+from collections import defaultdict
+from math import ceil
+from pathlib import Path
+from statistics import mean, median
+import sys
+
+
+def rows(path):
+    with path.open() as stream:
+        return list(csv.reader(stream))
+
+
+def events(path):
+    return [(name, int(t), int(entry), int(addr)) for name, t, entry, addr in rows(path)]
+
+
+def trace(base, native, log, latencies):
+    reader = events(base.with_suffix('.reader'))
+    writer = events(base.with_suffix('.writer'))
+    clocks = rows(base.with_suffix('.clocks'))
+    dispatch = [list(map(int, line.split()[1:])) for line in log if line.startswith('dispatch ')]
+    assert len(clocks) == 60 and len(dispatch) == (0 if native else 60)
+    poll = 'epoll' if native else 'ppoll'
+    detail = base.parent.name == 'breakdown'
+    extra = ('signal', 'signalled', 'admitted', 'routes', 'active', 'filtered') if detail else ()
+    for i, row in enumerate(clocks):
+        tx, rx, address = map(int, row)
+        assert rx - tx == latencies[i]
+        marks = {}
+        loan = None
+        for name, t, entry, addr in reader:
+            if tx <= t <= rx and name in (poll, 'receive', 'ioctl_in', 'ioctl_out',
+                                          'create_loan', 'invoke', 'queued', *extra):
+                if name in marks:
+                    raise ValueError(f'{base} frame {i}: multiple {name} events')
+                marks[name] = t
+                if name == 'invoke':
+                    assert addr == address
+                    loan = entry
+        wake = marks[poll]
+        begin, = [t for name, t, _, addr in writer
+                  if name == 'publish_in' and addr == address and tx <= t <= wake]
+        end, = [t for name, t, entry, addr in writer
+                if name == 'publish_out' and entry == loan and addr == address and t >= begin]
+        # The driver signals within the ioctl. The reader may resume before the writer returns.
+        stages = [('publish', tx), ('enter', begin), ('wake', wake),
+                  ('receive', marks['receive']), ('ioctl', marks['ioctl_in']),
+                  ('received', marks['ioctl_out']), ('create', marks['create_loan']),
+                  ('invoke', marks['invoke'])]
+        if not native:
+            stages.append(('queued', marks['queued']))
+            stages.extend((name, marks[name]) for name in extra)
+            stages.extend(zip(('wait', 'selected', 'execute', 'take', 'taken', 'owner'), dispatch[i], strict=True))
+        stages.append(('callback', rx))
+        spans = {a + '_' + b: y-x for (a, x), (b, y) in zip(stages, stages[1:])}
+        if min(spans.values()) < 0 or sum(spans.values()) != rx - tx:
+            raise ValueError(f'{base} frame {i}: inconsistent timestamps {stages}')
+        spans.update(total=rx-tx, publish_wake=wake-tx, wake_invoke=marks['invoke']-wake,
+                     invoke_callback=rx-marks['invoke'], signal_lower=max(0, wake-end),
+                     signal_upper=wake-begin)
+        if not native:
+            spans['wait_take'] = dispatch[i][3] - dispatch[i][0]
+            if detail:
+                spans['queued_wait'] = dispatch[i][0] - marks['queued']
+        if i >= 10:
+            yield spans
+
+
+def stats(samples):
+    return [round(v / 1000, 3) for v in
+            (median(samples), sorted(samples)[ceil(.95 * len(samples))-1], mean(samples))]
+
+
+output = csv.writer(sys.stdout, lineterminator='\n')
+output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
+for arg in sys.argv[1:]:
+    directory = Path(arg)
+    if directory.name not in ('pairs', 'reference', 'breakdown'):
+        raise ValueError(directory)
+    timed = directory.name != 'reference'
+    detail = directory.name == 'breakdown'
+    arms = ('separate',) if detail else ('native_separate', 'separate')
+    for arm in arms:
+        pooled = defaultdict(list)
+        for trial in range(1, 5 if detail else 7):
+            base = directory / f'{arm}-10hz-{trial}'
+            log = base.with_suffix('.log').read_text().splitlines()
+            cpp = 'control-timed' if timed else 'control'
+            assert any(f'librclcpp.so => /ws/build/dispatch/{cpp}/' in line for line in log)
+            if timed:
+                hooks = '/ws/build/dispatch/stacks/detail' if detail else '/ws/build/dispatch/stacks'
+                assert any(f'libagnocast.so => {hooks}/libagnocast.so' in line for line in log)
+            assert any(line.startswith('Minimum host MemAvailable') for line in log)
+            assert abs(float(base.with_suffix('.rate').read_text()) - 10) < .5
+            assert rows(Path(f'{base}-resources.csv'))[1][0] == '60'
+            frames = rows(base.with_suffix('.csv'))
+            assert [int(i) for i, _ in frames] == list(range(60))
+            latencies = [int(t) for _, t in frames]
+            samples = defaultdict(list)
+            if timed:
+                for spans in trace(base, arm == 'native_separate', log, latencies):
+                    for key, value in spans.items():
+                        samples[key].append(value)
+            else:
+                samples['total'] = latencies[10:]
+            for key, values in samples.items():
+                assert len(values) == 50
+                output.writerow([directory.name, arm, trial, key, len(values), *stats(values)])
+                pooled[key].extend(values)
+        for key, values in pooled.items():
+            output.writerow([directory.name, arm, 'pooled', key, len(values), *stats(values)])
