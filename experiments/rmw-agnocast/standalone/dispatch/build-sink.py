@@ -1,0 +1,44 @@
+"""Compile one private verifier with a selectable read-only output backend."""
+from pathlib import Path
+import shlex
+import subprocess
+
+src = Path('/ws/src/universe_sync_benchmark')
+build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
+target = Path('CMakeFiles/sync_fixture.dir')
+out = Path('/ws/build/dispatch/universe/sink')
+out.mkdir()
+text = (src / 'fixture.cpp').read_text()
+sub = '  auto sub = node->create_subscription<Cloud>("/output", qos, receive);'
+data = '      const auto & bytes = static_cast<const std::vector<uint8_t> &>(c.data);'
+assert text.count(sub) == text.count(data) == 1
+text = '#include "host_cloud_view.hpp"\n' + text.replace(sub, '''  const bool view = std::getenv("AGNOCAST_RMW_HOST_VIEW") != nullptr;
+  rclcpp::SubscriptionOptions options;
+  if (view) options.acceptable_buffer_backends = "agnocast_host_view";
+  auto sub = node->create_subscription<Cloud>("/output", qos, receive, options);''')
+text = text.replace(data, '''      check(c.data.get_backend_type() == (view ? "agnocast_host_view" : "cpu"),
+            "unexpected sink backend");
+      const auto & bytes = view ?
+        dynamic_cast<const rmw_agnocast::HostCloudView &>(*c.data.get_impl()).bytes() :
+        static_cast<const std::vector<uint8_t> &>(c.data);''')
+(out / 'fixture.cpp').write_text(text)
+flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
+             if ' = ' in line)
+args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
+assert '-O3' in args and '-DNDEBUG' in args
+link = shlex.split((build / target / 'link.txt').read_text())
+obj = out / 'fixture.cpp.o'
+subprocess.run([link[0], *args, '-I', src, '-I/ws/src/rmw_agnocast', '-c',
+                out / 'fixture.cpp', '-o', obj], cwd=build, check=True)
+link[link.index(str(target / obj.name))] = str(obj)
+link[link.index('-o') + 1] = str(out / 'sync_fixture')
+link = [a.replace(f'={target}/link.d', f'={out}/link.d') for a in link]
+subprocess.run(link, cwd=build, check=True)
+
+launch = (src / 'launch/three_lidar.launch.py').read_text()
+marker = '    sink = Node(package="universe_sync_benchmark", executable="sync_fixture",'
+assert launch.count(marker) == 1
+launch = launch.replace(marker, '''    if os.environ["SYNC_SINK_BACKEND"] == "view":
+        sink_env["AGNOCAST_RMW_HOST_VIEW"] = "1"
+    sink = Node(package="universe_sync_benchmark", executable="''' + str(out / 'sync_fixture') + '''",''')
+(out / 'sink.launch.py').write_text(launch)

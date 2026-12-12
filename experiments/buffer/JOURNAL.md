@@ -6223,3 +6223,93 @@ The experiment does not isolate the cause of the slower tails. Revisit
 the index if deployment traces show frequent pending events elsewhere
 in a context. For this graph, profile data delivery and callback work
 before changing the event algorithm.
+
+## 2026-12-12 — Trace Universe delivery and vary the final cloud subscription
+
+Use the preceding three-LiDAR runtime and original RMW baseline. The
+fixture already marks top publication, crop callbacks, synchronization,
+output publication and sink entry. Collect four original launches per
+rate. As before, remove the first four groups from timing. Complete
+groups have all three input sensors. Odd groups exercise the timeout.
+Check the original fixture and the private verifier separately.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+s=experiments/rmw-agnocast/standalone
+e=$s/dispatch
+u=build/dispatch/universe
+bash "$e/universe.sh" stages
+python3 "$s/analyze-lidar-stages.py" "$u/stages" "$u/stages"
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py"
+for mode in sink-pairs sink-stages; do
+  bash "$e/universe.sh" "$mode"
+  python3 "$s/analyze-lidar-stages.py" "$u/$mode" "$u/$mode"
+done
+python3 "$e/sink.py" "$u" > "$e/sink.csv"
+```
+
+Use fresh output folders. Build one private copy of sync_fixture with
+the pipeline's Release flags and original link libraries. Only replace
+the sink executable in a private launch file. The CPU condition keeps
+the ordinary subscription. For the other condition, the sink explicitly
+accepts agnocast_host_view and sets AGNOCAST_RMW_HOST_VIEW=1. Check the
+actual data backend on every retained cloud. Read the const bytes from
+HostCloudView directly to avoid materializing a CPU buffer during
+validation. Keep the original byte-by-byte point, transform and metadata
+checks. The publisher continues ordinary publication. This measures a
+consumer choice and requires a reader that understands the view type.
+
+For each rate alternate the receiver order in four pairs without tracing
+and two pairs with tracing. Compare ages within the untraced pairs.
+Use traces to localize costs. The final hop covers the interval from
+just before publication to sink callback entry. A receiver may start
+before publish returns. The signed after-return interval includes
+scheduling and receive work. It does not isolate copy time. Tracing
+writes to stderr, and its costs are included in traced intervals.
+
+In the original traces the median final hop was 0.868 ms at 10 Hz and
+0.787 ms at 20 Hz. The corresponding complete group ages were 2.775
+and 2.635 ms. This motivated the following untraced comparison. Each
+cell gives pooled median / nearest-rank p95 in ms over 40 groups.
+
+| Rate | Sink | Complete | Timeout |
+| --- | --- | ---: | ---: |
+| 10 Hz | CPU | 2.667 / 3.520 | 41.637 / 42.175 |
+| 10 Hz | View | 2.585 / 3.039 | 41.786 / 42.047 |
+| 20 Hz | CPU | 2.419 / 4.308 | 41.541 / 42.594 |
+| 20 Hz | View | 2.336 / 2.689 | 41.554 / 41.895 |
+
+The view improved complete-group median in four of four 10 Hz pairs
+and two of four 20 Hz pairs. It improved complete p95 in three pairs
+at each rate, with only ten complete samples per launch. The timeout
+median rose in seven of eight pairs. Avoid extrapolating the pooled
+tail difference from this sample size.
+
+Separate paired traces gave these complete-group medians in µs.
+Each interval is summarized independently, so medians need not add.
+
+| Rate | Sink | Publish call | Return to callback | Final hop |
+| --- | --- | ---: | ---: | ---: |
+| 10 Hz | CPU | 253 | 466 | 729 |
+| 10 Hz | View | 598 | 45 | 655 |
+| 20 Hz | CPU | 257 | 458 | 668 |
+| 20 Hz | View | 591 | 42 | 640 |
+
+Both rates showed a shorter final hop in both traced pairs. In all
+four the publish call took longer with a view reader, even though
+the publisher code was identical. Traced end-to-end medians were
+higher with views, unlike the untraced results. The sink keeps all
+clouds for later verification. A view keeps the publisher's shared
+payload alive, whereas the CPU copy can release it earlier. Test
+bounded retention before attributing publisher time to allocation
+or changing defaults. This experiment supplies no evidence that
+rclcpp callback dispatch itself became faster.
+
+All 32 launches passed, verifying 768 output groups and metadata.
+Minimum available host memory was 14,819 MiB in the runs and 14,678
+MiB during the single-job build. The sink report records per-launch
+and pooled results. The build and launch scripts leave installed
+fixtures and production sources unchanged.

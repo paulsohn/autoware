@@ -5,6 +5,11 @@ s=experiments/rmw-agnocast/standalone
 u=build/dispatch/universe
 if [[ $1 == inside ]]; then
   arm=$2
+  if [[ $arm == cpu || $arm == view ]]; then
+    export SYNC_SINK_BACKEND=$arm
+    echo "sink_backend=$arm"
+    arm=baseline
+  fi
   prefix=$(mktemp -d)
   mkdir "$prefix/lib"
   ln -s /ws/build/standalone/poll-install/rmw_agnocast/share "$prefix/share"
@@ -12,6 +17,9 @@ if [[ $1 == inside ]]; then
   ln -s "$lib" "$prefix/lib/librmw_agnocast.so"
   sed '/^runtime=/a runtime='"$prefix"'\nexport AMENT_PREFIX_PATH="$runtime:$AMENT_PREFIX_PATH" LD_LIBRARY_PATH="$runtime/lib:$LD_LIBRARY_PATH"' \
     "$s/run-universe.sh" > "$prefix/run.sh"
+  if [[ -n ${SYNC_SINK_BACKEND:-} ]]; then
+    sed -i "s|/ws/src/universe_sync_benchmark/launch/three_lidar.launch.py|/ws/$u/sink/sink.launch.py|" "$prefix/run.sh"
+  fi
   # Check the live processes once, without polling throughout the measurement.
   python3 "$s/dispatch/universe-maps.py" "$lib" &
   watcher=$!
@@ -27,7 +35,9 @@ if [[ $1 == control ]]; then
       -e 's/slots) folder=index/slots) folder=observed/' "$s/dispatch/run.sh" > "$u/control.sh"
   exec bash "$u/control.sh" "$u/control" churn-unread
 fi
-[[ $1 == timing || $1 == trace ]]
+[[ $1 == timing || $1 == trace || $1 == stages || $1 == sink-pairs || $1 == sink-stages ]]
+unset SYNC_STAGE_TRACE SYNC_SINK_BACKEND
+if [[ $1 == *stages ]]; then export SYNC_STAGE_TRACE=1; fi
 bash "$s/check-universe-o3.sh" lidar --cie-regression
 export BUFFER_RUNTIME_ONLY=1 SYNC_SHORT_WAIT=1 SYNC_TYPED_CROP_CONTROL=1
 export SYNC_STANDALONE_OWNERSHIP=crop-view
@@ -44,9 +54,16 @@ for round in {1..6}; do
     if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
     arms=(baseline index)
     if ((round % 2 == 0)); then arms=(index baseline); fi
+    if [[ $1 == sink-* ]]; then
+      arms=(cpu view)
+      if ((round % 2 == 0)); then arms=(view cpu); fi
+    fi
+    if [[ $1 == stages ]]; then arms=(baseline); fi
     if [[ $1 == trace ]]; then arms=(observed); fi
     for arm in "${arms[@]}"; do
       log="$u/$1/$rate-$arm-$round.log"
+      if [[ $1 == sink-stages ]]; then log="$u/$1/$rate-$arm-trace-$round.log"; fi
+      if [[ $1 == stages ]]; then log="$u/$1/$rate-trace-$round.log"; fi
       bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" --stripped timeout -k 8 65 \
         bash "$0" inside "$arm" > "$log" 2>&1 || { tail -12 "$log"; exit 1; }
       grep -q 'CIE benchmark announcement KeepLast(16)' "$log"
@@ -56,5 +73,6 @@ for round in {1..6}; do
       echo "$log"
     done
   done
-  if [[ $1 == trace && $round == 2 ]]; then break; fi
+  if [[ ( $1 == stages || $1 == sink-pairs ) && $round == 4 ]]; then break; fi
+  if [[ ( $1 == trace || $1 == sink-stages ) && $round == 2 ]]; then break; fi
 done
