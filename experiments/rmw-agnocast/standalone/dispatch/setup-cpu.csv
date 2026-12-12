@@ -1,0 +1,10 @@
+arm,user_s,system_s
+native,0.329,0.170
+baseline,0.482,0.330
+watch,0.453,0.322
+baseline,0.477,0.333
+watch,0.501,0.351
+native,0.344,0.188
+watch,0.490,0.323
+native,0.332,0.162
+baseline,0.543,0.331

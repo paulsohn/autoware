@@ -1,0 +1,175 @@
+--- a/graph.cpp
++++ b/graph.cpp
+@@ -58,3 +58,43 @@
+ }
+-/// Read the live entity records from the domain's graph directory.
++/// Validate the lease even for a close event. A crashed writer can leave its file behind.
++bool read_record(const fs::path & path, GraphRecord & r)
++{
++  int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
++  if (fd < 0) {
++    if (errno == ENOENT) return false;
++    throw std::runtime_error("cannot open native graph record");
++  }
++  struct stat st{};
++  if (
++    fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < static_cast<off_t>(sizeof(Metadata)) ||
++    st.st_size > 65536) {
++    close(fd);
++    return false;
++  }
++  if (!flock(fd, LOCK_EX | LOCK_NB)) {
++    unlink(path.c_str());
++    close(fd);
++    return false;
++  }
++  if (errno != EWOULDBLOCK) {
++    close(fd);
++    throw std::runtime_error("cannot inspect graph lease");
++  }
++  std::string bytes;
++  try {
++    bytes.resize(st.st_size);
++  } catch (...) {
++    close(fd);
++    throw;
++  }
++  auto n = pread(fd, bytes.data(), bytes.size(), 0);
++  close(fd);
++  if (n != st.st_size) return false;
++  r.modified = st.st_mtim;
++  std::memcpy(&r.meta, bytes.data(), sizeof(Metadata));
++  std::istringstream fields(bytes.substr(sizeof(Metadata)));
++  return static_cast<bool>(
++    fields >> std::quoted(r.node) >> std::quoted(r.ns) >> std::quoted(r.enclave) >>
++    std::quoted(r.name) >> std::quoted(r.type));
++}
+ std::vector<GraphRecord> snapshot(const rmw_node_t * node)
+@@ -64,41 +104,4 @@
+     if (file.path().extension() != ".live") continue;
+-    int fd = open(file.path().c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+-    if (fd < 0) {
+-      if (errno == ENOENT) continue;
+-      throw std::runtime_error("cannot open native graph record");
+-    }
+-    struct stat st{};
+-    if (
+-      fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < static_cast<off_t>(sizeof(Metadata)) ||
+-      st.st_size > 65536) {
+-      close(fd);
+-      continue;
+-    }
+-    if (!flock(fd, LOCK_EX | LOCK_NB)) {
+-      unlink(file.path().c_str());
+-      close(fd);
+-      continue;
+-    }
+-    if (errno != EWOULDBLOCK) {
+-      close(fd);
+-      throw std::runtime_error("cannot inspect graph lease");
+-    }
+-    std::string bytes;
+-    try {
+-      bytes.resize(st.st_size);
+-    } catch (...) {
+-      close(fd);
+-      throw;
+-    }
+-    auto n = pread(fd, bytes.data(), bytes.size(), 0);
+-    close(fd);
+-    if (n != st.st_size) continue;
+     GraphRecord r;
+-    r.modified = st.st_mtim;
+-    std::memcpy(&r.meta, bytes.data(), sizeof(Metadata));
+-    std::istringstream fields(bytes.substr(sizeof(Metadata)));
+-    if (
+-      fields >> std::quoted(r.node) >> std::quoted(r.ns) >> std::quoted(r.enclave) >>
+-      std::quoted(r.name) >> std::quoted(r.type))
+-      out.push_back(std::move(r));
++    if (read_record(file.path(), r)) out.push_back(std::move(r));
+   }
+@@ -106,14 +109,47 @@
+ }
+-/// Extract the peer information needed for endpoint event updates.
+-std::vector<Peer> endpoint_snapshot(const rmw_node_t * node)
+-{
+-  std::vector<Peer> peers;
+-  for (auto & r : snapshot(node))
+-    if (r.meta.kind == 'P' || r.meta.kind == 'S')
+-      peers.push_back(
+-        {r.name, r.type,
+-         std::string(reinterpret_cast<const char *>(r.meta.gid), sizeof(r.meta.gid)), r.meta.kind,
+-         r.meta.qos});
+-  return peers;
+-}
++
++/// Only the watcher thread uses this index. Synchronous graph queries
++/// continue to use their own independently invalidated inventory.
++struct WatchedPeers
++{
++  bool valid = false;
++  std::map<std::string, Peer> peers;
++
++  void refresh(const fs::path & path)
++  {
++    if (path.extension() != ".live") return;
++    GraphRecord r;
++    if (!read_record(path, r) || (r.meta.kind != 'P' && r.meta.kind != 'S')) {
++      peers.erase(path.filename().string());
++      return;
++    }
++    peers.insert_or_assign(path.filename().string(), Peer{
++      r.name, r.type, std::string(reinterpret_cast<const char *>(r.meta.gid), sizeof(r.meta.gid)),
++      r.meta.kind, r.meta.qos});
++  }
++
++  std::vector<Peer> update(const rmw_node_t * node, const char * buf, ssize_t size)
++  {
++    // Events identify dirty names, not final state. Recheck the current
++    // lease on deletion too, in case a newer record has reused its name.
++    bool rebuild = !valid;
++    valid = false;
++    const auto root = fs::path(directory(node));
++    for (ssize_t offset = 0; !rebuild && offset < size;) {
++      auto * event = reinterpret_cast<const inotify_event *>(buf + offset);
++      if (event->mask & (IN_Q_OVERFLOW | IN_IGNORED)) rebuild = true;
++      else if (event->len) refresh(root / event->name);
++      offset += sizeof(inotify_event) + event->len;
++    }
++    if (rebuild) {
++      peers.clear();
++      for (const auto & file : fs::directory_iterator(root)) refresh(file.path());
++    }
++    std::vector<Peer> out;
++    out.reserve(peers.size());
++    for (const auto & entry : peers) out.push_back(entry.second);
++    valid = true;
++    return out;
++  }
++};
+ /// Return a shared graph snapshot, refreshing the cache when the graph changes.
+@@ -336,3 +372,4 @@
+     pollfd fds[] = {{events, POLLIN, 0}, {stop, POLLIN, 0}};
+-    char buf[4096];
++    WatchedPeers index;
++    alignas(inotify_event) char buf[4096];
+     while (true) {
+@@ -346,3 +383,5 @@
+       // Leave changes that arrive during the snapshot queued for the next iteration.
+-      const bool graph_changed = read(events, buf, sizeof(buf)) > 0;
++      auto snapshot_start = std::chrono::steady_clock::now();
++      auto size = read(events, buf, sizeof(buf));
++      const bool graph_changed = size > 0;
+       try {
+@@ -360,7 +399,9 @@
+         if (!live.empty()) {
+-          auto snapshot_start = std::chrono::steady_clock::now();
+-          auto peers = endpoint_snapshot(node);
++          auto peers = index.update(node, buf, size);
+           for (auto & e : live) e->update(peers, snapshot_start);
++        } else if (graph_changed) {
++          index.valid = false;
+         }
+       } catch (const std::exception & e) {
++        index.valid = false;
+         RCUTILS_LOG_ERROR_NAMED("Agnocast", "graph update failed: %s", e.what());

@@ -11,10 +11,19 @@ export LD_LIBRARY_PATH="$out/$1:/ws/build/dispatch/control:$LD_LIBRARY_PATH"
 probe=check
 if [[ $1 == index ]]; then probe=check-index; fi
 case $1 in
-  baseline|selective|grouped|unlocked|unlink|batch|owned) unset CHECK_PENDING_COUNT ;;
+  baseline|selective|grouped|unlocked|unlink|batch|owned|watch) unset CHECK_PENDING_COUNT ;;
   *) export CHECK_PENDING_COUNT=1 ;;
 esac
 run=(timeout -k 2 20 env LD_PRELOAD=/ws/build/rehearsal-confirm/libagnocast_heaphook.so)
+if [[ $1 == watch && ${2:-} == matches ]]; then
+  export ROS_DISABLE_LOANED_MESSAGES=1
+  for test in check-matches.py dispatch/watch-matches.py; do
+    "${run[@]}" python3 "experiments/rmw-agnocast/standalone/$test"
+  done
+  bash experiments/rmw-agnocast/standalone/check-qos-contract.sh \
+    build/rehearsal-confirm/contract-probes/qos_contract_check build/rehearsal-confirm/libagnocast_heaphook.so
+  exit
+fi
 if [[ ${2:-} == scale ]]; then
   unset AGNOCAST_RMW_POLL_TOPIC
   if [[ $3 == stress ]]; then export AGNOCAST_RMW_POLL_TOPIC=/idle_0; fi

@@ -56,23 +56,24 @@ def read(path, arm, deferred, variant="baseline"):
     return frames, cpu, int(minimum)
 
 
-owned = '--owned' in sys.argv
+candidate = next((name for name in ('watch', 'owned') if '--' + name in sys.argv), None)
 rows = []
-for mode in (('control',) if owned else ('control', 'deferred')):
+for mode in (('control',) if candidate else ('control', 'deferred')):
     matrix = [(a, 'baseline', a) for a in ('single', 'two', 'cie')]
     if '--selective' in sys.argv:
         matrix = [('cie' if mode == 'control' else 'single', v, v) for v in ('baseline', 'selective')]
-    if owned:
-        matrix = [('cie', v, v) for v in ('baseline', 'owned')]
+    if candidate:
+        matrix = [('cie', v, v) for v in ('baseline', candidate)]
+    directory = Path(sys.argv[1]) / ('' if candidate else mode)
     for arm, variant, label in matrix:
-        runs = [read(Path(sys.argv[1]) / ('' if owned else mode) / f'double-{label}-{n}.log', arm, mode == 'deferred', variant)
+        runs = [read(directory / f'double-{label}-{n}.log', arm, mode == 'deferred', variant)
                 for n in range(1, 7)]
         for n, batch in [*[(i+1, [r]) for i, r in enumerate(runs)], ('all', runs)]:
             for window, lo in [('late', 72), ('after_four', 4)]:
                 for i, kind in enumerate(('full', 'partial')):
                     group = [f for frames, _, _ in batch for f in frames[lo+i::2]]
                     row = dict(mode=mode, arm=arm, round=n, window=window, kind=kind, count=len(group))
-                    if owned or '--selective' in sys.argv:
+                    if candidate or '--selective' in sys.argv:
                         row['variant'] = variant
                     for key in group[0]:
                         values = [f[key] for f in group]

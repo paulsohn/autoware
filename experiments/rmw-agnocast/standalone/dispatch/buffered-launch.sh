@@ -36,7 +36,11 @@ fi
 if [[ $arm == native ]]; then
   export LD_LIBRARY_PATH="$u/native-stages:$LD_LIBRARY_PATH"
 fi
-ros2 launch "$launch" "$@"
+if [[ ${SYNC_CPU_WINDOW:-} == 1 ]]; then
+  python3 experiments/rmw-agnocast/standalone/dispatch/cpu-window.py "$launch" "$@"
+else
+  ros2 launch "$launch" "$@"
+fi
 if [[ $mode != control ]]; then
   echo buffered_events
   cat /tmp/stages-*.csv

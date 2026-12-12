@@ -17,6 +17,7 @@ if [[ ${3:-} == *faults ]]; then
   u=$u-faults
   rounds=2
 fi
+if [[ ${3:-} == reuse-profile ]]; then export SYNC_CPU_WINDOW=1; fi
 if [[ ${1:-} == native ]]; then
   export UNIVERSE_RELEASE_CONTROLS=1 SYNC_SINK_BACKEND=$backend
   script=$(mktemp)
@@ -25,6 +26,7 @@ if [[ ${1:-} == native ]]; then
   if [[ ${3:-} == stages ]]; then
     sed -i '/^ros2 launch/i export LD_LIBRARY_PATH=/ws/build/dispatch/universe/native-stages:$LD_LIBRARY_PATH' "$script"
   fi
+  if [[ ${3:-} == reuse-profile ]]; then set -- "$1" "$2" reuse-profile-trace control; fi
   if [[ ${3:-} == reuse-*trace ]]; then
     sed -i "s|^ros2 launch [^ ]*|bash $s/dispatch/buffered-launch.sh native $4|" "$script"
   fi
@@ -54,6 +56,7 @@ second=buffered
 if [[ ${SYNC_COMPLETION:-} == completion-pair || ${SYNC_COMPLETION:-} == executors ]]; then second=deferred; fi
 if [[ ${3:-} == reuse-*trace ]]; then mkdir "$out/control" "$out/$second"; fi
 for ((round=1; round<=rounds; ++round)); do
+  candidate=
   rates=(nominal double)
   arms=(native standalone)
   if ((round % 2 == 0)); then rates=(double nominal); arms=(standalone native); fi
@@ -86,16 +89,24 @@ for ((round=1; round<=rounds; ++round)); do
       6) arms=(single cie two) ;;
     esac
   fi
-  if [[ ${3:-} == reuse-owned ]]; then
+  if [[ ${3:-} == reuse-owned || ${3:-} == reuse-profile || ${3:-} == reuse-watch ]]; then
     rates=(double)
+    candidate=owned
+    if [[ $3 != reuse-owned ]]; then candidate=watch; fi
     case $round in
-      1) arms=(native baseline owned) ;;
-      2) arms=(owned baseline native) ;;
-      3) arms=(baseline owned native) ;;
-      4) arms=(native owned baseline) ;;
-      5) arms=(owned native baseline) ;;
-      6) arms=(baseline native owned) ;;
+      1) arms=(native baseline "$candidate") ;;
+      2) arms=("$candidate" baseline native) ;;
+      3) arms=(baseline "$candidate" native) ;;
+      4) arms=(native "$candidate" baseline) ;;
+      5) arms=("$candidate" native baseline) ;;
+      6) arms=(baseline native "$candidate") ;;
     esac
+  fi
+  if [[ ${3:-} == reuse-watch-pairs ]]; then
+    candidate=watch
+    rates=(double)
+    arms=(baseline watch)
+    if ((round % 2 == 0)); then arms=(watch baseline); fi
   fi
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE
@@ -122,7 +133,7 @@ for ((round=1; round<=rounds; ++round)); do
             export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
             isolate=(--stripped)
             command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}" "$mode" "$arm")
-            if [[ ${3:-} == reuse-owned ]]; then
+            if [[ -n ${candidate:-} ]]; then
               export SYNC_COMPLETION=executors
               command=(bash "$s/dispatch/universe.sh" inside dual history "$arm" reuse-owned-trace control cie)
             fi

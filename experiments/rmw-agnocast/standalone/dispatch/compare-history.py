@@ -11,10 +11,11 @@ dual = '--dual' in sys.argv[2:]
 rates = ('double',) if '--double' in sys.argv[2:] else ('nominal', 'double')
 windows = {'startup': (0, 4), 'early': (4, 24), 'middle': (24, 72),
            'late': (72, 104), 'after_four': (4, 104)}
+candidate = next((name for name in ('watch', 'owned') if '--' + name in sys.argv), None)
 arms = ('native', 'standalone')
-if '--owned' in sys.argv:
+if candidate:
     assert dual and rates == ('double',)
-    arms = ('native', 'baseline', 'owned')
+    arms = ('native', 'baseline', candidate)
 elif '--direct' in sys.argv:
     arms += ('direct',)
 elif '--fast' in sys.argv:
@@ -31,13 +32,13 @@ def read(rate, arm, number):
             for prefix in ('', '/raw')]), path
         assert 'native_crop_container' in log
     else:
-        library = arm if '--owned' in sys.argv else 'baseline'
+        library = arm if candidate else 'baseline'
         assert f'mapped /ws/build/dispatch/pending/{library}/librmw_agnocast.so' in log, path
         assert 'CIE benchmark announcement KeepLast(16)' in log
         assert '/universe_crop_benchmark/lib/libuniverse_crop.so' in log
     assert 'retention live=0 ' in log and 'sync_input views=260 copies=0' in log, path
     assert 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' in log
-    if '--owned' in sys.argv:
+    if candidate:
         assert 'stable_private_buffer=104' in log
         if arm != 'native':
             assert 'receiver_executor=cie' in log and 'defer_points=0' in log

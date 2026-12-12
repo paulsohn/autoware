@@ -7699,3 +7699,152 @@ snapshots of sleeping registrations, not a census of subscribers.
 The measured graph provides little incentive to add this complexity.
 Keep production unchanged and retain the candidate for graphs with
 many independently blocked waits in one context.
+
+## 2026-12-12 — Attribute three-LiDAR CPU and update only changed graph leases
+
+Whole-launch shell CPU includes overlay setup, launch supervision,
+discovery and shutdown. To bound the actual streaming cost, rerun
+the previous O3 three-LiDAR comparison at 20 Hz with native bundled
+CIE, production standalone CIE and one private RMW starting from
+production. No selective wakeup patches are applied.
+
+The first observer pilot saw a forked child under the parent's old
+executable name and rejected the duplicate process. Discard the pilot.
+In a fresh private PID namespace follow the five direct children of
+ros2 launch. Sample Linux process CPU clocks and per-thread schedstat
+about every 100 ms. Match the nearest snapshots to source stamps 4
+and 100 (zero based), each within 100 ms, then normalize by the actual
+elapsed seconds. Before includes startup and four warmup groups.
+Tail stops at the last observed sample, so it misses final teardown.
+Only threads present at both boundaries contribute thread deltas.
+The process clocks include exited workers. Thread IDs alone do not
+identify callback functions. Record the main thread, sum of other
+persistent workers and the busiest worker per process for each phase.
+
+The production GraphWatch calls endpoint_snapshot on every batch
+of lease notifications or listener registrations. It opens, locks,
+reads and parses the entire directory each time. During startup
+many nodes simultaneously create leases. Test a watcher-local map
+keyed by lease filename, seeded with a full scan. On a dirty filename
+check the current file and lease lock even after delete or close.
+A process may have died or the name may have been reused. Rebuild
+after queue overflow, previous failure or missed changes with no
+listeners. Keep synchronous graph queries on their original inventory.
+The candidate still compares listeners with all peers. Its extra
+memory scales with the number of peers per observing node.
+
+Use the same baseline, native and standalone fixtures and Docker
+runtime as the previous replay. Start with fresh cpu-window and watch
+output directories. Run one container at a time.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/pending
+p=build/dispatch/universe/native-dual-history-reuse
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --watch
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" watch
+for reuse in 0 1 drain; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped env AGNOCAST_RMW_REUSE_WAIT_FD=$reuse bash "$e/check-pending.sh" watch scale stress
+done
+bash "$e/compare-history.sh" cpu-window dual reuse-profile
+python3 "$e/cpu-report.py" "$p/cpu-window" > "$e/cpu-window.csv"
+python3 "$e/compare-history.py" "$p/cpu-window" --dual --double --watch > /dev/null
+bash "$e/compare-history.sh" watch dual reuse-watch
+python3 "$e/compare-history.py" "$p/watch" --dual --double --watch > "$e/watch-history.csv"
+python3 "$e/executors.py" "$p/watch" --watch > "$e/watch-executors.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/check-watch-index.py"
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" watch matches
+bash "$e/setup-cpu.sh"
+```
+
+Median CPU from six profiled launches per stack, ms. The active rows
+give CPU milliseconds per second of elapsed time. Totals use per-run
+sums before taking the median.
+
+| Measurement | Native | Production | Incremental |
+|---|---:|---:|---:|
+| Before active window | 1108.9 | 1499.9 | 1156.0 |
+| Persistent workers excluding main, before | 67.3 | 422.2 | 80.3 |
+| Active TF | 0.1 | 1.5 | 1.5 |
+| Active source | 17.8 | 28.5 | 28.9 |
+| Active crop | 16.9 | 22.9 | 23.4 |
+| Active synchronizer | 20.1 | 13.1 | 12.4 |
+| Active sink | 19.4 | 12.2 | 12.0 |
+| Active total | 74.4 | 78.2 | 78.4 |
+| Observed tail | 49.5 | 137.7 | 70.1 |
+
+The source's main thread accounted for 130.9 ms on production versus
+84.7 ms native during the active window. In the crop container the
+extra work was concentrated on other threads (33.9 vs 0.1 ms).
+Synchronizer and sink workers offset much of that difference.
+This is a whole-stack comparison with different source and sink
+implementations. It cannot attribute every difference to transport.
+
+The CPU observer itself used CPU in the launch process tree. Its
+native control uses the private native stage build with markers off.
+Use the independent unprofiled runs for launch CPU and latency.
+Both matrices ran all six possible orders. Whole-launch shell CPU
+medians were 2.313 s native, 3.5135 s production, 3.069 s incremental.
+The watcher reduced CPU in six of six pairs, with a median paired
+saving of 0.4305 s. The primary saving is outside active processing.
+
+The setup-only control stops each launcher before ros2 launch. It
+measures sourcing, RMW selection, package resolution and dependency
+checks. In three rotated runs the medians were 0.499, 0.812 and
+0.813 CPU s respectively. The benchmark wrappers themselves therefore
+explain part of the remaining difference. The separate controls and
+incomplete tail samples cannot account for every millisecond.
+
+Unprofiled complete-group ages, pooled median / p95 in ms. The first
+window has 300 samples per arm, the late window 96.
+
+| Window | Stack | Shared view | Copy complete |
+|---|---|---:|---:|
+| After four | Native | 1.578 / 2.629 | 1.617 / 2.678 |
+| After four | Production | 1.635 / 2.391 | 1.672 / 2.436 |
+| After four | Incremental | 1.634 / 2.500 | 1.682 / 2.565 |
+| Late | Native | 1.203 / 1.450 | 1.248 / 1.530 |
+| Late | Production | 1.312 / 1.619 | 1.364 / 1.674 |
+| Late | Incremental | 1.277 / 1.596 | 1.315 / 1.644 |
+
+After four groups the candidate met the native 1.2× milestone in
+all six rounds on both timestamps at median and p95. In the late
+window the copy p95 missed twice and the view p95 once. Against
+production the candidate had a higher copy p95 in five of six
+rounds after warmup. Repeat with alternating order to check that
+observation. The paired report uses per-launch statistics, distinct
+from the pooled statistics above.
+
+```bash
+bash "$e/compare-history.sh" watch-repeat dual reuse-watch-pairs
+python3 "$e/executors.py" "$p/watch-repeat" --watch > "$e/watch-repeat.csv"
+python3 "$e/watch-pairs.py" "$p" > "$e/watch-pairs.csv"
+```
+
+The watcher passed topic, deadline, guard and RPC checks for both
+routes with all three descriptor policies and three mixed-wait stress
+runs. Graph counts survived peer removal, kill and restart. The live
+callback test observed 146 changes in each direction including peers
+already present at registration, burst joins and removals and an
+unclean exit. The private index test injected an overflow event,
+replaced a filename before processing its delete, and closed a lease
+without unlinking it. The QoS contract probe also passed. This is a
+focused regression, not exhaustive graph conformance.
+
+In the repeat the whole-launch CPU median dropped from 3.5885 to
+3.1225 s, lower in all six pairs (paired median −0.4195 s). After
+warmup, paired copy p95 changed by +38 µs with three wins, versus
++162 µs with one win initially. Late copy p95 was lower in four
+pairs in each replay. CPU savings reproduced, but the apparent tail
+penalty was less consistent. No claim of improved steady throughput
+or latency follows. Keep the patch private pending broader graph
+review, especially listener churn and the cost of per-node indexes.
+
+All 48 accepted launches verified 4,992 groups, including 2,496
+intentional partial timeouts, and 12,480 synchronizer input views.
+Minimum host MemAvailable was 14,204 MiB. The CPU and latency reports
+regenerated identically, as did the previous owned comparison.
