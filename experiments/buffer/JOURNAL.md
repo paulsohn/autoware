@@ -7368,3 +7368,85 @@ scanning larger overlapping wait sets and stress concurrent teardown,
 timeouts and mixed descriptor waits. The current private variant also
 checks readiness twice before blocking. No new production policy or
 executor requirement follows from this run.
+
+## 2026-12-12 — How many wait sets share the active reader?
+
+Compare the current context broadcast with three private variants.
+Selective signals each interested wait individually. Grouped shares a
+condition variable among blocked waits with identical ordered reader
+lists. Unlocked keeps the last matching condition variable alive and
+broadcasts to it after releasing the context mutex. Earlier groups
+still wake under the mutex. This variant also moves allocation into
+the exception boundary in rmw_wait. All variants keep direct polling.
+
+Reuse the previous baseline and selective libraries, poll_check build
+and bounded Docker runner. Each timing directory must be new.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/pending
+experiments/buffer/run-lyrical.sh python3 "$e/build-waiters.py" --scale
+for arm in grouped unlocked; do
+  experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" "--$arm"
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" "$arm"
+done
+for arm in baseline selective grouped unlocked; do
+  for reuse in 0 1 drain; do
+    BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped env AGNOCAST_RMW_REUSE_WAIT_FD=$reuse bash "$e/check-pending.sh" "$arm" scale stress
+  done
+done
+bash "$e/scale-waits.sh"
+bash "$e/scale-waits.sh" grouped
+bash "$e/scale-waits.sh" unlocked
+python3 "$e/scale-waits.py" "$d/scale-results" > "$e/scale-waits.csv"
+python3 "$e/scale-waits.py" "$d/grouped-results" > "$e/replicate.csv"
+python3 "$e/scale-waits.py" "$d/grouped-results" --grouped > "$e/grouped.csv"
+python3 "$e/scale-waits.py" "$d/unlocked-results" --unlocked > "$e/unlocked.csv"
+```
+
+The O3 probe times an Int32 publish through the first and last matching
+rmw_wait returns in one context. Interested threads share one reader.
+Check one ordered take and an empty second take after all have returned.
+Allow 2 ms for reentry without requiring proof of sleep. Each cell uses
+eight warmups and 96 measured publishes. Process CPU includes publication,
+synchronization and take. Idle CPU sums just the unrelated wait threads.
+Each CSV reports medians of six launch statistics, paired differences
+and counts of lower measurements. The second batch repeats selective
+alongside grouped in all six orders. The third adds width eight with
+different ordered idle lists to separate overlap from identical lists.
+
+All 42 launches completed (912 cells, 87,552 measured publishes).
+Minimum observed available host memory was 14,629 MiB. With 32 sets
+of 16 readers and one match, selective reduced median wait latency
+from 51.6 to 29.3 µs and CPU from 40.3 to 6.0 ms. The replicate gave
+54.5 to 27.9 µs and 37.9 to 6.3 ms. With all 32 matching, the second
+batch took 62.5 µs to wake the last waiter on baseline, 153.9 µs on
+selective and 145.5 µs on grouped.
+
+Third batch, 32 wait sets. Each pair shows baseline → unlocked.
+
+| Readers per set | Matches | Last median µs | Last p95 µs | Process CPU ms |
+|---|---:|---:|---:|---:|
+| 16 | 1 | 53.8 → 28.1 | 70.3 → 57.1 | 33.6 → 6.6 |
+| 16 | 16 | 60.9 → 63.3 | 77.8 → 92.1 | 64.0 → 59.5 |
+| 16 | 32 | 62.3 → 90.5 | 83.5 → 115.3 | 103.8 → 130.1 |
+| 8 | 32 | 57.8 → 116.1 | 76.3 → 159.3 | 95.8 → 115.2 |
+
+Both new libraries passed check-pending including guards, burst,
+deadline, RPC and shutdown. Across 12 stress runs a mixed descriptor
+wait and an ordinary wait both saw each of 3,072 samples. Four other
+threads completed 24,576 temporary wait sets with zero or 300 µs
+timeouts. Churn overlapped 242–246 publishes per run. Shutdown released
+both workers in every run. Each owner destroyed its set after returning
+from wait. Concurrent destruction of a handle still in use was excluded.
+
+Keep the production broadcast. Even with the final notification outside
+the lock, all six pairs regressed at full overlap for each width at 16
+and 32 sets. The probe measures readiness on a shared reader, separate
+from callback entry, copy completion and end-to-end Universe latency.
+Next isolate the linear removal scan under the mutex with constant-time
+unlinking before considering more elaborate routing.

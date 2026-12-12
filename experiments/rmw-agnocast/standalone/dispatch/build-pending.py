@@ -22,6 +22,10 @@ if '--faults' in sys.argv:
     variants = {'faults': ('faults',)}
 if '--selective' in sys.argv:
     variants = {'selective': ('selective',)}
+if '--grouped' in sys.argv:
+    variants = {'grouped': ('selective', 'grouped')}
+if '--unlocked' in sys.argv:
+    variants = {'unlocked': ('selective', 'grouped', 'unlocked')}
 for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)

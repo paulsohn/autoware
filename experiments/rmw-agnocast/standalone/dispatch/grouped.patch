@@ -1,0 +1,68 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -50,7 +50,15 @@
+ struct BlockedWait
+ {
+   const rmw_subscriptions_t * subs;
+-  std::condition_variable & changed;
++  std::shared_ptr<std::condition_variable> changed;
++  bool same_readers(const rmw_subscriptions_t * other) const
++  {
++    if (!subs || !other) return subs == other;
++    if (subs->subscriber_count != other->subscriber_count) return false;
++    for (size_t i = 0; i < subs->subscriber_count; ++i)
++      if (subs->subscribers[i] != other->subscribers[i]) return false;
++    return true;
++  }
+   BlockedWait * next;
+   bool watches(const void * reader) const
+   {
+@@ -78,8 +86,13 @@
+   }
+   void wake_locked(const void * reader)
+   {
+-    for (auto * w = blocked; w; w = w->next)
+-      if (w->watches(reader)) w->changed.notify_one();
++    // Equal reader lists are adjacent. Their other predicates still
++    // run separately after a general (guard, event or shutdown) wake.
++    for (auto * w = blocked; w;) {
++      auto * group = w->changed.get();
++      if (w->watches(reader)) group->notify_all();
++      do { w = w->next; } while (w && w->changed.get() == group);
++    }
+   }
+   void notify_pollers()
+   {
+--- a/context.cpp
++++ b/context.cpp
+@@ -280,7 +280,8 @@
+ struct LocalWaitSet : rmw_wait_set_t
+ {
+   WaitSignal signal;
+-  std::condition_variable changed;
++  std::shared_ptr<std::condition_variable> changed =
++    std::make_shared<std::condition_variable>();
+   bool reuse = false;
+   bool drain = false;
+   /// Associate the wait set with its context and select the eventfd reuse policy.
+@@ -418,10 +419,16 @@
+         awake = active();
+         if (awake || (timeout && Clock::now() >= end)) break;
+       }
+-    } else if (!active()) {
+-      auto & changed = static_cast<LocalWaitSet *>(set)->changed;
+-      BlockedWait current{subs, changed, s->blocked};
+-      s->blocked = &current;
++    } else {
++      auto & own = static_cast<LocalWaitSet *>(set)->changed;
++      auto ** link = &s->blocked;
++      while (*link && !(*link)->same_readers(subs)) link = &(*link)->next;
++      // A previous peer can outlive the wait set that supplied its CV.
++      // Never reuse that CV for a different group while it is borrowed.
++      if (!*link && own.use_count() != 1) own = std::make_shared<std::condition_variable>();
++      BlockedWait current{subs, *link ? (*link)->changed : own, *link};
++      *link = &current;
++      auto & changed = *current.changed;
+       // wait and wait_for reacquire lock before returning or throwing.
+       struct Unregister
+       {

@@ -1,0 +1,73 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -78,21 +78,30 @@
+   /// Wake context waiters, including wait sets blocked on native descriptors.
+   void notify()
+   {
++    std::shared_ptr<std::condition_variable> last;
+     {
+       std::lock_guard lock(mutex);
+-      wake_locked(nullptr);
++      last = wake_locked(nullptr);
+     }
++    if (last) last->notify_all();
+     notify_pollers();
+   }
+-  void wake_locked(const void * reader)
++  // Keep the last matching group alive until the caller drops mutex.
++  // A single matching group then wakes without contending with the writer.
++  std::shared_ptr<std::condition_variable> wake_locked(const void * reader)
+   {
++    BlockedWait * last = nullptr;
+     // Equal reader lists are adjacent. Their other predicates still
+     // run separately after a general (guard, event or shutdown) wake.
+     for (auto * w = blocked; w;) {
+       auto * group = w->changed.get();
+-      if (w->watches(reader)) group->notify_all();
++      if (w->watches(reader)) {
++        if (last) last->changed->notify_all();
++        last = w;
++      }
+       do { w = w->next; } while (w && w->changed.get() == group);
+     }
++    return last ? last->changed : nullptr;
+   }
+   void notify_pollers()
+   {
+--- a/context.cpp
++++ b/context.cpp
+@@ -280,8 +280,8 @@
+ struct LocalWaitSet : rmw_wait_set_t
+ {
+   WaitSignal signal;
+-  std::shared_ptr<std::condition_variable> changed =
+-    std::make_shared<std::condition_variable>();
++  // Allocate lazily inside rmw_wait's exception boundary.
++  std::shared_ptr<std::condition_variable> changed;
+   bool reuse = false;
+   bool drain = false;
+   /// Associate the wait set with its context and select the eventfd reuse policy.
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -384,6 +384,7 @@
+         node.get(), route + suffix, type, ros_qos(true),
+         [this, rpc](Loan sample) {
+           bool rejected = false;
++          std::shared_ptr<std::condition_variable> last;
+           {
+             std::lock_guard lock(context->mutex);
+             SampleHeader header;
+@@ -404,10 +405,11 @@
+             }
+             // RPC readiness and events can belong to a wait with no subscription.
+             if (rpc || rejected || deadline)
+-              context->wake_locked(nullptr);
++              last = context->wake_locked(nullptr);
+             else if (!direct)
+-              context->wake_locked(this);
++              last = context->wake_locked(this);
+           }
++          if (last) last->notify_all();
+           context->notify_pollers();
+           if (rejected) {
+             std::lock_guard lock(admission_loss->callback_mutex);
