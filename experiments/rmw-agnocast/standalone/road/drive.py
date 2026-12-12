@@ -36,6 +36,11 @@ route = json.loads(Path("build/road/index.json").read_text())["route"]
 
 def start(name, *args):
     env = os.environ.copy()
+    if mode == "zenoh-hook" and name in ("source", "cluster"):
+        env.update(LD_PRELOAD="/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so",
+                   AGNOCAST_BRIDGE_MODE="OFF", AGNOCAST_NO_DISCOVERY_AGENT="1")
+    if os.getenv("ROAD_LOAN_AUDIT") and name in ("source", "cluster"):
+        env["LD_PRELOAD"] = "/ws/build/road/loan-count.so:" + env["LD_PRELOAD"]
     if name in ("road_lidar", "road_handoff"):
         if mode == "native":
             env.update(ENABLE_AGNOCAST="1",
@@ -140,7 +145,7 @@ def cpu():
     return int(Path("/sys/fs/cgroup/cpu.stat").read_text().split()[1])
 
 
-if mode == "zenoh":
+if mode in ("zenoh", "zenoh-hook"):
     start("router", "/opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd")
     time.sleep(.8)
 rclpy.init()
@@ -180,12 +185,31 @@ try:
                and (not edge or ((out/"edge-ready").exists() and (out/"handoff-ready").exists()))
                and all(s.get_publisher_count() for s in subs) and node.count_subscribers(topic_name) >= 2, 30)
     time.sleep(.5)
+    cluster_proc = Path(f"/proc/{procs['cluster'].pid}")
+    for name in ("source", "cluster"):
+        maps = Path(f"/proc/{procs[name].pid}/maps").read_text()
+        hook = "libagnocast_heaphook.so" in maps
+        print(name, "hook", hook)
+        if os.getenv("ROAD_LOAN_AUDIT"):
+            assert "loan-count.so" in maps and hook
+            pools = [line.split()[0] for line in maps.splitlines()
+                     if "/dev/shm/agnocast@" in line and "rw-s" in line]
+            (out/(name+".pools")).write_text("\n".join(pools))
+        if mode.startswith("zenoh"):
+            assert hook == (mode == "zenoh-hook") and "librmw_zenoh_cpp.so" in maps
+
+    def cluster_cpu():
+        fields = (cluster_proc/"stat").read_text().rsplit(")", 1)[1].split()
+        return (int(fields[11])+int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+    cluster_start = cluster_cpu()
     initial = cpu()
     (out/"go").touch()
     spin_until(lambda: (out/"shift").exists() and (out/"shift").stat().st_size, 2)
     shift = int((out/"shift").read_text())
     spin_until(lambda: procs["source"].poll() == 0, 45)
     used = cpu()-initial
+    print("cluster CPU seconds", cluster_cpu()-cluster_start)
     end = time.monotonic()+1
     spin_until(lambda: time.monotonic() > end, 2)
     print(stats, "CPU us", used)

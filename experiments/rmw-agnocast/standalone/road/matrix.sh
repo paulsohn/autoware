@@ -12,7 +12,7 @@ fi
 status=0
 for item in "$@"; do
   mode=${item#*-}
-  grid=${item%-*}
+  grid=${item%%-*}
   args=()
   if [[ $mode == standalone || $mode == paired ]]; then args=(--stripped); fi
   echo "Running $item"

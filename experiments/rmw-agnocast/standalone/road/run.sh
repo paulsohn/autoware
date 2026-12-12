@@ -36,8 +36,13 @@ if [[ $1 == native ]]; then
 fi
 case $1 in
   standalone|cyclone|native|paired) ;;
-  zenoh) export RMW_IMPLEMENTATION=rmw_zenoh_cpp ;;
+  zenoh|zenoh-hook) export RMW_IMPLEMENTATION=rmw_zenoh_cpp ;;
   check) exec python3 "$(dirname "$0")/check.py" "$2" "$3" ;;
   *) exit 2 ;;
 esac
+if [[ ${5:-} == audit ]]; then
+  [[ $1 == zenoh-hook || $1 == standalone ]] || exit 2
+  export ROAD_LOAN_AUDIT=1
+  set -- "$1" "$2" "$3" "$4"
+fi
 python3 -u "$(dirname "$0")/drive.py" "$@"

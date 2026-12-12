@@ -42,12 +42,15 @@ while not (out/"go").exists():
     time.sleep(.02)
 shift = time.time_ns()+200_000_000-first
 (out/"shift").write_text(str(shift))
+timings = []
 with open("build/road/clouds.bin", "rb") as f, (out/"sent.csv").open("w") as sent:
     for t, kind, data in sorted(events, key=lambda event: event[0]):
         due = t+shift
         time.sleep(max(0., (due-time.time_ns())/1e9))
         start = time.time_ns()
         if kind == "lidar":
+            cpu_start = time.thread_time_ns()
+            publish_ns = 0
             for pub, (_, offset, size, _) in zip(pubs, data):
                 msg = PointCloud2(height=1, width=size//16, fields=fields, is_dense=True,
                                   point_step=16, row_step=size)
@@ -57,7 +60,10 @@ with open("build/road/clouds.bin", "rb") as f, (out/"sent.csv").open("w") as sen
                 msg.data = buf
                 msg.header.frame_id = "base_link"
                 msg.header.stamp.sec, msg.header.stamp.nanosec = divmod(due, 10**9)
+                before = time.monotonic_ns()
                 pub.publish(msg)
+                publish_ns += time.monotonic_ns()-before
+            timings.append((due, time.time_ns()-start, publish_ns, time.thread_time_ns()-cpu_start))
         else:
             if kind == "imu":
                 msg = deserialize_message(bytes.fromhex(data), Imu)
@@ -73,6 +79,7 @@ with open("build/road/clouds.bin", "rb") as f, (out/"sent.csv").open("w") as sen
             msg.header.stamp.sec, msg.header.stamp.nanosec = divmod(due, 10**9)
             pub.publish(msg)
         print(kind, due, start, time.time_ns(), sep=",", file=sent, flush=True)
+(out/"source-times.json").write_text(json.dumps(timings))
 time.sleep(.4)
 node.destroy_node()
 rclpy.shutdown()

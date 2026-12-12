@@ -8124,3 +8124,107 @@ before attributing that gap to transport. Republishing was substantially
 cheaper on the RMW side, partly offsetting the local delay. These few
 laptop runs support the tracking milestone for the two complete pairs,
 without establishing a general bound or a delivery reliability ranking.
+
+## 2026-12-12 — Separate heaphook interception from borrowed-message allocation
+
+Repeat the Python-source road workload to investigate the earlier slow
+clustering tail and source preparation gap. Use the same recorded triples,
+full pipeline, 80 ms sync timeout and MCAP checks as the original replay.
+In zenoh-hook preload packaged 2.4.1 only in source and cluster. Check both
+process maps after discovery for the selected RMW and hook. A plain Zenoh
+publisher never borrows an Agnocast message. This isolates ordinary hook
+use plus its initialization effects. It cannot test TLSF during a loan.
+
+Use the preceding Docker and dispatch environment. Keep each run sequential.
+The grid is the part before the first dash, since zenoh-hook contains a dash.
+
+```bash
+bash "$x/matrix.sh" "$b/hook-c" fine-zenoh-hook fine-zenoh
+bash "$x/matrix.sh" "$b/hook-d" fine-zenoh fine-zenoh-hook
+python3 "$x/hook-report.py" "$b"/hook-{c,d}/fine-zenoh{,-hook}
+```
+
+For each triple the source measures elapsed time, the sum of three Python
+publish calls (including Python-to-C conversion), and thread CPU. Subtract
+publication time per sample for preparation, including file reads and array
+construction. Measure clustering process user plus system CPU in /proc
+over replay. The cloud-to-cluster wall interval includes projection,
+communication, waiting and the Python callback. It is not callback CPU.
+
+For a separate diagnostic, override ordinary C++ new and new[] in just
+the source and cluster processes. Count calls and requested bytes by the
+thread-local Agnocast loan depth at entry. The hook still routes malloc.
+Capture writable Agnocast pool bounds while the endpoints are live. Use
+the low/high returned pointer range to check placement of loan allocations.
+Counts include startup and teardown. Direct malloc, Python pools and
+over-aligned new are outside the counter. Time only malloc requests of
+at least 64 KiB, excluding page touches during later payload copies. Do
+not use the instrumented run for end-to-end comparisons.
+
+```bash
+experiments/buffer/run-lyrical.sh clang++-21 --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -O3 -std=c++20 -fPIC -shared "$x/loan-count.cpp" -o "$b/loan-count.so"
+bash build/dispatch/runtime.sh --stripped bash "$x/run.sh" standalone "$b/audit-standalone" 32 fine audit
+bash build/dispatch/runtime.sh bash "$x/run.sh" zenoh-hook "$b/audit-zenoh-hook" 32 fine audit
+```
+
+```bash
+python3 "$x/check-loans.py" "$b/audit-standalone" "$b/audit-zenoh-hook"
+bash "$x/matrix.sh" "$b/hook-a-repeat" fine-standalone
+bash "$x/matrix.sh" "$b/hook-coarse-repeat" coarse-zenoh coarse-standalone coarse-zenoh-hook
+```
+
+The initial matrix parser failed on the two-word mode name. The corrected
+matrix selects the prefix before the first dash. Editing the shell runner
+while it was waiting for a plain Zenoh child also caused a shell error
+after that child completed. Verified its saved results with the same
+independent check as the other cases. For the original split coarse run,
+validated the saved plain Zenoh recording separately and used a fresh
+directory for the remaining modes.
+
+```bash
+experiments/buffer/run-lyrical.sh bash "$x/run.sh" check "$b/hook-coarse/coarse-zenoh" 285
+bash "$x/matrix.sh" "$b/hook-resume" coarse-standalone coarse-zenoh-hook
+python3 "$x/hook-report.py" "$b/hook-a/fine-standalone" "$b/hook-coarse/coarse-zenoh" "$b"/hook-resume/coarse-{standalone,zenoh-hook}
+```
+
+The 32-triple allocation runs found zero in-loan calls on hooked Zenoh.
+For rmw_agnocast, all 96 large source allocations made during loans
+landed inside the writable pool. Their combined 107,203,632 bytes
+exactly matched the raw fixture payloads. The 96 malloc calls took
+195,270 ns total, about 2 microseconds each, excluding subsequent copies,
+faults on first touch, frees and all other allocator calls. In the
+cluster process only 611 of 2,959,004 observed allocations occurred
+during a loan, totaling 1,079,772 bytes with none at least 64 KiB.
+This does not support attributing the clustering slowdown to wholesale
+replacement of its ordinary allocation path by TLSF.
+
+Fine grid, hook first then hook last. Values are medians / p95 in ms
+apart from total cluster process CPU seconds.
+
+| Mode | Publish three | Cloud to clusters | Cluster CPU | Tracking |
+| --- | --- | --- | --- | --- |
+| Zenoh with hook C | 2.15 / 2.83 | 44.25 / 65.67 | 10.63 | 60.97 / 83.29 |
+| Zenoh C | 2.21 / 2.86 | 44.45 / 65.34 | 10.70 | 60.19 / 84.93 |
+| Zenoh D | 2.19 / 2.99 | 45.00 / 66.16 | 10.77 | 61.48 / 84.26 |
+| Zenoh with hook D | 2.15 / 3.02 | 45.32 / 66.61 | 10.89 | 60.92 / 82.96 |
+| rmw_agnocast A | 2.85 / 4.46 | 44.31 / 66.39 | 10.83 | 60.42 / 86.16 |
+
+Coarse grid, one launch per mode. The plain Zenoh baseline was recorded
+before the pause and the other two launches after it. Treat the timing
+comparison as descriptive.
+
+| Mode | Preparation | Publish three | Cloud to clusters | Cluster CPU | Tracking |
+| --- | --- | --- | --- | --- | --- |
+| Zenoh | 4.93 / 7.24 | 2.30 / 3.16 | 12.59 / 16.49 | 2.06 | 30.21 / 39.11 |
+| rmw_agnocast | 3.84 / 6.25 | 3.23 / 4.79 | 12.46 / 16.75 | 2.23 | 32.23 / 41.16 |
+| Zenoh with hook | 3.13 / 5.14 | 2.23 / 3.35 | 13.25 / 21.31 | 2.29 | 29.36 / 42.32 |
+
+Every listed full replay passed all 285 frame and 825 reference checks.
+The two diagnostic recordings passed the same check with 32 frames and
+89 references each. Neither fine-grid run order showed a large ordinary
+interception penalty. The previous long tail and 5.9 ms coarse median
+gap did not reproduce. The coarse hooked Zenoh cluster tail warrants
+repetition if it matters. The most consistent lead is the higher cost
+inside Python publish calls with the standalone RMW. Split message
+conversion, RMW publication and payload writes before proposing allocator
+changes. These process-level observations cannot isolate mutex contention.
