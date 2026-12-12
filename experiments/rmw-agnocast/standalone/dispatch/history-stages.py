@@ -6,6 +6,9 @@ from statistics import median
 import sys
 
 
+buffered = sys.argv[2:] == ['--buffered']
+
+
 def read(path, arm):
     log = path.read_text()
     assert 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' in log
@@ -19,6 +22,11 @@ def read(path, arm):
         (i, 'partial' if i % 2 else 'full') for i in range(104)]
     release = re.findall(r'top_release_ns,(\d+),(\d+)', log)
     assert [int(i) for i, _ in release] == list(range(0, 104, 2))
+    if buffered:
+        before, events = log.split('buffered_events\n')
+        assert 'lidar_stage,' not in before and 'overflow' not in events, path
+        assert events.count('lidar_stage,') == 260 * 3 + 104 * 3 + 52, path
+        assert 'stable_private_buffer=104' in before
     marks = {}
     for name, stamp, when in re.findall(r'lidar_stage,(\w+),(\d+),(\d+)', log):
         by_stamp = marks.setdefault(name, {})
@@ -49,16 +57,27 @@ def read(path, arm):
         assert stamp < start < crop < sync < publish < sink
         assert start < marks['top_return'][stamp] and publish < returned
         assert 0 <= int(age[seq][2]) - (sink - stamp) < 10000000
-        yield dict(seq=seq, last_top=int(top == last), to_top=start - stamp,
-                   top_to_crop=crop - start, crop_to_last=sync - crop,
-                   sync_work=publish - sync, final_hop=sink - publish,
-                   publish=returned - publish, after_return=sink - returned,
-                   total=sink - stamp)
+        frame = dict(seq=seq, last_top=int(top == last), to_top=start - stamp,
+                     top_to_crop=crop - start, crop_to_last=sync - crop,
+                     sync_work=publish - sync, final_hop=sink - publish,
+                     publish=returned - publish, after_return=sink - returned,
+                     total=sink - stamp)
+        if buffered:
+            # A subscriber may run before its publisher returns. Keep
+            # both signed intervals and the top-only path even if another
+            # sensor reaches the synchronizer last.
+            frame['top_publish'] = marks['top_return'][stamp] - start
+            frame['top_after_return'] = crop - marks['top_return'][stamp]
+            frame['top_crop'] = marks['crop_out'][top] - crop
+            frame['top_after_crop'] = marks['sync_in'][top] - marks['crop_out'][top]
+            frame['wait_for_last'] = sync - marks['sync_in'][top]
+            frame['marker_to_view'] = int(age[seq][2]) - frame['total']
+        yield frame
 
 
 rows = []
 for rate in ('nominal', 'double'):
-    for n in (1, 2):
+    for n in range(1, 7 if buffered else 3):
         for arm in ('native', 'standalone'):
             path = Path(sys.argv[1]) / f'{rate}-{arm}-{n}.log'
             frames = list(read(path, arm))

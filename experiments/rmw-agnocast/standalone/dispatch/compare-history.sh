@@ -8,7 +8,7 @@ u=build/dispatch/universe/native-history
 if [[ $backend == cpu ]]; then u=build/dispatch/universe/native-cpu-history; fi
 if [[ $backend == dual ]]; then u=build/dispatch/universe/native-dual-history; fi
 rounds=6
-if [[ ${3:-} == reuse || ${3:-} == reuse-faults ]]; then
+if [[ ${3:-} == reuse* ]]; then
   [[ $backend == dual ]]
   u=$u-reuse
 fi
@@ -24,6 +24,9 @@ if [[ ${1:-} == native ]]; then
     experiments/rmw-agnocast/run-pipeline.sh > "$script"
   if [[ ${3:-} == stages ]]; then
     sed -i '/^ros2 launch/i export LD_LIBRARY_PATH=/ws/build/dispatch/universe/native-stages:$LD_LIBRARY_PATH' "$script"
+  fi
+  if [[ ${3:-} == reuse-trace ]]; then
+    sed -i "s|^ros2 launch [^ ]*|bash $s/dispatch/buffered-launch.sh native $4|" "$script"
   fi
   TIMEFORMAT="graph_cpu %U %S"
   time bash "$script" native
@@ -41,6 +44,7 @@ if [[ ${3:-} == stages ]]; then
 fi
 out="$u/${1:-results}"
 mkdir "$out"
+if [[ ${3:-} == reuse-trace ]]; then mkdir "$out"/{buffered,control}; fi
 for ((round=1; round<=rounds; ++round)); do
   rates=(nominal double)
   arms=(native standalone)
@@ -48,26 +52,35 @@ for ((round=1; round<=rounds; ++round)); do
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE
     if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
-    for arm in "${arms[@]}"; do
-      log="$out/$rate-$arm-$round.log"
-      (
-        isolate=()
-        command=(bash "$0" native "$backend" "${3:-}")
-        if [[ $arm == standalone ]]; then
-          export SYNC_TYPED_CROP_CONTROL=1 SYNC_STANDALONE_OWNERSHIP=crop-view
-          export SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
-          export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
-          isolate=(--stripped)
-          command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}")
-        fi
-        bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" "${isolate[@]}" \
-          timeout -k 8 65 "${command[@]}"
-      ) > "$log" 2>&1 || { tail -10 "$log"; exit 1; }
-      grep -q 'sync_input views=260 copies=0' "$log"
-      grep -q 'retention live=0 ' "$log"
-      grep -q 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' "$log"
-      if [[ ${3:-} == reuse* ]]; then grep -q 'stable_private_buffer=104' "$log"; fi
-      echo "$log"
+    modes=(original)
+    if [[ ${3:-} == reuse-trace ]]; then
+      modes=(control buffered)
+      if ((round % 4 == 2 || round % 4 == 3)); then modes=(buffered control); fi
+    fi
+    for mode in "${modes[@]}"; do
+      folder=$out
+      if [[ $mode != original ]]; then folder=$out/$mode; fi
+      for arm in "${arms[@]}"; do
+        log="$folder/$rate-$arm-$round.log"
+        (
+          isolate=()
+          command=(bash "$0" native "$backend" "${3:-}" "$mode")
+          if [[ $arm == standalone ]]; then
+            export SYNC_TYPED_CROP_CONTROL=1 SYNC_STANDALONE_OWNERSHIP=crop-view
+            export SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
+            export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
+            isolate=(--stripped)
+            command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}" "$mode")
+          fi
+          bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" "${isolate[@]}" \
+            timeout -k 8 65 "${command[@]}"
+        ) > "$log" 2>&1 || { tail -10 "$log"; exit 1; }
+        grep -q 'sync_input views=260 copies=0' "$log"
+        grep -q 'retention live=0 ' "$log"
+        grep -q 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' "$log"
+        if [[ ${3:-} == reuse* ]]; then grep -q 'stable_private_buffer=104' "$log"; fi
+        echo "$log"
+      done
     done
   done
 done

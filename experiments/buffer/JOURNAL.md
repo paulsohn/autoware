@@ -6815,3 +6815,88 @@ host MemAvailable was 13,468 MiB during builds and 14,242 MiB
 during launches. Regenerated the fresh and reused timing and fault
 reports and the stage report byte for byte. Only fixtures and
 experiment tooling changed.
+
+## 2026-12-12 — Buffer stage events and interleave untraced dual receivers
+
+Does the late delivery difference survive reversing the order and
+removing callback log I/O? Use both reusable sinks and the private
+native stage DSOs from the previous entry throughout. Keep the same
+Release libraries, container memory caps, domain, rates and workload.
+In odd rounds launch native first, in even rounds standalone first.
+At each rate run both stacks with and without tracing before moving
+on. Trace first in rounds 2, 3 and 6. Reverse rate order on even rounds.
+
+For this diagnostic only, interpose the exact stderr format used by
+stage_trace.hpp. These binaries call fprintf and ignore its return
+value for markers. Reserve a slot atomically in a pre-touched array,
+copy the label and two integers, then flush per process at shutdown
+inside a private container /tmp. Keep the heaphook first in LD_PRELOAD.
+The initial standalone launch failed because the environment override
+dictionary omitted that inherited key. Read the inherited value when
+absent and start a new series. Reject markers printed before shutdown,
+missing records and overflow. The control omits the interposer and
+disables markers. Tracing still adds clock reads and memory traffic.
+
+With the earlier Docker runtime wrapper and both history builds intact,
+use a fresh output directory for each replay.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+p=$u/native-dual-history-reuse/paired2
+experiments/buffer/run-lyrical.sh gcc -O3 -Wall -Wextra -Werror -fPIC -shared "$e/buffer-stages.c" -o "$u/buffer-stages.so"
+bash "$e/compare-history.sh" paired2 dual reuse-trace
+for mode in control buffered; do
+  python3 "$e/compare-history.py" "$p/$mode" --dual > "$e/paired-$mode.csv"
+done
+python3 "$e/history-stages.py" "$p/buffered" --buffered > "$e/paired-markers.csv"
+python3 "$e/paired-stages.py" "$e" > "$e/paired-deltas.csv"
+```
+
+Compare standalone minus native within each round. Trace effects are
+buffered minus control on the same stack. Report the median of the
+six differences and separate the three rounds in each launch order.
+Use pooled sample percentiles separately to describe absolute latency.
+Signed intervals after return can include concurrent work. In particular
+crop_out marks callback exit, not the instant a crop was published.
+
+All 48 launches verified 4,992 output groups and 12,480 synchronizer
+input views. The 24 traced launches each buffered 1,144 markers.
+The controls emitted none. Minimum host MemAvailable was 14,484 MiB.
+All four reports and the earlier two-round stage report regenerated
+byte for byte.
+
+Untraced late complete clouds (96 per stack per rate), median / p95
+in ms from the source group stamp.
+
+| Hz | Stack | Shared view | Private copy ready | Median graph CPU s |
+|---|---|---|---|---|
+| 10 | Native | 1.292 / 1.606 | 1.348 / 1.679 | 2.381 |
+| 10 | Standalone | 1.408 / 1.628 | 1.470 / 1.675 | 3.398 |
+| 20 | Native | 1.171 / 1.485 | 1.229 / 1.544 | 2.245 |
+| 20 | Standalone | 1.294 / 1.675 | 1.351 / 1.742 | 3.296 |
+
+Standalone T1 medians were higher in all 12 control pairs. The median
+paired gaps were 156 and 123 µs at 10 and 20 Hz. Pooled T2 ratios
+were 1.090 / 0.997 and 1.099 / 1.128. Each T2 metric met 1.2× in
+six of six pairs at 10 Hz and five of six at 20 Hz.
+
+The buffered T1 gaps were 126 and 189 µs. These separate launches
+include host variation, so avoid a fixed correction for instrumentation.
+The top sensor reached sync last in all late complete groups. The
+interval from top crop exit to sync entry was longer on standalone
+in all 12 pairs (median differences 38 and 40 µs). Output publish
+return to sink entry also increased in all 12 (34 and 39 µs), as did
+the entire final hop (51 and 44 µs). Top publish return to crop entry
+increased in 11 of 12 (61 and 71 µs), while top crop duration moved
+in either direction (1 and 2 µs). Output publication itself cost an
+extra 242 and 203 µs early, falling to 10 and 7 µs late.
+
+These intervals overlap. Their medians cannot be summed or attributed
+solely to rclcpp. Next isolate one steady-state receiver with markers
+around wakeup, take and callback dispatch before changing either
+executor. Keep the early publication behavior separate.
