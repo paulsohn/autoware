@@ -86,6 +86,17 @@ for ((round=1; round<=rounds; ++round)); do
       6) arms=(single cie two) ;;
     esac
   fi
+  if [[ ${3:-} == reuse-owned ]]; then
+    rates=(double)
+    case $round in
+      1) arms=(native baseline owned) ;;
+      2) arms=(owned baseline native) ;;
+      3) arms=(baseline owned native) ;;
+      4) arms=(native owned baseline) ;;
+      5) arms=(owned native baseline) ;;
+      6) arms=(baseline native owned) ;;
+    esac
+  fi
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE
     if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
@@ -111,6 +122,10 @@ for ((round=1; round<=rounds; ++round)); do
             export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
             isolate=(--stripped)
             command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}" "$mode" "$arm")
+            if [[ ${3:-} == reuse-owned ]]; then
+              export SYNC_COMPLETION=executors
+              command=(bash "$s/dispatch/universe.sh" inside dual history "$arm" reuse-owned-trace control cie)
+            fi
           fi
           bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" "${isolate[@]}" \
             timeout -k 8 65 "${command[@]}"

@@ -1,0 +1,42 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -77,14 +77,9 @@
+ {
+   using Signal = std::shared_ptr<std::condition_variable>;
+   Signal first;
+-  std::vector<Signal> & extra()
+-  {
+-    // Reuse capacity on each notifying thread. Collection and signaling
+-    // contain no user callbacks and cannot nest on the same thread.
+-    static thread_local std::vector<Signal> groups;
+-    return groups;
+-  }
+-  bool multiple = false;
++  // Each collection owns its overflow. Nested notifications cannot
++  // deliver or release another batch's signals.
++  std::vector<Signal> extra;
+   void add(const Signal & signal)
+   {
+     if (!first) {
+@@ -92,8 +87,7 @@
+       return;
+     }
+     try {
+-      extra().push_back(signal);
+-      multiple = true;
++      extra.push_back(signal);
+     } catch (const std::bad_alloc &) {
+       // Admission has committed. Deliver this wake even under memory pressure.
+       signal->notify_all();
+@@ -102,10 +96,7 @@
+   void signal()
+   {
+     if (first) first->notify_all();
+-    if (multiple) {
+-      for (auto & group : extra()) group->notify_all();
+-      extra().clear();
+-    }
++    for (auto & group : extra) group->notify_all();
+   }
+ };
+ struct Context

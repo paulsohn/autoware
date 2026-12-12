@@ -56,20 +56,23 @@ def read(path, arm, deferred, variant="baseline"):
     return frames, cpu, int(minimum)
 
 
+owned = '--owned' in sys.argv
 rows = []
-for mode in ('control', 'deferred'):
+for mode in (('control',) if owned else ('control', 'deferred')):
     matrix = [(a, 'baseline', a) for a in ('single', 'two', 'cie')]
     if '--selective' in sys.argv:
         matrix = [('cie' if mode == 'control' else 'single', v, v) for v in ('baseline', 'selective')]
+    if owned:
+        matrix = [('cie', v, v) for v in ('baseline', 'owned')]
     for arm, variant, label in matrix:
-        runs = [read(Path(sys.argv[1]) / mode / f'double-{label}-{n}.log', arm, mode == 'deferred', variant)
+        runs = [read(Path(sys.argv[1]) / ('' if owned else mode) / f'double-{label}-{n}.log', arm, mode == 'deferred', variant)
                 for n in range(1, 7)]
         for n, batch in [*[(i+1, [r]) for i, r in enumerate(runs)], ('all', runs)]:
             for window, lo in [('late', 72), ('after_four', 4)]:
                 for i, kind in enumerate(('full', 'partial')):
                     group = [f for frames, _, _ in batch for f in frames[lo+i::2]]
                     row = dict(mode=mode, arm=arm, round=n, window=window, kind=kind, count=len(group))
-                    if '--selective' in sys.argv:
+                    if owned or '--selective' in sys.argv:
                         row['variant'] = variant
                     for key in group[0]:
                         values = [f[key] for f in group]

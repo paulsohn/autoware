@@ -1,0 +1,56 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -116,15 +116,40 @@
+     batch.signal();
+     notify_pollers();
+   }
++  // Diagnostic launch only. Split general wakes from reader admissions.
++  struct Counts
++  {
++    size_t calls = 0, blocked_sets = 0, interested = 0, groups = 0;
++    size_t none = 0, sparse = 0, full = 0, multiple = 0, peak = 0;
++  } counts[2];
+   void collect_locked(WakeBatch & batch, const void * reader)
+   {
++    auto & c = counts[reader != nullptr];
++    size_t sets = 0, matches = 0, groups = 0;
+     // Equal reader lists are adjacent. Their other predicates still
+     // run separately after a general (guard, event or shutdown) wake.
+     for (auto * w = blocked; w;) {
+       auto * group = w->changed.get();
+-      if (w->watches(reader)) batch.add(w->changed);
+-      do { w = w->next; } while (w && w->changed.get() == group);
++      bool hit = w->watches(reader);
++      if (hit) {
++        batch.add(w->changed);
++        ++groups;
++      }
++      do {
++        ++sets;
++        matches += hit;
++        w = w->next;
++      } while (w && w->changed.get() == group);
+     }
++    ++c.calls;
++    c.blocked_sets += sets;
++    c.interested += matches;
++    c.groups += groups;
++    c.none += matches == 0;
++    c.sparse += matches && matches < sets;
++    c.full += matches && matches == sets;
++    c.multiple += groups > 1;
++    if (sets > c.peak) c.peak = sets;
+   }
+   void notify_pollers()
+   {
+--- a/gateway_start.cpp
++++ b/gateway_start.cpp
+@@ -114,2 +114,8 @@
+   if (gateway_lease >= 0) close(gateway_lease);
++  for (int i = 0; i < 2; ++i) {
++    auto & c = counts[i];
++    std::fprintf(stderr, "wake_shape,%d,%zu,%zu,%zu,%zu,%zu,%zu,%zu,%zu,%zu\n",
++      i, c.calls, c.blocked_sets, c.interested, c.groups, c.none,
++      c.sparse, c.full, c.multiple, c.peak);
++  }
+ }

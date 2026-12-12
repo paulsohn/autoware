@@ -13,11 +13,17 @@ export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchma
 out=build/dispatch/universe/native-dual-history-reuse/"${1:-selective}"
 mkdir "$out"
 mkdir "$out"/{control,deferred}
-for n in {1..6}; do
+rounds=6
+if [[ ${2:-} == shapes ]]; then rounds=1; fi
+for ((n=1; n<=rounds; ++n)); do
   variants=(baseline selective)
   modes=(control deferred)
   if ((n % 2 == 0)); then variants=(selective baseline); fi
   if ((n % 4 == 2 || n % 4 == 3)); then modes=(deferred control); fi
+  if [[ ${2:-} == shapes ]]; then
+    variants=(shapes)
+    modes=(control)
+  fi
   for mode in "${modes[@]}"; do
     arm=cie
     if [[ $mode == deferred ]]; then arm=single; fi

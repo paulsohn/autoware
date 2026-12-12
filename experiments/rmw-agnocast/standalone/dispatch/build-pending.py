@@ -30,6 +30,9 @@ if '--unlink' in sys.argv:
     variants = {'unlink': ('selective', 'grouped', 'unlocked', 'unlink')}
 if '--batch' in sys.argv:
     variants = {'batch': ('selective', 'grouped', 'unlocked', 'unlink', 'batch')}
+if '--owned' in sys.argv or '--shapes' in sys.argv:
+    owned = ('selective', 'grouped', 'unlocked', 'unlink', 'batch', 'owned')
+    variants = {'shapes': (*owned, 'shapes')} if '--shapes' in sys.argv else {'owned': owned}
 for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)

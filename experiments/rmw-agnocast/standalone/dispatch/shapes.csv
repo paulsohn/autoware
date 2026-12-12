@@ -1,0 +1,11 @@
+process,trigger,calls,sets,matches,groups,no_match,some_match,all_match,multiple_groups,peak_sets
+component_container-2,general,627,445,445,445,293,0,334,111,2
+component_container-2,reader,260,393,133,133,127,133,0,0,2
+static_transform_publisher-1,general,99,71,71,71,28,0,71,0,1
+static_transform_publisher-1,reader,0,0,0,0,0,0,0,0,0
+sync_fixture-4,general,139,135,135,135,71,0,68,67,2
+sync_fixture-4,reader,208,350,208,208,0,142,66,0,2
+sync_fixture-5,general,85,7,7,7,78,0,7,0,1
+sync_fixture-5,reader,0,0,0,0,0,0,0,0,0
+sync_standalone_cie-3,general,453,368,368,368,190,0,263,105,2
+sync_standalone_cie-3,reader,261,520,260,260,1,259,1,0,2

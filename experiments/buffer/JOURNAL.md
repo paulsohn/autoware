@@ -7592,3 +7592,110 @@ Keep the change experimental. Full overlap still costs time, while
 partial overlap benefits at 16 and 32 wait sets. Measure the frequency
 of these shapes in Universe before optimizing for the synthetic worst
 case. This test measures readiness only.
+
+## 2026-12-12 — Verify notification lifetime and replay three LiDARs
+
+The batch prototype shared its overflow vector between all notifications
+on a thread. A nested batch could signal or clear another batch's entries.
+No such failure was observed. Remove that assumption in the private
+owned variant. Keep the first shared reference inline and store any
+additional groups in a vector owned by this notification. Growth may
+allocate under the mutex. Allocation failure wakes that group immediately
+under lock. The admission queue and descriptor path remain unchanged.
+
+Use the previous bounded Docker runtime, stripped ROS overlay, poll
+probes and native and standalone O3 fixtures. Check baseline source
+identity first. Rebuild all private RMW objects for each layout.
+Use fresh output directories for timed and diagnostic launches.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/pending
+p=build/dispatch/universe/native-dual-history-reuse
+for f in src/rmw_agnocast/*.{cpp,hpp}; do cmp "$f" "$d/baseline/${f##*/}"; done
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --owned
+for mode in fault address thread; do
+  experiments/buffer/run-lyrical.sh python3 "$e/wait-safety.py" "$mode"
+done
+experiments/buffer/run-lyrical.sh python3 "$e/build-waiters.py" --owned-lifetime
+for test in "" waiters lifetime lifetime lifetime; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" owned "$test"
+done
+for reuse in 0 1 drain; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped env AGNOCAST_RMW_REUSE_WAIT_FD=$reuse bash "$e/check-pending.sh" owned scale stress
+done
+bash "$e/compare-history.sh" owned dual reuse-owned
+python3 "$e/compare-history.py" "$p/owned" --owned --dual --double > "$e/owned-history.csv"
+python3 "$e/executors.py" "$p/owned" --owned > "$e/owned-executors.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --shapes
+bash "$e/selective.sh" owned-shapes shapes
+python3 "$e/shapes.py" "$p/owned-shapes/control/double-shapes-1.log" > "$e/shapes.csv"
+```
+
+The sanitizer harness compiles the actual context.cpp wait, shutdown
+and registration code with synthetic reader predicates, excluding the
+native allocator, transport, RPC, events and direct descriptors. The
+Lyrical root lacked Clang sanitizer runtimes. GCC 15 supplied both.
+TSan encountered startup address conflicts in Docker. Link non-PIE and
+retry only that startup error with ASLR enabled. Both ASan and TSan
+completed 32,000 wait cycles each with eight waiters, three concurrent
+writers, four seeded schedules and a separate eight-waiter shutdown.
+Neither reported a finding. The Clang fault run wrapped operator new
+only during collection, forced all seven overflow additions to fail
+and verified eight successful wakes without a subsequent publication.
+
+Live checks passed the topic, deadline, guard, RPC and six direct
+route configurations. Three mixed-wait runs delivered 768 samples
+to both waits during 6,144 temporary wait-set cycles. The interposed
+probe saw two unrelated returns including shutdown. In three live
+churn launches, two publishers and a guard thread ran while 192
+subscriptions joined and left. All 768 checked takes had increasing
+values on the expected topic. The lifetime probe destroyed 48 wait
+sets before signaling and retained only the 36 selected targets.
+No test destroyed a handle during its own wait. These checks do not
+prove race freedom or a bound on runtime allocation latency.
+
+### Three-LiDAR replay
+
+Rotate all six launch orders at 20 Hz for the fast sources. Compare
+native with bundled CIE against two standalone CIE runs that differ
+only by the mapped RMW. Native uses its own fixture and integration.
+All 18 timed launches verified 1,872 groups including 936 deliberate
+partial timeouts, 4,680 input views, zero synchronizer input copies,
+stable private output buffers and no live retained outputs at exit.
+Minimum available host memory across builds and runs was 14,553 MiB.
+
+Complete groups, pooled median / p95 in ms from the source stamp.
+The first window excludes four startup groups (300 complete samples
+per arm). The late window uses groups 72–103 (96 complete per arm).
+
+| Window | Stack | Shared view | Private copy complete |
+|---|---|---:|---:|
+| After four | Native | 1.632 / 3.033 | 1.679 / 3.066 |
+| After four | Production | 1.712 / 2.514 | 1.757 / 2.602 |
+| After four | Owned | 1.739 / 2.544 | 1.770 / 2.652 |
+| Late | Native | 1.231 / 1.581 | 1.287 / 1.680 |
+| Late | Production | 1.344 / 1.774 | 1.391 / 1.821 |
+| Late | Owned | 1.332 / 1.665 | 1.388 / 1.715 |
+
+After four, owned met the 1.2× native guideline for both timestamps
+and both statistics in all six pairs. Late medians missed once in six.
+Against production, owned improved the copy completion median in three
+of six rounds after startup and four of six late. Sink process CPU fell
+in five rounds (paired median −2.46 ms), but whole-launch CPU medians
+were 2.305 s native, 3.503 s production and 3.524 s owned. These include
+startup and different native launch machinery.
+
+One separate diagnostic launch counted non-polling registrations under
+the mutex. Across five processes no context exceeded two blocked sets
+at collection. Of 729 reader admissions, 128 matched no blocked set,
+534 matched some, 67 matched all and none matched multiple groups.
+General notifications did match multiple groups 283 times. These are
+snapshots of sleeping registrations, not a census of subscribers.
+The measured graph provides little incentive to add this complexity.
+Keep production unchanged and retain the candidate for graphs with
+many independently blocked waits in one context.

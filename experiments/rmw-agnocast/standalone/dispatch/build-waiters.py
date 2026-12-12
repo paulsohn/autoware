@@ -7,7 +7,7 @@ import subprocess
 build = Path('/ws/build/standalone/poll-probe')
 target = Path('CMakeFiles/poll_check.dir')
 scale = '--scale' in sys.argv
-lifetime = '--lifetime' in sys.argv
+lifetime = '--lifetime' in sys.argv or '--owned-lifetime' in sys.argv
 selective = lifetime or scale or '--selective' in sys.argv
 out = Path('/ws/build/dispatch') / ('pending' if selective else 'self')
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
@@ -21,8 +21,9 @@ if scale:
 name = 'scale' if scale else 'waiters'
 if lifetime:
     source = source.with_name('batch-lifetime.cpp')
-    args.extend(['-I', str(out / 'batch')])
-    name = 'batch-lifetime'
+    arm = 'owned' if '--owned-lifetime' in sys.argv else 'batch'
+    args.extend(['-I', str(out / arm), f'-DPROBE_ARM="{arm}"'])
+    name = arm + '-lifetime'
 obj = out / (name + '.o')
 subprocess.run([link[0], *args, '-c', source, '-o', obj], cwd=build, check=True)
 link[link.index(str(target / 'poll_check.cpp.o'))] = str(obj)
