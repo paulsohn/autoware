@@ -5179,3 +5179,98 @@ moved by more than the apparent gain. Inline won five of twelve pairs on
 each metric. Keep this patch as a diagnostic only. Defer comparisons on
 Cyclone DDS and Zenoh. These checks offer little evidence that validation
 explains the gap to native. This A/B did not remeasure native Agnocast.
+
+## 2026-12-12 — Path wakeups, placement and idle sensitivity
+
+After the validation experiment, test whether a reader that stays on one
+CPU saves time on the 64-pose Path. Use the same Lyrical container, loan
+checks and 10 Hz blocking wait. Keep the writer pinned throughout. Pin the
+whole reader process before executor creation, including helper threads.
+The free reader inherits its full CPU set. No host policy or cpuidle setting
+changes. On this laptop amd-pstate-epp used the powersave governor.
+
+Start from the dispatch setup above, including control, control-timed and
+the private Docker runner. Inspect topology before choosing CPUs. Here 4
+and 20 are SMT siblings, 5 is another core in their L3, 21 is the sibling
+of 5 and 23 belongs to a third physical core. For the timer experiment
+verify that state3 is named C3. Run serially from the checkout root.
+
+```bash
+set -e
+lscpu -e=CPU,CORE,CACHE,NODE
+export WRITER_CPU=4 SIBLING_CPU=20 SEPARATE_CPU=5 NEARBY_CPU=21 REMOTE_CPU=23
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+d=build/dispatch/placement
+e=experiments/rmw-agnocast/standalone/dispatch
+mkdir -p "$d"
+experiments/buffer/run-lyrical.sh gcc -O3 -shared -fPIC -Wall -Wextra "$e/wakeup.c" -o "$d/wakeup.so" -ldl
+bash "$e/run.sh" "$d/trace" placement
+bash "$e/run.sh" "$d/verify" verify
+bash "$e/run.sh" "$d/idle" idle
+REVERSE_ORDER=1 TRACE_IDLE=1 bash "$e/run.sh" "$d/idle_trace" idle
+python3 "$e/placement.py" "$d/trace" "$d/verify" "$d/idle" "$d/idle_trace" > "$d/placement.csv"
+```
+
+The reader hook records CPU IDs before and after ppoll. Match a single
+return between the publish stamp and wait-set return per frame. The next
+ppoll flushes the record, leaving 49 timed frames per launch after ten
+warmups. Use all 50 steady frames for total latency. The first interval
+includes publishing and signaling. The second includes middleware route
+acquisition, executor selection and take. Neither isolates OS scheduling.
+The trace shell reported a stray command after its loop when the script
+changed during execution. Verified all 16 complete records independently,
+including per-launch memory output, library paths, delivery counts, clocks
+and CPU matches. The replay script passes bash syntax checking.
+
+| Traced reader | Publish to poll return median µs | Poll return to callback median µs | Total median / p95 µs |
+| --- | ---: | ---: | ---: |
+| Free | 28.57 | 33.96 | 59.62 / 81.78 |
+| Same logical CPU | 28.97 | 41.37 | 71.20 / 117.73 |
+| Separate core | 24.26 | 41.24 | 64.66 / 100.77 |
+| SMT sibling | 22.67 | 39.08 | 61.78 / 74.90 |
+
+CPU changed across 9 of 196 free-reader waits. Their median total was
+71.73 µs versus 59.11 µs for the other 187. These few observational samples
+cannot establish causality. All pinned cases had zero changes. The sibling
+had the lowest traced p95, so compare it to free placement on both stacks
+without hooks. Rotate each of four arms through all launch positions.
+Native uses bundled CIE with Cyclone available for ROS infrastructure.
+Standalone uses standalone CIE in the stripped environment.
+
+| Uninstrumented placement | Native median / p95 µs | Standalone median / p95 µs | Standalone / native median and p95 |
+| --- | ---: | ---: | ---: |
+| Free reader | 42.028 / 55.874 | 58.274 / 98.354 | 1.39× / 1.76× |
+| SMT sibling | 38.557 / 58.459 | 61.050 / 98.223 | 1.58× / 1.68× |
+
+Sibling placement won two of four standalone medians. The earlier return
+from poll did not produce a repeatable end-to-end gain. This small Path
+benchmark does not characterize the Universe pipelines.
+
+For a separate idle sensitivity check, keep the writer on 4 and reader on
+5. Move one timer that sleeps 500 µs per iteration between CPU 23 (remote)
+and CPU 21 (reader sibling). Alternate order over four pairs. This changes
+the sibling's idle opportunities and contention while keeping the same
+timer code. Sample Linux state3 time on 5 and 21 over each full launch,
+including startup. Per-logical-CPU idle accounting cannot identify the
+physical core's state at message arrival. No hardware cache counters were
+collected. The timer is a diagnostic intervention only.
+
+| Timer placement | Uninstrumented median / p95 µs | Reversed order with tracing median / p95 µs | Traced publish to poll return median µs | Traced poll return to callback median µs |
+| --- | ---: | ---: | ---: | ---: |
+| Remote | 66.564 / 99.797 | 67.320 / 107.982 | 25.272 | 43.511 |
+| Reader sibling | 59.847 / 105.647 | 62.797 / 97.803 | 21.260 | 41.267 |
+
+The nearby timer won all eight paired medians across both batches, with
+inconsistent tails. The [idle counters](../rmw-agnocast/standalone/dispatch/idle.csv)
+show median sibling C3 time dropping from 79–85% to approximately zero,
+while the reader itself stayed near 78–80%. Timer CPU cost was roughly
+one percent of a logical CPU, excluding energy impact. The contrast is
+consistent with an idle-sensitive wakeup cost. Frequency, cache state and
+SMT resource sharing were uncontrolled. These are separate medians and
+cannot be added to derive per-frame latency. The timer test covers only
+standalone and cannot attribute its gap to native. Retain blocking waits
+and default placement. Compare both stacks under the same timer intervention
+before attributing any relative overhead to idle behavior.
+
+All [48 launches](../rmw-agnocast/standalone/dispatch/placement.csv) verified
+60 frames and shared addresses. Lowest host MemAvailable was 15794 MiB.

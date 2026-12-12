@@ -6,9 +6,10 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline or inline-timed} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify or idle} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
+  placement|verify|idle) rounds=4 ;;
   timed) rounds=3 ;;
   *) exit 2 ;;
 esac
@@ -24,9 +25,36 @@ for ((round=1; round<=rounds; ++round)); do
       3) arms=(lean-timed control-timed candidate-timed) ;;
     esac
   fi
+  if [[ $2 == placement ]]; then
+    case $round in
+      1) arms=(free separate same sibling) ;;
+      2) arms=(separate sibling free same) ;;
+      3) arms=(sibling same separate free) ;;
+      4) arms=(same free sibling separate) ;;
+    esac
+  elif [[ $2 == idle ]]; then
+    arms=(remote nearby)
+    if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=(nearby remote); fi
+  elif [[ $2 == verify ]]; then
+    case $round in
+      1) arms=(free sibling native_free native_sibling) ;;
+      2) arms=(sibling native_sibling free native_free) ;;
+      3) arms=(native_sibling native_free sibling free) ;;
+      4) arms=(native_free free native_sibling sibling) ;;
+    esac
+  fi
   for tag in "${arms[@]}"; do
     prefix="$out/$tag-10hz-$round"
-    bash "$runner" --stripped timeout -k 4 40 bash -ec '
+    isolate=(--stripped)
+    if [[ $tag == native_* ]]; then isolate=(); fi
+    launch=(bash "$runner")
+    if [[ $2 == idle ]]; then
+      cpu=${REMOTE_CPU:-23}
+      if [[ $tag == nearby ]]; then cpu=${NEARBY_CPU:-21}; fi
+      launch=(python3 experiments/rmw-agnocast/standalone/dispatch/idle.py
+              "$prefix" "${SEPARATE_CPU:-5}" "${NEARBY_CPU:-21}" "$cpu" "${launch[@]}")
+    fi
+    "${launch[@]}" "${isolate[@]}" timeout -k 4 40 bash -ec '
       source build/migration-guide/install/local_setup.bash
       source build/standalone/o3-install/local_setup.bash
       source build/standalone/release-path/install/local_setup.bash
@@ -34,13 +62,35 @@ for ((round=1; round<=rounds; ++round)); do
       source build/standalone/poll-install/local_setup.bash
       source build/gateway-index-lookup/install/local_setup.bash
       source build/float-copy-adoption/experiment/install/local_setup.bash
-      test ! -e /opt/ros/lyrical/lib/libddsc.so
+
       export PATH_BENCH_HZ=10 ROS_DOMAIN_ID=173 AGNOCAST_BRIDGE_MODE=OFF AGNOCAST_NO_DISCOVERY_AGENT=1
       export RMW_IMPLEMENTATION=rmw_agnocast ROS_DISABLE_LOANED_MESSAGES=0
       export AGNOCAST_RMW_POLL_TOPIC=/path_latency AGNOCAST_RMW_READY_ROUTE=1 AGNOCAST_RMW_REUSE_WAIT_FD=drain
+      mode=standalone-cie
+      if [[ $1 == native_* ]]; then
+        mode=native-cie
+        export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+        unset AGNOCAST_RMW_POLL_TOPIC AGNOCAST_RMW_READY_ROUTE AGNOCAST_RMW_REUSE_WAIT_FD
+        export CYCLONEDDS_URI="<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"lo\"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>"
+      else
+        test ! -e /opt/ros/lyrical/lib/libddsc.so
+      fi
       dispatch=/ws/build/dispatch
       cpp=$1
-      case $1 in
+      case ${1#native_} in
+        free|same|separate|sibling|remote|nearby)
+          cpp=control
+          if [[ $3 == placement || ($3 == idle && $7 == 1) ]]; then
+            cpp=control-timed
+            export PATH_BENCH_WAKEUP="$dispatch/placement/wakeup.so"
+          fi
+          export PATH_BENCH_WRITER_CPU=$4
+          case ${1#native_} in
+            free) export PATH_BENCH_READER_CPU=free ;;
+            same) export PATH_BENCH_READER_CPU=$4 ;;
+            separate|remote|nearby) export PATH_BENCH_READER_CPU=$5 ;;
+            sibling) export PATH_BENCH_READER_CPU=$6 ;;
+          esac ;;
         baseline*|inline*)
           cpp=control
           if [[ $1 == *-timed ]]; then cpp=control-timed; fi
@@ -52,7 +102,7 @@ for ((round=1; round<=rounds; ++round)); do
       ldd "$probe" | grep -F "librclcpp.so => $dispatch/$cpp/"
       if [[ -n ${rcl:-} ]]; then ldd "$probe" | grep -F "librcl.so => $rcl/"; fi
       python3 experiments/rmw-agnocast/path-case.py "$probe" \
-        /ws/build/rehearsal-confirm/libagnocast_heaphook.so standalone-cie "$2"
-    ' bash "$tag" "$prefix" >"$prefix.log" 2>&1 || { tail -12 "$prefix.log"; exit 1; }
+        /ws/build/rehearsal-confirm/libagnocast_heaphook.so "$mode" "$2"
+    ' bash "$tag" "$prefix" "$2" "${WRITER_CPU:-4}" "${SEPARATE_CPU:-5}" "${SIBLING_CPU:-20}" "${TRACE_IDLE:-0}" >"$prefix.log" 2>&1 || { tail -12 "$prefix.log"; exit 1; }
   done
 done

@@ -57,7 +57,23 @@ with tempfile.TemporaryDirectory() as directory:
     if mode == "traced":
         reader_env["AGNOCAST_RMW_HANDOFF_FILE"] = str(Path(directory) / "handoff")
         mode = "rmw"
-    reader = subprocess.Popen([probe, mode, "reader"], cwd=directory, env=reader_env)
+    # Spawn with inherited affinity so executor workers start on the requested CPU.
+    def spawn(role, child_mode, child_env):
+        cpu = os.environ.get(f"PATH_BENCH_{role.upper()}_CPU")
+        original = os.sched_getaffinity(0)
+        try:
+            if cpu and cpu != "free":
+                if int(cpu) not in original:
+                    raise ValueError(f"CPU {cpu} outside allowed set {original}")
+                os.sched_setaffinity(0, {int(cpu)})
+            return subprocess.Popen([probe, child_mode, role], cwd=directory, env=child_env)
+        finally:
+            if cpu and cpu != "free":
+                os.sched_setaffinity(0, original)
+
+    if wakeup := os.environ.get("PATH_BENCH_WAKEUP"):
+        reader_env["LD_PRELOAD"] = wakeup + ":" + reader_env["LD_PRELOAD"]
+    reader = spawn("reader", mode, reader_env)
     try:
         if mode == "standalone-cie" and (subject := env.get("BUFFER_BENCHMARK_SUBJECT")):
             libs = ["rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so",
@@ -82,7 +98,13 @@ with tempfile.TemporaryDirectory() as directory:
                 time.sleep(.01)
             else:
                 raise RuntimeError(f"Incomplete benchmark library mappings: {mapped}")
-        subprocess.run([probe, writer_mode, "writer"], cwd=directory, env=env, check=True, timeout=30)
+        with spawn("writer", writer_mode, env) as writer:
+            try:
+                if writer.wait(timeout=30):
+                    raise RuntimeError(f"writer failed with status {writer.returncode}")
+            except BaseException:
+                writer.kill()
+                raise
         if reader.wait(timeout=5):
             raise RuntimeError("reader failed")
     finally:
@@ -98,7 +120,7 @@ with tempfile.TemporaryDirectory() as directory:
     if prefix_trace:
         with open(prefix + ".clocks", "x") as f:
             csv.writer(f, lineterminator="\n").writerows((a[0], b[0], a[1]) for a,b in zip(tx,rx))
-    if os.environ.get("PATH_TIMING_FILE"):
+    if wakeup or os.environ.get("PATH_TIMING_FILE"):
         with open(prefix + ".endpoints", "x") as f:
             csv.writer(f, lineterminator="\n").writerows((a[0], b[0]) for a, b in zip(tx, rx))
     if len(tx) != 60 or len(rx) != 60:
