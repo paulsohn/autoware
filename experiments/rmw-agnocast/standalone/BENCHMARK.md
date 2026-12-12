@@ -36,6 +36,13 @@ Full mode runs the original 276 timed graph launches, six component churn launch
 
 ### Read the results
 
+The historical nominal and double-rate LiDAR cases measure groups 5–24.
+Both the native and standalone verifiers receive CPU copies of the final
+cloud. These measurements include initial allocation costs and describe
+the configured stacks. Compare like receiver policies and time windows
+when evaluating steady-state performance. The [sustained comparison](../../buffer/JOURNAL.md#2026-12-12--revisit-native-versus-standalone-on-a-sustained-graph)
+uses separate runs for CPU copies and callback-scoped views.
+
 - `provenance.txt` and `binaries.sha256` identify the subject, fixture checkout, host and built libraries.
 - `status.tsv` records each stage's exit code. The corresponding `*.stage.log` and workload subdirectory contain the output and per-launch logs. After a build succeeds, full mode continues with independent workloads if an earlier one fails.
 - `results/comparison.csv` gives the timed sample count, median and p95 in milliseconds, ratios to native in the same run, and ratios to the same arm in the archived baseline. A blank ratio means no matching reference. For example, the original standalone tracker failed before producing latency samples.

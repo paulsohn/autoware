@@ -23,6 +23,7 @@ if [[ $1 == inside ]]; then
   fi
   if [[ ${3:-} == history ]]; then
     fixture=history
+    if [[ $arm == baseline && ${SYNC_SINK_BACKEND:-} == cpu ]]; then fixture=cpu-history; fi
     arm=$4
   fi
   prefix=$(mktemp -d)

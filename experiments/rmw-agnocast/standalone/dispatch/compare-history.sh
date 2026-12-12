@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Run the native and standalone stacks with matched callback-scoped receivers.
+set -eu
+s=experiments/rmw-agnocast/standalone
+backend=${2:-release}
+[[ $backend == release || $backend == cpu ]]
+u=build/dispatch/universe/native-history
+if [[ $backend == cpu ]]; then u=build/dispatch/universe/native-cpu-history; fi
+if [[ ${1:-} == native ]]; then
+  export UNIVERSE_RELEASE_CONTROLS=1 SYNC_SINK_BACKEND=$backend
+  script=$(mktemp)
+  sed "s|^ros2 launch .*|ros2 launch /ws/$u/sink.launch.py mode:=native fixture_directory:=\"\$dir\"|" \
+    experiments/rmw-agnocast/run-pipeline.sh > "$script"
+  TIMEFORMAT="graph_cpu %U %S"
+  time bash "$script" native
+  exit
+fi
+bash "$s/check-universe-o3.sh" lidar --cie-regression
+export BUFFER_RUNTIME_ONLY=1 SYNC_SHORT_WAIT=1 ROS_DOMAIN_ID=173
+unset SYNC_STAGE_TRACE SYNC_EXTENDED SYNC_DRAIN_TOP SYNC_RECORDER_DEEP_HISTORY
+unset AGNOCAST_RMW_POLL_TOPIC AGNOCAST_RMW_READY_ROUTE AGNOCAST_RMW_REUSE_WAIT_FD
+unset SYNC_TYPED_CROP_CONTROL SYNC_STANDALONE_OWNERSHIP SYNC_CIE_EXECUTABLE
+out="$u/${1:-results}"
+mkdir "$out"
+for round in {1..6}; do
+  rates=(nominal double)
+  arms=(native standalone)
+  if ((round % 2 == 0)); then rates=(double nominal); arms=(standalone native); fi
+  for rate in "${rates[@]}"; do
+    unset SYNC_DOUBLE_RATE
+    if [[ $rate == double ]]; then export SYNC_DOUBLE_RATE=1; fi
+    for arm in "${arms[@]}"; do
+      log="$out/$rate-$arm-$round.log"
+      (
+        isolate=()
+        command=(bash "$0" native "$backend")
+        if [[ $arm == standalone ]]; then
+          export SYNC_TYPED_CROP_CONTROL=1 SYNC_STANDALONE_OWNERSHIP=crop-view
+          export SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
+          export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
+          isolate=(--stripped)
+          command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline)
+        fi
+        bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" "${isolate[@]}" \
+          timeout -k 8 65 "${command[@]}"
+      ) > "$log" 2>&1 || { tail -10 "$log"; exit 1; }
+      grep -q 'sync_input views=260 copies=0' "$log"
+      grep -q 'retention live=0 ' "$log"
+      grep -q 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' "$log"
+      echo "$log"
+    done
+  done
+done

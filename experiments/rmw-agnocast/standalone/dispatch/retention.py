@@ -1,7 +1,7 @@
 """Move the existing point checks into the callback in both retention arms."""
 
 
-def reader(text):
+def reader(text, cpu=False):
     start = text.index('    std::map<int, unsigned> offsets;')
     shape = text[text.index('      if (c.width !=', start):text.index('      if (route_pilot)', start)]
     points = text[text.index('      for (int part = 0;', start):text.index('    if (!has_info)', start)]
@@ -28,7 +28,18 @@ def reader(text):
     const char * kind = count == 3 ? "full" : "partial";
 ''' + shape + points.rstrip()[:-1] + '''};
 ''' + marker)
+    if cpu:
+        # CPU payloads have no view owner. Track the receiving message itself.
+        begin = text.index('    check(seq < sets && c.data.get_backend_type()')
+        end = text.index('    sequence.emplace(stamp, seq);', begin)
+        text = text[:begin] + '''    check(seq < sets && c.data.get_backend_type() == "cpu", "expected CPU copy");
+    const auto & bytes = static_cast<const std::vector<uint8_t> &>(c.data);
+    addresses.at(seq) = reinterpret_cast<uintptr_t>(bytes.data());
+''' + text[end:]
+        text = text.replace('std::weak_ptr<const std::vector<uint8_t>>', 'std::weak_ptr<const Cloud>')
     marker = '    ++cloud_count;'
+    if cpu:
+        text = text.replace(marker, '    owners.at(cloud_count.load()) = c;\n' + marker)
     assert text.count(marker) == 1
     text = text.replace(marker, '''    verify_payload(*c, cloud_count.load(), stamp);
     if (!hold) clouds.at(stamp).reset();

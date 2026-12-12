@@ -8,10 +8,17 @@ src = Path('/ws/src/universe_sync_benchmark')
 build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
 target = Path('CMakeFiles/sync_fixture.dir')
 out = Path('/ws/build/dispatch/universe/sink')
-long_run = sys.argv[1:] == ['--history']
+cpu = sys.argv[1:] in (['--cpu-history'], ['--native-cpu-history'])
+native = sys.argv[1:] in (['--native-history'], ['--native-cpu-history'])
+long_run = native or cpu or sys.argv[1:] == ['--history']
 retention = long_run or sys.argv[1:] == ['--retention']
 if retention:
     out = out.with_name('history' if long_run else 'retention')
+if native:
+    build = Path('/ws/build/universe-pipeline-native/obj/universe_sync_benchmark')
+    out = out.with_name('native-history')
+if cpu:
+    out = out.with_name('native-cpu-history' if native else 'cpu-history')
 out.mkdir()
 text = (src / 'fixture.cpp').read_text()
 sub = '  auto sub = node->create_subscription<Cloud>("/output", qos, receive);'
@@ -28,16 +35,25 @@ text = text.replace(data, '''      check(c.data.get_backend_type() == (view ? "a
         static_cast<const std::vector<uint8_t> &>(c.data);''')
 if retention:
     from retention import reader
-    text = reader(text)
+    text = reader(text, cpu)
     if long_run:
         # Match the existing extended source with strict, ordered sink checks.
         text = text.replace('isolation ? 32 : 24', 'isolation ? 32 : 104')
         text = text.replace('sets == 24', 'sets == 104')
+if native:
+    # Use the existing local Buffer facade over the native loan. A direct
+    # cross-process Buffer virtual call would use the publisher's vtable.
+    marker = 'receive(native_sync::cpu_copy(std::move(loan)));'
+    assert text.count(marker) == 1
+    if not cpu:
+        text = text.replace(marker, 'receive(native_sync::collector_view(std::move(loan)));')
+    text = text.removeprefix('#include "host_cloud_view.hpp"\n')
 (out / 'fixture.cpp').write_text(text)
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)
 args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
 assert '-O3' in args and '-DNDEBUG' in args
+assert ('-DSYNC_NATIVE' in args) == native
 link = shlex.split((build / target / 'link.txt').read_text())
 obj = out / 'fixture.cpp.o'
 subprocess.run([link[0], *args, '-I', src, '-I/ws/src/rmw_agnocast', '-c',

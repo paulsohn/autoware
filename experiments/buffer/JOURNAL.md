@@ -6486,3 +6486,121 @@ representative of actual consumers. Keep a retention stress case.
 All 12 launches passed, including 1,248 outputs with metadata and 3,120
 input views with no synchronizer input copies. Minimum host MemAvailable
 was 14,550 MiB during runs and 14,729 MiB during the build.
+
+## 2026-12-12 — Revisit native versus standalone on a sustained graph
+
+Audit the original comparison before interpreting the retention result.
+The standalone benchmark.sh nominal and double batches call bench-universe.sh
+with --cie-nominal and --cie-regression. In the ordinary three_lidar launch,
+the crop and synchronizer view settings do not configure the final sink.
+The stock fixture.cpp directory path has used native_sync::cpu_copy before
+receive since 81105097e. The ordinary RMW subscription requests no host
+view, so the host-cloud take path copies wire.bytes before receive.
+Both retained CPU messages for verification. The historical comparison
+included a CPU copy on each side. Comparing that native number directly
+to the new private view-sink RMW numbers would mix receiver policies.
+Likewise the earlier 24-group runs with pre-generated payloads measure
+a different source workload. This audit concerns the LiDAR pipeline,
+not Path or the standalone crop benchmarks.
+
+Use the same extended source and 104-output private sink as the history
+experiment. On native, replace the directory sink copy with the same
+collector_view adapter already used at the native synchronizer input.
+It wraps the native loan's vector in a process-local read-only Buffer
+and copies metadata. The standalone reader explicitly opts into the
+RMW host view. Both timestamp arrival before validating every point in
+the callback and drop the message before the next group. Check zero
+live owners at the end. The separate CPU controls keep the ordinary
+native copy and RMW CPU take paths but use the same callback-scoped
+validation and check the CPU backend and message expiration.
+
+This compares complete configured stacks. The native graph uses
+bundled CIE at the synchronizer and sink, the native single-threaded
+crop container, and Cyclone DDS for ordinary ROS traffic. The standalone
+graph uses standalone CIE at the synchronizer, the ROS component
+container and a single-threaded ROS sink in the stripped runtime.
+Neither uses a gateway. Check the seven native point-cloud routes,
+the standalone RMW mapping and all 260 synchronizer input views. CPU
+figures cover the launcher and graph through shutdown, including
+different control-plane activity. They cannot identify RMW-only CPU.
+
+The archived 524ad8a37 fixture.cpp and three_lidar.launch.py match the
+current stock files byte for byte. Inspect the historical RMW take path,
+the runner and the four-group exclusion with these commands.
+
+```bash
+git diff 524ad8a37 HEAD -- src/universe_sync_benchmark/fixture.cpp src/universe_sync_benchmark/launch/three_lidar.launch.py
+git show 524ad8a37:src/rmw_agnocast/rmw.cpp | grep -nE 'host_view|cloud.data = wire.bytes'
+git show 524ad8a37:experiments/rmw-agnocast/standalone/bench-universe.sh
+git show 524ad8a37:experiments/rmw-agnocast/standalone/run-universe.sh
+grep -n 'int(age), 4' experiments/rmw-agnocast/standalone/analyze-final.py
+```
+
+Use the previous stripped and native Lyrical overlays in the experiment
+checkout. Start with fresh private fixture directories, or reuse the
+unchanged --history build from the preceding experiment. Build and run
+serially. The launcher checks the existing Release targets first.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --history
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --native-history
+bash "$e/compare-history.sh" results release
+python3 "$e/compare-history.py" "$u/native-history/results" > "$e/compare-history.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --cpu-history
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --native-cpu-history
+bash "$e/compare-history.sh" results cpu
+python3 "$e/compare-history.py" "$u/native-cpu-history/results" > "$e/compare-history-cpu.csv"
+```
+
+Run six paired rounds per rate per receiver policy, reversing rate and
+stack order on even rounds. Run the view batch first. Between-policy
+comparisons may include changes in laptop load. Within each launch,
+report startup (groups 1–4), early (5–24), middle (25–72), late (73–104)
+and the aggregate after the first four groups. Report complete and
+timeout groups separately. Pooled ratios divide independently pooled
+quantiles, with nearest-rank p95. Paired ratios compare within each
+round. The late window contains 16 complete groups per launch, so a
+per-launch late p95 is the maximum. The aggregate CPU and memory
+columns in each window refer to whole launches.
+
+Complete-cloud latency, pooled over six launches per stack and rate.
+Age is in ms from group start to callback entry. Each early comparison
+uses 60 observations per stack and each late comparison uses 96.
+Each pair of numbers is median / p95.
+
+| Sink | Hz | Early RMW/native | Late native (ms) | Late RMW (ms) | Late RMW/native |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CPU copy | 10 | 0.967 / 0.898 | 1.305 / 1.517 | 1.438 / 1.895 | 1.102 / 1.249 |
+| CPU copy | 20 | 1.010 / 0.861 | 1.262 / 1.564 | 1.349 / 1.727 | 1.068 / 1.104 |
+| View | 10 | 0.922 / 0.856 | 1.262 / 1.477 | 1.409 / 1.719 | 1.116 / 1.164 |
+| View | 20 | 1.048 / 0.880 | 1.204 / 1.467 | 1.264 / 1.521 | 1.049 / 1.037 |
+
+The short window favored the standalone stack on p95 in all four
+conditions. The late window favored native in all four. At 10 Hz
+with CPU copies the late p95 gap was 378 µs, crossing the 1.2×
+milestone in four of six launch pairs. The median paired p95 ratio
+was 1.271. Even pooling groups 5–104 gives only 0.910 for this p95
+ratio because slow early frames influence the combined tail. Do not
+infer a stable steady-state ratio from the short benchmark or from
+a single aggregate over a longer run. Report separate windows and
+record the receiver policy. A longer stationary segment is needed
+to narrow tail uncertainty.
+
+Whole-launch median CPU seconds (native vs standalone) were 2.496 vs
+3.492 and 2.339 vs 3.366 for CPU copies at 10 and 20 Hz respectively.
+For views these were 2.527 vs 3.444 and 2.340 vs 3.297. Measure CPU
+by process over matched active windows before attributing the extra
+work to a specific layer. Intentional timeout medians were between
+40.87 and 41.02 ms in all late windows.
+
+All 48 launches verified 4,992 outputs with metadata in total, including
+2,496 intentional timeouts, and 12,480 input views. No output owner
+remained at the end of verification. Minimum host MemAvailable was
+14,847 MiB during measurement and 14,699 MiB during the new builds.
+No production package or archived benchmark data changed.
