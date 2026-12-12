@@ -56,7 +56,7 @@ def read(path, arm, deferred, variant="baseline"):
     return frames, cpu, int(minimum)
 
 
-candidate = next((name for name in ('watch', 'owned') if '--' + name in sys.argv), None)
+candidate = next((name for name in ('bounded', 'watch', 'owned') if '--' + name in sys.argv), None)
 rows = []
 for mode in (('control',) if candidate else ('control', 'deferred')):
     matrix = [(a, 'baseline', a) for a in ('single', 'two', 'cie')]

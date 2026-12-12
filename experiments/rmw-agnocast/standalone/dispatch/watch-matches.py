@@ -1,4 +1,5 @@
 """Compare actual match callbacks with inventory after joins, teardown and peer death."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -39,7 +40,7 @@ def drop(pairs):
 rclpy.init()
 peer = len(sys.argv) > 1
 node = rclpy.create_node('watch_peer' if peer else 'watch_fixture')
-assert '/pending/watch/librmw_agnocast.so' in Path('/proc/self/maps').read_text()
+assert '/pending/' + os.environ['REVIEW_ARM'] + '/librmw_agnocast.so' in Path('/proc/self/maps').read_text()
 if peer:
     pairs = add_pairs(5)
     print('online', flush=True)

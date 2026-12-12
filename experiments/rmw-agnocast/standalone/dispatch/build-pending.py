@@ -35,6 +35,8 @@ if '--owned' in sys.argv or '--shapes' in sys.argv:
     variants = {'shapes': (*owned, 'shapes')} if '--shapes' in sys.argv else {'owned': owned}
 if '--watch' in sys.argv:
     variants = {'watch': ('watch',)}
+if '--bounded' in sys.argv:
+    variants = {'bounded': ('watch', 'bounded')}
 for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)

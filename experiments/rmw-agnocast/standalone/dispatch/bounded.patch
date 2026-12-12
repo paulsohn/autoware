@@ -1,0 +1,34 @@
+--- a/graph.cpp
++++ b/graph.cpp
+@@ -3,2 +3,3 @@
+ #include <fcntl.h>
++#include <limits.h>
+ #include <poll.h>
+@@ -382,6 +383,3 @@
+       }
+-      // Leave changes that arrive during the snapshot queued for the next iteration.
+-      auto snapshot_start = std::chrono::steady_clock::now();
+-      auto size = read(events, buf, sizeof(buf));
+-      const bool graph_changed = size > 0;
++      bool graph_changed = false;
+       try {
+@@ -398,3 +396,19 @@
+         }
++        // Choose listeners before reading. A newly registered listener
++        // must never see a cached state older than its registration.
++        auto snapshot_start = std::chrono::steady_clock::now();
++        ssize_t size;
++        do {
++          size = read(events, buf, sizeof(buf));
++        } while (size < 0 && errno == EINTR);
++        graph_changed = size > 0;
+         if (!live.empty()) {
++          // A Linux inotify read can leave a whole event queued if it
++          // cannot fit. Never publish a partial delta as a current graph.
++          // A scan bounds work under churn and keeps later events queued.
++          constexpr size_t max_event = sizeof(inotify_event) + NAME_MAX + 1;
++          static_assert(sizeof(buf) >= max_event);
++          if ((size < 0 && errno != EAGAIN) ||
++              (size > 0 && sizeof(buf) - static_cast<size_t>(size) < max_event))
++            index.valid = false;
+           auto peers = index.update(node, buf, size);

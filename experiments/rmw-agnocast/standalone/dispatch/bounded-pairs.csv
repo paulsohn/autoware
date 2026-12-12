@@ -1,0 +1,14 @@
+replay,window,metric,baseline,candidate,paired_delta,lower_of_six
+bounded,after_four,launch_cpu_s,3.5155,2.922,-0.5725,6
+bounded,after_four,view_median_us,1720.4405,1643.8415,-84.836,4
+bounded,after_four,view_p95_us,2514.2335,2426.6045,-106.5045,5
+bounded,after_four,copy_median_us,1758.554,1681.402,-82.482,4
+bounded,after_four,copy_p95_us,2608.4995,2502.3355,-139.4315,5
+bounded,after_four,done_median_us,2179.192,2097.532,-88.906,4
+bounded,after_four,done_p95_us,3021.316,2872.904,-190.2755,4
+bounded,late,view_median_us,1270.452,1249.162,-2.975,4
+bounded,late,view_p95_us,1660.1025,1566.6075,-19.6465,3
+bounded,late,copy_median_us,1314.9445,1290.4685,14.6325,2
+bounded,late,copy_p95_us,1710.7625,1626.99,-34.249,4
+bounded,late,done_median_us,1716.4925,1706.782,14.822,2
+bounded,late,done_p95_us,2116.54,2048.8885,-35.4365,3

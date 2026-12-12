@@ -11,12 +11,12 @@ export LD_LIBRARY_PATH="$out/$1:/ws/build/dispatch/control:$LD_LIBRARY_PATH"
 probe=check
 if [[ $1 == index ]]; then probe=check-index; fi
 case $1 in
-  baseline|selective|grouped|unlocked|unlink|batch|owned|watch) unset CHECK_PENDING_COUNT ;;
+  baseline|selective|grouped|unlocked|unlink|batch|owned|watch|bounded) unset CHECK_PENDING_COUNT ;;
   *) export CHECK_PENDING_COUNT=1 ;;
 esac
 run=(timeout -k 2 20 env LD_PRELOAD=/ws/build/rehearsal-confirm/libagnocast_heaphook.so)
-if [[ $1 == watch && ${2:-} == matches ]]; then
-  export ROS_DISABLE_LOANED_MESSAGES=1
+if [[ ( $1 == watch || $1 == bounded ) && ${2:-} == matches ]]; then
+  export ROS_DISABLE_LOANED_MESSAGES=1 REVIEW_ARM="$1"
   for test in check-matches.py dispatch/watch-matches.py; do
     "${run[@]}" python3 "experiments/rmw-agnocast/standalone/$test"
   done

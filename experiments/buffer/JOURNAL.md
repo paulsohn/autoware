@@ -7848,3 +7848,88 @@ All 48 accepted launches verified 4,992 groups, including 2,496
 intentional partial timeouts, and 12,480 synchronizer input views.
 Minimum host MemAvailable was 14,204 MiB. The CPU and latency reports
 regenerated identically, as did the previous owned comparison.
+
+## 2026-12-12 — Review incremental graph consistency before promotion
+
+Do not promote watch.patch. A match callback can stall the graph
+worker while legitimate lease updates accumulate. The candidate
+delivered intermediate peer lists after each 4096-byte inotify read.
+A listener added during that pause could see a writer which had
+already left. A requested deadline could be disarmed because a
+writer's creation had not reached the first read. Catching up the
+index later does not undo a reported match or rearm a timer.
+
+The private test links the actual watcher, lease, event and deadline
+code. It holds the watcher inside a callback, creates unrelated node
+leases, removes a writer, announces another writer, records a deadline
+sample and adds a new listener for the departed writer. Release the
+watcher only after measuring the queued bytes. An end marker confirms
+processing before checking the result. The test calls Deadline::sample
+directly and bypasses executor scheduling and payload transport.
+
+With 240 bytes queued both libraries passed. With 9,792 bytes queued,
+production reported zero phantom matches and a missed deadline in
+all three runs. The original incremental watcher reported one phantom
+match and no missed deadline in all three runs even though the final
+peer set was correct. Ordinary graph tests missed this distinction.
+
+Try bounded.patch over watch.patch. Select listeners before reading
+the queue. Retry interrupted inotify reads. If there is insufficient
+room left for the largest Linux inotify record, invalidate the delta
+and rebuild from the directory. This conservative check bounds work
+per iteration relative to draining an indefinitely busy queue. All
+three backlog trials and the small control passed. The private index
+probe, both directions of the 146-change match test, process death,
+QoS, guard, deadline and RPC checks also passed.
+
+Reuse the previous baseline and watch libraries, O3 fixtures and
+bounded Docker runner. The reproduction for watch should return 1.
+Run the bounded comparison in a fresh directory.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+p=build/dispatch/universe/native-dual-history-reuse
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --bounded
+experiments/buffer/run-lyrical.sh python3 "$e/check-watch-index.py" bounded
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/watch-review.sh" baseline bounded
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/watch-review.sh" watch || test "$?" = 1
+for test in contracts matches; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" bounded "$test"
+done
+bash "$e/compare-history.sh" bounded dual reuse-bounded-pairs
+python3 "$e/executors.py" "$p/bounded" --bounded > "$e/bounded.csv"
+python3 "$e/watch-pairs.py" "$p" bounded > "$e/bounded-pairs.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/check-watch-index.py" bounded --recovery
+```
+
+The last command is a negative regression test and currently exits 1.
+Inject one EINTR at pread while processing the arrival of a valid
+publisher. The read_record helper returns false on a short or failed
+read just as it does on removal. The index erases the key, then marks
+itself valid. The next listener-only update and a later unrelated lease
+update both returned zero publishers. A fresh scan returned one. This
+is a forced I/O fault, not an observed failure rate on laptop tmpfs.
+A full-scan watcher can also miss that first read, but retries the
+record on the next update. The bounded candidate can retain the wrong
+answer until the affected filename changes or a rebuild occurs.
+
+Across six alternating pairs on the three-LiDAR graph, bounded used
+less whole-launch CPU every time. Medians were 3.5155 s production
+and 2.922 s bounded (median paired saving 0.5725 s). All 1,248 outputs
+and 3,120 input views passed. After four warmup groups, medians of
+per-run complete-group copy p95 were 2.608 and 2.502 ms. Late paired
+copy medians moved both ways. No native arm was rerun here. Minimum
+observed available memory was 14,339 MiB.
+
+Keep production on the full scan. Preserve both reproductions before
+considering the bounded variant. Retry interrupted operations, separate
+definite absence from failed inspection, and leave uncertain snapshots
+invalid with an explicit retry path that also works on an idle graph.
+Require recovery without touching the live writer, then compare match
+and deadline transitions with production under concurrent churn.
+The measured CPU benefit is mostly at launch, and does not justify
+a persistent divergence between graph queries and event listeners.

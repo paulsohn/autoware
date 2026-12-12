@@ -102,11 +102,12 @@ for ((round=1; round<=rounds; ++round)); do
       6) arms=(baseline native "$candidate") ;;
     esac
   fi
-  if [[ ${3:-} == reuse-watch-pairs ]]; then
+  if [[ ${3:-} == reuse-watch-pairs || ${3:-} == reuse-bounded-pairs ]]; then
     candidate=watch
+    if [[ $3 == reuse-bounded-pairs ]]; then candidate=bounded; fi
     rates=(double)
-    arms=(baseline watch)
-    if ((round % 2 == 0)); then arms=(watch baseline); fi
+    arms=(baseline "$candidate")
+    if ((round % 2 == 0)); then arms=("$candidate" baseline); fi
   fi
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE
