@@ -28,6 +28,8 @@ if '--unlocked' in sys.argv:
     variants = {'unlocked': ('selective', 'grouped', 'unlocked')}
 if '--unlink' in sys.argv:
     variants = {'unlink': ('selective', 'grouped', 'unlocked', 'unlink')}
+if '--batch' in sys.argv:
+    variants = {'batch': ('selective', 'grouped', 'unlocked', 'unlink', 'batch')}
 for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)

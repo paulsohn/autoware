@@ -9,15 +9,15 @@ results = {}
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path)
 variants = parser.add_mutually_exclusive_group()
-for name in ('grouped', 'unlocked', 'unlink'):
+for name in ('grouped', 'unlocked', 'unlink', 'batch'):
     variants.add_argument('--' + name, dest='candidate', action='store_const', const=name)
-parser.add_argument('--reference', choices=['baseline', 'unlocked'], default='baseline')
+parser.add_argument('--reference', choices=['baseline', 'unlocked', 'unlink'], default='baseline')
 parser.set_defaults(candidate='selective')
 args = parser.parse_args()
 candidate, reference = args.candidate, args.reference
-if reference == 'unlocked' and candidate != 'unlink':
-    parser.error('unlocked reference requires --unlink')
-expected = 26 if candidate in ('unlocked', 'unlink') else 20
+if reference != 'baseline' and (reference, candidate) not in {('unlocked', 'unlink'), ('unlink', 'batch')}:
+    parser.error('choose baseline or the preceding candidate as reference')
+expected = 26 if candidate in ('unlocked', 'unlink', 'batch') else 20
 metrics = ['first_us', 'first_p95_us', 'last_us', 'last_p95_us', 'process_ms', 'idle_ms']
 for arm in (reference, candidate):
     for n in range(1, 7):

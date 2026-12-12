@@ -1,0 +1,108 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -71,6 +71,43 @@
+     return false;
+   }
+ };
++// A timeout may unlink the stack registration as soon as we drop
++// the mutex. Retain only the condition variable until notification.
++struct WakeBatch
++{
++  using Signal = std::shared_ptr<std::condition_variable>;
++  Signal first;
++  std::vector<Signal> & extra()
++  {
++    // Reuse capacity on each notifying thread. Collection and signaling
++    // contain no user callbacks and cannot nest on the same thread.
++    static thread_local std::vector<Signal> groups;
++    return groups;
++  }
++  bool multiple = false;
++  void add(const Signal & signal)
++  {
++    if (!first) {
++      first = signal;
++      return;
++    }
++    try {
++      extra().push_back(signal);
++      multiple = true;
++    } catch (const std::bad_alloc &) {
++      // Admission has committed. Deliver this wake even under memory pressure.
++      signal->notify_all();
++    }
++  }
++  void signal()
++  {
++    if (first) first->notify_all();
++    if (multiple) {
++      for (auto & group : extra()) group->notify_all();
++      extra().clear();
++    }
++  }
++};
+ struct Context
+ {
+   std::mutex mutex;
+@@ -80,30 +117,23 @@
+   /// Wake context waiters, including wait sets blocked on native descriptors.
+   void notify()
+   {
+-    std::shared_ptr<std::condition_variable> last;
++    WakeBatch batch;
+     {
+       std::lock_guard lock(mutex);
+-      last = wake_locked(nullptr);
++      collect_locked(batch, nullptr);
+     }
+-    if (last) last->notify_all();
++    batch.signal();
+     notify_pollers();
+   }
+-  // Keep the last matching group alive until the caller drops mutex.
+-  // A single matching group then wakes without contending with the writer.
+-  std::shared_ptr<std::condition_variable> wake_locked(const void * reader)
++  void collect_locked(WakeBatch & batch, const void * reader)
+   {
+-    BlockedWait * last = nullptr;
+     // Equal reader lists are adjacent. Their other predicates still
+     // run separately after a general (guard, event or shutdown) wake.
+     for (auto * w = blocked; w;) {
+       auto * group = w->changed.get();
+-      if (w->watches(reader)) {
+-        if (last) last->changed->notify_all();
+-        last = w;
+-      }
++      if (w->watches(reader)) batch.add(w->changed);
+       do { w = w->next; } while (w && w->changed.get() == group);
+     }
+-    return last ? last->changed : nullptr;
+   }
+   void notify_pollers()
+   {
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -384,7 +384,7 @@
+         node.get(), route + suffix, type, ros_qos(true),
+         [this, rpc](Loan sample) {
+           bool rejected = false;
+-          std::shared_ptr<std::condition_variable> last;
++          WakeBatch batch;
+           {
+             std::lock_guard lock(context->mutex);
+             SampleHeader header;
+@@ -405,11 +405,11 @@
+             }
+             // RPC readiness and events can belong to a wait with no subscription.
+             if (rpc || rejected || deadline)
+-              last = context->wake_locked(nullptr);
++              context->collect_locked(batch, nullptr);
+             else if (!direct)
+-              last = context->wake_locked(this);
++              context->collect_locked(batch, this);
+           }
+-          if (last) last->notify_all();
++          batch.signal();
+           context->notify_pollers();
+           if (rejected) {
+             std::lock_guard lock(admission_loss->callback_mutex);

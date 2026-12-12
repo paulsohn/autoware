@@ -7516,3 +7516,79 @@ and two on each candidate including shutdown. These are same-context
 readiness measurements. No application latency or native Agnocast ratio
 was measured. The updated analyzer reproduced all four previous CSVs
 byte for byte.
+
+## 2026-12-12 — Signal matching groups after unlocking
+
+Compare production, constant-time removal (unlink) and the same code
+with all matching condition variables collected under the context
+mutex and signaled after unlocking (batch). The previous algorithm
+signaled all but the last group while holding the mutex. With varied
+reader lists this could delay even the first return.
+
+Hold a shared reference for the first group and reuse a thread-local
+vector for additional groups. Copy no wait-set pointers out of the
+critical section. A group that cannot be appended on allocation failure
+is signaled immediately under lock so an admitted sample still wakes
+waiters. The fallback was not fault-injected. The scratch vector assumes
+collection through notification cannot reenter on the notifying thread.
+Direct descriptor signaling remains separate.
+
+Reuse the previous Docker root, stripped runtime, checked baseline,
+unlink library and scale probe. Start with no batch-results directory.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/pending
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --batch
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" batch
+for reuse in 0 1 drain; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped env AGNOCAST_RMW_REUSE_WAIT_FD=$reuse bash "$e/check-pending.sh" batch scale stress
+done
+bash "$e/scale-waits.sh" batch
+python3 "$e/scale-waits.py" "$d/batch-results" --batch > "$e/batch.csv"
+python3 "$e/scale-waits.py" "$d/batch-results" --batch --reference unlink > "$e/batch-vs-unlink.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-waiters.py" --lifetime
+for test in lifetime waiters; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" batch "$test"
+done
+```
+
+All 18 launches passed (44,928 measured publishes). Minimum observed
+available host memory was 14,820 MiB. Values below are medians of six
+launch statistics in µs for 32 wait sets. The previous column uses the
+unlink library from this same run.
+
+| Readers | Matches | Production last | Previous last | Batch last | Production / batch last p95 |
+|---|---:|---:|---:|---:|---:|
+| 16 | 1 | 55.6 | 28.7 | 30.4 | 71.2 / 58.1 |
+| 16 | 16 | 60.5 | 44.8 | 45.9 | 82.9 / 60.2 |
+| 16 | 32 | 63.7 | 69.2 | 68.8 | 80.0 / 85.2 |
+| 8, varied | 16 | 54.7 | 58.4 | 44.5 | 75.0 / 59.3 |
+| 8, varied | 32 | 58.1 | 108.5 | 70.5 | 76.6 / 82.5 |
+
+With varied lists and all 32 matching, the first median fell from
+64.9 to 23.8 µs (production 28.4). Batch beat unlink for both first
+and last medians in every pair. Production still won the last median
+in all six. Equal lists already needed only one notification so the
+change there is less conclusive. With 16 readers and one match,
+process CPU over 96 publishes was 34.4 ms on production and 6.4 ms
+on batch. At full overlap those figures were 104.9 and 112.7 ms.
+
+Topic, deadline and six direct route and descriptor combinations
+passed. Across three stress runs both workers saw all 768 samples
+during 6,144 temporary wait cycles. The interposed probe counted two
+idle returns including shutdown. The separate lifetime probe calls
+the private collection helper with four real blocked waits, lets all
+four time out and destroy their sets, then signals. In four rounds,
+all 12 selected condition variables survived teardown and expired
+after the batch. All four unrelated ones expired before signaling.
+The analyzer reproduced all six prior CSVs byte for byte.
+
+Keep the change experimental. Full overlap still costs time, while
+partial overlap benefits at 16 and 32 wait sets. Measure the frequency
+of these shapes in Universe before optimizing for the synthetic worst
+case. This test measures readiness only.

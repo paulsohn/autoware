@@ -6,7 +6,7 @@ out=build/dispatch/pending/scale-results
 if [[ ${1:-} == grouped ]]; then out=build/dispatch/pending/grouped-results; fi
 expected=20
 shape=regular
-if [[ ${1:-} == unlocked || ${1:-} == unlink ]]; then
+if [[ ${1:-} == unlocked || ${1:-} == unlink || ${1:-} == batch ]]; then
   out=build/dispatch/pending/$1-results
   expected=26
   shape=varied
@@ -16,9 +16,10 @@ export BUFFER_RUNTIME_ONLY=1
 for n in {1..6}; do
   arms=(baseline selective)
   if ((n % 2 == 0)); then arms=(selective baseline); fi
-  if [[ ${1:-} == grouped || ${1:-} == unlink ]]; then
+  if [[ ${1:-} == grouped || ${1:-} == unlink || ${1:-} == batch ]]; then
     previous=selective
     if [[ $1 == unlink ]]; then previous=unlocked; fi
+    if [[ $1 == batch ]]; then previous=unlink; fi
     # Each of the three libraries runs twice in each position.
     case $n in
       1) arms=(baseline "$previous" "$1") ;;

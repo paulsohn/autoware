@@ -10,12 +10,20 @@ out=/ws/build/dispatch/pending
 export LD_LIBRARY_PATH="$out/$1:/ws/build/dispatch/control:$LD_LIBRARY_PATH"
 probe=check
 if [[ $1 == index ]]; then probe=check-index; fi
-if [[ $1 != baseline && $1 != selective && $1 != grouped && $1 != unlocked && $1 != unlink ]]; then export CHECK_PENDING_COUNT=1; fi
+case $1 in
+  baseline|selective|grouped|unlocked|unlink|batch) unset CHECK_PENDING_COUNT ;;
+  *) export CHECK_PENDING_COUNT=1 ;;
+esac
 run=(timeout -k 2 20 env LD_PRELOAD=/ws/build/rehearsal-confirm/libagnocast_heaphook.so)
 if [[ ${2:-} == scale ]]; then
   unset AGNOCAST_RMW_POLL_TOPIC
   if [[ $3 == stress ]]; then export AGNOCAST_RMW_POLL_TOPIC=/idle_0; fi
   ROS_DISABLE_LOANED_MESSAGES=1 "${run[@]}" "$out/scale" "$1" "$3" "${4:-}"
+  exit
+fi
+if [[ $1 == batch && ${2:-} == lifetime ]]; then
+  unset AGNOCAST_RMW_POLL_TOPIC
+  ROS_DISABLE_LOANED_MESSAGES=1 "${run[@]}" "$out/batch-lifetime"
   exit
 fi
 if [[ ${2:-} == waiters ]]; then
