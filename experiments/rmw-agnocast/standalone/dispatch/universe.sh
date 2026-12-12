@@ -21,6 +21,10 @@ if [[ $1 == inside ]]; then
     echo "sink_backend=$arm"
     arm=baseline
   fi
+  if [[ ${3:-} == history ]]; then
+    fixture=history
+    arm=$4
+  fi
   prefix=$(mktemp -d)
   mkdir "$prefix/lib"
   ln -s /ws/build/standalone/poll-install/rmw_agnocast/share "$prefix/share"

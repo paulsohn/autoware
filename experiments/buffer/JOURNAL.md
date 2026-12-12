@@ -6406,3 +6406,83 @@ an opt-in allocation change. Keep application retention and QoS intact.
 
 All 30 included launches verified 720 groups and metadata. Minimum host
 MemAvailable was 14,783 MiB during runs and 14,723 MiB during builds.
+
+## 2026-12-12 — Follow publisher faults past the history window
+
+The previous 24 groups could not fill the synchronizer's depth-32
+history. Run 104 groups at 10 Hz with the same metadata, point, owner
+and address checks. Use the existing extended source to generate inputs
+as needed before each scheduled release. Only the source sees
+SYNC_EXTENDED. The private sink expects 104 ordered outputs, verifies
+each payload on arrival, and keeps the ordinary strict metadata checks.
+Do not compare absolute timings directly with the 24-group fixture,
+which pre-generates the source payloads.
+
+Reuse the original baseline and faults RMW builds, Release pipeline
+and stripped Docker setup from the retention comparison. Start with
+no build/dispatch/universe/history directory. Run the commands from
+the colcon checkout.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+h=build/dispatch/universe/history/results
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --history
+bash "$e/history.sh"
+python3 "$e/history.py" "$h"
+```
+
+For each library, run release at depth 5, release at depth 32 and
+hold at depth 5, then reverse. The depth parameter also changes input
+and metadata history. Compare the first 24 groups, the next 48 and
+the final 32. This is an exploratory split chosen after seeing the
+first depth-32 trace. Preserve the full transition in history-frames.csv
+under the run directory. The tracked history.csv reports each launch
+and window separately. The instrumented library measures thread faults
+and HostCloud construction. Use only the ordinary library for end-to-end
+age. Every group contributes to the fault counts, including startup.
+
+Both diagnostic repeats produced identical counts of constructions
+with at least one minor fault. No major faults occurred.
+
+| View lifetime and depth | First 24 | Next 48 | Last 32 | Last fault, one-based |
+| --- | ---: | ---: | ---: | ---: |
+| Release, 5 | 11 | 0 | 0 | 19 |
+| Release, 32 | 24 | 26 | 0 | 67 |
+| Hold, 5 | 24 | 48 | 32 | 104 |
+
+For the last 16 complete clouds per launch, median construction time
+was 36 and 38 µs for release at depth 5, 37 and 40 µs for release at
+depth 32, and 559 and 562 µs for hold. Reading the vendored
+agnocast_kmod/agnocast_ioctl.c shows that the publisher release search
+covers entries beyond its requested depth and skips those that are
+still referenced. The type-erased publish path in agnocast_publisher.hpp
+then calls the deleter on returned addresses. This explains why both
+history and outstanding readers matter. It does not predict the exact
+last fault or specify how the allocator reuses pages.
+
+Complete-group age from group start to sink entry, last 32 outputs per
+untraced launch. Pool the 16 complete groups from each repeat for the
+median and nearest-rank p95. The two individual medians show the
+between-launch spread.
+
+| View lifetime and depth | Run medians (ms) | Pooled median (ms) | Pooled p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Release, 5 | 1.328 / 1.466 | 1.428 | 1.796 |
+| Release, 32 | 1.444 / 1.422 | 1.436 | 1.797 |
+| Hold, 5 | 1.915 / 1.938 | 1.915 | 2.206 |
+
+The original 24 groups overstated sustained cost for depth 32. With
+prompt release, both depths reached similar late-window latency.
+Holding all outputs continued to cost roughly half a millisecond.
+Two repeats cannot establish tail equivalence. Do not reduce QoS or
+add a publisher pool based on this result. For future timing, report
+startup and steady state separately and test bounded reader lifetimes
+representative of actual consumers. Keep a retention stress case.
+
+All 12 launches passed, including 1,248 outputs with metadata and 3,120
+input views with no synchronizer input copies. Minimum host MemAvailable
+was 14,550 MiB during runs and 14,729 MiB during the build.

@@ -8,9 +8,10 @@ src = Path('/ws/src/universe_sync_benchmark')
 build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
 target = Path('CMakeFiles/sync_fixture.dir')
 out = Path('/ws/build/dispatch/universe/sink')
-retention = sys.argv[1:] == ['--retention']
+long_run = sys.argv[1:] == ['--history']
+retention = long_run or sys.argv[1:] == ['--retention']
 if retention:
-    out = out.with_name('retention')
+    out = out.with_name('history' if long_run else 'retention')
 out.mkdir()
 text = (src / 'fixture.cpp').read_text()
 sub = '  auto sub = node->create_subscription<Cloud>("/output", qos, receive);'
@@ -28,6 +29,10 @@ text = text.replace(data, '''      check(c.data.get_backend_type() == (view ? "a
 if retention:
     from retention import reader
     text = reader(text)
+    if long_run:
+        # Match the existing extended source with strict, ordered sink checks.
+        text = text.replace('isolation ? 32 : 24', 'isolation ? 32 : 104')
+        text = text.replace('sets == 24', 'sets == 104')
 (out / 'fixture.cpp').write_text(text)
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)
@@ -48,4 +53,8 @@ assert launch.count(marker) == 1
 launch = launch.replace(marker, '''    if os.environ["SYNC_SINK_BACKEND"] in ("view", "hold", "release"):
         sink_env["AGNOCAST_RMW_HOST_VIEW"] = "1"
     sink = Node(package="universe_sync_benchmark", executable="''' + str(out / 'sync_fixture') + '''",''')
+if long_run:
+    marker = 'dict(env, PIPELINE_SOURCE="1")'
+    assert launch.count(marker) == 1
+    launch = launch.replace(marker, 'dict(env, PIPELINE_SOURCE="1", SYNC_EXTENDED="1")')
 (out / 'sink.launch.py').write_text(launch)
