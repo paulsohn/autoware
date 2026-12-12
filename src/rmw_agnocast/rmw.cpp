@@ -252,6 +252,15 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
       if (!w.library)
         w.publish_cloud(*static_cast<const Cloud *>(msg));
       else {
+        const auto & input = *static_cast<const sensor_msgs__msg__PointCloud2 *>(msg);
+        if (!HostCloud::valid_c_input(input)) {
+          RMW_SET_ERROR_MSG("invalid C PointCloud2 storage");
+          return RMW_RET_INVALID_ARGUMENT;
+        }
+        if (!input.data.is_rosidl_buffer) {
+          w.publish_cloud(input);
+          return RMW_RET_OK;
+        }
         rclcpp::SerializedMessage scratch;
         auto & bytes = scratch.get_rcl_serialized_message();
         Cloud cloud;
@@ -282,6 +291,9 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
     }
     w.send(std::move(loan));
     return RMW_RET_OK;
+  } catch (const std::bad_alloc & e) {
+    RMW_SET_ERROR_MSG(e.what());
+    return RMW_RET_BAD_ALLOC;
   } catch (const std::exception & e) {
     RMW_SET_ERROR_MSG(e.what());
     return RMW_RET_ERROR;
@@ -312,10 +324,13 @@ static rmw_ret_t take_locked(
       serialized.buffer_length = serialized.buffer_capacity = bytes.size();
       auto ret = rmw_deserialize(&serialized, r.application_ts, msg);
       if (ret != RMW_RET_OK) return ret;
+    } else if (r.host_cloud && r.library) {
+      if (loan) return RMW_RET_UNSUPPORTED;
+      static_cast<const HostCloud *>(sample.get())->restore_c(
+        *static_cast<sensor_msgs__msg__PointCloud2 *>(msg));
     } else if (r.host_cloud) {
       if (loan) return RMW_RET_UNSUPPORTED;
-      Cloud temporary;
-      auto & cloud = r.library ? temporary : *static_cast<Cloud *>(msg);
+      auto & cloud = *static_cast<Cloud *>(msg);
       auto & wire = *static_cast<const HostCloud *>(sample.get());
       wire.restore_metadata(cloud);
       if (r.host_view) {
@@ -327,13 +342,6 @@ static rmw_ret_t take_locked(
           rosidl::Buffer<uint8_t>(std::make_unique<rmw_agnocast::HostCloudView>(std::move(bytes)));
       } else
         cloud.data = wire.bytes;
-      if (r.library) {
-        rclcpp::SerializedMessage scratch;
-        auto & bytes = scratch.get_rcl_serialized_message();
-        auto ret = rmw_serialize(&cloud, r.native_ts, &bytes);
-        if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, r.application_ts, msg);
-        if (ret != RMW_RET_OK) return ret;
-      }
     } else if (r.library) {
       if (loan) return RMW_RET_UNSUPPORTED;
       rclcpp::SerializedMessage scratch;
@@ -345,6 +353,9 @@ static rmw_ret_t take_locked(
       plan->copy(sample.get(), msg);
     else if (msg)
       copy_message(*r.members, sample.get(), msg);
+  } catch (const std::bad_alloc & e) {
+    RMW_SET_ERROR_MSG(e.what());
+    return RMW_RET_BAD_ALLOC;
   } catch (const std::exception & e) {
     RMW_SET_ERROR_MSG(e.what());
     return RMW_RET_ERROR;
