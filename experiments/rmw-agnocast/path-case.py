@@ -79,9 +79,14 @@ with tempfile.TemporaryDirectory() as directory:
             child["PATH_STACK_LOG"] = str(Path(prefix + "." + role).resolve())
     reader = spawn("reader", mode, reader_env)
     try:
-        if mode == "standalone-cie" and (subject := env.get("BUFFER_BENCHMARK_SUBJECT")):
+        subject = env.get("BUFFER_BENCHMARK_SUBJECT")
+        private_rmw = env.get("PATH_BENCH_EXPECT_RMW")
+        if mode == "standalone-cie" and (subject or private_rmw):
             libs = ["rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so",
                     "rclcpp/lib/librclcpp.so"]
+            if private_rmw:
+                subject = "/"
+                libs = [private_rmw]
             expected = {}
             for lib in libs:
                 st = (Path("/ws") / subject / lib).stat()

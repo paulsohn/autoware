@@ -1,0 +1,63 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -87,5 +87,5 @@
+ void append_routes(void * subscription, std::vector<pollfd> & descriptors);
+ /// Dispatch native input for the routes that poll marked readable.
+-void acquire_routes(void * subscription, const pollfd * descriptors, size_t count);
++void acquire_routes(void * subscription, const pollfd * descriptors, size_t count, int waiter_fd);
+ /// Check the incoming RPC reader for an available request or response.
+ bool rpc_ready(void * endpoint);
+--- a/context.cpp
++++ b/context.cpp
+@@ -411,5 +411,5 @@
+             size_t stop = i + 1 < starts.size() ? starts[i + 1].first : descriptors.size() - 1;
+             auto first = starts[i].first;
+-            acquire_routes(starts[i].second, descriptors.data() + first, stop - first);
++            acquire_routes(starts[i].second, descriptors.data() + first, stop - first, fd);
+           }
+         }
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -19,4 +19,19 @@
+ using namespace rosidl_typesupport_introspection_cpp;
+
++// Only the synchronous route callback of this reader may skip its own waiter.
++// Nested waits restore the outer registration even if route acquisition throws.
++struct Dispatch
++{
++  const Reader * reader;
++  int fd;
++};
++thread_local Dispatch current_dispatch{nullptr, -1};
++struct ScopedDispatch
++{
++  Dispatch previous = current_dispatch;
++  ScopedDispatch(const Reader * reader, int fd) { current_dispatch = {reader, fd}; }
++  ~ScopedDispatch() { current_dispatch = previous; }
++};
++
+ /// Inspect message fields recursively for a ROS buffer.
+ bool has_buffer(const MessageMembers & m)
+@@ -408,5 +423,9 @@
+             // Other pollers may need the queued sample after this worker drains the route.
+             std::lock_guard lock(context->signals_mutex);
++            // rmw_wait rechecks readiness under the context lock before it can block.
++            // Keep signaling other waiters and all acquisitions made outside rmw_wait.
++            const auto dispatch = current_dispatch;
+             for (int fd : context->signals) {
++              if (dispatch.reader == this && fd == dispatch.fd) continue;
+               while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+               }
+@@ -507,5 +526,5 @@
+     for (auto & route : reader.routes) descriptors.push_back({route->fd(), POLLIN, 0});
+ }
+-void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
++void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t count, int waiter_fd)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+@@ -513,4 +532,5 @@
+     if (!(descriptors[i].revents & POLLIN)) continue;
+     std::lock_guard lock(reader.acquire_mutex);
++    ScopedDispatch dispatch(&reader, waiter_fd);
+     if (reader.ready_routes.empty()) {
+       reader.executor.acquire();

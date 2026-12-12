@@ -6,13 +6,13 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail or reference} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, reference, self or self-timed} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
-  detail) rounds=4 ;;
+  detail|self-timed) rounds=4 ;;
   stacks|reference) rounds=6 ;;
-  matched) rounds=8 ;;
+  matched|self) rounds=8 ;;
   timed) rounds=3 ;;
   *) exit 2 ;;
 esac
@@ -21,6 +21,10 @@ for ((round=1; round<=rounds; ++round)); do
   if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
   arms=("$base" "$2")
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
+  if [[ $2 == self || $2 == self-timed ]]; then
+    arms=(base skip)
+    if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=(skip base); fi
+  fi
   if [[ $2 == timed ]]; then
     case $round in
       1) arms=(control-timed candidate-timed lean-timed) ;;
@@ -107,22 +111,32 @@ for ((round=1; round<=rounds; ++round)); do
             separate|remote|nearby) export PATH_BENCH_READER_CPU=$5 ;;
             sibling) export PATH_BENCH_READER_CPU=$6 ;;
           esac ;;
+        base|skip)
+          cpp=control
+          export PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
+          export PATH_BENCH_EXPECT_RMW="$dispatch/self/$1/librmw_agnocast.so"
+          export LD_LIBRARY_PATH="$dispatch/self/$1:$LD_LIBRARY_PATH" ;;
         baseline*|inline*)
           cpp=control
           if [[ $1 == *-timed ]]; then cpp=control-timed; fi
           rcl="$dispatch/rcl/${1%-timed}"
           export LD_LIBRARY_PATH="$rcl:$LD_LIBRARY_PATH" ;;
       esac
-      if [[ $3 == stacks || $3 == detail ]]; then
+      if [[ $3 == stacks || $3 == detail || $3 == self-timed ]]; then
         cpp=control-timed
         export PATH_BENCH_STACK="$dispatch/stacks"
         if [[ $3 == detail ]]; then PATH_BENCH_STACK="$PATH_BENCH_STACK/detail"; fi
+        if [[ $3 == self-timed ]]; then
+          if [[ $1 == base ]]; then folder=detail; else folder=skip; fi
+          PATH_BENCH_STACK="$PATH_BENCH_STACK/$folder"
+          export PATH_BENCH_EXPECT_RMW="$PATH_BENCH_STACK/librmw_agnocast.so"
+        fi
         export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
       fi
       export LD_LIBRARY_PATH="$dispatch/$cpp:$LD_LIBRARY_PATH"
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
       ldd "$probe" | grep -F "librclcpp.so => $dispatch/$cpp/"
-      if [[ $3 == stacks || $3 == detail ]]; then
+      if [[ $3 == stacks || $3 == detail || $3 == self-timed ]]; then
         ldd "$probe" | grep -F "libagnocast.so => $PATH_BENCH_STACK/"
       fi
       if [[ -n ${rcl:-} ]]; then ldd "$probe" | grep -F "librcl.so => $rcl/"; fi

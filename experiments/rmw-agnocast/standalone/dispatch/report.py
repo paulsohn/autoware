@@ -15,7 +15,9 @@ writer = csv.writer(sys.stdout, lineterminator='\n')
 writer.writerow(['batch', 'arm', 'round', 'frames', 'hz', 'metric', 'p50_us', 'p95_us',
                  'child_cpu_s', 'min_available_mib'])
 validate_rcl = sys.argv[1] == '--rcl'
-if validate_rcl:
+if sys.argv[1] == '--self':
+    batches = [('self', sys.argv[2], ['base', 'skip'], 8)]
+elif validate_rcl:
     batches = [
         ('validation', sys.argv[2], ['baseline', 'inline'], 6),
         ('timed', sys.argv[3], ['baseline-timed', 'inline-timed'], 4)]
@@ -34,6 +36,10 @@ for batch, directory, arms, rounds in batches:
             base = Path(directory) / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
             cpp = arm
+            if batch == 'self':
+                cpp = 'control'
+                if 'Verified benchmark libraries: librmw_agnocast.so' not in log:
+                    raise ValueError(f'Unverified RMW mapping in {base}')
             if validate_rcl:
                 cpp = 'control-timed' if timed else 'control'
                 rcl = arm.removesuffix('-timed')

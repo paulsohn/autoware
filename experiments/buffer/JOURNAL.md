@@ -5417,3 +5417,76 @@ whether the current waiter needs its own eventfd write when it just
 admitted this sample. Preserve all other waiters, callbacks, deadlines,
 concurrent takes and lost-wakeup protection. No change to transport,
 executor policy or production libraries was adopted.
+
+## 2026-12-12 — Suppress the acquiring waiter's own eventfd write
+
+An older [combined candidate](../rmw-agnocast/standalone/workload-results/tuning-773a1ae66/patches/skip-self.patch)
+also changed wait storage. Isolate self-notification on the current direct
+reader. In the [private patch](../rmw-agnocast/standalone/dispatch/self.patch),
+scope a reader and fd to the thread synchronously acquiring a route. Restore
+the previous pair at scope exit. Skip the matching descriptor for ordinary
+admission only. The current thread checks readiness under the context lock
+before sleeping again. Other waiters, independent takes, rejected messages,
+deadline paths, guards and shutdown retain their existing notification paths.
+
+Use the preceding dispatch setup, including the control and control-timed
+executors, the Agnocast detail hooks and poll-probe colcon objects.
+Run from the checkout with the Lyrical Docker environment. Use the wrapper
+from the dispatch experiment for the runtime UID and the normal guarded
+wrapper for compilation. All builds are sequential Release -O3.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+d=build/dispatch/self
+e=experiments/rmw-agnocast/standalone/dispatch
+experiments/buffer/run-lyrical.sh python3 "$e/build-self.py"
+experiments/buffer/run-lyrical.sh python3 "$e/build-waiters.py"
+for arm in base skip; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-self.sh" "$arm"
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-self.sh" "$arm" "$d/waiters"
+done
+bash "$e/run.sh" "$d/ab" self
+python3 "$e/report.py" --self "$d/ab" > "$d/self.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-stacks.py" --detail --self
+bash "$e/run.sh" "$d/self-timed" self-timed
+python3 "$e/stacks.py" "$d/self-timed" > "$d/self-timed.csv"
+```
+
+Both variants passed poll_check with ready-route selection off and on,
+each with transient, retained and drained descriptors. This includes
+simultaneous guard and data, independent take, two-route bursts, RPC,
+deadlines and shutdown. The new two-waiter probe uses distinct subscriptions
+and wait sets in one context. It counts successful eventfd writes from
+the polling threads. Each of 12 runs verified 64 deliveries with no
+duplicates and both waiters returned on shutdown. The patch removed all
+384 self-writes observed in the control. Retained sets received 64 peer
+writes per run on both arms. With transient descriptors the first waiter
+can detach before the second signals, giving 33 control and 32 candidate
+peer writes per run. These cases do not exhaust concurrent interleavings.
+
+[Eight alternating pairs](../rmw-agnocast/standalone/dispatch/self.csv)
+used the pinned Path fixture without a timer or timing probes. Check the
+private RMW mapping in the reader. After ten warmups per launch, the pooled
+median / p95 in µs was 65.552 / 102.321 control and 65.016 / 108.002
+candidate. The candidate won four paired medians and one p95. Median
+paired savings were −0.033 and −13.265 µs respectively. Median whole-launch
+child CPU was 0.2010 and 0.1989 s respectively.
+
+In [four additional traced pairs](../rmw-agnocast/standalone/dispatch/self-timed.csv),
+the eventfd loop fell from 2.170 to 0.050 µs at the median. This interval
+excludes the thread-local lookup. Queue insertion through executor wait
+return fell from 10.906 to 8.802 µs and improved in all four pairs. Loan
+invocation to callback fell from 27.983 to 26.174 µs. Traced end-to-end
+median / p95 moved from 75.206 / 131.606 to 71.073 / 108.593 µs. The
+untraced p95 moved in the opposite direction. All 24 Path launches
+verified all 60 frames. Minimum host MemAvailable was 15321 MiB.
+
+Keep the diagnostic patch isolated. The local saving is measurable but
+the uninstrumented comparison does not support adoption. Next split the
+roughly 4 µs after RMW filtering into RMW cleanup, rcl_wait completion,
+and rclcpp wait handling. Measure the combined interval as well as each
+part to catch costs shifted across boundaries.

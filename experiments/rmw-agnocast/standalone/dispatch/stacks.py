@@ -23,7 +23,7 @@ def trace(base, native, log, latencies):
     dispatch = [list(map(int, line.split()[1:])) for line in log if line.startswith('dispatch ')]
     assert len(clocks) == 60 and len(dispatch) == (0 if native else 60)
     poll = 'epoll' if native else 'ppoll'
-    detail = base.parent.name == 'breakdown'
+    detail = base.parent.name in ('breakdown', 'self-timed')
     extra = ('signal', 'signalled', 'admitted', 'routes', 'active', 'filtered') if detail else ()
     for i, row in enumerate(clocks):
         tx, rx, address = map(int, row)
@@ -77,11 +77,13 @@ output = csv.writer(sys.stdout, lineterminator='\n')
 output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
 for arg in sys.argv[1:]:
     directory = Path(arg)
-    if directory.name not in ('pairs', 'reference', 'breakdown'):
+    if directory.name not in ('pairs', 'reference', 'breakdown', 'self-timed'):
         raise ValueError(directory)
     timed = directory.name != 'reference'
-    detail = directory.name == 'breakdown'
+    detail = directory.name in ('breakdown', 'self-timed')
     arms = ('separate',) if detail else ('native_separate', 'separate')
+    if directory.name == 'self-timed':
+        arms = ('base', 'skip')
     for arm in arms:
         pooled = defaultdict(list)
         for trial in range(1, 5 if detail else 7):
@@ -91,6 +93,8 @@ for arg in sys.argv[1:]:
             assert any(f'librclcpp.so => /ws/build/dispatch/{cpp}/' in line for line in log)
             if timed:
                 hooks = '/ws/build/dispatch/stacks/detail' if detail else '/ws/build/dispatch/stacks'
+                if arm == 'skip':
+                    hooks = '/ws/build/dispatch/stacks/skip'
                 assert any(f'libagnocast.so => {hooks}/libagnocast.so' in line for line in log)
             assert any(line.startswith('Minimum host MemAvailable') for line in log)
             assert abs(float(base.with_suffix('.rate').read_text()) - 10) < .5

@@ -3,14 +3,16 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+import shutil
 
 root = Path('/ws')
 out = root / 'build/dispatch/stacks'
 if '--detail' in sys.argv:
     out = out / 'detail'
 out.mkdir(parents=True, exist_ok=True)
-subprocess.run(['gcc', '-O3', '-shared', '-fPIC', '-Wall', '-Wextra',
-                Path(__file__).with_name('stack-hooks.c'), '-o', out / 'hooks.so', '-ldl'], check=True)
+if '--self' not in sys.argv:
+    subprocess.run(['gcc', '-O3', '-shared', '-fPIC', '-Wall', '-Wextra',
+                    Path(__file__).with_name('stack-hooks.c'), '-o', out / 'hooks.so', '-ldl'], check=True)
 
 
 def instrument(build, target, sources, changes):
@@ -38,17 +40,18 @@ def instrument(build, target, sources, changes):
     subprocess.run(link, cwd=build, check=True)
 
 
-instrument('tutorial-clean-03baee9/build/agnocastlib', 'agnocast',
-           'src/core/agnocast/src/agnocastlib', {
-    'src/agnocast_callback_info.cpp': [
-        ('#define RECEIVE_MARK(stage) ((void)0)', '#define RECEIVE_MARK(stage) path_mark(stage, 0, 0)'),
-        ('RECEIVE_MARK("invoke");', 'path_mark("invoke", entry_id, entry_addr);')],
-    'src/agnocast_publisher.cpp': [
-        ('if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD',
-         'path_mark("publish_in", 0, msg_virtual_address);\n  if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD'),
-        ('TRACEPOINT(agnocast_publish, publisher_handle,',
-         'path_mark("publish_out", publish_msg_args.ret_entry_id, msg_virtual_address);\n  TRACEPOINT(agnocast_publish, publisher_handle,')],
-})
+if '--self' not in sys.argv:
+    instrument('tutorial-clean-03baee9/build/agnocastlib', 'agnocast',
+               'src/core/agnocast/src/agnocastlib', {
+        'src/agnocast_callback_info.cpp': [
+            ('#define RECEIVE_MARK(stage) ((void)0)', '#define RECEIVE_MARK(stage) path_mark(stage, 0, 0)'),
+            ('RECEIVE_MARK("invoke");', 'path_mark("invoke", entry_id, entry_addr);')],
+        'src/agnocast_publisher.cpp': [
+            ('if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD',
+             'path_mark("publish_in", 0, msg_virtual_address);\n  if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD'),
+            ('TRACEPOINT(agnocast_publish, publisher_handle,',
+             'path_mark("publish_out", publish_msg_args.ret_entry_id, msg_virtual_address);\n  TRACEPOINT(agnocast_publish, publisher_handle,')],
+    })
 changes = {
     'endpoints.cpp': [
         ('pending.push_back({std::move(sample), header, system_ns(), ++sequence});',
@@ -71,4 +74,13 @@ if '--detail' in sys.argv:
         ('return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;',
          'path_mark("filtered", 0, 0);\n  return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;'),
     ]
-instrument('float-copy-adoption/experiment/build/rmw_agnocast', 'rmw_agnocast', 'src/rmw_agnocast', changes)
+source = 'src/rmw_agnocast'
+if '--self' in sys.argv:
+    assert '--detail' in sys.argv
+    source = 'build/dispatch/self/skip'
+    detail = out
+    out = detail.parent / 'skip'
+    out.mkdir(exist_ok=True)
+    for name in ('hooks.so', 'libagnocast.so'):
+        shutil.copyfile(detail / name, out / name)
+instrument('float-copy-adoption/experiment/build/rmw_agnocast', 'rmw_agnocast', source, changes)
