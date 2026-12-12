@@ -1,0 +1,62 @@
+#pragma once
+
+#include <agnocast/agnocast_publisher.hpp>
+#include <poll.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace standalone
+{
+namespace endpoints __attribute__((visibility("hidden")))
+{
+struct Reader;
+using Loan = agnocast::ipc_shared_ptr<const void>;
+
+/// Open the resolved writer route and keep its native resources alive with the publisher.
+std::shared_ptr<agnocast::TypeErasedPublisher> open_publisher(
+  const rmw_node_t & owner, const std::string & route, const std::string & type,
+  const rclcpp::QoS & qos);
+
+/// Manage native subscriptions independently of the RMW queue and ROS callback policy.
+class TransportReader
+{
+public:
+  struct Registrations;
+
+  /// A retained view must release its loan before the last route registration.
+  struct ViewOwner
+  {
+    std::shared_ptr<const Registrations> registrations;
+    Loan sample;
+  };
+
+  /// Prepare a private receiver. No callback runs until start().
+  explicit TransportReader(const rmw_node_t & owner);
+  /// Release the stopped worker and drop this reader's registration references.
+  ~TransportReader();
+  /// Attach a resolved route to the reader's admission callback.
+  void attach(Reader & reader, const std::string & route, bool ignore_local);
+  /// Start background delivery or prepare synchronous dispatch from a ROS wait set.
+  void start(bool direct);
+  /// Join the worker before the reader's queue and callbacks are destroyed.
+  void stop();
+  /// Return the registrations and loan needed by a cloud view that can outlive its reader.
+  std::shared_ptr<ViewOwner> retain(const Loan & sample) const;
+  /// Sum native publisher counts for internal RPC routes.
+  size_t publisher_count() const;
+  /// Append route descriptors in the order expected by acquire_ready().
+  void append_routes(std::vector<pollfd> & descriptors) const;
+  /// Probe the receiver without blocking for a direct take.
+  void acquire();
+  /// Dispatch signaled routes, including any coalesced batch continuations.
+  void acquire_ready(const pollfd * descriptors, size_t count);
+
+private:
+  struct Worker;
+  std::shared_ptr<Registrations> registrations_;
+  std::unique_ptr<Worker> worker_;
+};
+}  // namespace endpoints
+}  // namespace standalone

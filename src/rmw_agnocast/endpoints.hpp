@@ -3,21 +3,38 @@
 #include "filter.hpp"
 #include "graph.hpp"
 #include "host_cloud.hpp"
+#include "transport.hpp"
 
-#include <agnocast/node/agnocast_node.hpp>
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
+#include <rclcpp/qos.hpp>
 #include <rcpputils/shared_library.hpp>
 
+#include <chrono>
 #include <deque>
 #include <map>
-#include <thread>
 
 namespace standalone
 {
 namespace endpoints __attribute__((visibility("hidden")))
 {
-using Loan = agnocast::ipc_shared_ptr<const void>;
 using rosidl_typesupport_introspection_cpp::MessageMembers;
+
+// Per subscription, across all reliability/durability routes. Keep the oldest unread loans.
+inline constexpr size_t keep_all_sample_limit = 256;
+
+/// Read the monotonic clock in nanoseconds for local expiry checks.
+inline int64_t monotonic_ns()
+{
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+           std::chrono::steady_clock::now().time_since_epoch())
+    .count();
+}
+/// Read the system clock in nanoseconds for ROS message timestamps.
+inline int64_t system_ns()
+{
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+           std::chrono::system_clock::now().time_since_epoch())
+    .count();
+}
 
 /// Replace default QoS policy values with the native endpoint settings.
 void resolve_defaults(rmw_qos_profile_t & qos);
@@ -50,7 +67,6 @@ struct Endpoint
   const MessageMembers * members;
   rmw_qos_profile_t qos;
   const int64_t deadline_period;
-  std::shared_ptr<agnocast::Node> node;
   /// Resolve the native representation and type support for the requested ROS endpoint.
   Endpoint(
     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
@@ -89,7 +105,7 @@ struct QueuedSample
 };
 struct Writer : Endpoint
 {
-  agnocast::TypeErasedPublisher native;
+  std::shared_ptr<agnocast::TypeErasedPublisher> native;
   rmw_gid_t gid{};
   std::mutex send_mutex;
   uint64_t sequence{};
@@ -124,33 +140,13 @@ struct Writer : Endpoint
     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
     const rmw_qos_profile_t & q, const rmw_publisher_options_t & options, bool rpc = false);
 };
-class PollSubscription : public agnocast::Subscription<void>
-{
-public:
-  using agnocast::Subscription<void>::Subscription;
-  /// Return the native notification descriptor that the wait set can poll.
-  int fd() const { return notify_eventfd_; }
-};
-
-class PollExecutor : public agnocast::AgnocastOnlySingleThreadedExecutor
-{
-public:
-  /// Consume a signaled route and run any continuations queued by native message delivery.
-  void acquire_ready(const std::pair<uint32_t, agnocast::CallbackInfo> & registration);
-  /// Register callback groups and prepare the native poll descriptors.
-  void prepare();
-  /// Dispatch available native subscription work without blocking.
-  void acquire();
-};
-
 struct Reader : Endpoint
 {
   Context * context;
   rmw_subscription_t handle{};
   uint64_t sequence{};
   // Native subscriptions must still exist when queued and held loans release their references.
-  std::vector<std::shared_ptr<PollSubscription>> routes;
-  std::vector<std::pair<uint32_t, agnocast::CallbackInfo>> ready_routes;
+  TransportReader transport;
   std::deque<QueuedSample> pending;
   std::shared_ptr<Event> admission_loss;
   Filter filter;
@@ -161,23 +157,14 @@ struct Reader : Endpoint
 
   // A successful loaned take moves ownership here until the subscriber returns the pointer.
   std::map<const void *, Loan> held;
-  PollExecutor executor;
   bool direct{};
   bool host_view{};
-  struct ViewOwner
-  {
-    std::shared_ptr<agnocast::Node> node;
-    decltype(routes) registrations;
-    Loan sample;  // Release before unregistering the native subscription.
-  };
-  std::mutex acquire_mutex;
-  std::thread thread;
   /// Register native routes for the requested QoS and configure how samples enter the reader queue.
   Reader(
     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
     const rmw_qos_profile_t & q, const rmw_subscription_options_t & options, bool rpc = false);
-  /// Dispatch available native subscription work without blocking.
-  void acquire();
+  /// Apply RMW admission policy and notify waiters for one native loan.
+  void admit(Loan sample);
   /// A direct reader has no background spin thread. Acquire native samples if its queue is empty.
   void before_take();
   /// Caller holds context->mutex. Checking readiness also discards expired samples at the front.

@@ -8647,3 +8647,99 @@ Compared the committed Git trees for all seven shared packages, including
 the rclcpp package inside its source repository. They matched exactly.
 Reused the runtime checks above for unchanged source. Repeating the
 report from saved traces reproduced the original output byte for byte.
+
+### 2026-12-13 — Separate native delivery from RMW reader policy
+
+Start at `503078aff` with the full native library. Leave the package list,
+agnocastlib and application binaries unchanged. The earlier IPC prototype
+is isolated at `a39a35878`. Its ROS-only application overlay and replay
+fixtures can be reused without loading its modified middleware.
+
+The adapter in `transport.cpp` uses the existing native node, executor,
+publisher and subscription. It controls startup, route registration,
+polling, background delivery and shutdown. Reader admission, filtering,
+queue limits and notifications stay in `reader.cpp`. Initialize Agnocast
+before constructing the executor. Reversing that order failed the
+subscriber-first check. Stop the worker before destroying callback state.
+A retained cloud view shares the node and route registrations and drops
+its loan before releasing them. It does not extend the worker lifetime.
+Replacing the native receiver later should be local to the adapter.
+That replacement has not been validated on this branch.
+
+Use the Lyrical Docker runner with the same patched rclcpp, packaged hook
+and original agnocastlib in both arms. With those overlays sourced,
+stage each revision of src/rmw_agnocast in its own directory and build
+one at a time. For example, inside the container for the candidate:
+
+```bash
+export CC=/usr/bin/clang-21 CXX=/usr/bin/clang++-21 ENABLE_AGNOCAST=0
+d=build/early
+colcon --log-base "$d/log" build --executor sequential --paths "$d/rmw_agnocast" \
+  --build-base "$d/obj" --install-base "$d/install" --cmake-args \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DRMW_IMPLEMENTATION=rmw_zenoh_cpp \
+  -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 \
+  -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,defs
+source "$d/install/local_setup.bash"
+export RMW_IMPLEMENTATION=rmw_agnocast
+```
+
+The 97 exported RMW entry points matched. In stripped Lyrical, rerun
+the standalone topic and QoS contract scripts, nested clouds, C cloud
+contract and mixed modes, view and loan lifetime probes, and direct
+poll checks with descriptor reuse unset, 1 and drain, both with and
+without AGNOCAST_RMW_READY_ROUTE=1. These passed, including 256 samples
+retained and 16 reported lost, RPC recovery and expiry. Dynamic load
+and unload delivered 78 raw and 59 expected cropped clouds and shut
+down in 63.6 ms. With network packages restored, the automatic gateway
+delivered 20/20 in each of eight Cyclone DDS and Zenoh checks.
+
+For the road comparison use the IPC qualification harness from
+`a39a35878` with the ROS-only application overlay, standalone CIE and
+the same baseline libagnocast.so for both arms. Select the two RMW
+prefixes after sourcing the application overlay and check loaded paths
+in the driver. Run C++ paired and Python input, coarse and fine grids,
+both orders. Require matching output signatures, bag checks and 285
+groups per run, including 855 views and zero input copies in C++.
+Sixteen slots passed after retries. The first forward Python coarse
+baseline delivered 747/825 gyro and stop outputs. Repeat both arms.
+The first reverse C++ fine candidate missed five cluster and tracker
+outputs during a 598 ms source delay. Its repeat passed. Exclude those
+two incomplete attempts from latency comparisons.
+
+Against pre-refactor production, median tracking ratios ranged from
+0.96 to 1.13, p95 from 0.90 to 1.27 and CPU seconds from 0.95 to 1.10.
+Median Python cloud callback latency rose in all eight pairs (1.06–1.39).
+C++ readable medians rose 1.70× and 1.46× in forward coarse and fine,
+but only 1.05× and 1.00× in reverse. Copy completion followed the same
+pattern. These ratios use the previous RMW as the denominator.
+
+Repeat coarse paired C++ with SYNC_STAGE_TRACE=1. For each timestamp
+subtract the last sync_in from out_start. In both orders that interval
+grew from 0.52–0.55 to 2.48–2.66 ms while the final handoff remained
+near 0.17 ms. Restoring per-view registration copies still gave a
+4.69 ms readable median. An in-place endpoint variant gave 4.54 and
+2.99 ms on consecutive launches of the same binary. Neither variant
+is retained. Loading production through both prefixes gave 2.81 and
+2.88 ms. A rebuild of the original candidate was byte-identical.
+
+Finally enable SYNC_OUTPUT_PROFILE=1 alongside stage tracing. Bind
+mount each library read-only at the same baseline library path in Docker,
+source only the baseline environment for both arms and verify the
+mounted file hash and process mappings. Run candidate first, then
+baseline twice, then candidate. Each replay passed the same checks.
+
+| Order and build | Readable median/p95 ms | Copied median/p95 ms | Median append ms |
+| --- | ---: | ---: | ---: |
+| Reverse candidate | 4.665/6.572 | 4.834/7.072 | 0.772 |
+| Reverse production | 4.855/6.532 | 5.050/7.031 | 0.804 |
+| Forward production | 2.951/6.384 | 3.072/6.937 | 0.085 |
+| Forward candidate | 4.584/6.559 | 4.796/7.154 | 0.763 |
+
+Across the four initial C++ pairs and four traced pairs, six candidate
+runs and one production run had a readable median above 4 ms. These
+runs mix grids and instrumentation. They show that both builds can
+enter the slow mode and leave open whether the refactor increases its
+frequency. Hold promotion pending a matched comparison of allocation
+and minor faults in the synchronizer. Append timing alone cannot
+establish the cause. Host MemAvailable remained above 13 GiB during
+the initial road matrix.
