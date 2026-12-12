@@ -5948,3 +5948,106 @@ against the original RMW without counter maintenance and include a
 same-policy control for periodic noise. Fixed five-frame blocks may line
 up with unrelated activity. This test does not establish a production
 threshold or a reduction in the gap to native Agnocast.
+
+## 2026-12-12 — Reuse ready event positions during one rmw_wait
+
+A context-wide counter cannot distinguish pending events on other wait
+sets. Test a sparse index of ready positions without choosing a graph
+size cutoff. Reuse the pending experiment's baseline, counter, return
+hooks, Release executors and the switch-probe and switch-load fixtures.
+The commands assume fresh pending/index, pending/index-timed and index
+directories in build/dispatch. Use the same memory-limited Lyrical
+runner as above.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+e=experiments/rmw-agnocast/standalone/dispatch
+i=build/dispatch/index
+mkdir -p "$i/results"
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --index
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending-check.py" --index
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending-check.py"
+for arm in index pending baseline; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" "$arm"
+done
+experiments/buffer/run-lyrical.sh python3 "$e/build-stacks.py" --detail --pending index
+experiments/buffer/run-lyrical.sh python3 "$e/build-switch.py" --index
+bash "$e/run.sh" "$i/results/index-timed" index-timed
+bash "$e/run.sh" "$i/results/index" index
+python3 "$e/stacks.py" "$i/results"/{index-timed,index} > "$i/index.csv"
+```
+
+Apply [index.patch](../rmw-agnocast/standalone/dispatch/index.patch)
+after pending.patch in the private copy. Each change to pending membership
+advances a context generation. While holding the context lock, collect all
+ready slot numbers on the first check of a wait and after each observed
+generation change. An empty context needs no traversal. If the generation
+is unchanged, use the recorded positions for subsequent readiness checks
+and clear only the gaps in the output mask. Refresh before filtering even
+when a guard short-circuits the first check. Multiple handles for one
+status must all survive. Retain vector capacity only across calls. Each
+new wait can change the event array, its order or its length.
+
+The index still scans the handles once when building a nonempty-context
+snapshot. It also reserves space for the full array on growth and writes
+inactive slots on return. Thus it avoids repeated pointer traversal during
+a wait, with linear worst-case space and time. Any status change in the
+context can invalidate the snapshot, including one in another group.
+
+All three separate builds passed the two-wait-set loss and match checks,
+including two handles for one unread loss, reordered slots, null slots,
+and a simultaneous guard and two ready statuses. They passed planned
+takes on /contract_deadline, deadline pause/resume and disarm, and all
+six direct polling configurations. These checks do not resolve the earlier
+direct-route allocation issue.
+
+In the timing binary all policies maintain the same count and generation.
+Always scans, counter checks context emptiness, and index reuses ready
+positions. Only the indexed policy needs the vector. Advance the policy
+every five delivered frames, independent of guard and event-only wakes.
+Discard one complete 15-frame cycle. Compare three adjacent blocks per
+cycle and three cycles per launch. Positive saved_vs rows in the
+[report](../rmw-agnocast/standalone/dispatch/index.csv) mean the index
+was faster than the named policy. The traced runs rotate three starting
+orders. The untraced runs cover all six permutations per workload.
+
+With one unrelated unread match, precheck median rose from 0.430 to
+3.316 µs versus the counter. The scan after poll fell from 5.350 to
+0.161 µs. Require exactly one check between the previous callback and
+the next publish for each analyzed frame. Add both checks and final
+filtering per frame before calculating statistics. Filtering includes
+the other entity kinds. This sum excludes setup and time blocked.
+The paired median saving was 1.965 µs across nine block comparisons,
+all positive. With no pending event, the same sum cost an additional
+0.089 µs for 64 idle readers and 0.060 µs for zero.
+
+Untraced pooled median / p95 in µs, 90 samples per policy per workload.
+Wins compare the index against the counter, using medians within each
+reader launch (15 frames per policy) and within each cycle (five frames
+per policy). The blocks in a launch are correlated.
+
+| Workload | Always | Counter | Index | Launch wins | Block wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Small | 67.978 / 112.390 | 64.696 / 90.089 | 65.181 / 101.409 | 4/6 | 12/18 |
+| Large | 72.570 / 102.541 | 72.596 / 124.022 | 71.243 / 106.488 | 4/6 | 10/18 |
+| Unread match | 75.681 / 113.702 | 73.868 / 103.824 | 68.493 / 107.571 | 5/6 | 13/18 |
+| Recurring deadline | 55.533 / 112.621 | 52.573 / 99.235 | 50.986 / 88.636 | 4/6 | 10/18 |
+
+The unread-match median improved against always in all six launches
+and against the counter by a median 5.666 µs within launches. The p95
+against the counter rose by 3.747 µs. The scan effect is clearer than
+the tail effect. The 33 launches verified all 60 frames, loan addresses,
+cadence, library mappings and policy order. Each deadline launch verified
+162 callbacks and misses. Minimum host MemAvailable during measurement
+was 14879 MiB. Seven earlier reports reproduced byte-for-byte.
+
+Keep the threshold-free index as an experimental candidate. The largest
+advantage occurs when another wait set leaves a status unread. Establish
+how often this occurs on a real graph before adding the bookkeeping.
+Compare separate builds on a multi-group workload with graph churn,
+including CPU and allocations. The shared timing binary cannot measure
+the full cost of maintaining the generation or changing object layout.

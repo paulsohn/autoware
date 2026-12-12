@@ -2,19 +2,21 @@
 // sequence, so guard wakeups and event notifications cannot shift the blocks.
 struct ScanSchedule
 {
-  bool reverse = std::string(std::getenv("PATH_ORDER")) == "reverse";
+  std::string order = std::getenv("PATH_ORDER");
   unsigned frames = 0;
   char choices[61]{};
 
-  bool fast() const
+  char policy() const
   {
-    return ((frames / 5) % 2 != 0) != reverse;
+    if (order == "reverse") return (frames / 5) % 2 ? 's' : 'f';
+    if (order == "forward") return (frames / 5) % 2 ? 'f' : 's';
+    return order[(frames / 5) % order.size()];
   }
 
   void record(bool pending)
   {
     if (frames >= 60) std::abort();
-    choices[frames] = fast() ? (pending ? 'F' : 'f') : (pending ? 'S' : 's');
+    choices[frames] = pending ? std::toupper(policy()) : policy();
     ++frames;
   }
 

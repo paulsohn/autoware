@@ -2,6 +2,7 @@
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 
 here = Path(__file__).resolve().parent
 out = Path('/ws/build/dispatch/pending')
@@ -41,12 +42,14 @@ for marker, before in (
     assert text.count(marker) == 1
     text = text.replace(marker, before + marker)
 text = text.replace('16 reported lost', '16 reported lost plus one unread')
-source = out / 'check.cpp'
-source.write_text('#include <future>\n#include "pending/standalone.hpp"\n' + text)
+arm = 'index' if '--index' in sys.argv else 'pending'
+binary = 'check-index' if arm == 'index' else 'check'
+source = out / (binary + '.cpp')
+source.write_text(f'#include <future>\n#include "{arm}/standalone.hpp"\n' + text)
 link = shlex.split((build / target / 'link.txt').read_text())
-obj = out / 'check.o'
+obj = source.with_suffix('.o')
 subprocess.run([link[0], *args, '-c', source, '-o', obj], cwd=build, check=True)
 link[link.index(str(target / 'qos_contract_check.cpp.o'))] = str(obj)
 link = [arg.replace(f'={target}/link.d', f'={out}/check.d') for arg in link]
-link[link.index('-o') + 1] = str(out / 'check')
+link[link.index('-o') + 1] = str(out / binary)
 subprocess.run(link, cwd=build, check=True)

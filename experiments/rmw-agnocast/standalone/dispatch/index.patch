@@ -1,0 +1,70 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -70,2 +70,4 @@
+   std::atomic<size_t> pending_events{0};
++  // Increment only when an event enters or leaves the pending set.
++  std::atomic<uint64_t> event_generation{0};
+   bool stopped = false;
+--- a/events.hpp
++++ b/events.hpp
+@@ -40,2 +40,3 @@
+       context->pending_events.fetch_sub(1, std::memory_order_relaxed);
++    context->event_generation.fetch_add(1, std::memory_order_relaxed);
+   }
+--- a/context.cpp
++++ b/context.cpp
+@@ -11,2 +11,3 @@
+
++#include <algorithm>
+ #include <chrono>
+@@ -281,2 +282,4 @@
+ {
++  // Reuse capacity only. An RMW caller can replace or reorder slots between waits.
++  std::vector<size_t> ready_slots;
+   WaitSignal signal;
+@@ -317,2 +320,19 @@
+   std::unique_lock lock(s->mutex);
++  const bool indexed = true;
++  auto & slots = static_cast<LocalWaitSet *>(set)->ready_slots;
++  uint64_t generation = 0;
++  bool current = false;
++  // Rebuild under the context lock. Multiple handles may refer to the same
++  // status, so preserve every ready position and never retain event pointers.
++  auto refresh = [&] {
++    const auto now = s->event_generation.load(std::memory_order_relaxed);
++    if (current && generation == now) return;
++    slots.clear();
++    if (s->pending_events.load(std::memory_order_relaxed)) {
++      for (size_t i = 0; i < events->event_count; ++i)
++        if (event_ready(events->events[i])) slots.push_back(i);
++    }
++    generation = now;
++    current = true;
++  };
+   auto active = [&] {
+@@ -323,3 +343,6 @@
+           return true;
+-    if (events && s->pending_events.load(std::memory_order_relaxed))
++    if (indexed && events) {
++      refresh();
++      if (!slots.empty()) return true;
++    } else if (events && s->pending_events.load(std::memory_order_relaxed))
+       for (size_t i = 0; i < events->event_count; ++i)
+@@ -341,2 +364,3 @@
+   try {
++    if (indexed && events) slots.reserve(events->event_count);
+     if (subs)
+@@ -450,3 +474,12 @@
+   if (events && events->event_count) {
+-    if (!s->pending_events.load(std::memory_order_relaxed)) {
++    if (indexed) {
++      // Guards or shutdown can short-circuit active() before the event check.
++      refresh();
++      size_t first = 0;
++      for (size_t ready_slot : slots) {
++        std::fill(events->events + first, events->events + ready_slot, nullptr);
++        first = ready_slot + 1;
++      }
++      std::fill(events->events + first, events->events + events->event_count, nullptr);
++    } else if (!s->pending_events.load(std::memory_order_relaxed)) {
+       std::fill_n(events->events, events->event_count, nullptr);

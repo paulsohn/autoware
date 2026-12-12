@@ -6,7 +6,9 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch, prefetch-timed, pending, pending-reverse, pending-small, pending-small-reverse pending-timed, switch, switch-load or switch-timed} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch, prefetch-timed, pending, pending-reverse, pending-small, pending-small-reverse pending-timed, switch, switch-load switch-timed, index or index-timed} in
+  index-timed) rounds=3 ;;
+  index) rounds=6 ;;
   switch-timed) rounds=4 ;;
   switch-load|switch|candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
@@ -24,7 +26,7 @@ for ((round=1; round<=rounds; ++round)); do
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
   if [[ $2 == switch-load ]]; then
     arms=(deadline)
-  elif [[ $2 == switch* ]]; then
+  elif [[ $2 == switch* || $2 == index* ]]; then
     case $round in
       1) arms=(large busy small) ;;
       2) arms=(busy small large) ;;
@@ -33,6 +35,7 @@ for ((round=1; round<=rounds; ++round)); do
       5) arms=(large small busy) ;;
       6) arms=(busy large small) ;;
     esac
+    if [[ $2 == index ]]; then arms+=(deadline); fi
   elif [[ $2 == pending* ]]; then
     arms=(stock fast)
     offset=0
@@ -185,19 +188,25 @@ for ((round=1; round<=rounds; ++round)); do
         fi
       fi
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
-      if [[ $3 == switch* ]]; then
+      if [[ $3 == switch* || $3 == index* ]]; then
         probe=$dispatch/switch-probe/path_benchmark
-        if [[ $3 == switch-load ]]; then probe=$dispatch/switch-load/path_benchmark; fi
+        if [[ $1 == deadline ]]; then probe=$dispatch/switch-load/path_benchmark; fi
         export PATH_IDLE_COUNT=64 PATH_EVENTS=defaults PATH_BUSY=0 PATH_ORDER=forward
         export PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
         if [[ $1 == small ]]; then export PATH_IDLE_COUNT=0; fi
         if [[ $1 == busy ]]; then export PATH_BUSY=1; fi
         if (($8 % 2 == 0)); then export PATH_ORDER=reverse; fi
+        test_dir=$dispatch/switch
+        if [[ $3 == index* ]]; then
+          orders=(sfi fis isf sif ifs fsi)
+          export PATH_ORDER=${orders[$8-1]}
+          test_dir=$dispatch/index
+        fi
         cpp=control
-        folder=$dispatch/switch/plain
-        if [[ $3 == switch-timed ]]; then
+        folder=$test_dir/plain
+        if [[ $3 == *-timed ]]; then
           cpp=release-timed
-          folder=$dispatch/switch/timed
+          folder=$test_dir/timed
           export PATH_BENCH_STACK=$folder
         fi
         export PATH_BENCH_EXPECT_RMW=$folder/librmw_agnocast.so

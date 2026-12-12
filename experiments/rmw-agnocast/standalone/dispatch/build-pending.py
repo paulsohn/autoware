@@ -3,6 +3,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 
 root = Path('/ws')
 source = root / 'src/rmw_agnocast'
@@ -12,13 +13,16 @@ flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').re
              if ' = ' in line)
 args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
 assert '-O3' in args and '-DNDEBUG' in args
-for arm in ('pending', 'baseline'):
+variants = {'pending': ('pending',), 'baseline': ()}
+if '--index' in sys.argv:
+    variants = {'index': ('pending', 'index')}
+for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)
     for name in [*source.glob('*.hpp'), *source.glob('*.cpp')]:
         shutil.copyfile(name, out / name.name)
-    if arm == 'pending':
-        subprocess.run(['patch', '-p1', '-i', Path(__file__).with_name('pending.patch').resolve()],
+    for patch in patches:
+        subprocess.run(['patch', '-p1', '-i', Path(__file__).with_name(patch + '.patch').resolve()],
                        cwd=out, check=True)
     link = shlex.split((build / target / 'link.txt').read_text())
     for index, entry in enumerate(link):

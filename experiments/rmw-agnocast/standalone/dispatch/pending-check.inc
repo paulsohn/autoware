@@ -1,6 +1,6 @@
 // Extend the KeepAll burst before consuming its 16 coalesced loss notifications.
 auto ctx = rcl_context_get_rmw_context(node.get_node_base_interface()->get_context()->get_rcl_context().get());
-auto first = rmw_create_wait_set(ctx, 3);
+auto first = rmw_create_wait_set(ctx, 6);
 auto second = rmw_create_wait_set(ctx, 3);
 require(first && second, "two wait sets");
 auto check_count = [&](size_t expected) {
@@ -46,6 +46,28 @@ auto waiter = std::async(std::launch::async, await_event, second, &match);
 require(waiter.wait_for(30ms) == std::future_status::timeout, "unrelated loss woke match");
 auto peer = node.create_publisher<Msg>("/silent_loss", 4);
 require(waiter.get(), "match wait");
+check_count(2);
+// Reuse the same set with different membership, including two handles
+// backed by the same unread status. A guard may short-circuit active().
+auto guard = rmw_create_guard_condition(ctx);
+auto alias = rmw_get_zero_initialized_event();
+require(guard && rmw_subscription_event_init(&alias, handle, RMW_EVENT_MESSAGE_LOST) ==
+        RMW_RET_OK, "second loss handle");
+for (bool trigger : {false, true}) {
+  if (trigger) require(rmw_trigger_guard_condition(guard) == RMW_RET_OK, "trigger guard");
+  void * g = guard->data;
+  rmw_guard_conditions_t guards{1, &g};
+  void * slots[] = {&event, &silent, &alias, &match, nullptr};
+  if (trigger) std::swap(slots[0], slots[1]);
+  rmw_events_t events{5, slots};
+  rmw_time_t zero{};
+  require(rmw_wait(nullptr, &guards, nullptr, nullptr, &events, first, &zero) ==
+          RMW_RET_OK, "reordered event wait");
+  require((g != nullptr) == trigger && slots[trigger] == &event && !slots[!trigger] &&
+          slots[2] == &alias && slots[3] == &match && !slots[4], "reordered mask");
+}
+require(rmw_event_fini(&alias) == RMW_RET_OK &&
+        rmw_destroy_guard_condition(guard) == RMW_RET_OK, "alias cleanup");
 check_count(2);
 rmw_matched_status_t matched{};
 require(rmw_take_event(&match, &matched, &taken) == RMW_RET_OK && taken &&

@@ -83,15 +83,19 @@ source = 'src/rmw_agnocast'
 if '--pending' in sys.argv:
     assert '--detail' in sys.argv
     arm = sys.argv[sys.argv.index('--pending') + 1]
-    assert arm in ('baseline', 'pending')
+    assert arm in ('baseline', 'pending', 'index')
     source = f'build/dispatch/pending/{arm}'
     out = root / (source + '-timed')
     out.mkdir()
     for name in ('hooks.so', 'libagnocast.so'):
         shutil.copyfile(root / 'build/dispatch/stacks/return' / name, out / name)
     event_test = '    if (events)' if arm == 'baseline' else '    if (events && s->pending_events.load(std::memory_order_relaxed))'
+    if arm == 'index':
+        event_test = '    if (indexed && events) {'
+    else:
+        event_test += '\n      for'
     changes['context.cpp'].extend([
-        (event_test + '\n      for', '    path_mark("scan", 0, 0);\n' + event_test + '\n      for'),
+        (event_test, '    path_mark("scan", 0, 0);\n' + event_test),
         ('    if (services)\n      for', '    path_mark("scanned", 0, 0);\n    if (services)\n      for'),
     ])
 if '--self' in sys.argv:
