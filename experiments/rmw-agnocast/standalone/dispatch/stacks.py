@@ -23,12 +23,12 @@ def trace(base, native, log, latencies):
     dispatch = [list(map(int, line.split()[1:])) for line in log if line.startswith('dispatch ')]
     assert len(clocks) == 60 and len(dispatch) == (0 if native else 60)
     poll = 'epoll' if native else 'ppoll'
-    detail = base.parent.name in ('breakdown', 'self-timed', 'initial', 'direct-timed', 'release-timed')
+    detail = base.parent.name in detailed
     extra = ('signal', 'signalled', 'admitted', 'routes', 'active', 'filtered') if detail else ()
-    split = base.parent.name in ('initial', 'direct-timed', 'release-timed')
+    split = base.parent.name in split_batches
     if split:
         extra += ('rmw', 'rcl')
-    if base.parent.name == 'release-timed':
+    if base.parent.name in ('release-timed', 'scale-timed', 'groups-timed'):
         extra += ('result', 'release', 'released')
     for i, row in enumerate(clocks):
         tx, rx, address = map(int, row)
@@ -82,14 +82,17 @@ def stats(samples):
             (median(samples), sorted(samples)[ceil(.95 * len(samples))-1], mean(samples))]
 
 
+split_batches = ('initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed')
+detailed = ('breakdown', 'self-timed', *split_batches)
 output = csv.writer(sys.stdout, lineterminator='\n')
 output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
 for arg in sys.argv[1:]:
     directory = Path(arg)
-    if directory.name not in ('pairs', 'reference', 'breakdown', 'self-timed', 'initial', 'direct-timed', 'release-timed'):
+    if directory.name not in ('pairs', 'reference', 'scale', 'groups', *detailed):
         raise ValueError(directory)
-    timed = directory.name != 'reference'
-    detail = directory.name in ('breakdown', 'self-timed', 'initial', 'direct-timed', 'release-timed')
+    timed = directory.name not in ('reference', 'scale', 'groups')
+    scaling = directory.name in ('scale', 'scale-timed', 'groups', 'groups-timed')
+    detail = directory.name in detailed
     arms = ('separate',) if detail else ('native_separate', 'separate')
     if directory.name == 'self-timed':
         arms = ('base', 'skip')
@@ -97,18 +100,28 @@ for arg in sys.argv[1:]:
         arms = ('control-timed', 'direct-timed')
     if directory.name == 'release-timed':
         arms = ('release-timed', 'release-direct-timed')
+    if scaling:
+        arms = ('n0', 'n8', 'n32', 'n64')
+    if directory.name in ('groups', 'groups-timed'):
+        arms = ('shared', 'split')
     for arm in arms:
         pooled = defaultdict(list)
-        for trial in range(1, 5 if detail else 7):
+        for trial in range(1, 5 if detail or scaling else 7):
             base = directory / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
             cpp = 'control-timed' if timed else 'control'
+            if scaling:
+                if arm in ('shared', 'split'):
+                    assert log.count('idle_subscriptions=65') == log.count('layout=' + arm) == 1
+                else:
+                    assert log.count('idle_subscriptions=' + arm[1:]) == 1
+                cpp = 'release-timed' if timed else 'control'
             if arm.endswith('-timed'):
                 cpp = arm
             assert any(f'librclcpp.so => /ws/build/dispatch/{cpp}/' in line for line in log)
             if timed:
                 hooks = '/ws/build/dispatch/stacks/detail' if detail else '/ws/build/dispatch/stacks'
-                if directory.name in ('initial', 'direct-timed', 'release-timed'):
+                if directory.name in split_batches:
                     hooks = '/ws/build/dispatch/stacks/return'
                 if arm == 'skip':
                     hooks = '/ws/build/dispatch/stacks/skip'

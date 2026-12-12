@@ -5556,3 +5556,108 @@ replicate on Cyclone DDS or Zenoh. Next vary idle entity count while
 holding the active subscription fixed. Check the scaling of both release
 and total dispatch before considering a change to reference handling.
 Extending ownership across callbacks could delay entity destruction.
+
+## 2026-12-12 — Does a larger wait set increase dispatch latency?
+
+Use the previous wait-return setup, including the release-timed and
+control libraries, return hooks and Release CIE probe build. Recompile
+only the private Path fixture with the same flags and link inputs. Leave
+the active Path writer, subscription, QoS and 10 Hz cadence unchanged.
+Use fresh build/dispatch/scaling and build/dispatch/groups directories.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/scaling
+experiments/buffer/run-lyrical.sh python3 "$e/build-scale.py" scaling
+bash "$e/run.sh" "$d/scale-timed" scale-timed
+bash "$e/run.sh" "$d/scale" scale
+experiments/buffer/run-lyrical.sh python3 "$e/build-scale.py" groups
+bash "$e/run.sh" "$d/groups" groups
+bash "$e/run.sh" "$d/groups-timed" groups-timed
+python3 "$e/stacks.py" "$d/scale-timed" "$d/scale" "$d/groups" "$d/groups-timed" > "$d/scaling.csv"
+```
+
+The first sweep adds silent subscriptions on distinct topics to the
+default mutually exclusive group. Each size runs once in each position
+over four rounds. Only /path_latency uses AGNOCAST_RMW_POLL_TOPIC.
+Each extra subscription runs a background reader in endpoints.cpp,
+so this changes process size as well as wait-set size. Idle subscriptions
+may also add event handlers. A subscription is not a single wait-set entry.
+
+The second sweep keeps 65 silent subscriptions and two mutually exclusive
+groups in both arms. One silent subscription always belongs to the second
+group. Move the remaining 64 from the active group (shared) to the second
+group (split), alternating order over four pairs. Check group membership
+before spin. Standalone CIE gives each group its own single-threaded
+executor. Both inherit the same reader CPU affinity. This test isolates
+group placement with a fixed reader count. It cannot separate C++ cleanup
+from the cost of scanning a smaller RMW wait set.
+
+[Wait-set measurements](../rmw-agnocast/standalone/dispatch/scaling.csv)
+in µs. Middle columns are traced medians. The last column uses separate
+uninstrumented launches.
+
+| Idle readers | Reacquire lock and check readiness | Release references | Queue to wait return | Publish to callback median / p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 2.389 | 2.124 | 13.310 | 70.206 / 115.867 |
+| 8 | 2.881 | 2.585 | 13.936 | 71.254 / 132.829 |
+| 32 | 4.994 | 4.072 | 19.331 | 67.947 / 116.168 |
+| 64 | 6.787 | 5.821 | 23.068 | 78.322 / 134.701 |
+
+The untraced median with 64 idle readers exceeded the baseline in all four rounds
+by 0.220–16.606 µs. Smaller sizes showed no monotonic end-to-end trend.
+The traced total medians were nearly equal at the extremes (83.701 and
+83.776 µs). Earlier intervals also moved. For instance, publish to wake
+fell from 27.186 to 22.852 µs. Do not subtract independently pooled
+medians to attribute the entire change to any single function.
+
+With the same two workers and reader count, moving the 64 idle readers
+out of the active group reduced untraced median / p95 from 78.296 /
+138.859 to 64.601 / 120.946 µs. The median improved in all four pairs
+and p95 in two. The split arm retained a 3488.112 µs sample (round 3,
+frame 15) and had a higher pooled mean, 93.993 versus 86.836 µs.
+Median whole-launch child CPU was 0.3523 s shared and 0.3579 s split.
+
+The first two traced shared launches timed out waiting for the reader
+to release the final loan. A diagnostic run reported reader SIGABRT.
+The fixture calls shutdown inside callback 60, before printing the final
+dispatch line. Raising the diagnostic buffer to 262144 entries showed
+event 8192 at an rcl_wait return. Of 30306 reader marks, 29172 followed
+the final callback entry. The original 8192-entry hook aborted on
+overflow. Rebuild the return hooks with capacity 131072, keep overflow
+fatal and repeat the entire traced group comparison. The other batches
+used the original capacity. Timing analysis joins only marks between
+publication and callback entry. Count successful rcl_wait returns after
+the last callback separately with
+
+```bash
+for f in "$d"/groups-timed/*.reader; do
+  awk -F, 'NR==FNR {t=$2; next} $2>t && $1=="rcl" {n++} END {print FILENAME,n+0}' "${f%.reader}.clocks" "$f"
+done
+```
+
+The repeated traces showed 4846–5408 post-callback returns with the
+shared layout and 414–555 with split. The hook has no thread ID.
+Check the shutdown loop and worker identity separately before attributing
+these calls to a particular worker. In context.cpp, active() immediately
+returns true when stopped. This could permit repeated returns while the
+executor still sees a valid context.
+
+Shared / split traced medians in µs were 6.903 / 2.519 for lock reacquisition
+and readiness, 5.666 / 2.194 for reference release, and 23.288 / 13.501
+from queue to wait return. The last interval improved in all four pairs.
+Traced total medians were 83.977 / 80.962 µs. All 48 final launches
+verified 60 frames and loan addresses, discarding ten warmups per launch.
+Minimum available host memory was 15264 MiB. Earlier stacks, self-timed
+and return reports reproduced byte-for-byte.
+
+This supports keeping unrelated idle entities out of the active wait set
+where the callback concurrency contract permits it. It does not explain
+the entire single-reader gap to native. Measure how many event waitables
+and associated entity references each subscription adds before changing
+ownership. Preserve destruction timing and existing callback exclusion.

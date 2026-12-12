@@ -6,11 +6,11 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed or release-timed} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups or groups-timed} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
-  initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
+  groups|groups-timed|scale|scale-timed|initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
   stacks|reference) rounds=6 ;;
   matched|self|direct) rounds=8 ;;
   timed) rounds=3 ;;
@@ -21,9 +21,19 @@ for ((round=1; round<=rounds; ++round)); do
   if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
   arms=("$base" "$2")
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
-  if [[ $2 == release-timed ]]; then
+  if [[ $2 == groups || $2 == groups-timed ]]; then
+    arms=(shared split)
+    if ((round%2==0)); then arms=(split shared); fi
+  elif [[ $2 == scale || $2 == scale-timed ]]; then
+    case $round in
+      1) arms=(n0 n8 n64 n32) ;;
+      2) arms=(n8 n32 n0 n64) ;;
+      3) arms=(n32 n64 n8 n0) ;;
+      4) arms=(n64 n0 n32 n8) ;;
+    esac
+  elif [[ $2 == release-timed ]]; then
     arms=(release-timed release-direct-timed)
-    if ((round%2==0)); then arms=(release-direct-timed release-timed); fi
+    if ((round%2==0)); then arms=(release-direct-timed, release-timed); fi
   elif [[ $2 == direct-timed ]]; then
     arms=(control-timed direct-timed)
     if ((round%2==0)); then arms=(direct-timed control-timed); fi
@@ -148,8 +158,22 @@ for ((round=1; round<=rounds; ++round)); do
           export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
         fi
       fi
-      export LD_LIBRARY_PATH="$dispatch/$cpp:$LD_LIBRARY_PATH"
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
+      if [[ $3 == scale* || $3 == groups* ]]; then
+        probe=$dispatch/scaling/path_benchmark
+        export PATH_IDLE_COUNT=${1#n} PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
+        cpp=control
+        if [[ $3 == groups* ]]; then
+          probe=$dispatch/groups/path_benchmark
+          export PATH_IDLE_COUNT=64 PATH_LAYOUT=$1
+        fi
+        if [[ $3 == *-timed ]]; then
+          cpp=release-timed
+          export PATH_BENCH_STACK="$dispatch/stacks/return"
+          export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
+        fi
+      fi
+      export LD_LIBRARY_PATH="$dispatch/$cpp:$LD_LIBRARY_PATH"
       ldd "$probe" | grep -F "librclcpp.so => $dispatch/$cpp/"
       if [[ -n ${PATH_BENCH_STACK:-} ]]; then
         ldd "$probe" | grep -F "libagnocast.so => $PATH_BENCH_STACK/"

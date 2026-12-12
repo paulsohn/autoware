@@ -12,7 +12,10 @@
 #include <time.h>
 
 struct event { char name[24]; int64_t ns, entry; uintptr_t address; };
-static struct event events[8192];
+#ifndef PATH_EVENT_CAPACITY
+#define PATH_EVENT_CAPACITY 8192
+#endif
+static struct event events[PATH_EVENT_CAPACITY];
 static atomic_uint used;
 
 void path_mark(const char *name, int64_t entry, uintptr_t address)
@@ -20,7 +23,10 @@ void path_mark(const char *name, int64_t entry, uintptr_t address)
   struct timespec t;
   clock_gettime(CLOCK_MONOTONIC, &t);
   unsigned int i = atomic_fetch_add_explicit(&used, 1, memory_order_relaxed);
-  if (i >= 8192) abort();
+  if (i >= PATH_EVENT_CAPACITY) {
+    fprintf(stderr, "Path trace capacity exceeded at %u events\n", i);
+    abort();
+  }
   // The RMW can unload before this library's destructor.
   size_t size = strlen(name) + 1;
   if (size > sizeof(events[i].name)) abort();

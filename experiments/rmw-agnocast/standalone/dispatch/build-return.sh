@@ -9,4 +9,5 @@ includes=()
 for dir in /opt/ros/lyrical/include/*; do
   if [[ -d $dir ]]; then includes+=("-I$dir"); fi
 done
-gcc -O3 -fPIC -shared -Wall -Wextra "${includes[@]}" "$e/stack-hooks.c" "$e/wait-return.c" -ldl -o "$out/hooks.so"
+# An idle CIE worker can repeatedly return from wait during context shutdown.
+gcc -O3 -DPATH_EVENT_CAPACITY=131072 -fPIC -shared -Wall -Wextra "${includes[@]}" "$e/stack-hooks.c" "$e/wait-return.c" -ldl -o "$out/hooks.so"
