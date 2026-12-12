@@ -1,6 +1,7 @@
 """Pace the recorded telemetry and matched scans independently of downstream demand."""
 import array
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -17,11 +18,17 @@ index = json.loads(Path("build/road/index.json").read_text())
 groups = index["groups"][:int(sys.argv[2])]
 first = groups[0][2][3]
 events = [row for row in index["events"] if first <= row[0] <= groups[-1][2][3]]
-events.extend((g[2][3], "lidar", g) for g in groups)
+edge = os.getenv("ROAD_EDGE")
+if edge:
+    with (out/"plan").open("w") as plan:
+        for group in groups:
+            print(group[2][3], *(v for row in group for v in row[1:3]), file=plan)
+else:
+    events.extend((g[2][3], "lidar", g) for g in groups)
 rotation = np.array(index["imu_rotation"])
 rclpy.init()
 node = rclpy.create_node("road_source")
-pubs = [node.create_publisher(PointCloud2, "/raw/" + s, qos_profile_sensor_data)
+pubs = [] if edge else [node.create_publisher(PointCloud2, "/raw/" + s, qos_profile_sensor_data)
         for s in ("left", "right", "top")]
 imu = node.create_publisher(Imu, "/imu", 10)
 velocity = node.create_publisher(TwistWithCovarianceStamped, "/vehicle/twist_with_covariance", 10)

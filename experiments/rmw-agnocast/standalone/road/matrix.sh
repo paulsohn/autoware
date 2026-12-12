@@ -14,7 +14,7 @@ for item in "$@"; do
   mode=${item#*-}
   grid=${item%-*}
   args=()
-  if [[ $mode == standalone ]]; then args=(--stripped); fi
+  if [[ $mode == standalone || $mode == paired ]]; then args=(--stripped); fi
   echo "Running $item"
   if ! bash "${DISPATCH_RUNNER:-build/dispatch/runtime.sh}" "${args[@]}" bash "$x/run.sh" \
       "$mode" "$dest/$item" 285 "$grid" >"$dest/$item.log" 2>&1; then

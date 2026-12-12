@@ -8052,3 +8052,75 @@ Three failures in nine launches warrant repeated runs with stage-specific
 queue and scheduling traces before a performance ranking. Keep the fine
 case as a stress test. A successful replay alone does not establish
 reliable delivery under load.
+
+## 2026-12-12 — Compare native Agnocast on the recorded road workload
+
+Reuse the preceding road setup and the two -O3 Universe pipeline builds.
+A Python publisher cannot directly use the native C++ loan API. Build
+one C++ edge fixture twice from the sync fixture's compile/link settings.
+The standalone build adds the CIE include and link directories and the
+existing KeepLast override for CIE thread announcements only.
+
+```bash
+experiments/buffer/run-lyrical.sh python3 "$x/build-edge.py"
+bash "$x/matrix.sh" "$b/compare" fine-native fine-paired coarse-paired coarse-native
+python3 "$x/compare.py" "$b/compare/fine-native" "$b/compare/fine-paired"
+bash "$x/matrix.sh" "$b/reverse" fine-paired fine-native
+bash "$x/matrix.sh" "$b/retry" coarse-native
+python3 "$x/compare.py" "$b/retry/coarse-native" "$b/compare/coarse-paired"
+```
+
+Both arms use separate C++ source and handoff processes. The source
+prepares three private clouds at each scheduled bag time. Start the
+local clock immediately before publishing the first one. Stop it at
+the handoff callback once the merged bytes are readable and again
+after copying into a private ROS message. Neither local interval includes
+the subsequent ROS republish. The Python cloud and tracker times start
+earlier, before reading the triple from disk, and include the handoff.
+Telemetry remains in its own Python process. These changes require a new
+paired baseline instead of dividing by the previous Python-source times.
+
+Native uses the Agnocast crop container, bundled CIE synchronizer and
+bundled CIE receiver. The explicit handoff republishes to /perception/cloud
+on Cyclone DDS for the downstream ROS nodes and MCAP. Native automatic
+bridging is disabled. The paired run uses the production full-scan RMW,
+standalone CIE synchronizer and receiver, then republishes on rmw_agnocast
+in the Cyclone-stripped runtime. Both cases use the same offline cloud,
+telemetry, tracking, recording and CRC checks. Downstream delays and
+cgroup CPU describe those whole configurations. They cannot isolate
+the cost of the local middleware.
+
+Both 16-frame smoke tests passed. Seven full launches each produced
+285 merged views from 855 shared inputs with zero synchronizer input
+copies. All four native runs released all 855 input owners. Five runs
+passed every downstream check. The first native coarse run missed
+zero-based frame 32 in MCAP only. In the reversed native fine run the
+live adapter missed frame 46 and MCAP missed frame 111. Both losses
+were downstream of the measured native receiver. Their cause remains
+open. The checker reports both sets of missing frames and exits with
+failure. It never substitutes a partial recording for a complete run.
+
+Complete pairs below use the first fine pair and the coarse native
+retry with the original paired coarse run. Each pair matched all
+285 per-frame widths, detection and track counts and verified MCAP
+payloads and 825 references. Values are median / p95 in milliseconds.
+
+| Grid | Stage | Native | RMW | RMW / native |
+| --- | --- | --- | --- | --- |
+| Fine | View | 2.598 / 6.486 | 4.766 / 7.251 | 1.83 / 1.12 |
+| Fine | Copy complete | 2.752 / 6.677 | 4.923 / 7.896 | 1.79 / 1.18 |
+| Fine | Tracking | 62.62 / 103.67 | 68.70 / 109.84 | 1.10 / 1.06 |
+| Coarse | View | 2.693 / 6.346 | 2.862 / 6.190 | 1.06 / 0.98 |
+| Coarse | Copy complete | 2.853 / 6.575 | 3.017 / 6.989 | 1.06 / 1.06 |
+| Coarse | Tracking | 26.66 / 37.87 | 28.11 / 41.01 | 1.05 / 1.08 |
+
+CPU seconds were 22.17 native versus 24.08 RMW fine, 12.03 versus
+12.50 coarse. The reversed fine pair still had complete local traces.
+View median / p95 was 2.54 / 6.46 native versus 2.96 / 7.03 RMW
+(1.17 / 1.09). The first 1.83 median ratio did not reproduce. The
+three RMW copy-only p95s were 1.08–1.12 ms versus about 0.26 ms for
+native in the complete pairs. Investigate allocation and scheduling
+before attributing that gap to transport. Republishing was substantially
+cheaper on the RMW side, partly offsetting the local delay. These few
+laptop runs support the tracking milestone for the two complete pairs,
+without establishing a general bound or a delivery reliability ranking.

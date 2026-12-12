@@ -20,9 +20,30 @@ shift = int((out/"shift").read_text())
 expected = {g[2][3]+shift: g for g in groups}
 with (out/"sent.csv").open() as src:
     sent = {int(t): int(start) for kind, t, start, _ in csv.reader(src) if kind == "lidar"}
-assert len(expected) == int(sys.argv[2]) and sent.keys() == expected.keys() == frames.keys()
+edge = (out/"edge-sent.csv").exists()
+if edge:
+    def times(name):
+        with (out/name).open() as stream:
+            rows = list(csv.reader(stream))
+        result = {int(row[0]): tuple(map(int, row[1:])) for row in rows}
+        assert len(rows) == len(result) and result.keys() == expected.keys(), name
+        return result
+
+    published = times("edge-sent.csv")
+    received = times("edge-received.csv")
+    sent = {t: row[0] for t, row in published.items()}
+    for t, (view, copy, _) in received.items():
+        assert sent[t] <= published[t][1] < view < copy
+        if t in frames:
+            assert copy < frames[t][0]
+    for label, column in [("view", 0), ("copy", 1)]:
+        dt = [(received[t][column]-published[t][1])/1e6 for t in published]
+        print(label, "ms median/p95/max", np.percentile(dt, [50, 95, 100]))
+assert len(expected) == int(sys.argv[2]) and sent.keys() == expected.keys() and frames.keys() <= expected.keys()
 with open("build/road/clouds.bin", "rb") as f:
     for t, group in expected.items():
+        if t not in frames:
+            continue
         parts = []
         for _, offset, size, _ in group:
             f.seek(offset)
@@ -48,14 +69,19 @@ while reader.has_next():
         assert trajectory.points and trajectory.header.frame_id == "map"
         paths += 1
     else:
-        assert topic == "/output"
+        assert topic == ("/perception/cloud" if edge else "/output")
         cloud = deserialize_message(payload, PointCloud2)
         key = cloud.header.stamp.sec*10**9+cloud.header.stamp.nanosec
-        assert key not in seen and frames[key][1:3] == [cloud.width, zlib.crc32(cloud.data)]
+        assert key in expected and key not in seen
+        if key in frames:
+            assert frames[key][1:3] == [cloud.width, zlib.crc32(cloud.data)]
         seen.add(key)
 stats = result["stats"]
 print("MCAP", len(seen), paths, "graph", stats)
-assert seen == set(expected) and stats["objects"] > 0
+missing = {name: [i for i, t in enumerate(expected) if t not in stamps]
+           for name, stamps in [("live", frames), ("MCAP", seen)]}
+assert not any(missing.values()), missing
+assert stats["objects"] > 0
 assert paths == stats["stop"] == stats["gyro"] > 0
 assert all(len(row) == 7 for row in frames.values()), "incomplete cluster/tracker coverage"
 for stage, column in [("cloud", 0), ("cluster", 3), ("tracker", 5)]:

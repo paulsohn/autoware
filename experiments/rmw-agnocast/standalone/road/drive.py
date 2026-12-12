@@ -23,6 +23,8 @@ from tier4_perception_msgs.msg import DetectedObjectsWithFeature
 here = Path(__file__).resolve().parent
 tracker = runpy.run_path(str(here.parents[1]/"replay-tracks.py"))["tracker_command"]
 mode, directory, count, grid = sys.argv[1:]
+edge = os.getenv("ROAD_EDGE")
+topic_name = "/perception/cloud" if edge else "/output"
 scale = {"fine": 4, "coarse": 2}[grid]
 out = Path(directory).resolve()
 out.mkdir()
@@ -33,8 +35,15 @@ route = json.loads(Path("build/road/index.json").read_text())["route"]
 
 
 def start(name, *args):
+    env = os.environ.copy()
+    if name in ("road_lidar", "road_handoff"):
+        if mode == "native":
+            env.update(ENABLE_AGNOCAST="1",
+                       LD_PRELOAD="/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so")
+        else:
+            env.update(AGNOCAST_RMW_HOST_VIEW="1")
     with (out/(name+".log")).open("w") as log:
-        procs[name] = subprocess.Popen(args, stdout=log, stderr=log, start_new_session=True)
+        procs[name] = subprocess.Popen(args, env=env, stdout=log, stderr=log, start_new_session=True)
 
 
 def stop(name):
@@ -136,7 +145,7 @@ if mode == "zenoh":
     time.sleep(.8)
 rclpy.init()
 node = rclpy.create_node("road_adapters")
-if mode == "standalone":
+if mode in ("standalone", "paired"):
     assert "/pending/baseline/librmw_agnocast.so" in Path("/proc/self/maps").read_text()
 cluster = node.create_publisher(PointCloud2, "/input", qos_profile_sensor_data)
 detection = node.create_publisher(DetectedObjects, "/tracker/input/detection01/objects", 10)
@@ -144,7 +153,7 @@ odometry = node.create_publisher(Odometry, "/input/odom", 10)
 reference = node.create_publisher(Trajectory, "/reference", 10)
 pubs = [cluster, detection, odometry, reference]
 subs = [node.create_subscription(cls, topic, cb, qos) for cls, topic, cb, qos in [
-    (PointCloud2, "/output", cloud, qos_profile_sensor_data),
+    (PointCloud2, topic_name, cloud, qos_profile_sensor_data),
     (DetectedObjectsWithFeature, "/output_clusters", clusters, 10),
     (TrackedObjects, "/tracker/output/objects", tracks, 10),
     (TwistWithCovarianceStamped, "/twist_with_covariance", twist, 10),
@@ -161,11 +170,15 @@ try:
         name = "autoware_"+pkg
         start(pkg, f"{prefix}/{name}/lib/{name}/{name}_node", "--ros-args", "--params-file",
               f"src/core/autoware_core/localization/{name}/config/{pkg}.param.yaml")
-    start("bag", "ros2", "bag", "record", "--topics", "/output", "/reference", "--max-cache-size",
+    start("bag", "ros2", "bag", "record", "--topics", topic_name, "/reference", "--max-cache-size",
           "0", "--disable-keyboard-controls", "-o", out/"bag")
+    if edge:
+        for name in ("road_lidar", "road_handoff"):
+            start(name, "build/road/edge-"+("native" if mode == "native" else "standalone"), name, out)
     start("source", sys.executable, here/"source.py", out, count)
     spin_until(lambda: (out/"ready").exists() and all(p.get_subscription_count() for p in pubs)
-               and all(s.get_publisher_count() for s in subs) and node.count_subscribers("/output") >= 2, 30)
+               and (not edge or ((out/"edge-ready").exists() and (out/"handoff-ready").exists()))
+               and all(s.get_publisher_count() for s in subs) and node.count_subscribers(topic_name) >= 2, 30)
     time.sleep(.5)
     initial = cpu()
     (out/"go").touch()
