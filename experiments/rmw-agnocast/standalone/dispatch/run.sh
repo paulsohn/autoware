@@ -6,14 +6,17 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean or timed} in
-  candidate|lean) rounds=6 ;;
+case ${2:?candidate, lean, timed, inline or inline-timed} in
+  candidate|lean|inline) rounds=6 ;;
+  inline-timed) rounds=4 ;;
   timed) rounds=3 ;;
   *) exit 2 ;;
 esac
 for ((round=1; round<=rounds; ++round)); do
-  arms=(control "$2")
-  if ((round%2==0)); then arms=("$2" control); fi
+  base=control
+  if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
+  arms=("$base" "$2")
+  if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
   if [[ $2 == timed ]]; then
     case $round in
       1) arms=(control-timed candidate-timed lean-timed) ;;
@@ -35,9 +38,19 @@ for ((round=1; round<=rounds; ++round)); do
       export PATH_BENCH_HZ=10 ROS_DOMAIN_ID=173 AGNOCAST_BRIDGE_MODE=OFF AGNOCAST_NO_DISCOVERY_AGENT=1
       export RMW_IMPLEMENTATION=rmw_agnocast ROS_DISABLE_LOANED_MESSAGES=0
       export AGNOCAST_RMW_POLL_TOPIC=/path_latency AGNOCAST_RMW_READY_ROUTE=1 AGNOCAST_RMW_REUSE_WAIT_FD=drain
-      export LD_LIBRARY_PATH="/ws/build/dispatch/$1:$LD_LIBRARY_PATH"
+      dispatch=/ws/build/dispatch
+      cpp=$1
+      case $1 in
+        baseline*|inline*)
+          cpp=control
+          if [[ $1 == *-timed ]]; then cpp=control-timed; fi
+          rcl="$dispatch/rcl/${1%-timed}"
+          export LD_LIBRARY_PATH="$rcl:$LD_LIBRARY_PATH" ;;
+      esac
+      export LD_LIBRARY_PATH="$dispatch/$cpp:$LD_LIBRARY_PATH"
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
-      ldd "$probe" | grep -F "librclcpp.so => /ws/build/dispatch/$1/"
+      ldd "$probe" | grep -F "librclcpp.so => $dispatch/$cpp/"
+      if [[ -n ${rcl:-} ]]; then ldd "$probe" | grep -F "librcl.so => $rcl/"; fi
       python3 experiments/rmw-agnocast/path-case.py "$probe" \
         /ws/build/rehearsal-confirm/libagnocast_heaphook.so standalone-cie "$2"
     ' bash "$tag" "$prefix" >"$prefix.log" 2>&1 || { tail -12 "$prefix.log"; exit 1; }

@@ -1,0 +1,34 @@
+--- subscription.c
++++ subscription.c
+@@ -579 +579,11 @@
++// Keep the public validator's diagnostics on the failure path.
++static inline bool
++subscription_valid_for_take(const rcl_subscription_t * subscription)
++{
++  if (subscription && subscription->impl && subscription->impl->rmw_handle) {
++    return true;
++  }
++  return rcl_subscription_is_valid(subscription);
++}
++
+ rcl_ret_t
+@@ -587,3 +597,3 @@
+   RCUTILS_LOG_DEBUG_NAMED(ROS_PACKAGE_NAME, "Subscription taking message");
+-  if (!rcl_subscription_is_valid(subscription)) {
++  if (!subscription_valid_for_take(subscription)) {
+     return RCL_RET_SUBSCRIPTION_INVALID;  // error message already set
+@@ -733,3 +743,3 @@
+   RCUTILS_LOG_DEBUG_NAMED(ROS_PACKAGE_NAME, "Subscription taking loaned message");
+-  if (!rcl_subscription_is_valid(subscription)) {
++  if (!subscription_valid_for_take(subscription)) {
+     return RCL_RET_SUBSCRIPTION_INVALID;  // error already set
+@@ -780,3 +790,3 @@
+ {
+-  if (!rcl_subscription_is_valid(subscription)) {
++  if (!subscription_valid_for_take(subscription)) {
+     return NULL;  // error already set
+@@ -849,3 +859,3 @@
+ {
+-  if (!rcl_subscription_is_valid(subscription)) {
++  if (!subscription_valid_for_take(subscription)) {
+     return false;  // error message already set

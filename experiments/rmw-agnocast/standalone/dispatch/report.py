@@ -14,17 +14,32 @@ def stats(values):
 writer = csv.writer(sys.stdout, lineterminator='\n')
 writer.writerow(['batch', 'arm', 'round', 'frames', 'hz', 'metric', 'p50_us', 'p95_us',
                  'child_cpu_s', 'min_available_mib'])
-for batch, directory, arms in [
-        ('loan', sys.argv[1], ['control', 'candidate']),
-        ('lookup', sys.argv[2], ['control', 'lean']),
-        ('timed', sys.argv[3], ['control-timed', 'candidate-timed', 'lean-timed'])]:
+validate_rcl = sys.argv[1] == '--rcl'
+if validate_rcl:
+    batches = [
+        ('validation', sys.argv[2], ['baseline', 'inline'], 6),
+        ('timed', sys.argv[3], ['baseline-timed', 'inline-timed'], 4)]
+    if len(sys.argv) == 5:
+        batches.append(('reverse', sys.argv[4], ['baseline', 'inline'], 6))
+else:
+    batches = [
+        ('loan', sys.argv[1], ['control', 'candidate'], 6),
+        ('lookup', sys.argv[2], ['control', 'lean'], 6),
+        ('timed', sys.argv[3], ['control-timed', 'candidate-timed', 'lean-timed'], 3)]
+for batch, directory, arms, rounds in batches:
     timed = batch == 'timed'
     for arm in arms:
         pooled = {}
-        for trial in range(1, 4 if timed else 7):
+        for trial in range(1, rounds + 1):
             base = Path(directory) / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
-            if not any(f'librclcpp.so => /ws/build/dispatch/{arm}/' in line for line in log):
+            cpp = arm
+            if validate_rcl:
+                cpp = 'control-timed' if timed else 'control'
+                rcl = arm.removesuffix('-timed')
+                if not any(f'librcl.so => /ws/build/dispatch/rcl/{rcl}/' in line for line in log):
+                    raise ValueError(f'Wrong RCL in {base}')
+            if not any(f'librclcpp.so => /ws/build/dispatch/{cpp}/' in line for line in log):
                 raise ValueError(f'Wrong library in {base}')
             available, = [int(line.split()[-2]) for line in log if line.startswith('Minimum host')]
             count, user, system, _ = Path(f'{base}-resources.csv').read_text().splitlines()[1].split(',')

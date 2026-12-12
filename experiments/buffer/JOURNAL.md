@@ -5100,3 +5100,82 @@ and each won only half of the paired p95 comparisons. Keep both out of
 the active libraries. Defer Cyclone DDS and Zenoh A/B until a repeatable
 end-to-end win. A follow-up should measure the common RCL validation work
 in capability lookup and take together, preserving shutdown and loan checks.
+
+## 2026-12-12 — RCL validation during subscription dispatch
+
+The previous loan decision probe shifted some time into take. Test whether
+repeated validation contributes enough latency to justify changing RCL.
+Lyrical rcl 10.4.5 checks the subscription, its implementation and the RMW
+handle for null. The capability and topic queries and both typed take paths
+each call the public validator. The [diagnostic patch](../rmw-agnocast/standalone/dispatch/validation.patch)
+inlines these checks and calls the original validator on failure for its
+diagnostics. The capability lookup still checks the disable option and the
+current RMW flag every time. No capability or handle is cached.
+
+Use the preceding dispatch setup, including the container UID workaround
+and the existing control and control-timed executor builds. Set `archive`
+to the ros2-gbp/rcl-release archive for release/lyrical/rcl/10.4.5-1.
+The local copy came from the Bazel download cache. Build both libraries in
+the same CMake tree in Lyrical. Only subscription.c changes. Confirm with
+objdump that the valid path bypasses the validator call in the variant.
+Use a fresh output directory for each run.
+
+```bash
+set -e
+d=build/dispatch/rcl
+e=experiments/rmw-agnocast/standalone/dispatch
+hash=5051051cf7a6510b16d8e242a09d211ea037dcf8a2a5dd6a1a2b610b38a8a196
+archive=$HOME/.cache/bazel/_bazel_$USER/cache/repos/v1/content_addressable/sha256/$hash/file
+echo "$hash  $archive" | sha256sum -c -
+mkdir -p "$d/src" "$d/baseline" "$d/inline"
+tar -xzf "$archive" --strip-components=1 -C "$d/src"
+experiments/buffer/run-lyrical.sh cmake -S "$d/src" -B "$d/obj" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG"
+experiments/buffer/run-lyrical.sh cmake --build "$d/obj" -j1 --target rcl
+cp "$d/obj/librcl.so" "$d/baseline/"
+patch "$d/src/src/rcl/subscription.c" "$e/validation.patch"
+experiments/buffer/run-lyrical.sh cmake --build "$d/obj" -j1 --target rcl
+cp "$d/obj/librcl.so" "$d/inline/"
+bash "$e/run.sh" "$d/timed" inline-timed
+bash "$e/run.sh" "$d/path" inline
+experiments/buffer/run-lyrical.sh bash "$e/check-validation.sh" > "$d/hot.log"
+REVERSE_ORDER=1 bash "$e/run.sh" "$d/confirm" inline
+python3 "$e/report.py" --rcl "$d/path" "$d/timed" "$d/confirm" > "$d/results.csv"
+```
+
+Use four alternating pairs for timing inside the executor and six separate
+pairs without instrumentation for end-to-end latency. Each launch checks
+the loader paths for both libraries. Compare arms within a batch because
+the laptop can change operating conditions between batches. The instrumented
+runs use the same 10 Hz Path workload and ten warmups as the previous entry.
+
+The standalone check uses synthetic handles to exercise each null level,
+diagnostics, disabled loans, a changed capability flag, topic identity and
+invalid take arguments. Link explicitly against the Lyrical rcutils directory.
+Both libraries passed. This does not cover the full RCL test suite or ordinary
+copying takes with real data.
+
+For the [hot metadata loop](../rmw-agnocast/standalone/dispatch/metadata.csv),
+run four processes per library. Each measures thread CPU time over five
+blocks of two million capability and topic query pairs after one warmup
+block. Median cost per pair fell from 6.613 to 3.859 **ns**. This isolates
+repeated queries on the same handle. It excludes wakeup, take and callback
+costs and cannot predict latency after idle.
+
+In the timed Path runs the median from wait return to take entry changed
+from 2.069 to 1.994 µs. Through take completion the medians were 3.066
+and 3.051 µs, with p95 of 11.652 and 15.599 µs. The last pair ran much
+slower on both arms. Retain those frames. The initial end-to-end batch
+favored inline on the first four medians, so repeat with the start order
+reversed before deciding whether to extend the test to other middleware.
+
+| Batch | Baseline median / p95 µs | Inline median / p95 µs | Inline wins median / p95 | Median child CPU s, baseline / inline |
+| --- | --- | --- | --- | --- |
+| Baseline first | 57.868 / 82.945 | 55.820 / 81.282 | 4 / 3 | 0.2102 / 0.2123 |
+| Inline first | 53.581 / 71.864 | 55.809 / 77.855 | 1 / 2 | 0.2092 / 0.2076 |
+
+All [32 launches](../rmw-agnocast/standalone/dispatch/validation.csv) passed
+the 60-frame checks. Minimum host MemAvailable was 14942 MiB. The control
+moved by more than the apparent gain. Inline won five of twelve pairs on
+each metric. Keep this patch as a diagnostic only. Defer comparisons on
+Cyclone DDS and Zenoh. These checks offer little evidence that validation
+explains the gap to native. This A/B did not remeasure native Agnocast.
