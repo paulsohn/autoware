@@ -6,11 +6,11 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups or groups-timed} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch or prefetch-timed} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
-  groups|groups-timed|scale|scale-timed|initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
+  prefetch|prefetch-timed|events|events-timed|ownership-timed|groups|groups-timed|scale|scale-timed|initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
   stacks|reference) rounds=6 ;;
   matched|self|direct) rounds=8 ;;
   timed) rounds=3 ;;
@@ -21,7 +21,16 @@ for ((round=1; round<=rounds; ++round)); do
   if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
   arms=("$base" "$2")
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
-  if [[ $2 == groups || $2 == groups-timed ]]; then
+  if [[ $2 == prefetch* ]]; then
+    arms=(original hint)
+    if ((round%2==0)); then arms=(hint original); fi
+  elif [[ $2 == events || $2 == events-timed ]]; then
+    arms=(defaults quiet)
+    if ((round%2==0)); then arms=(quiet defaults); fi
+  elif [[ $2 == ownership-timed ]]; then
+    arms=(n0 n64)
+    if ((round%2==0)); then arms=(n64 n0); fi
+  elif [[ $2 == groups || $2 == groups-timed ]]; then
     arms=(shared split)
     if ((round%2==0)); then arms=(split shared); fi
   elif [[ $2 == scale || $2 == scale-timed ]]; then
@@ -159,16 +168,29 @@ for ((round=1; round<=rounds; ++round)); do
         fi
       fi
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
-      if [[ $3 == scale* || $3 == groups* ]]; then
+      if [[ $3 == prefetch* || $3 == events* || $3 == ownership-timed || $3 == scale* || $3 == groups* ]]; then
         probe=$dispatch/scaling/path_benchmark
         export PATH_IDLE_COUNT=${1#n} PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
         cpp=control
+        if [[ $3 == prefetch* ]]; then
+          export PATH_IDLE_COUNT=64
+          if [[ $1 == hint ]]; then cpp=prefetch; fi
+        fi
+        if [[ $3 == events* ]]; then
+          probe=$dispatch/events/path_benchmark
+          export PATH_IDLE_COUNT=64 PATH_EVENTS=$1
+        fi
         if [[ $3 == groups* ]]; then
           probe=$dispatch/groups/path_benchmark
           export PATH_IDLE_COUNT=64 PATH_LAYOUT=$1
         fi
         if [[ $3 == *-timed ]]; then
           cpp=release-timed
+          if [[ $3 == ownership-timed || $3 == events-timed ]]; then cpp=ownership-timed; fi
+          if [[ $3 == prefetch-timed ]]; then
+            cpp=ownership-timed
+            if [[ $1 == hint ]]; then cpp=prefetch-timed; fi
+          fi
           export PATH_BENCH_STACK="$dispatch/stacks/return"
           export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
         fi

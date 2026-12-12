@@ -9,7 +9,7 @@ build = root / 'build/standalone/release-cie/probe'
 target = Path('CMakeFiles/path_benchmark.dir')
 src = root / 'src/agnocast_rmw_loan_probe'
 variant, = sys.argv[1:]
-assert variant in ('scaling', 'groups')
+assert variant in ('scaling', 'groups', 'events')
 out = root / 'build/dispatch' / variant
 out.mkdir()
 text = (src / 'path_benchmark.cpp').read_text()
@@ -23,6 +23,22 @@ addition = r'''
       "/path_idle_" + std::to_string(i), 4,
       [](Path::ConstSharedPtr) { throw std::runtime_error("unexpected idle message"); }));
   }
+  std::fprintf(stderr, "idle_subscriptions=%zu\n", idle.size());'''
+if variant == 'events':
+    # Sensitivity check only. Preserve defaults on the active stream.
+    addition = r'''
+  const int count = std::stoi(std::getenv("PATH_IDLE_COUNT"));
+  rclcpp::SubscriptionOptions options;
+  options.use_default_callbacks = std::string(std::getenv("PATH_EVENTS")) == "defaults";
+  std::vector<rclcpp::Subscription<Path>::SharedPtr> idle;
+  size_t handlers = 0;
+  for (int i = 0; i < count; ++i) {
+    idle.push_back(node->create_subscription<Path>(
+      "/path_idle_" + std::to_string(i), 4,
+      [](Path::ConstSharedPtr) { throw std::runtime_error("unexpected idle message"); }, options));
+    handlers += idle.back()->get_event_handlers().size();
+  }
+  std::fprintf(stderr, "idle_handlers=%zu\n", handlers);
   std::fprintf(stderr, "idle_subscriptions=%zu\n", idle.size());'''
 if variant == 'groups':
     # Retain one extra subscriber in the second group in both arms so CIE

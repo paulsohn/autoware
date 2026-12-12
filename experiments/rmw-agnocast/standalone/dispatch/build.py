@@ -10,12 +10,14 @@ build = root / 'build/rehearsal-confirm/build/rclcpp'
 target = Path('CMakeFiles/rclcpp.dir')
 variant = sys.argv[1]
 arm = variant.removesuffix('-timed')
-release_trace = arm in ('release', 'release-direct')
+prefetch = arm == 'prefetch'
+inventory = arm == 'ownership' or (prefetch and arm != variant)
+release_trace = inventory or arm in ('release', 'release-direct')
 if release_trace:
     if arm == variant:
         raise ValueError('Release tracing requires a timed build')
     arm = 'direct' if arm == 'release-direct' else 'control'
-if arm not in ('control', 'candidate', 'lean', 'direct'):
+if arm not in ('control', 'candidate', 'lean', 'direct', 'prefetch'):
     raise ValueError(variant)
 out = root / 'build/dispatch' / variant
 out.mkdir(parents=True)
@@ -26,8 +28,38 @@ if arm == 'direct':
     (out / header).parent.mkdir(parents=True)
     (out / header).write_bytes((root / 'src/rclcpp/rclcpp/include' / header).read_bytes())
     subprocess.run(['patch', out / header, here / 'direct.patch'], check=True)
-elif arm != 'control':
+elif arm != 'control' and not prefetch:
     subprocess.run(['patch', source, here / f'{arm}.patch'], check=True)
+
+if inventory:
+    header = Path('rclcpp/wait_set_policies/dynamic_storage.hpp')
+    (out / header).parent.mkdir(parents=True)
+    text = (root / 'src/rclcpp/rclcpp/include' / header).read_text()
+    for marker, addition in (
+        ('lock_all_waitables(waitables_, shared_waitables_);', (here / 'ownership.inc').read_text()),
+        ('reset_all(shared_subscriptions_);', 'path_mark("subs_done", 0, 0);'),
+        ('reset_all(shared_services_);', 'path_mark("other_done", 0, 0);'),
+    ):
+        assert text.count(marker) == 1
+        text = text.replace(marker, marker + '\n' + addition)
+    (out / header).write_text(
+        '#include <cstdio>\n#include <set>\n#include "rclcpp/event_handler.hpp"\n'
+        'extern "C" void path_mark(const char *, int64_t, uintptr_t);\n' + text)
+
+if prefetch:
+    header = Path('rclcpp/wait_set_policies/dynamic_storage.hpp')
+    (out / header).parent.mkdir(parents=True, exist_ok=True)
+    original = out / header if inventory else root / 'src/rclcpp/rclcpp/include' / header
+    text = original.read_text()
+    marker = '    reset_all(shared_subscriptions_);'
+    assert text.count(marker) == 1
+    text = text.replace(marker, """    // Probe whether fetching handler objects before resets hides some
+    // cache misses. Do not rely on a particular control-block layout.
+    for (const auto & entry : shared_waitables_) {
+      __builtin_prefetch(entry.waitable.get());
+    }
+""" + marker)
+    (out / header).write_text(text)
 
 if release_trace:
     # Mark the scope exit around the original release without extending any lifetimes.
@@ -75,7 +107,7 @@ if arm != variant:
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)
 args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
-if arm == 'direct' or release_trace:
+if arm == 'direct' or release_trace or prefetch:
     args.insert(0, '-I' + str(out))
 if '-O3' not in args or '-DNDEBUG' not in args:
     raise RuntimeError('Expected the Release rclcpp build')

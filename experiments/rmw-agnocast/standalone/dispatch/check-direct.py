@@ -3,9 +3,12 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 
 root = Path('/ws')
-variant = root / 'build/dispatch/direct'
+name, = sys.argv[1:] or ['direct']
+assert name in ('direct', 'prefetch')
+variant = root / 'build/dispatch' / name
 build = root / 'build/rehearsal-confirm/build/rclcpp/test/rclcpp'
 deps = root / 'build/rehearsal-confirm/test-dependencies/opt/ros/lyrical'
 env = dict(os.environ, RMW_IMPLEMENTATION='rmw_cyclonedds_cpp',

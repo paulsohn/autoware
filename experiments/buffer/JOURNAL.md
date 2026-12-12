@@ -5661,3 +5661,101 @@ where the callback concurrency contract permits it. It does not explain
 the entire single-reader gap to native. Measure how many event waitables
 and associated entity references each subscription adds before changing
 ownership. Preserve destruction timing and existing callback exclusion.
+
+## 2026-12-12 — Which owners grow with the active wait set?
+
+Reuse the previous Release scaling fixture, return hooks, runtime runner,
+standalone CIE and pinned 10 Hz Path stream. In a private executor build,
+inspect the first nonempty subscription set per worker after acquiring
+ownership. Count distinct control blocks with owner_less and weak pointers
+that the probe discards before blocking. Time the three reset
+regions separately. Use four alternating pairs per batch and fresh outputs.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/ownership
+mkdir -p "$d"
+experiments/buffer/run-lyrical.sh python3 "$e/build.py" ownership-timed
+bash "$e/run.sh" "$d/ownership-timed" ownership-timed
+experiments/buffer/run-lyrical.sh python3 "$e/build-scale.py" events
+bash "$e/run.sh" "$d/events-timed" events-timed
+bash "$e/run.sh" "$d/events" events
+experiments/buffer/run-lyrical.sh python3 "$e/build.py" prefetch-timed
+bash "$e/run.sh" "$d/prefetch-timed" prefetch-timed
+experiments/buffer/run-lyrical.sh python3 "$e/build.py" prefetch
+bash "$e/run.sh" "$d/prefetch" prefetch
+experiments/buffer/run-lyrical.sh python3 "$e/check-direct.py" prefetch
+python3 "$e/stacks.py" "$d"/{ownership-timed,events-timed,events,prefetch-timed,prefetch} > "$d/ownership.csv"
+```
+
+The executor registers subscription and waitable entries separately
+(executor.cpp, kDefaultSubscriptionMask and add_waitable). This matters
+because DynamicStorage also has an optional associated_entity field.
+None of those fields held a live reference here. Every observed live
+owner had a different control block.
+
+| Silent readers | Event handlers on silent readers | All waitables | All event handlers | Distinct live owners |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 5 | 4 | 13 |
+| 64 | 128 | 133 | 132 | 205 |
+| 64 | 0 | 5 | 4 | 77 |
+
+With defaults, adding 64 silent readers raised the median subscription
+reset interval from 0.652 to 1.923 µs and the waitable interval from
+0.622 to 3.437 µs. These intervals include marker overhead. The latter
+also includes returning from storage_release_ownerships.
+
+For a controlled comparison, keep all 65 subscriptions, the same workers
+and the same callback group. Change only use_default_callbacks on the 64
+silent readers. SubscriptionBase::bind_event_callbacks registers the
+incompatible QoS and incompatible type handlers for these readers. The
+quiet arm loses both diagnostics on each idle topic. Keep the active
+subscription's defaults in both arms.
+
+In the traced pairs, median waitable cleanup fell from 3.206 to 0.621 µs
+and total release from 6.417 to 3.312 µs. Lock reacquisition and readiness
+checking fell from 7.885 to 2.731 µs. The combined queue-to-wait interval
+fell from 25.182 to 15.679 µs and improved in all four pairs. This
+interval includes work in rmw_agnocast. Its active() scans event handles
+before subscriptions. These timings cannot isolate the event loop alone.
+
+In the [uninstrumented pairs](../rmw-agnocast/standalone/dispatch/ownership.csv),
+the median fell from 79.965 to 69.085 µs and improved in all four pairs.
+P95 rose from 126.306 to 134.321 µs and worsened in three pairs. Leave
+the default diagnostics enabled. This experiment measures the cost of
+the feature in this graph and does not justify removing it.
+
+For a separate optimization attempt, keep all 128 idle handlers and
+prefetch each waitable object before resetting subscriptions. The goal
+is to overlap cache fills with the existing reset sequence. The hint
+uses get() and preserves ownership and release order. It cannot assume
+that a control block shares a cache line with its object. Include the
+prefetch loop itself in the release interval (release_subs_done includes
+it in the hint arm).
+
+Both private executor objects contained prefetcht0. The traced median
+waitable interval fell from 2.840 to 2.365 µs but the preceding subscription
+interval rose from 1.708 to 2.009 µs. Whole release moved from 5.410 to
+5.250 µs, winning two pairs. Queue to wait return moved from 20.543 to
+20.804 µs. Untraced median / p95 moved from 74.915 / 117.810 to 78.437 /
+120.625 µs. The hint won three paired medians by less than 3 µs each
+and lost the fourth by 19.391 µs. The control's second p95 was 659.222 µs.
+Keep all launches. The data do not establish a repeatable benefit.
+
+All 40 launches verified 60 frames and loan addresses. Discard ten
+warmups per launch. Minimum available host memory during the launches
+was 14911 MiB. The stacks, self-timed, return and scaling reports
+regenerated byte-for-byte.
+The private prefetch build passed test_wait_set (7), test_static_storage
+(7) and test_dynamic_storage (9) with Cyclone DDS. No performance
+comparison on other RMWs is warranted yet.
+
+Next, isolate the event scan inside rmw_wait with the default handlers
+enabled. Test a fast path for contexts with no pending events against
+simultaneous data and events, multiple wait sets, event destruction,
+deadline and message-loss notifications before considering adoption.

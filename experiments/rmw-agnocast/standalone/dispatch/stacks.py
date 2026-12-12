@@ -28,7 +28,9 @@ def trace(base, native, log, latencies):
     split = base.parent.name in split_batches
     if split:
         extra += ('rmw', 'rcl')
-    if base.parent.name in ('release-timed', 'scale-timed', 'groups-timed'):
+    if base.parent.name in ownership_batches:
+        extra += ('result', 'release', 'subs_done', 'other_done', 'released')
+    elif base.parent.name in ('release-timed', 'scale-timed', 'groups-timed'):
         extra += ('result', 'release', 'released')
     for i, row in enumerate(clocks):
         tx, rx, address = map(int, row)
@@ -67,6 +69,8 @@ def trace(base, native, log, latencies):
                      signal_upper=wake-begin)
         if not native:
             spans['wait_take'] = dispatch[i][3] - dispatch[i][0]
+            if base.parent.name in ownership_batches:
+                spans['release_released'] = marks['released'] - marks['release']
             if split:
                 spans['rcl_wait'] = dispatch[i][0] - marks['rcl']
                 spans['filtered_wait'] = dispatch[i][0] - marks['filtered']
@@ -82,31 +86,34 @@ def stats(samples):
             (median(samples), sorted(samples)[ceil(.95 * len(samples))-1], mean(samples))]
 
 
-split_batches = ('initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed')
+ownership_batches = ('ownership-timed', 'events-timed', 'prefetch-timed')
+split_batches = ('initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed',
+                 *ownership_batches)
 detailed = ('breakdown', 'self-timed', *split_batches)
 output = csv.writer(sys.stdout, lineterminator='\n')
 output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
 for arg in sys.argv[1:]:
     directory = Path(arg)
-    if directory.name not in ('pairs', 'reference', 'scale', 'groups', *detailed):
+    if directory.name not in ('pairs', 'reference', 'scale', 'groups', 'events', 'prefetch', *detailed):
         raise ValueError(directory)
-    timed = directory.name not in ('reference', 'scale', 'groups')
+    timed = directory.name not in ('reference', 'scale', 'groups', 'events', 'prefetch')
     scaling = directory.name in ('scale', 'scale-timed', 'groups', 'groups-timed')
     detail = directory.name in detailed
-    arms = ('separate',) if detail else ('native_separate', 'separate')
-    if directory.name == 'self-timed':
-        arms = ('base', 'skip')
-    if directory.name == 'direct-timed':
-        arms = ('control-timed', 'direct-timed')
-    if directory.name == 'release-timed':
-        arms = ('release-timed', 'release-direct-timed')
-    if scaling:
-        arms = ('n0', 'n8', 'n32', 'n64')
-    if directory.name in ('groups', 'groups-timed'):
-        arms = ('shared', 'split')
+    arms = {
+        'self': ('base', 'skip'),
+        'direct': ('control-timed', 'direct-timed'),
+        'release': ('release-timed', 'release-direct-timed'),
+        'scale': ('n0', 'n8', 'n32', 'n64'),
+        'groups': ('shared', 'split'),
+        'ownership': ('n0', 'n64'),
+        'events': ('defaults', 'quiet'),
+        'prefetch': ('original', 'hint'),
+    }.get(directory.name.removesuffix('-timed'),
+          ('separate',) if detail else ('native_separate', 'separate'))
+    rounds = 6 if directory.name in ('pairs', 'reference') else 4
     for arm in arms:
         pooled = defaultdict(list)
-        for trial in range(1, 5 if detail or scaling else 7):
+        for trial in range(1, rounds + 1):
             base = directory / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
             cpp = 'control-timed' if timed else 'control'
@@ -116,6 +123,23 @@ for arg in sys.argv[1:]:
                 else:
                     assert log.count('idle_subscriptions=' + arm[1:]) == 1
                 cpp = 'release-timed' if timed else 'control'
+            if directory.name in ('events', 'events-timed'):
+                assert log.count('idle_subscriptions=64') == 1
+                assert log.count('idle_handlers=' + ('128' if arm == 'defaults' else '0')) == 1
+            if directory.name in ownership_batches:
+                cpp = 'ownership-timed'
+                idle = 0 if arm == 'n0' else 64
+                if directory.name == 'ownership-timed':
+                    assert log.count(f'idle_subscriptions={idle}') == 1
+                handlers = 0 if arm == 'quiet' else idle * 2
+                live = 13 + idle + handlers
+                expected = (f'ownership subs={1+idle} waitables={5+handlers} events={4+handlers} '
+                            f'associated=0 live={live} unique={live}')
+                assert log.count(expected) == 1, base
+            if directory.name in ('prefetch', 'prefetch-timed'):
+                assert log.count('idle_subscriptions=64') == 1
+                if arm == 'hint':
+                    cpp = directory.name
             if arm.endswith('-timed'):
                 cpp = arm
             assert any(f'librclcpp.so => /ws/build/dispatch/{cpp}/' in line for line in log)
