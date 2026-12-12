@@ -5023,3 +5023,80 @@ The package test forces every split in a seven-byte frame, including would-block
 During a 1.1-second forced destination stop, each local reader verified all 200 messages. On each network the source replaced 53 waiting frames and the network received 147 ordered payloads. When the last network subscriber left, the source disarmed. A new recorder rearmed it and its reopened bag contained exactly the 40 new scans. In a separate shutdown test the blocked source exited normally while the destination remained stopped. The supervisor killed the frozen destination after its four-second grace period and returned within seven seconds. See the [fault and recording results](../rmw-agnocast/plugin-comparison/installed-export-faults.csv).
 
 In the [final installed comparison](../rmw-agnocast/plugin-comparison/installed-export-burst.csv) the baseline was the installed queued sender and Python destination from 96bb2d171. Four alternating pairs per backend exported three synchronized 2 MiB clouds at 10 Hz. Median trial worst-lane network p95 (ms), baseline to candidate, was 11.456 to 10.578 on Cyclone and 11.034 to 10.301 on Zenoh. Each improved in three pairs. Local p95 was 2.039 to 2.161 and 1.886 to 2.153 respectively. All 2,880 payloads were verified at the local readers, network readers and closed MCAPs. No export overwrite, missing shutdown counter or post-warmup network callback over 100 ms occurred in these trials. Minimum monitored host MemAvailable across the final build, qualification, faults and bursts was 6,717 MiB. Adopt the complete installed path with the measured local tradeoff. This experiment used one laptop and provides no physical-network latency estimate.
+
+## 2026-12-12 — Does less rclcpp dispatch work lower Path latency?
+
+Start from 1ae90371c on the laptop. Test whether a cheaper path between a
+successful wait and a subscription take reduces 10 Hz publish-to-callback
+latency. Use the 64-pose Path fixture with standalone CIE, blocking direct
+wait, ready route and drained wake fd. Keep rmw_agnocast, heaphook and the
+application fixed. The control recompiles executor.cpp using the same Release
+-O3 flags and links the same remaining objects as both variants.
+
+* `candidate` remembers the last subscription per worker through a weak
+  pointer and reuses its loan decision. This assumes stable loan capability
+  and can retain a weak control block until thread exit. Use only as a probe.
+* `lean` keeps the capability check, delays topic/service name lookup until
+  logging needs it and moves the selected subscription and callback group
+  into AnyExecutable. These two changes were tested together.
+
+Use the existing rehearsal-confirm CMake object tree, release-cie Path
+binary, gateway-index-lookup and float-copy-adoption experiment overlays.
+Run from the colcon worktree in the same Lyrical Docker setup. The harness
+checks the resolved librclcpp path and uses the distro without Cyclone DDS.
+The first node creation failed because inotify_init1 returned EMFILE even
+in a fresh process under the host UID. For all measurements use an unprivileged
+container UID with the host group for output. Host limits were unchanged.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch
+mkdir -p "$d"
+sed 's/--user "$(id -u):/--user "65534:/;s@"$(dirname "$0")/run-limited.sh"@experiments/buffer/run-limited.sh@' experiments/buffer/run-lyrical.sh > "$d/runtime.sh"
+export DISPATCH_RUNNER="$d/runtime.sh"
+for arm in control candidate lean control-timed candidate-timed lean-timed; do
+  experiments/buffer/run-lyrical.sh python3 "$e/build.py" "$arm"
+done
+bash "$e/run.sh" "$d/ab" candidate
+bash "$e/run.sh" "$d/ab2" lean
+bash "$e/run.sh" "$d/stages" timed
+python3 "$e/report.py" "$d/ab" "$d/ab2" "$d/stages" > "$d/results.csv"
+```
+
+Use fresh variant and output directories. The replay scripts consolidate
+the private build and Path wrappers used in the first two batches. Both
+patches reproduce their measured executor.cpp byte for byte. Verify all
+60 frames per launch, their nested shared addresses and publication rate.
+Discard ten warmups. Pool steady frames for median and nearest-rank p95.
+Alternate order in each six-pair batch. CPU includes child startup and exit.
+
+| Batch | Control median / p95 µs | Variant median / p95 µs | Paired wins median / p95 | Median child CPU s, control / variant |
+| --- | --- | --- | --- | --- |
+| Loan decision | 61.95 / 93.00 | 62.93 / 98.62 | 4 / 3 | 0.2104 / 0.2091 |
+| Deferred lookup and moves | 60.73 / 98.64 | 61.57 / 87.12 | 2 / 3 | 0.2149 / 0.2143 |
+
+Three additional rounds rotated each instrumented arm through each launch
+position. Record timestamps in thread-local storage and print them after
+callback dispatch. Measure from the return of wait_set_.wait() into the
+executor through entry to and return from rcl_take_loaned_message. Compute
+the combined interval per frame. The clock probes perturb execution, so
+use these runs only to locate costs.
+
+| Median µs | Before take | Inside take | Wait return through take completion |
+| --- | ---: | ---: | ---: |
+| Control | 7.54 | 3.02 | 10.62 |
+| Loan decision | 6.23 | 3.91 | 10.03 |
+| Deferred lookup and moves | 7.77 | 3.19 | 11.04 |
+
+All [33 launches](../rmw-agnocast/standalone/dispatch/results.csv) verified
+60 frames each. Minimum host MemAvailable during these launches was 15116 MiB.
+The loan probe reduced preparation time, but some of that difference disappeared
+inside take. The measurements cannot distinguish colder code or data from
+scheduler variation. Neither candidate improved pooled end-to-end median,
+and each won only half of the paired p95 comparisons. Keep both out of
+the active libraries. Defer Cyclone DDS and Zenoh A/B until a repeatable
+end-to-end win. A follow-up should measure the common RCL validation work
+in capability lookup and take together, preserving shutdown and loan checks.

@@ -1,0 +1,34 @@
+--- executor.cpp
++++ executor.cpp
+@@ -531 +531 @@
+-template<typename Taker, typename Handler>
++template<typename Name, typename Taker, typename Handler>
+@@ -536 +536 @@
+-  const char * topic_or_service_name,
++  Name get_name,
+@@ -548 +548 @@
+-      topic_or_service_name,
++      get_name(),
+@@ -564 +564 @@
+-      topic_or_service_name);
++      get_name());
+@@ -585 +585 @@
+-            subscription->get_topic_name(),
++            [&]() {return subscription->get_topic_name();},
+@@ -620 +620 @@
+-            subscription->get_topic_name(),
++            [&]() {return subscription->get_topic_name();},
+@@ -642 +642 @@
+-          subscription->get_topic_name(),
++          [&]() {return subscription->get_topic_name();},
+@@ -681 +681 @@
+-    service->get_service_name(),
++    [&]() {return service->get_service_name();},
+@@ -693 +693 @@
+-    client->get_service_name(),
++    [&]() {return client->get_service_name();},
+@@ -853,2 +853,2 @@
+-        any_executable.subscription = subscription;
+-        any_executable.callback_group = callback_group;
++        any_executable.subscription = std::move(subscription);
++        any_executable.callback_group = std::move(callback_group);
