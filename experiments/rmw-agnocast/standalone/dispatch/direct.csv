@@ -1,0 +1,17 @@
+batch,arm,round,frames,hz,metric,p50_us,p95_us,child_cpu_s,min_available_mib
+direct,control,1,60,10.0001,publish_callback,76.638,117.219,0.212767,15563
+direct,control,2,60,10.0,publish_callback,64.755,1833.527,0.212691,15521
+direct,control,3,60,10.0001,publish_callback,66.891,97.703,0.213939,15516
+direct,control,4,60,10.0001,publish_callback,71.118,98.283,0.212952,15508
+direct,control,5,60,10.0001,publish_callback,67.306,119.273,0.212741,15462
+direct,control,6,60,10.0002,publish_callback,69.48,104.035,0.215043,15516
+direct,control,7,60,10.0002,publish_callback,64.51,94.497,0.20855,15489
+direct,control,8,60,10.0001,publish_callback,66.454,105.798,0.212614,15623
+direct,direct,1,60,10.0001,publish_callback,78.151,102.171,0.226519,15648
+direct,direct,2,60,10.0001,publish_callback,74.344,171.41,0.21516,15534
+direct,direct,3,60,10.0002,publish_callback,71.328,119.534,0.218162,15545
+direct,direct,4,60,10.0001,publish_callback,77.42,111.067,0.217808,15646
+direct,direct,5,60,10.0001,publish_callback,71.273,109.655,0.20918,15534
+direct,direct,6,60,10.0002,publish_callback,66.465,97.281,0.213572,15597
+direct,direct,7,60,10.0001,publish_callback,64.841,91.18,0.207968,15517
+direct,direct,8,60,10.0001,publish_callback,70.892,108.433,0.213981,15518

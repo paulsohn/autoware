@@ -6,13 +6,13 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, reference, self or self-timed} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed or release-timed} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
-  detail|self-timed) rounds=4 ;;
+  initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
   stacks|reference) rounds=6 ;;
-  matched|self) rounds=8 ;;
+  matched|self|direct) rounds=8 ;;
   timed) rounds=3 ;;
   *) exit 2 ;;
 esac
@@ -21,6 +21,13 @@ for ((round=1; round<=rounds; ++round)); do
   if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
   arms=("$base" "$2")
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
+  if [[ $2 == release-timed ]]; then
+    arms=(release-timed release-direct-timed)
+    if ((round%2==0)); then arms=(release-direct-timed release-timed); fi
+  elif [[ $2 == direct-timed ]]; then
+    arms=(control-timed direct-timed)
+    if ((round%2==0)); then arms=(direct-timed control-timed); fi
+  fi
   if [[ $2 == self || $2 == self-timed ]]; then
     arms=(base skip)
     if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=(skip base); fi
@@ -42,7 +49,7 @@ for ((round=1; round<=rounds; ++round)); do
   elif [[ $2 == idle ]]; then
     arms=(remote nearby)
     if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=(nearby remote); fi
-  elif [[ $2 == detail ]]; then
+  elif [[ $2 == detail || $2 == initial ]]; then
     arms=(separate)
   elif [[ $2 == stacks || $2 == reference ]]; then
     arms=(native_separate separate)
@@ -122,10 +129,11 @@ for ((round=1; round<=rounds; ++round)); do
           rcl="$dispatch/rcl/${1%-timed}"
           export LD_LIBRARY_PATH="$rcl:$LD_LIBRARY_PATH" ;;
       esac
-      if [[ $3 == stacks || $3 == detail || $3 == self-timed ]]; then
+      if [[ $3 == stacks || $3 == initial || $3 == detail || $3 == self-timed ]]; then
         cpp=control-timed
         export PATH_BENCH_STACK="$dispatch/stacks"
         if [[ $3 == detail ]]; then PATH_BENCH_STACK="$PATH_BENCH_STACK/detail"; fi
+        if [[ $3 == initial ]]; then PATH_BENCH_STACK="$PATH_BENCH_STACK/return"; fi
         if [[ $3 == self-timed ]]; then
           if [[ $1 == base ]]; then folder=detail; else folder=skip; fi
           PATH_BENCH_STACK="$PATH_BENCH_STACK/$folder"
@@ -133,10 +141,17 @@ for ((round=1; round<=rounds; ++round)); do
         fi
         export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
       fi
+      if [[ $3 == direct || $3 == direct-timed || $3 == release-timed ]]; then
+        export PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
+        if [[ $3 == direct-timed || $3 == release-timed ]]; then
+          export PATH_BENCH_STACK="$dispatch/stacks/return"
+          export LD_LIBRARY_PATH="$PATH_BENCH_STACK:$LD_LIBRARY_PATH"
+        fi
+      fi
       export LD_LIBRARY_PATH="$dispatch/$cpp:$LD_LIBRARY_PATH"
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
       ldd "$probe" | grep -F "librclcpp.so => $dispatch/$cpp/"
-      if [[ $3 == stacks || $3 == detail || $3 == self-timed ]]; then
+      if [[ -n ${PATH_BENCH_STACK:-} ]]; then
         ldd "$probe" | grep -F "libagnocast.so => $PATH_BENCH_STACK/"
       fi
       if [[ -n ${rcl:-} ]]; then ldd "$probe" | grep -F "librcl.so => $rcl/"; fi

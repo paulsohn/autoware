@@ -15,7 +15,9 @@ writer = csv.writer(sys.stdout, lineterminator='\n')
 writer.writerow(['batch', 'arm', 'round', 'frames', 'hz', 'metric', 'p50_us', 'p95_us',
                  'child_cpu_s', 'min_available_mib'])
 validate_rcl = sys.argv[1] == '--rcl'
-if sys.argv[1] == '--self':
+if sys.argv[1] == '--direct':
+    batches = [('direct', sys.argv[2], ['control', 'direct'], 8)]
+elif sys.argv[1] == '--self':
     batches = [('self', sys.argv[2], ['base', 'skip'], 8)]
 elif validate_rcl:
     batches = [

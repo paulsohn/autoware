@@ -10,14 +10,42 @@ build = root / 'build/rehearsal-confirm/build/rclcpp'
 target = Path('CMakeFiles/rclcpp.dir')
 variant = sys.argv[1]
 arm = variant.removesuffix('-timed')
-if arm not in ('control', 'candidate', 'lean'):
+release_trace = arm in ('release', 'release-direct')
+if release_trace:
+    if arm == variant:
+        raise ValueError('Release tracing requires a timed build')
+    arm = 'direct' if arm == 'release-direct' else 'control'
+if arm not in ('control', 'candidate', 'lean', 'direct'):
     raise ValueError(variant)
 out = root / 'build/dispatch' / variant
 out.mkdir(parents=True)
 source = out / 'executor.cpp'
 source.write_bytes((root / 'src/rclcpp/rclcpp/src/rclcpp/executor.cpp').read_bytes())
-if arm != 'control':
+if arm == 'direct':
+    header = Path('rclcpp/wait_set_policies/sequential_synchronization.hpp')
+    (out / header).parent.mkdir(parents=True)
+    (out / header).write_bytes((root / 'src/rclcpp/rclcpp/include' / header).read_bytes())
+    subprocess.run(['patch', out / header, here / 'direct.patch'], check=True)
+elif arm != 'control':
     subprocess.run(['patch', source, here / f'{arm}.patch'], check=True)
+
+if release_trace:
+    # Mark the scope exit around the original release without extending any lifetimes.
+    header = Path('rclcpp/wait_set_template.hpp')
+    (out / header).parent.mkdir(exist_ok=True, parents=True)
+    text = (root / 'src/rclcpp/rclcpp/include' / header).read_text()
+    old = 'RCPPUTILS_SCOPE_EXIT({this->storage_release_ownerships();});'
+    assert text.count(old) == 1
+    text = text.replace(old, """RCPPUTILS_SCOPE_EXIT({
+      path_mark("release", 0, 0);
+      this->storage_release_ownerships();
+      path_mark("released", 0, 0);
+    });""")
+    old = 'switch (wait_result_kind) {'
+    assert text.count(old) == 1
+    text = text.replace(old, 'path_mark("result", 0, 0);\n        ' + old)
+    (out / header).write_text(
+        '#include <stdint.h>\nextern "C" void path_mark(const char *, int64_t, uintptr_t);\n' + text)
 
 if arm != variant:
     # Record only the selected subscription path. Flush after dispatch, outside
@@ -47,6 +75,8 @@ if arm != variant:
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)
 args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
+if arm == 'direct' or release_trace:
+    args.insert(0, '-I' + str(out))
 if '-O3' not in args or '-DNDEBUG' not in args:
     raise RuntimeError('Expected the Release rclcpp build')
 link = shlex.split((build / target / 'link.txt').read_text())

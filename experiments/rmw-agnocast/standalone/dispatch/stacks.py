@@ -23,8 +23,13 @@ def trace(base, native, log, latencies):
     dispatch = [list(map(int, line.split()[1:])) for line in log if line.startswith('dispatch ')]
     assert len(clocks) == 60 and len(dispatch) == (0 if native else 60)
     poll = 'epoll' if native else 'ppoll'
-    detail = base.parent.name in ('breakdown', 'self-timed')
+    detail = base.parent.name in ('breakdown', 'self-timed', 'initial', 'direct-timed', 'release-timed')
     extra = ('signal', 'signalled', 'admitted', 'routes', 'active', 'filtered') if detail else ()
+    split = base.parent.name in ('initial', 'direct-timed', 'release-timed')
+    if split:
+        extra += ('rmw', 'rcl')
+    if base.parent.name == 'release-timed':
+        extra += ('result', 'release', 'released')
     for i, row in enumerate(clocks):
         tx, rx, address = map(int, row)
         assert rx - tx == latencies[i]
@@ -62,6 +67,10 @@ def trace(base, native, log, latencies):
                      signal_upper=wake-begin)
         if not native:
             spans['wait_take'] = dispatch[i][3] - dispatch[i][0]
+            if split:
+                spans['rcl_wait'] = dispatch[i][0] - marks['rcl']
+                spans['filtered_wait'] = dispatch[i][0] - marks['filtered']
+                spans['filtered_take'] = dispatch[i][3] - marks['filtered']
             if detail:
                 spans['queued_wait'] = dispatch[i][0] - marks['queued']
         if i >= 10:
@@ -77,22 +86,30 @@ output = csv.writer(sys.stdout, lineterminator='\n')
 output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
 for arg in sys.argv[1:]:
     directory = Path(arg)
-    if directory.name not in ('pairs', 'reference', 'breakdown', 'self-timed'):
+    if directory.name not in ('pairs', 'reference', 'breakdown', 'self-timed', 'initial', 'direct-timed', 'release-timed'):
         raise ValueError(directory)
     timed = directory.name != 'reference'
-    detail = directory.name in ('breakdown', 'self-timed')
+    detail = directory.name in ('breakdown', 'self-timed', 'initial', 'direct-timed', 'release-timed')
     arms = ('separate',) if detail else ('native_separate', 'separate')
     if directory.name == 'self-timed':
         arms = ('base', 'skip')
+    if directory.name == 'direct-timed':
+        arms = ('control-timed', 'direct-timed')
+    if directory.name == 'release-timed':
+        arms = ('release-timed', 'release-direct-timed')
     for arm in arms:
         pooled = defaultdict(list)
         for trial in range(1, 5 if detail else 7):
             base = directory / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
             cpp = 'control-timed' if timed else 'control'
+            if arm.endswith('-timed'):
+                cpp = arm
             assert any(f'librclcpp.so => /ws/build/dispatch/{cpp}/' in line for line in log)
             if timed:
                 hooks = '/ws/build/dispatch/stacks/detail' if detail else '/ws/build/dispatch/stacks'
+                if directory.name in ('initial', 'direct-timed', 'release-timed'):
+                    hooks = '/ws/build/dispatch/stacks/return'
                 if arm == 'skip':
                     hooks = '/ws/build/dispatch/stacks/skip'
                 assert any(f'libagnocast.so => {hooks}/libagnocast.so' in line for line in log)
