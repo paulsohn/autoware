@@ -39,13 +39,20 @@ def start(name, *args):
     if mode == "zenoh-hook" and name in ("source", "cluster"):
         env.update(LD_PRELOAD="/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so",
                    AGNOCAST_BRIDGE_MODE="OFF", AGNOCAST_NO_DISCOVERY_AGENT="1")
+    if name == "source" and os.getenv("ROAD_CLEAN_DIRECT"):
+        assert mode == "standalone" and not os.getenv("ROAD_PUBLISH_TRACE")
+        env["LD_LIBRARY_PATH"] = "/ws/build/road/clean-direct:" + env["LD_LIBRARY_PATH"]
+    if name == "source" and os.getenv("ROAD_PUBLISH_TRACE"):
+        env["LD_PRELOAD"] = (env.get("LD_PRELOAD", "") + ":/ws/build/road/publish-clock.so").lstrip(":")
+        if mode == "standalone":
+            env["LD_LIBRARY_PATH"] = "/ws/build/road/" + env["ROAD_PUBLISH_TRACE"] + ":" + env["LD_LIBRARY_PATH"]
     if os.getenv("ROAD_LOAN_AUDIT") and name in ("source", "cluster"):
         env["LD_PRELOAD"] = "/ws/build/road/loan-count.so:" + env["LD_PRELOAD"]
     if name in ("road_lidar", "road_handoff"):
         if mode == "native":
             env.update(ENABLE_AGNOCAST="1",
                        LD_PRELOAD="/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so")
-        else:
+        elif mode == "paired":
             env.update(AGNOCAST_RMW_HOST_VIEW="1")
     with (out/(name+".log")).open("w") as log:
         procs[name] = subprocess.Popen(args, env=env, stdout=log, stderr=log, start_new_session=True)
@@ -151,7 +158,12 @@ if mode in ("zenoh", "zenoh-hook"):
 rclpy.init()
 node = rclpy.create_node("road_adapters")
 if mode in ("standalone", "paired"):
-    assert "/pending/baseline/librmw_agnocast.so" in Path("/proc/self/maps").read_text()
+    maps = Path("/proc/self/maps").read_text()
+    if os.getenv("ROAD_C_CLOUD"):
+        assert "/c-cloud/install/rmw_agnocast/lib/librmw_agnocast.so" in maps
+        assert "/c-cloud/install/agnocastlib/lib/libagnocast.so" in maps
+    else:
+        assert "/pending/baseline/librmw_agnocast.so" in maps
 cluster = node.create_publisher(PointCloud2, "/input", qos_profile_sensor_data)
 detection = node.create_publisher(DetectedObjects, "/tracker/input/detection01/objects", 10)
 odometry = node.create_publisher(Odometry, "/input/odom", 10)
@@ -186,8 +198,21 @@ try:
                and all(s.get_publisher_count() for s in subs) and node.count_subscribers(topic_name) >= 2, 30)
     time.sleep(.5)
     cluster_proc = Path(f"/proc/{procs['cluster'].pid}")
-    for name in ("source", "cluster"):
+    checked = ["source", "cluster"]
+    if edge and mode != "native":
+        checked.extend(["road_lidar", "road_handoff"])
+    for name in checked:
         maps = Path(f"/proc/{procs[name].pid}/maps").read_text()
+        if os.getenv("ROAD_C_CLOUD"):
+            assert "/c-cloud/install/rmw_agnocast/lib/librmw_agnocast.so" in maps
+            assert "/c-cloud/install/agnocastlib/lib/libagnocast.so" in maps
+        elif mode in ("standalone", "paired") and not os.getenv("ROAD_CLEAN_DIRECT") and not os.getenv("ROAD_PUBLISH_TRACE"):
+            assert "/pending/baseline/librmw_agnocast.so" in maps
+        if mode == "cyclone":
+            assert "librmw_cyclonedds_cpp.so" in maps
+        if name == "source" and os.getenv("ROAD_CLEAN_DIRECT"):
+            assert "/road/clean-direct/librmw_agnocast.so" in maps
+            assert "publish-clock.so" not in maps
         hook = "libagnocast_heaphook.so" in maps
         print(name, "hook", hook)
         if os.getenv("ROAD_LOAN_AUDIT"):
@@ -213,7 +238,10 @@ try:
     end = time.monotonic()+1
     spin_until(lambda: time.monotonic() > end, 2)
     print(stats, "CPU us", used)
-    (out/"result.json").write_text(json.dumps(dict(grid=grid, stats=stats, frames=frames, cpu_us=used)))
+    peak = int(Path("/sys/fs/cgroup/memory.peak").read_text())
+    (out/"result.json").write_text(json.dumps(dict(
+        grid=grid, stats=stats, frames=frames, cpu_us=used, peak_bytes=peak,
+        mode=mode, edge=edge, candidate=bool(os.getenv("ROAD_C_CLOUD")))))
     assert stop("bag") == 0
 finally:
     for name in list(reversed(procs)):

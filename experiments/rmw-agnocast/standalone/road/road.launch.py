@@ -32,7 +32,7 @@ def generate_launch_description():
     env = dict(BENCH_TYPED_INPUT="1", BENCH_BUFFER="cpu",
                AMENT_PREFIX_PATH=os.environ["SYNC_CROP_COMPONENT_PREFIX"] + ":" + os.environ["AMENT_PREFIX_PATH"])
     sync_env = {}
-    if os.getenv("SYNC_CIE_EXECUTABLE"):
+    if os.getenv("SYNC_CIE_EXECUTABLE") and os.getenv("RMW_IMPLEMENTATION") == "rmw_agnocast":
         env.update(AGNOCAST_RMW_HOST_VIEW="1")
         sync_env.update(SYNC_VIEW_INPUT="1", AGNOCAST_RMW_HOST_VIEW="1")
     container = ComposableNodeContainer(

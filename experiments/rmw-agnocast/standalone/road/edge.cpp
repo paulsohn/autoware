@@ -124,8 +124,15 @@ void handoff(rclcpp::Node::SharedPtr node, const fs::path & dir)
   native_sync::Executor executor;
 #else
   rclcpp::SubscriptionOptions options;
-  options.acceptable_buffer_backends = "agnocast_host_view";
+  const bool host_view = std::string(rmw_get_implementation_identifier()) == "rmw_agnocast";
+  if (host_view) options.acceptable_buffer_backends = "agnocast_host_view";
   auto sub = node->create_subscription<Cloud>("/output", qos, [&](Cloud::ConstSharedPtr msg) {
+    if (!host_view) {
+      // The network RMW has already materialized a CPU cloud at callback entry.
+      if (msg->data.get_backend_type() != "cpu") throw std::runtime_error("expected CPU cloud");
+      receive(*msg, static_cast<const std::vector<uint8_t> &>(msg->data));
+      return;
+    }
     const auto & view = dynamic_cast<const rmw_agnocast::HostCloudView &>(*msg->data.get_impl());
     receive(*msg, view.bytes());
   }, options);

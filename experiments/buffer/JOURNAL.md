@@ -8228,3 +8228,422 @@ repetition if it matters. The most consistent lead is the higher cost
 inside Python publish calls with the standalone RMW. Split message
 conversion, RMW publication and payload writes before proposing allocator
 changes. These process-level observations cannot isolate mutex contention.
+
+## 2026-12-12 — Trace rclpy PointCloud2 publication on the road fixture
+
+The heaphook controls left a reproducible cost inside the Python publish
+calls. Use the preceding coarse replay, Lyrical userspace, Docker memory
+guard and dispatch baseline. Keep the graph and recorder unchanged. Select
+a private RMW only in the Python sensor source. Build against the verified
+-O3 baseline objects after comparing their source snapshots to the tree.
+No production implementation or installed package changes are required.
+
+```bash
+x=experiments/rmw-agnocast/standalone/road
+b=build/road
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+experiments/buffer/run-lyrical.sh clang-21 -O3 -fPIC -shared "$x/publish-clock.c" -ldl -o "$b/publish-clock.so"
+experiments/buffer/run-lyrical.sh python3 "$x/build-publish.py" trace
+bash "$x/trace.sh" trace-a zenoh-a
+experiments/buffer/run-lyrical.sh python3 "$x/build-publish.py" direct
+bash "$x/trace.sh" direct-a direct-b trace-b
+python3 "$x/report-publish.py" "$b"/pub-{trace-a,zenoh-a,direct-a,direct-b,trace-b}
+experiments/buffer/run-lyrical.sh python3 "$x/build-publish.py" clean-direct
+bash "$x/trace.sh" baseline-clean clean-c
+python3 "$x/hook-report.py" "$b"/pub-{baseline-clean,clean-c}
+```
+
+The source wraps the generated PointCloud2 conversion capsule and times
+the original rcl_publish and rmw_publish calls. A thread-local clock
+records CDR serialization and deserialization, host cloud construction
+and send inside the private RMW. Use the same monotonic clock for all
+stages. Sum the three calls within each replay tick before computing
+percentiles. Nested intervals overlap. Do not sum their medians.
+The Zenoh control has the same outer clocks and no internal probes.
+
+The RMW obtains canonical C++ type support for C messages. In the
+existing host-cloud route this means serializing a C message to CDR,
+deserializing to a temporary C++ cloud, then copying the data to the
+Agnocast loan. The private alternative builds the metadata explicitly
+and copies a plain C byte sequence straight into the shared vector.
+It retains one payload copy and leaves Buffer-backed sequences on the
+existing path. The subscriber and shared layout stay unchanged. The
+clean-direct build omits the conversion and call wrappers and compiles
+out the internal marks. The production baseline needs no rebuild.
+
+Tracing results for the three publish calls together, median / p95 ms.
+
+| Arm | Python conversion | CDR round trip | Host construction | Total publication |
+| --- | --- | --- | --- | --- |
+| Baseline A | 0.139 / 0.210 | 2.549 / 3.784 | 0.168 / 0.386 | 3.027 / 4.744 |
+| Zenoh | 0.142 / 0.218 | unmeasured | unmeasured | 2.192 / 3.195 |
+| Direct A | 0.144 / 0.287 | bypassed | 0.180 / 0.569 | 0.403 / 1.016 |
+| Direct B | 0.163 / 0.273 | bypassed | 0.246 / 0.736 | 0.504 / 1.182 |
+| Baseline B | 0.160 / 0.285 | 2.861 / 4.054 | 0.173 / 0.484 | 3.390 / 4.935 |
+
+The baseline A median serialization and deserialization intervals were
+1.247 and 1.310 ms. The combined CDR interval accounted for about 84%
+of median publication time in both orders. Moving the same private CPU
+bytes directly into shared storage removed that interval. All traced
+runs matched per-frame widths, cluster counts and tracked counts.
+Median tracking times were 30.35 vs 25.43 ms for A and 30.07 vs
+29.18 ms for B (baseline vs direct). Source preparation and downstream
+processing varied enough to affect the end-to-end gain.
+
+Editing the running shell wrapper caused an EOF error after the last
+traced case. Checked all five recorded runs independently. The original
+untraced launcher passed an empty fifth argument to drive.py. Omit it
+when the clock is disabled. Both script syntax and the clean launcher
+were rechecked.
+
+Without the tracing library, baseline vs direct publication was
+3.37 / 5.00 vs 0.50 / 1.17 ms. Tracking was 32.87 / 39.78 vs
+27.80 / 40.68 ms and graph CPU 14.04 vs 12.86 seconds. The tracking
+tail did not improve. All seven full runs passed 285 cloud and 825
+reference checks, and matched per-frame widths and object counts.
+
+This is a source-only experiment for generated C PointCloud2 messages.
+C++ publication already skips this conversion. No conclusion about
+the C subscriber path, other types or high-load clustering follows.
+Before adoption, test empty and padded clouds, metadata fidelity,
+non-host buffers, invalid C sequences and allocation failure cleanup.
+Keep the production package unchanged pending review.
+
+## 2026-12-12 — Generated C PointCloud2 publish and take
+
+Continue the preceding road fixture on the experimental branch. The dispatch
+baseline sources in build/dispatch/pending/baseline matched dab4b0040
+byte for byte. Build the old source-only variant from those frozen files
+because the experimental checkout now differs. Keep the standalone repository
+and production install unchanged.
+
+Ordinary C sequences can populate the same HostCloud representation used
+by C++. Check the backing storage and string terminators before borrowing.
+Copy exactly the supplied bytes including row padding. Opaque Buffer inputs
+still go through the generated codec. For a C take, prepare a complete
+replacement before swapping with the destination. The generated sequence
+finalizer checks owns_rosidl_buffer. This matters for a borrowed destination
+because the installed Lyrical C deserialization template deletes an existing
+Buffer unconditionally on CPU fallback. The C reader still receives a
+private CPU copy. Python conversion, serialized recording and the C++ view
+contract remain separate.
+
+Use the previous Docker environment and build roots. Run the builds one
+at a time with a fresh build/road/c-cloud directory. A stale CMake cache
+selected migration-guide headers lacking get_registered_domain_id. Verify
+agnocastlib_DIR in the RMW cache and both loaded paths in the replay.
+
+```bash
+x=experiments/rmw-agnocast/standalone/road
+b=build/road
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+experiments/buffer/run-lyrical.sh bash "$x/build-cloud.sh" agnocastlib
+experiments/buffer/run-lyrical.sh bash "$x/build-cloud.sh" rmw_agnocast
+grep agnocastlib_DIR "$b/c-cloud/obj/rmw_agnocast/CMakeCache.txt"
+experiments/buffer/run-lyrical.sh bash "$x/cloud-contract.sh" build
+bash build/dispatch/runtime.sh --stripped bash "$x/cloud-contract.sh" candidate
+for mode in baseline candidate candidate baseline; do
+  bash build/dispatch/runtime.sh --stripped bash "$x/cloud-contract.sh" "$mode" bench
+done
+bash "$x/trace.sh" baseline-validation2 clean-validation2 candidate-validation2 network-validation2
+python3 "$x/hook-report.py" "$b"/pub-*-validation2
+```
+
+The initial loan counter increment precedes both raw storage and control
+block allocation. Unwind it on failure and release any raw storage.
+Fault injection then exposed a second problem at allocation index 7.
+TypeErasedPublisher copied the topic name while validating a completed
+loan. An exception there left a live unpublished type-erased pointer,
+whose destructor deliberately aborts. Compare in place during both publish
+and cancel, including when cancellation follows an allocation failure.
+
+The contract probe checked padded two-row data, negative timestamp seconds,
+long names, field offsets, byte order, density, independent ownership,
+an empty cloud, malformed strings, size/capacity violations and null storage.
+Both CPU Buffer and agnocast_host_view input passed. The latter exercises
+the non-default backend conversion on host memory. Owned and borrowed
+destination views released exactly the expected backing references.
+Serialized take, deserialize, serialized publish and plain take also passed.
+No CUDA device transfer was tested.
+
+All seven publisher-side allocation failures returned RMW_RET_BAD_ALLOC
+and left the thread loan count at zero. Each retry delivered a complete
+cloud. Failing destination byte allocation retained the old contents and
+the queued sample for retry. An early test assumed the very first take
+would find the sample. It returned OK with taken=false and the fault still
+armed. Poll until delivery or error and exclude empty calls and sleeps
+from the timing.
+
+Same-process C endpoint timings in microseconds, median / p95 over 100
+padded 1 MiB clouds after ten warmups. Both RMWs used the same rebuilt
+Agnocast runtime. The probe interposes allocation functions in both arms
+with fault injection disabled for timing. The checks compare each output
+to the original after stopping the clock.
+
+| Order | RMW | Publish | Successful take |
+| --- | --- | ---: | ---: |
+| 1 | Baseline | 102.9 / 884.0 | 59.4 / 831.5 |
+| 2 | Candidate | 35.9 / 69.4 | 21.0 / 32.0 |
+| 3 | Candidate | 49.8 / 105.1 | 27.7 / 60.1 |
+| 4 | Baseline | 96.9 / 879.2 | 61.1 / 815.0 |
+
+These measure local call costs. They exclude waiting for delivery and
+the subsequent rclpy conversion. The two endpoint gains do not add
+directly to a predicted tracking latency.
+
+Coarse road replay with the final code in validation2. Times are ms
+median / p95. Publication sums the three source calls per frame. Cloud
+ends at Python callback entry after private materialization. Tracking
+includes the entire chain from the start of source preparation.
+
+| Configuration | Publish | Cloud | Tracking | Graph CPU s |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 3.51 / 7.14 | 16.72 / 37.04 | 34.19 / 76.43 | 17.63 |
+| Source-only prototype | 0.47 / 1.10 | 10.74 / 27.38 | 29.79 / 66.90 | 15.25 |
+| Candidate across graph | 0.47 / 0.86 | 10.18 / 17.52 | 30.01 / 52.79 | 14.80 |
+| Zenoh | 2.35 / 3.94 | 14.68 / 22.67 | 32.89 / 54.28 | 14.78 |
+
+An earlier reverse-order pass (candidate, source-only, baseline)
+preceded the allocation-free topic checks and destination ownership
+fix. Tracking medians were 27.35, 51.70 and 59.31 ms. Cluster process
+CPU alone ranged from 3.10 to 4.96 s. Treat that pass as a functional
+check under variable load. Across all seven runs, each passed the
+285 live and MCAP cloud checks and 825 reference checks. Comparing
+by original stamp after subtracting the replay shift gave identical
+widths, cluster counts and tracked counts. The full candidate changed
+both the adapter and the source. The isolated receive test is stronger
+evidence for the take improvement than the difference between graph
+tails. This does not establish a repeatable ranking against Zenoh
+or a new native Agnocast ratio.
+
+The existing standalone check.sh suite passed against the candidate,
+including ordinary, loan and batch endpoints, rosout, services, graph,
+filters, serialized transport and deadlines. Reuse the existing qualified
+probe executables in the stripped runtime.
+
+```bash
+bash build/dispatch/runtime.sh --stripped bash -ec '
+source build/agnocast-lyrical/install/local_setup.bash
+source build/migration-guide/install/local_setup.bash
+source build/standalone/release-path/install/local_setup.bash
+source build/road/c-cloud/install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_agnocast LD_PRELOAD=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+test "$(ros2 pkg prefix rmw_agnocast)" = /ws/build/road/c-cloud/install/rmw_agnocast
+bash experiments/rmw-agnocast/standalone/check.sh build/standalone/qualified-probe/topic_check
+' >$b/contract-smoke.log 2>&1
+```
+
+### 2026-12-13 — C PointCloud2 qualification and road replay
+
+Use the previous entry's O3 C cloud overlay, baseline, extracted road
+data, Lyrical root and guarded Docker runtime. Run serially from the colcon
+worktree. The candidate includes both the C adapter and the Agnocast
+publisher fixes. The earlier same-runtime call measurements separate the
+C change from those fixes. Fault injection exercises borrow cleanup.
+No naturally throwing borrow was observed in the road workload.
+
+```bash
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+x=experiments/rmw-agnocast/standalone/road
+b=build/road
+q=$b/qualification
+mkdir -p "$q"
+experiments/buffer/run-lyrical.sh bash "$x/cloud-contract.sh" build
+bash build/dispatch/runtime.sh --stripped bash "$x/cloud-contract.sh" candidate contract
+bash build/dispatch/runtime.sh --stripped bash "$x/cloud-contract.sh" candidate mixed
+sed 's@--device=/dev/agnocast@--device=/dev/nvidia0 --device=/dev/nvidiactl --device=/dev/nvidia-uvm --device=/dev/agnocast@' build/dispatch/runtime.sh >"$q/gpu.sh"
+bash "$q/gpu.sh" --stripped bash "$x/cloud-contract.sh" candidate cuda
+bash build/dispatch/runtime.sh --stripped bash -ec '
+source build/agnocast-lyrical/install/local_setup.bash
+source build/universe-sync/install/local_setup.bash
+source build/perception-replay/install/local_setup.bash
+source build/migration-guide/install/local_setup.bash
+source build/standalone/release-path/install/local_setup.bash
+source build/road/c-cloud/install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_agnocast LD_PRELOAD=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+python3 experiments/rmw-agnocast/standalone/check-cloud.py --nested
+' >$b/qualification/nested.log 2>&1
+```
+
+The contract passed malformed and empty inputs, row padding, owned and
+borrowed buffer replacement, allocation failure and retry, and serialized
+operations. Python checked typed and serialized metadata and nested
+clusters. The mixed fixture sent 512 padded 1 MiB round trips between C
+and C++ and tore down endpoints with unread data. RSS was 65,948 KiB at
+round 64 and 65,956 KiB at every 64-round sample from 128 through 512.
+On the laptop GPU, a CUDA-backed C input retained its backend while
+the subscriber received a byte-identical private CPU sequence. This
+covers the generated serializer fallback. C++ still requires CPU input.
+
+Build the gateway against that overlay and use loopback in the normal
+Lyrical root for the network side.
+
+```bash
+experiments/buffer/run-lyrical.sh bash -ec '
+source build/agnocast-lyrical/install/local_setup.bash
+source build/migration-guide/install/local_setup.bash
+source build/standalone/release-path/install/local_setup.bash
+source build/road/c-cloud/install/local_setup.bash
+export CC=clang-21 CXX=clang++-21
+q=build/road/qualification
+colcon --log-base "$q/log" build --paths src/rmw_agnocast_gateway --build-base "$q/obj" --install-base "$q/install" --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15
+ctest --test-dir "$q/obj/rmw_agnocast_gateway" --output-on-failure'
+bash build/dispatch/runtime.sh bash -ec '
+source build/agnocast-lyrical/install/local_setup.bash
+source build/migration-guide/install/local_setup.bash
+source build/standalone/release-path/install/local_setup.bash
+source build/road/c-cloud/install/local_setup.bash
+source build/road/qualification/install/local_setup.bash
+export TEST_GATEWAY_EXECUTABLE=/ws/build/road/qualification/install/rmw_agnocast_gateway/lib/rmw_agnocast_gateway/topic_gateway
+export TEST_HEAPHOOK=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+export CYCLONEDDS_URI="<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"lo\"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><ParticipantIndex>auto</ParticipantIndex><Peers><Peer Address=\"127.0.0.1\"/></Peers></Discovery></Domain></CycloneDDS>"
+python3 experiments/rmw-agnocast/manual-gateway/network-check.py build/road/qualification/routes
+' >$b/qualification/gateway.log 2>&1
+```
+
+The sender test passed. Each network delivered 20/20 for String export,
+PointCloud2 export and import, and inferred PointCloud2 export. This
+checks automatic gateway startup on one host.
+
+```bash
+experiments/buffer/run-lyrical.sh python3 "$x/build-edge.py"
+bash "$x/qualify.sh" "$q/matrix" >"$q/matrix.log" 2>&1
+python3 "$x/qualification-report.py" "$q/matrix"
+```
+
+Use a fresh matrix directory. The runner retries a failure once. It
+keeps failed bags, traces and checksums and removes each successful
+temporary MCAP after independent readback. Set ROAD_BAGS=keep with
+sufficient disk space to retain everything. The C++ comparison requests
+shared host views on Agnocast and accepts ordinary CPU data on Cyclone
+and Zenoh. All handoffs explicitly copy before forwarding. The native
+front end uses bundled CIE with Cyclone downstream. The remaining arms
+use standalone CIE at synchronization. The Python source uses the C ABI
+and has no matching native arm. Compare within each family. For the
+network C++ controls the readable time already includes materialization.
+The Python publish metric sums the three calls and excludes preparation.
+Tracking starts at source preparation in both families. CPU spans the
+replay to source completion. Cgroup peak includes startup and file cache
+and is constrained by the 1200 MiB container limit.
+
+For the retained view and abandoned publisher loan checks use the existing
+loadable probe with the candidate overlay in a clean working directory.
+
+```bash
+bash build/dispatch/runtime.sh --stripped bash -ec '
+source build/agnocast-lyrical/install/local_setup.bash
+source build/universe-sync/install/local_setup.bash
+source build/perception-replay/install/local_setup.bash
+source build/migration-guide/install/local_setup.bash
+source build/standalone/release-path/install/local_setup.bash
+source build/road/c-cloud/install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_agnocast LD_PRELOAD=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+probe=/ws/build/rmw-agnocast/load-install/agnocast_rmw_loan_probe/lib/agnocast_rmw_loan_probe/loadable_probe
+export AGNOCAST_RMW_HOST_VIEW=1 AGNOCAST_VIEW_ADDRESS_FILE=view-address ROS_DISABLE_LOANED_MESSAGES=0
+for mode in view loan; do
+  cd "$(mktemp -d)"
+  if [[ $mode == loan ]]; then export AGNOCAST_RMW_HOST_LOAN=1; fi
+  timeout 25 "$probe" reader host-cloud &
+  reader=$!
+  timeout 25 "$probe" writer host-cloud
+  wait "$reader"
+done
+' >$b/qualification/ownership.log 2>&1
+```
+
+Both modes passed address identity, independent mutation, retention across
+subscription teardown and final release, typed and serialized payloads.
+The loaned writer reported eight loans and one expected private copy
+for storage prepared outside the pool.
+
+#### Results
+
+36 checked replays from 38 attempts. Each accepted run passed live crop
+CRC, MCAP readback for 285 clouds and 825 references, and frame-by-frame
+width, detection count and track count comparisons within its grid.
+The C++ Agnocast paths reported 855 synchronizer views and zero input
+copies each. Native released all 855 input owners per run. Minimum host
+MemAvailable across the matrix was 16,770 MiB.
+
+Two Python Cyclone controls failed the independent payload check despite
+285 live outputs. In forward coarse frames 150 and 153 and reverse fine
+frame 34 (zero-based), recomputing the crop CRC over subsets of the three
+inputs matched indices [1, 0] alone. Widths were 22,510, 22,741 and
+22,588 instead of 101,096, 89,835 and 133,119. Source to callback times
+of 83.90, 83.09 and 82.58 ms are consistent with the 80 ms synchronization
+timeout. The location of the loss or delay is unresolved. Both repeated
+successfully unchanged. The failed bags remain under their original names.
+Only complete attempts contribute to timings.
+
+Each pair is median/p95 in milliseconds across 285 frames in one run.
+Readable and copied start immediately before the three publishes and
+end at the synchronized C++ callback and its explicit copy respectively.
+Cloud ends at the Python callback. CPU is seconds and peak is MiB.
+
+| Order, family, grid, arm | Publish | Readable | Copied | Cloud | Tracking | CPU | Peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| forward-cpp-coarse-native | 0.179/0.321 | 2.604/6.450 | 2.711/6.551 | 11.213/16.811 | 28.786/38.680 | 11.442 | 1201.285 |
+| forward-cpp-coarse-baseline | 0.200/0.333 | 3.046/6.649 | 3.167/7.139 | 8.123/13.566 | 27.607/37.132 | 12.694 | 1006.098 |
+| forward-cpp-coarse-candidate | 0.196/0.320 | 3.091/6.522 | 3.198/7.134 | 7.041/11.727 | 26.577/35.432 | 12.392 | 990.965 |
+| forward-cpp-coarse-cyclone | 2.547/3.307 | 13.040/16.773 | 13.178/17.031 | 19.714/24.127 | 35.754/43.808 | 14.920 | 948.469 |
+| forward-cpp-coarse-zenoh | 2.238/2.790 | 8.243/10.433 | 8.311/10.490 | 11.498/14.611 | 29.779/37.722 | 13.159 | 1042.473 |
+| reverse-cpp-coarse-native | 0.186/0.309 | 2.783/6.737 | 2.885/6.901 | 9.480/14.551 | 29.264/38.086 | 12.375 | 989.984 |
+| reverse-cpp-coarse-baseline | 0.200/0.331 | 3.007/6.549 | 3.128/7.269 | 8.164/14.060 | 27.808/37.120 | 12.582 | 997.629 |
+| reverse-cpp-coarse-candidate | 0.191/0.322 | 3.013/6.734 | 3.130/7.391 | 6.898/12.062 | 26.594/35.296 | 12.442 | 993.348 |
+| reverse-cpp-coarse-cyclone | 2.564/3.263 | 13.128/17.299 | 13.226/17.405 | 19.861/25.683 | 36.119/45.399 | 15.040 | 948.770 |
+| reverse-cpp-coarse-zenoh | 2.380/2.955 | 8.707/10.528 | 8.770/10.597 | 12.372/14.958 | 32.191/38.915 | 13.699 | 1044.023 |
+| forward-python-coarse-baseline | 3.245/4.464 | — | — | 13.827/19.078 | 32.911/42.349 | 13.592 | 973.742 |
+| forward-python-coarse-candidate | 0.342/0.505 | — | — | 6.858/11.747 | 26.288/35.102 | 11.801 | 965.746 |
+| retry-forward-python-coarse-cyclone | 2.780/3.490 | — | — | 19.568/24.447 | 35.004/44.200 | 14.531 | 920.301 |
+| forward-python-coarse-zenoh | 2.402/2.938 | — | — | 11.888/15.279 | 30.414/37.531 | 12.932 | 996.660 |
+| reverse-python-coarse-baseline | 3.276/4.408 | — | — | 15.723/19.292 | 34.901/42.373 | 13.809 | 965.535 |
+| reverse-python-coarse-candidate | 0.338/0.555 | — | — | 6.799/11.360 | 26.275/35.273 | 11.830 | 965.367 |
+| reverse-python-coarse-cyclone | 2.849/3.504 | — | — | 19.866/24.709 | 36.165/44.756 | 14.808 | 918.992 |
+| reverse-python-coarse-zenoh | 2.378/3.128 | — | — | 11.732/16.251 | 30.718/39.850 | 13.078 | 996.582 |
+| forward-cpp-fine-native | 0.173/0.312 | 2.323/5.140 | 2.401/5.256 | 7.893/11.958 | 55.482/79.617 | 19.309 | 992.652 |
+| forward-cpp-fine-baseline | 0.189/0.328 | 4.231/5.779 | 4.361/6.060 | 8.478/11.596 | 56.444/80.325 | 20.353 | 989.754 |
+| forward-cpp-fine-candidate | 0.192/0.325 | 2.492/5.284 | 2.604/6.101 | 5.909/10.010 | 54.376/78.956 | 19.734 | 996.441 |
+| forward-cpp-fine-cyclone | 2.421/2.878 | 12.386/15.051 | 12.492/15.198 | 18.809/22.204 | 67.095/89.955 | 23.031 | 951.359 |
+| forward-cpp-fine-zenoh | 1.843/2.404 | 6.886/8.478 | 6.923/8.531 | 10.102/12.384 | 58.666/82.444 | 20.920 | 1040.168 |
+| reverse-cpp-fine-native | 0.177/0.383 | 2.337/5.261 | 2.446/5.489 | 7.854/12.189 | 56.023/80.582 | 19.325 | 995.227 |
+| reverse-cpp-fine-baseline | 0.190/0.295 | 2.537/5.732 | 2.647/6.231 | 6.791/11.425 | 54.991/81.059 | 20.094 | 998.281 |
+| reverse-cpp-fine-candidate | 0.193/0.325 | 2.515/5.404 | 2.608/5.936 | 5.862/9.900 | 54.120/79.325 | 19.887 | 991.906 |
+| reverse-cpp-fine-cyclone | 2.387/2.825 | 12.204/14.905 | 12.310/15.009 | 18.663/22.161 | 66.468/90.028 | 22.897 | 951.414 |
+| reverse-cpp-fine-zenoh | 1.855/2.261 | 6.828/8.662 | 6.881/8.708 | 10.071/12.663 | 57.825/80.541 | 20.461 | 1037.594 |
+| forward-python-fine-baseline | 2.703/3.680 | — | — | 11.659/15.666 | 60.059/84.285 | 21.097 | 976.672 |
+| forward-python-fine-candidate | 0.310/0.488 | — | — | 5.651/9.693 | 54.085/78.758 | 19.291 | 966.121 |
+| forward-python-fine-cyclone | 2.571/3.130 | — | — | 18.908/22.293 | 67.423/89.615 | 22.645 | 923.566 |
+| forward-python-fine-zenoh | 2.024/2.504 | — | — | 10.762/12.815 | 58.793/80.320 | 20.345 | 990.242 |
+| reverse-python-fine-baseline | 2.706/3.760 | — | — | 11.614/15.707 | 59.412/84.198 | 20.829 | 976.422 |
+| reverse-python-fine-candidate | 0.312/0.526 | — | — | 5.715/9.398 | 53.922/77.638 | 19.251 | 968.332 |
+| retry-reverse-python-fine-cyclone | 2.569/3.180 | — | — | 18.618/21.764 | 66.618/89.385 | 22.654 | 923.918 |
+| reverse-python-fine-zenoh | 1.996/2.446 | — | — | 10.438/12.888 | 58.404/80.523 | 20.256 | 996.234 |
+
+#### Stage 3 — adoption
+
+Keep the C PointCloud2 path. Across both orders and grids the Python
+source spent 88–90% less median time in publish calls and the graph used
+8–14% less CPU than the previous RMW. Against the native C++ configuration,
+the candidate took 1.07–1.19× as long to reach the readable view at the
+median and 1.07–1.16× as long to finish the private copy at p95. Tracking
+was within the engineering target in all four comparisons. The downstream
+middleware differs, so the tracking result alone cannot isolate IPC cost.
+
+The colcon branch takes the dispatch history by fast-forward from
+1ae90371c. Only the two loan fixes and C adapter change shipped source.
+Other dispatch prototypes remain experiment files. The standalone
+repository has independent history and receives just the package changes.
+
+| Scope | Colcon | Standalone |
+| --- | --- | --- |
+| Borrow cleanup | 6a5d33be9 | 26dc909 |
+| Topic validation | 503ec523a | e87043b |
+| C cloud adapter | 8505e0024 | ad1d81e |
+
+Compared the committed Git trees for all seven shared packages, including
+the rclcpp package inside its source repository. They matched exactly.
+Reused the runtime checks above for unchanged source. Repeating the
+report from saved traces reproduced the original output byte for byte.
