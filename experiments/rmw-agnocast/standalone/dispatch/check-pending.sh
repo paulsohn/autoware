@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Use the same stripped overlay and route matrix as check-self.
+set -e
+source build/standalone/release-path/install/local_setup.bash
+source build/gateway-index-lookup/install/local_setup.bash
+source build/float-copy-adoption/experiment/install/local_setup.bash
+test ! -e /opt/ros/lyrical/lib/libddsc.so
+export RMW_IMPLEMENTATION=rmw_agnocast ROS_DOMAIN_ID=176 AGNOCAST_BRIDGE_MODE=OFF
+out=/ws/build/dispatch/pending
+export LD_LIBRARY_PATH="$out/$1:/ws/build/dispatch/control:$LD_LIBRARY_PATH"
+if [[ $1 == pending ]]; then export CHECK_PENDING_COUNT=1; fi
+run=(timeout -k 2 20 env LD_PRELOAD=/ws/build/rehearsal-confirm/libagnocast_heaphook.so)
+ROS_DISABLE_LOANED_MESSAGES=1 "${run[@]}" "$out/check" topics
+export ROS_DISABLE_LOANED_MESSAGES=0 AGNOCAST_RMW_POLL_TOPIC=/poll_check_topic
+"${run[@]}" build/rehearsal-confirm/contract-probes/deadline_check /contract_deadline
+for route in 0 1; do
+  for reuse in 0 1 drain; do
+    export AGNOCAST_RMW_READY_ROUTE=$route AGNOCAST_RMW_REUSE_WAIT_FD=$reuse
+    echo "$1 route=$route reuse=$reuse"
+    "${run[@]}" build/standalone/poll-probe/poll_check
+  done
+done

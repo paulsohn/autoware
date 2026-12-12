@@ -25,12 +25,14 @@ def trace(base, native, log, latencies):
     poll = 'epoll' if native else 'ppoll'
     detail = base.parent.name in detailed
     extra = ('signal', 'signalled', 'admitted', 'routes', 'active', 'filtered') if detail else ()
+    if base.parent.name == 'pending-timed':
+        extra = (*extra[:4], 'scan', 'scanned', *extra[4:])
     split = base.parent.name in split_batches
     if split:
         extra += ('rmw', 'rcl')
     if base.parent.name in ownership_batches:
         extra += ('result', 'release', 'subs_done', 'other_done', 'released')
-    elif base.parent.name in ('release-timed', 'scale-timed', 'groups-timed'):
+    elif base.parent.name in ('pending-timed', 'release-timed', 'scale-timed', 'groups-timed'):
         extra += ('result', 'release', 'released')
     for i, row in enumerate(clocks):
         tx, rx, address = map(int, row)
@@ -87,16 +89,19 @@ def stats(samples):
 
 
 ownership_batches = ('ownership-timed', 'events-timed', 'prefetch-timed')
-split_batches = ('initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed',
+split_batches = ('pending-timed', 'initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed',
                  *ownership_batches)
 detailed = ('breakdown', 'self-timed', *split_batches)
 output = csv.writer(sys.stdout, lineterminator='\n')
 output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
+orders = defaultdict(dict)
 for arg in sys.argv[1:]:
     directory = Path(arg)
-    if directory.name not in ('pairs', 'reference', 'scale', 'groups', 'events', 'prefetch', *detailed):
+    untraced = ('reference', 'scale', 'groups', 'events', 'prefetch', 'pending', 'pending-small',
+                'pending-reverse', 'pending-small-reverse')
+    if directory.name not in ('pairs', *untraced, *detailed):
         raise ValueError(directory)
-    timed = directory.name not in ('reference', 'scale', 'groups', 'events', 'prefetch')
+    timed = directory.name not in untraced
     scaling = directory.name in ('scale', 'scale-timed', 'groups', 'groups-timed')
     detail = directory.name in detailed
     arms = {
@@ -108,7 +113,9 @@ for arg in sys.argv[1:]:
         'ownership': ('n0', 'n64'),
         'events': ('defaults', 'quiet'),
         'prefetch': ('original', 'hint'),
-    }.get(directory.name.removesuffix('-timed'),
+        'pending': ('stock', 'fast'),
+        'pending-small': ('stock', 'fast'),
+    }.get(directory.name.removesuffix('-timed').removesuffix('-reverse'),
           ('separate',) if detail else ('native_separate', 'separate'))
     rounds = 6 if directory.name in ('pairs', 'reference') else 4
     for arm in arms:
@@ -117,6 +124,12 @@ for arg in sys.argv[1:]:
             base = directory / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
             cpp = 'control-timed' if timed else 'control'
+            if directory.name.startswith('pending'):
+                count = 0 if directory.name.startswith('pending-small') else 64
+                assert log.count(f'idle_subscriptions={count}') == 1
+                assert log.count(f'idle_handlers={2*count}') == 1
+                assert 'Verified benchmark libraries: librmw_agnocast.so' in log
+                cpp = 'release-timed' if timed else 'control'
             if scaling:
                 if arm in ('shared', 'split'):
                     assert log.count('idle_subscriptions=65') == log.count('layout=' + arm) == 1
@@ -147,6 +160,9 @@ for arg in sys.argv[1:]:
                 hooks = '/ws/build/dispatch/stacks/detail' if detail else '/ws/build/dispatch/stacks'
                 if directory.name in split_batches:
                     hooks = '/ws/build/dispatch/stacks/return'
+                if directory.name == 'pending-timed':
+                    folder = 'baseline' if arm == 'stock' else 'pending'
+                    hooks = f'/ws/build/dispatch/pending/{folder}-timed'
                 if arm == 'skip':
                     hooks = '/ws/build/dispatch/stacks/skip'
                 assert any(f'libagnocast.so => {hooks}/libagnocast.so' in line for line in log)
@@ -169,3 +185,13 @@ for arg in sys.argv[1:]:
                 pooled[key].extend(values)
         for key, values in pooled.items():
             output.writerow([directory.name, arm, 'pooled', key, len(values), *stats(values)])
+
+        if directory.name.startswith('pending') and not timed:
+            size = directory.name.removesuffix('-reverse')
+            orders[size, arm][directory.name] = pooled['total']
+
+# Combine the two starting orders from frame samples, never from per-run percentiles.
+for (size, arm), batches in orders.items():
+    if len(batches) == 2:
+        values = batches[size] + batches[size + '-reverse']
+        output.writerow([size + '-both', arm, 'pooled', 'total', len(values), *stats(values)])

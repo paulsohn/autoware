@@ -1,0 +1,69 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -68,2 +68,4 @@
+   ~Context();
++  // Only the zero case permits skipping the per-handle readiness scan.
++  std::atomic<size_t> pending_events{0};
+   bool stopped = false;
+--- a/events.hpp
++++ b/events.hpp
+@@ -31,2 +31,14 @@
+   bool pending{};
++  /// Count status transitions, not notifications. Call under the context lock.
++  void set_pending(bool value)
++  {
++    if (pending == value) return;
++    pending = value;
++    if (value)
++      context->pending_events.fetch_add(1, std::memory_order_relaxed);
++    else
++      context->pending_events.fetch_sub(1, std::memory_order_relaxed);
++  }
++  /// An unread event can lose its final owner outside the context lock.
++  ~Event() { set_pending(false); }
+   std::recursive_mutex callback_mutex;
+--- a/events.cpp
++++ b/events.cpp
+@@ -77,3 +77,3 @@
+     removed += leaves;
+-    pending = true;
++    set_pending(true);
+     if (joins) policy = last;
+@@ -124,3 +124,3 @@
+       static_cast<int32_t>(e.total), static_cast<int32_t>(e.added), e.policy};
+-  e.pending = false;
++  e.set_pending(false);
+   e.added = e.removed = 0;
+@@ -209,3 +209,3 @@
+       event->total += count;
+-      event->pending = true;
++      event->set_pending(true);
+     }
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -398,3 +398,3 @@
+               ++admission_loss->total;
+-              admission_loss->pending = true;
++              admission_loss->set_pending(true);
+               rejected = true;
+--- a/context.cpp
++++ b/context.cpp
+@@ -323,3 +323,3 @@
+           return true;
+-    if (events)
++    if (events && s->pending_events.load(std::memory_order_relaxed))
+       for (size_t i = 0; i < events->event_count; ++i)
+@@ -449,5 +449,10 @@
+       if (clients->clients[i] && !rpc_ready(clients->clients[i])) clients->clients[i] = nullptr;
+-  if (events)
+-    for (size_t i = 0; i < events->event_count; ++i)
+-      if (!event_ready(events->events[i])) events->events[i] = nullptr;
++  if (events && events->event_count) {
++    if (!s->pending_events.load(std::memory_order_relaxed)) {
++      std::fill_n(events->events, events->event_count, nullptr);
++    } else {
++      for (size_t i = 0; i < events->event_count; ++i)
++        if (!event_ready(events->events[i])) events->events[i] = nullptr;
++    }
++  }
+   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;

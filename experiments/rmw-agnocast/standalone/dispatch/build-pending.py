@@ -1,0 +1,33 @@
+"""Build the complete private RMW after changing Context layout."""
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+
+root = Path('/ws')
+source = root / 'src/rmw_agnocast'
+build = root / 'build/float-copy-adoption/experiment/build/rmw_agnocast'
+target = Path('CMakeFiles/rmw_agnocast.dir')
+flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
+             if ' = ' in line)
+args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
+assert '-O3' in args and '-DNDEBUG' in args
+for arm in ('pending', 'baseline'):
+    out = root / 'build/dispatch/pending' / arm
+    out.mkdir(parents=True, exist_ok=True)
+    for name in [*source.glob('*.hpp'), *source.glob('*.cpp')]:
+        shutil.copyfile(name, out / name.name)
+    if arm == 'pending':
+        subprocess.run(['patch', '-p1', '-i', Path(__file__).with_name('pending.patch').resolve()],
+                       cwd=out, check=True)
+    link = shlex.split((build / target / 'link.txt').read_text())
+    for index, entry in enumerate(link):
+        if not entry.endswith('.cpp.o'):
+            continue
+        obj = out / Path(entry).name
+        print(arm, obj.name, flush=True)
+        subprocess.run([link[0], *args, '-c', obj.with_suffix(''), '-o', obj], cwd=build, check=True)
+        link[index] = str(obj)
+    link = [arg.replace(f'={target}/link.d', f'={out}/link.d') for arg in link]
+    link[link.index('-o') + 1] = str(out / 'librmw_agnocast.so')
+    subprocess.run(link, cwd=build, check=True)

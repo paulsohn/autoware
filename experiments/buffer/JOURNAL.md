@@ -5759,3 +5759,100 @@ Next, isolate the event scan inside rmw_wait with the default handlers
 enabled. Test a fast path for contexts with no pending events against
 simultaneous data and events, multiple wait sets, event destruction,
 deadline and message-loss notifications before considering adoption.
+
+## 2026-12-12 — Skip the idle event scan without dropping diagnostics
+
+The previous experiment disabled 128 default handlers to estimate their
+cost. Keep all handlers here. Use the pinned 10 Hz Path fixture, control
+and release-timed executors, events probe, stack return libraries and
+memory-limited Lyrical runner from the preceding two experiments. The
+checks use the rehearsal-confirm contract probes and standalone poll
+probe. Use fresh private output directories and run serially.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+d=build/dispatch/pending
+e=experiments/rmw-agnocast/standalone/dispatch
+mkdir -p "$d/results"
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py"
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending-check.py"
+for arm in pending baseline; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" "$arm"
+  experiments/buffer/run-lyrical.sh python3 "$e/build-stacks.py" --detail --pending "$arm"
+done
+for batch in pending-timed pending pending-small pending-reverse pending-small-reverse; do
+  bash "$e/run.sh" "$d/results/$batch" "$batch"
+done
+python3 "$e/stacks.py" "$d/results"/{pending-timed,pending,pending-small,pending-reverse,pending-small-reverse} > "$d/pending.csv"
+```
+
+Recompile every RMW object in both arms because the candidate changes
+Context layout. The private [patch](../rmw-agnocast/standalone/dispatch/pending.patch)
+counts events with unread status changes in a context. Graph updates,
+deadline misses and admission loss increment only on a transition to
+pending. Taking a status or destroying an unread event removes one.
+Ordinary transitions and readiness checks use the context mutex.
+The count is atomic because final destruction can occur outside that
+lock. A nonzero count preserves the original per-handle check. Zero
+allows skipping the scan in active() and clearing all event slots in
+the output mask. This assumes each wait set uses its own context's
+entities. An unrelated unread status keeps the slower path active.
+
+Check the mapped reader library on each launch. Alternate stock and
+fast arms over four pairs per batch. The timed batch brackets the event
+loop inside active() after a direct poll wake. The interval includes
+the two marker calls' timing overhead. With 64 idle readers the pooled
+scan median / p95 fell from 5.931 / 12.834 to 0.126 / 0.320 µs, with
+a lower median in all four pairs. Queue insertion to executor wait return
+fell from 27.587 / 46.076 to 18.901 / 33.523 µs, with three lower medians.
+Other stages moved as well. Use the separate untraced batches to judge
+the effect on total latency.
+
+Both builds passed the extended KeepAll loss probe. The candidate's
+count went from one (16 losses coalesced) to two after a new graph match,
+back to one after taking the match, then zero after taking the loss.
+A repeated take kept it at zero. A new overflow woke a waiting thread.
+Destroying the subscription with that loss unread restored zero. The
+probe used two wait sets, checked simultaneous data and events, and
+verified that an unrelated pending event did not wake a match-only wait.
+These checks exercise specific interleavings, not exhaustive concurrency.
+
+Both builds passed the standard /contract_deadline check, including
+32 planned takes without C++ allocation, deadline pause/resume and
+disconnect. Both passed poll_check with exact routing off and on for
+each of transient, retained and drained descriptors, including deadline,
+guard, RPC and shutdown behavior. An additional allocation check failed
+in both builds. To reproduce, change the deadline_check argument in
+check-pending.sh to /poll_check_topic, the direct polling topic. Both
+recorded 298 C++ allocations across 32 planned takes and exited 8 before
+the deadline assertions. Keep the direct-route allocation issue open.
+
+For the untraced comparison, repeat each size with the first arm reversed
+and include all rounds. Each launch verifies 60 frames and loan addresses.
+The reports discard ten warmups per launch. Pooled p95 uses nearest rank.
+
+[Untraced Path results](../rmw-agnocast/standalone/dispatch/pending.csv)
+in µs. Combine both orders from individual frames. Wins count lower
+candidate values in eight same-round pairs per workload.
+
+| Idle readers | Stock median / p95 | Candidate median / p95 | Median / p95 wins |
+| ---: | ---: | ---: | ---: |
+| 64 | 76.348 / 140.212 | 78.582 / 126.096 | 4 / 5 |
+| 0 | 69.675 / 112.620 | 73.067 / 115.445 | 3 / 3 |
+
+At 64 idle readers the first four paired launches pooled to 78.632 vs
+89.382 µs median, then 75.055 vs 71.734 in reverse order. With none,
+70.291 vs 81.227 became 68.839 vs 65.437. Order and elapsed time are
+confounded. All 40 Path launches passed. Minimum host MemAvailable was
+15209 MiB during the runs. The earlier stacks, self-timed, return,
+scaling and ownership reports regenerated byte-for-byte.
+
+Keep the patch private. The event scan saving is repeatable but neither
+workload establishes an end-to-end median gain. Next use a within-process
+comparison of the wait path on a fixed graph, alternating the scan policy
+across blocks. Separate time before wake from time after wake, and
+measure busy event traffic as well as the idle case.

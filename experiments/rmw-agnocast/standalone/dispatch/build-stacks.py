@@ -10,7 +10,7 @@ out = root / 'build/dispatch/stacks'
 if '--detail' in sys.argv:
     out = out / 'detail'
 out.mkdir(parents=True, exist_ok=True)
-if '--self' not in sys.argv:
+if '--self' not in sys.argv and '--pending' not in sys.argv:
     subprocess.run(['gcc', '-O3', '-shared', '-fPIC', '-Wall', '-Wextra',
                     Path(__file__).with_name('stack-hooks.c'), '-o', out / 'hooks.so', '-ldl'], check=True)
 
@@ -23,6 +23,11 @@ def instrument(build, target, sources, changes):
     args = shlex.split(' '.join(flags[k] for k in ('CXX_DEFINES', 'CXX_INCLUDES', 'CXX_FLAGS')))
     assert '-O3' in args and '-DNDEBUG' in args
     link = shlex.split((build / cmake / 'link.txt').read_text())
+    if '--pending' in sys.argv:
+        # Context layout differs. Reuse only objects from this exact arm.
+        for i, arg in enumerate(link):
+            if arg.endswith('.cpp.o') and Path(arg).with_suffix('').name not in changes:
+                link[i] = str(root / sources / Path(arg).name)
     for name, edits in changes.items():
         source = root / sources / name
         text = source.read_text()
@@ -40,7 +45,7 @@ def instrument(build, target, sources, changes):
     subprocess.run(link, cwd=build, check=True)
 
 
-if '--self' not in sys.argv:
+if '--self' not in sys.argv and '--pending' not in sys.argv:
     instrument('tutorial-clean-03baee9/build/agnocastlib', 'agnocast',
                'src/core/agnocast/src/agnocastlib', {
         'src/agnocast_callback_info.cpp': [
@@ -75,6 +80,20 @@ if '--detail' in sys.argv:
          'path_mark("filtered", 0, 0);\n  return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;'),
     ]
 source = 'src/rmw_agnocast'
+if '--pending' in sys.argv:
+    assert '--detail' in sys.argv
+    arm = sys.argv[sys.argv.index('--pending') + 1]
+    assert arm in ('baseline', 'pending')
+    source = f'build/dispatch/pending/{arm}'
+    out = root / (source + '-timed')
+    out.mkdir()
+    for name in ('hooks.so', 'libagnocast.so'):
+        shutil.copyfile(root / 'build/dispatch/stacks/return' / name, out / name)
+    event_test = '    if (events)' if arm == 'baseline' else '    if (events && s->pending_events.load(std::memory_order_relaxed))'
+    changes['context.cpp'].extend([
+        (event_test + '\n      for', '    path_mark("scan", 0, 0);\n' + event_test + '\n      for'),
+        ('    if (services)\n      for', '    path_mark("scanned", 0, 0);\n    if (services)\n      for'),
+    ])
 if '--self' in sys.argv:
     assert '--detail' in sys.argv
     source = 'build/dispatch/self/skip'

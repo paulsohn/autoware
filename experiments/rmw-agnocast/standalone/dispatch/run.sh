@@ -6,11 +6,11 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch or prefetch-timed} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch, prefetch-timed, pending, pending-reverse, pending-small, pending-small-reverse or pending-timed} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
-  prefetch|prefetch-timed|events|events-timed|ownership-timed|groups|groups-timed|scale|scale-timed|initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
+  pending|pending-reverse|pending-small|pending-small-reverse|pending-timed|prefetch|prefetch-timed|events|events-timed|ownership-timed|groups|groups-timed|scale|scale-timed|initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
   stacks|reference) rounds=6 ;;
   matched|self|direct) rounds=8 ;;
   timed) rounds=3 ;;
@@ -21,7 +21,12 @@ for ((round=1; round<=rounds; ++round)); do
   if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
   arms=("$base" "$2")
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
-  if [[ $2 == prefetch* ]]; then
+  if [[ $2 == pending* ]]; then
+    arms=(stock fast)
+    offset=0
+    if [[ $2 == *-reverse ]]; then offset=1; fi
+    if (((round + offset) % 2 == 0)); then arms=(fast stock); fi
+  elif [[ $2 == prefetch* ]]; then
     arms=(original hint)
     if ((round%2==0)); then arms=(hint original); fi
   elif [[ $2 == events || $2 == events-timed ]]; then
@@ -168,6 +173,21 @@ for ((round=1; round<=rounds; ++round)); do
         fi
       fi
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
+      if [[ $3 == pending* ]]; then
+        probe=$dispatch/events/path_benchmark
+        export PATH_IDLE_COUNT=64 PATH_EVENTS=defaults PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
+        if [[ $3 == pending-small* ]]; then export PATH_IDLE_COUNT=0; fi
+        cpp=control
+        folder=$dispatch/pending/baseline
+        if [[ $1 == fast ]]; then folder=$dispatch/pending/pending; fi
+        if [[ $3 == pending-timed ]]; then
+          cpp=release-timed
+          folder=$folder-timed
+          export PATH_BENCH_STACK=$folder
+        fi
+        export PATH_BENCH_EXPECT_RMW=$folder/librmw_agnocast.so
+        export LD_LIBRARY_PATH="$folder:$LD_LIBRARY_PATH"
+      fi
       if [[ $3 == prefetch* || $3 == events* || $3 == ownership-timed || $3 == scale* || $3 == groups* ]]; then
         probe=$dispatch/scaling/path_benchmark
         export PATH_IDLE_COUNT=${1#n} PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
