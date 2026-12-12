@@ -8,7 +8,11 @@ u=build/dispatch/universe/native-history
 if [[ $backend == cpu ]]; then u=build/dispatch/universe/native-cpu-history; fi
 if [[ $backend == dual ]]; then u=build/dispatch/universe/native-dual-history; fi
 rounds=6
-if [[ ${3:-} == faults ]]; then
+if [[ ${3:-} == reuse || ${3:-} == reuse-faults ]]; then
+  [[ $backend == dual ]]
+  u=$u-reuse
+fi
+if [[ ${3:-} == *faults ]]; then
   [[ $backend == dual ]]
   u=$u-faults
   rounds=2
@@ -18,6 +22,9 @@ if [[ ${1:-} == native ]]; then
   script=$(mktemp)
   sed "s|^ros2 launch .*|ros2 launch /ws/$u/sink.launch.py mode:=native fixture_directory:=\"\$dir\"|" \
     experiments/rmw-agnocast/run-pipeline.sh > "$script"
+  if [[ ${3:-} == stages ]]; then
+    sed -i '/^ros2 launch/i export LD_LIBRARY_PATH=/ws/build/dispatch/universe/native-stages:$LD_LIBRARY_PATH' "$script"
+  fi
   TIMEFORMAT="graph_cpu %U %S"
   time bash "$script" native
   exit
@@ -27,6 +34,11 @@ export BUFFER_RUNTIME_ONLY=1 SYNC_SHORT_WAIT=1 ROS_DOMAIN_ID=173
 unset SYNC_STAGE_TRACE SYNC_EXTENDED SYNC_DRAIN_TOP SYNC_RECORDER_DEEP_HISTORY
 unset AGNOCAST_RMW_POLL_TOPIC AGNOCAST_RMW_READY_ROUTE AGNOCAST_RMW_REUSE_WAIT_FD
 unset SYNC_TYPED_CROP_CONTROL SYNC_STANDALONE_OWNERSHIP SYNC_CIE_EXECUTABLE
+if [[ ${3:-} == stages ]]; then
+  [[ $backend == release ]]
+  export SYNC_STAGE_TRACE=1
+  rounds=2
+fi
 out="$u/${1:-results}"
 mkdir "$out"
 for ((round=1; round<=rounds; ++round)); do
@@ -54,6 +66,7 @@ for ((round=1; round<=rounds; ++round)); do
       grep -q 'sync_input views=260 copies=0' "$log"
       grep -q 'retention live=0 ' "$log"
       grep -q 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' "$log"
+      if [[ ${3:-} == reuse* ]]; then grep -q 'stable_private_buffer=104' "$log"; fi
       echo "$log"
     done
   done

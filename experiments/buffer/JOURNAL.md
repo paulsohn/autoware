@@ -6714,3 +6714,104 @@ The 24 timed and eight diagnostic launches verified 3,328 output
 groups with metadata and 8,320 synchronizer input views. No output
 view remained live after verification. Minimum host MemAvailable was
 14,820 MiB during runs and 14,618 MiB during builds.
+
+## 2026-12-12 — Reuse the private destination and trace delivery before the copy
+
+Test whether receiver allocation contributes to the late tail found
+above. Use the same private view subscribers and T1/T2 boundaries.
+Prepare one private CPU PointCloud2 per receiver before subscribing.
+Resize its payload to the largest complete group (768 KiB), touching
+the pages. Copy all metadata and assign the underlying const vector
+into the existing CPU Buffer. Whole-message assignment would invoke
+Buffer cloning and replace the prepared storage. Assert the destination
+address never changes through alternating 768 and 512 KiB messages,
+that it differs from the source, and that all bytes and metadata match.
+Only the verifier owns the destination and it processes one cloud at
+a time. A consumer retaining messages or processing callbacks in
+parallel would need separate live destinations.
+
+This comparison changes both allocation and how the message is copied.
+It does not eliminate copying or guarantee that every metadata field
+avoids allocation. The earlier fresh-copy control used make_shared and
+the generated copy constructor. Reuse it as a separate batch on the
+same host. Preserve six alternating rounds per rate for timings and
+two per rate for reader-thread faults.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+for opt in dual-history native-dual-history; do
+  experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" "--$opt" --reuse
+done
+bash "$e/compare-history.sh" results dual reuse
+for opt in dual-history native-dual-history; do
+  experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" "--$opt" --reuse --copy-faults
+done
+bash "$e/compare-history.sh" results dual reuse-faults
+python3 "$e/compare-history.py" "$u/native-dual-history-reuse/results" --dual > "$e/compare-history-reuse.csv"
+python3 "$e/copy-tail.py" "$u" --reuse > "$e/copy-tail-reuse.csv"
+```
+
+Late complete clouds only, 96 per row. T1 is elapsed time from the
+group stamp to the shared view at callback entry. T2 ends after the
+private copy. Each cell shows median / p95. Compute copy cost on each
+message before taking percentiles.
+
+| Hz | Stack | Fresh copy µs | Reused copy µs | Reuse T1 ms | Reuse T2 ms |
+|---|---|---|---|---|---|
+| 10 | Native | 53.6 / 77.8 | 35.5 / 79.3 | 1.191 / 1.488 | 1.228 / 1.564 |
+| 10 | Standalone | 47.3 / 386.4 | 39.6 / 89.3 | 1.340 / 1.543 | 1.381 / 1.607 |
+| 20 | Native | 42.2 / 67.8 | 35.1 / 71.8 | 1.164 / 1.373 | 1.205 / 1.443 |
+| 20 | Standalone | 48.2 / 351.0 | 35.0 / 81.7 | 1.261 / 1.523 | 1.296 / 1.566 |
+
+The largest late complete copy across both stacks was 126.817 µs.
+All eight diagnostic launches recorded zero minor faults in this
+window. Startup still incurred faults. The repeated late spike went
+away with reuse. The standalone median was already 149 µs behind at
+T1 at 10 Hz and 97 µs behind at 20 Hz. The pooled T2 ratios were
+1.124 / 1.027 and 1.076 / 1.085 respectively. Median graph CPU time
+per launch remained higher for standalone (3.34 vs 2.40 s at 10 Hz,
+3.24 vs 2.24 s at 20 Hz). One private destination is safe only until
+the next write. Consumers retaining copies need independent storage.
+
+For a separate view-only diagnostic use the earlier history sinks.
+Recompile one object per native component with the original Release
+flags and relink private libraries. Match the existing stderr markers
+around crop callbacks, synchronizer input and output publication.
+Select these libraries only in the traced native launch. Alternate
+launch order twice at each rate and join events by sensor stamps.
+
+```bash
+experiments/buffer/run-lyrical.sh python3 "$e/build-native-stages.py"
+bash "$e/compare-history.sh" stages release stages
+python3 "$e/history-stages.py" "$u/native-history/stages" > "$e/history-stages.csv"
+```
+
+In all eight traces the top sensor was the last input for every
+complete group in both reported windows. Early (indices 4–23),
+standalone spent 276–328 µs inside output publication compared with
+50–74 µs native. Its earlier crop stages were faster. Late (72–103),
+publication took 48–61 vs 41–62 µs. The signed interval from publish
+return to sink entry was consistently longer on standalone, by
+11–20 µs across the four paired medians. The sink can run before
+publication returns, so this interval is not an executor latency
+measurement. The whole final hop starts before the publish call.
+
+The traced late total favored standalone in round one at both rates
+and native in round two when order reversed. Two rounds with stderr
+logging and view-only sinks cannot locate the entire untraced T1 gap.
+Do not add stage medians. Next use buffered timestamps on the same
+dual receiver, with more balanced repetitions and an untraced control,
+before deciding whether to change dispatch.
+
+Across 24 timing, eight fault and eight trace launches, verified
+4,160 output groups and 10,400 input views. All 32 reuse launches
+verified stable destination storage throughout. Minimum observed
+host MemAvailable was 13,468 MiB during builds and 14,242 MiB
+during launches. Regenerated the fresh and reused timing and fault
+reports and the stage report byte for byte. Only fixtures and
+experiment tooling changed.

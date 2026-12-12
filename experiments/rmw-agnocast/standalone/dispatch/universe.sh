@@ -25,7 +25,8 @@ if [[ $1 == inside ]]; then
     fixture=history
     if [[ ${SYNC_SINK_BACKEND:-} == dual ]]; then fixture=dual-history; fi
     if [[ $arm == baseline && ${SYNC_SINK_BACKEND:-} == cpu ]]; then fixture=cpu-history; fi
-    if [[ ${5:-} == faults ]]; then fixture=$fixture-faults; fi
+    if [[ ${5:-} == reuse* ]]; then fixture=$fixture-reuse; fi
+    if [[ ${5:-} == *faults ]]; then fixture=$fixture-faults; fi
     arm=$4
   fi
   prefix=$(mktemp -d)

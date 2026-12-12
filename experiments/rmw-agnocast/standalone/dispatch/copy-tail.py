@@ -4,9 +4,10 @@ from pathlib import Path
 import re
 import sys
 
+reuse = sys.argv[2:] == ['--reuse']
 rows = []
 for probe, rounds in ((False, 6), (True, 2)):
-    folder = 'native-dual-history' + ('-faults' if probe else '')
+    folder = 'native-dual-history' + ('-reuse' if reuse else '') + ('-faults' if probe else '')
     for rate in ('nominal', 'double'):
         for arm in ('native', 'standalone'):
             for n in range(1, rounds + 1):
@@ -14,6 +15,8 @@ for probe, rounds in ((False, 6), (True, 2)):
                 log = path.read_text()
                 assert 'verified 104 synchronized clouds and metadata, 52 complete and 52 timed out' in log
                 assert 'sync_input views=260 copies=0' in log and 'retention live=0 ' in log
+                if reuse:
+                    assert 'stable_private_buffer=104' in log, path
                 if arm == 'standalone':
                     assert 'mapped /ws/build/dispatch/pending/baseline/librmw_agnocast.so' in log
                 else:

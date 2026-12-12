@@ -8,6 +8,9 @@ src = Path('/ws/src/universe_sync_benchmark')
 build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
 target = Path('CMakeFiles/sync_fixture.dir')
 out = Path('/ws/build/dispatch/universe/sink')
+reuse = '--reuse' in sys.argv
+if reuse:
+    sys.argv.remove('--reuse')
 probe = '--copy-faults' in sys.argv
 if probe:
     sys.argv.remove('--copy-faults')
@@ -25,6 +28,9 @@ if cpu:
     out = out.with_name('native-cpu-history' if native else 'cpu-history')
 if dual:
     out = out.with_name('native-dual-history' if native else 'dual-history')
+if reuse:
+    assert dual
+    out = out.with_name(out.name + '-reuse')
 if probe:
     assert dual
     out = out.with_name(out.name + '-faults')
@@ -66,6 +72,21 @@ if dual:
     marker = '    if (has_cloud) std::cout << "sample,"'
     assert text.count(marker) == 1
     text = text.replace(marker, '    std::cout << "copied," << seq << "," << copied.at(stamp) << std::endl;\n' + marker)
+if reuse:
+    marker = '  std::map<int64_t, int64_t> copied;'
+    assert text.count(marker) == 1
+    text = text.replace(marker, '''  // The verifier consumes one cloud at a time and retains no private copies.
+  auto local = std::make_shared<Cloud>();
+  local->data.resize(3 * segment_points * sizeof(Point));
+  const auto * storage = local->data.data();
+''' + marker)
+    marker = '    auto local = std::make_shared<Cloud>(*c);'
+    assert text.count(marker) == 1
+    text = text.replace(marker, Path(__file__).with_name('reuse.inc').read_text().rstrip())
+    text = text.replace('    check(dst.data() != src.data()', '''    check(dst.data() == storage, "destination moved");
+    check(dst.data() != src.data()''')
+    text = text.replace('  size_t live = 0;', '''  std::cout << "stable_private_buffer=" << cloud_count.load() << std::endl;
+  size_t live = 0;''')
 if probe:
     text = '#include <sys/resource.h>\n' + text
     text = text.replace('  std::map<int64_t, int64_t> copied;',
