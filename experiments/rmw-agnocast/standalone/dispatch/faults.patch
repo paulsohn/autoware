@@ -1,0 +1,30 @@
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -9 +9,3 @@
+ #include <sys/random.h>
++#include <sys/resource.h>
++#include <chrono>
+@@ -248,3 +250,23 @@
+   try {
++    const bool trace = topic == "/output";
++    struct rusage before{}, after{};
++    if (trace && getrusage(RUSAGE_THREAD, &before)) throw std::runtime_error("rusage");
++    const auto start = std::chrono::steady_clock::now();
+     auto wire = new (loan.get()) HostCloud(cloud);
++    if (trace) {
++      const auto elapsed = std::chrono::steady_clock::now() - start;
++      if (getrusage(RUSAGE_THREAD, &after)) throw std::runtime_error("rusage");
++      // One output writer per process. Report ordinal IDs, never raw addresses.
++      static std::mutex mutex;
++      static std::vector<uintptr_t> seen;
++      std::lock_guard lock(mutex);
++      const auto address = reinterpret_cast<uintptr_t>(wire->bytes.data());
++      size_t slot = 0;
++      while (slot < seen.size() && seen[slot] != address) ++slot;
++      if (slot == seen.size()) seen.push_back(address);
++      std::fprintf(stderr, "cloud_copy,%zu,%zu,%zu,%ld,%ld,%lld\n",
++        qos.depth, wire->bytes.size(), slot, after.ru_minflt - before.ru_minflt,
++        after.ru_majflt - before.ru_majflt, static_cast<long long>(
++          std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()));
++    }
+     if (const char * path = std::getenv("AGNOCAST_VIEW_ADDRESS_FILE"))

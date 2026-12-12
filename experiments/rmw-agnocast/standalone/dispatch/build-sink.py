@@ -2,11 +2,15 @@
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 
 src = Path('/ws/src/universe_sync_benchmark')
 build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
 target = Path('CMakeFiles/sync_fixture.dir')
 out = Path('/ws/build/dispatch/universe/sink')
+retention = sys.argv[1:] == ['--retention']
+if retention:
+    out = out.with_name('retention')
 out.mkdir()
 text = (src / 'fixture.cpp').read_text()
 sub = '  auto sub = node->create_subscription<Cloud>("/output", qos, receive);'
@@ -21,6 +25,9 @@ text = text.replace(data, '''      check(c.data.get_backend_type() == (view ? "a
       const auto & bytes = view ?
         dynamic_cast<const rmw_agnocast::HostCloudView &>(*c.data.get_impl()).bytes() :
         static_cast<const std::vector<uint8_t> &>(c.data);''')
+if retention:
+    from retention import reader
+    text = reader(text)
 (out / 'fixture.cpp').write_text(text)
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)
@@ -38,7 +45,7 @@ subprocess.run(link, cwd=build, check=True)
 launch = (src / 'launch/three_lidar.launch.py').read_text()
 marker = '    sink = Node(package="universe_sync_benchmark", executable="sync_fixture",'
 assert launch.count(marker) == 1
-launch = launch.replace(marker, '''    if os.environ["SYNC_SINK_BACKEND"] == "view":
+launch = launch.replace(marker, '''    if os.environ["SYNC_SINK_BACKEND"] in ("view", "hold", "release"):
         sink_env["AGNOCAST_RMW_HOST_VIEW"] = "1"
     sink = Node(package="universe_sync_benchmark", executable="''' + str(out / 'sync_fixture') + '''",''')
 (out / 'sink.launch.py').write_text(launch)

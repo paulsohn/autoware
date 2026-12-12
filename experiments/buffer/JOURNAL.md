@@ -6313,3 +6313,96 @@ Minimum available host memory was 14,819 MiB in the runs and 14,678
 MiB during the single-job build. The sink report records per-launch
 and pooled results. The build and launch scripts leave installed
 fixtures and production sources unchanged.
+
+## 2026-12-12 — Does subscriber retention affect the publisher?
+
+Reuse the three-LiDAR setup above with fresh retention output folders.
+Both arms subscribe to agnocast_host_view. The private fixture checks
+every point and transform in the receiving callback after timestamping
+arrival. Save the offsets and check the group order, stamps and metadata
+after spin. Hold keeps each message until the end. Release drops the
+map's reference after validation and lets the callback argument expire
+on return. Weak owner counts distinguish the two lifetimes. Record the
+number of distinct addresses seen in 24 views without logging pointers.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+s=experiments/rmw-agnocast/standalone
+e=$s/dispatch
+u=build/dispatch/universe
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --retention
+for mode in retention-stages retention-pairs; do
+  bash "$e/universe.sh" "$mode"
+  python3 "$s/analyze-lidar-stages.py" "$u/$mode" "$u/$mode"
+done
+python3 "$e/sink.py" "$u" --retention > "$e/retention.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --faults
+bash "$e/universe.sh" faults
+python3 "$e/faults.py" "$u/faults" > "$e/faults.csv"
+```
+
+Alternate launch order as in the sink comparison. Use four untraced
+pairs and two traced pairs per rate. The additional 10 Hz diagnostics
+use a separate Release RMW. Around HostCloud construction for /output,
+read the publishing thread's minor and major fault counts and measure
+elapsed time. Record ordinal payload address IDs after timing and
+cross-check the count against the sink. Compare hold and release at
+depth 5, then release at depth 32, and reverse the order. The deep
+condition sets the synchronizer's maximum_queue_size, which also changes
+input and metadata history. Include all frames in this diagnostic so
+that the transition from fresh to previously touched pages is visible.
+
+All 12 hold launches in the ordinary and stage batches ended with
+24 live owners and 24 distinct payload addresses. All 12 release
+launches had zero live owners and 21 distinct addresses. The original
+untraced batch returned nonzero after its final graph, despite verified
+outputs and clean exits for all five processes. The wrapper was edited
+during the batch. The cause remains unconfirmed. Exclude the last 10 Hz
+pair and replace it with a clean, same-order release then hold rerun.
+
+Pooled age in ms, median / nearest-rank p95 over 40 observations per
+cell after skipping the first four groups of each launch.
+
+| Rate | Retention | Complete | Timeout |
+| --- | --- | ---: | ---: |
+| 10 Hz | Hold | 2.559 / 3.126 | 41.783 / 42.078 |
+| 10 Hz | Release | 2.173 / 3.139 | 41.384 / 41.973 |
+| 20 Hz | Hold | 2.452 / 2.814 | 41.592 / 41.894 |
+| 20 Hz | Release | 2.074 / 2.754 | 41.331 / 41.668 |
+
+Release improved complete and timeout medians in all eight pairs.
+Complete p95 improved in five pairs. Whole-launch CPU had no consistent
+gain. In the four traced pairs, release reduced the median publish
+interval every time. Median paired savings were 255 µs at 10 Hz and
+238 µs at 20 Hz. The corresponding final-hop savings were 259 and
+217 µs. The post-return interval changed by less than 11 µs in the
+paired medians. Compare only within these runs because both arms moved
+validation into the callback.
+
+In six additional diagnostic launches, all 48 hold constructions and
+all 48 deep-history release constructions incurred minor faults. At
+depth 5 with release, 26 of 48 constructions had zero minor faults.
+There were no major faults. The laptop page size was 4 KiB. The 768 KiB
+and 512 KiB clouds incurred median counts of 192 and 128 minor faults
+respectively under hold. These counts are consistent with touching
+fresh pages during construction. The probe covers metadata and payload
+construction together and cannot assign individual faults to an address.
+
+| Release at depth 5 | With minor faults, count and median | Without, count and median |
+| --- | ---: | ---: |
+| 768 KiB | 14 at 536 µs | 10 at 30 µs |
+| 512 KiB | 8 at 399 µs | 16 at 26 µs |
+
+Only six of the 48 release payloads repeated a previous starting address,
+all 512 KiB. Address repetition alone misses reuse of already resident
+pages. The publisher's ordinary host-cloud path still copies bytes.
+The result supports a retention-dependent cost on the publishing side,
+without establishing which allocator or history mechanism is responsible.
+Next compare a sustained run past the history depth before considering
+an opt-in allocation change. Keep application retention and QoS intact.
+
+All 30 included launches verified 720 groups and metadata. Minimum host
+MemAvailable was 14,783 MiB during runs and 14,723 MiB during builds.
