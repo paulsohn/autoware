@@ -6146,3 +6146,80 @@ index merits a check on an existing Universe graph before adoption.
 Measure the frequency of pending statuses outside the current wait set
 there. The small pooled median gain over stock and inconsistent paired
 tails alone do not justify changing the default.
+
+## 2026-12-12 — Sparse event index on the Universe three-LiDAR graph
+
+Check whether the multi-group Path result transfers to the existing
+crop and synchronization pipeline. The application and executor stay
+unchanged. Use the three-LiDAR CIE regression overlays, the stripped
+Lyrical Docker runtime, and the independently compiled baseline and
+index libraries from the pending and index experiments. The launcher
+checks Release flags, creates a temporary ament prefix for the selected
+library and verifies the live mappings. Each launch uses a fresh process
+graph with standalone CIE on the synchronizer. Use fresh output folders.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+bash "$e/universe.sh" timing
+python3 "$e/universe.py" "$u" timing > "$e/universe.csv"
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --observed
+bash "$e/universe.sh" trace
+bash "$e/universe.sh" control
+python3 "$e/universe.py" "$u" trace > "$e/universe-events.csv"
+```
+
+Alternate both rate and implementation order across six paired rounds.
+The fixture publishes at 10 or 20 Hz and omits the top sensor on odd
+groups. Check all 24 outputs. Following the rehearsal convention, drop
+the first four groups for timing. Report age from group start to sink
+separately for complete and timeout outputs. Each pooled distribution
+has 60 observations. Use nearest-rank p95 and median whole-launch CPU
+(user plus system seconds including startup and shutdown). Each paired
+round has only ten measured samples of each kind, so its p95 is the
+maximum.
+
+Run the instrumented index separately twice per rate. Count waits with
+nonempty event arrays and sum their lengths. Count each wait at most
+once per condition. Pending means a refresh saw a positive context
+counter. Outside means a positive counter with no ready position in
+this wait set. Reused means the generation was unchanged on a subsequent
+check during the same wait, including when no event was pending.
+Aggregate wait-set teardown reports by process role over the lifetime
+of the graph. Both fixtures share a role.
+
+For the positive control, reuse the churn probe from the previous entry.
+Run one unread-match Path launch with the same observed library. It
+detected pending events outside the wait set in all 249 event-bearing
+waits. In contrast, the five Universe graph processes reported 1,457
+waits across four launches, including 1,437 with event arrays and
+27,286 positions in total. None observed a pending event. The index
+reused an unchanged generation in 1,297 waits, all with empty readiness.
+Exclude 46 unprefixed reports outside the five named graph processes.
+The counters capture observations during waits, not every transition
+between waits.
+
+| Rate | Policy | Complete median / p95 (ms) | Timeout median / p95 (ms) | CPU (s) |
+| --- | --- | ---: | ---: | ---: |
+| 10 Hz | Stock | 3.101 / 4.579 | 41.985 / 42.754 | 3.315 |
+| 10 Hz | Index | 3.374 / 4.714 | 42.083 / 42.836 | 3.273 |
+| 20 Hz | Stock | 2.866 / 3.478 | 41.795 / 42.239 | 3.274 |
+| 20 Hz | Index | 2.823 / 3.982 | 41.770 / 42.332 | 3.223 |
+
+The index improved complete-group medians in one of six pairs at 10 Hz
+and three of six at 20 Hz. It improved complete p95 in two pairs at
+each rate. CPU was lower in nine of twelve pairs, but launch overhead
+is included. All 28 Universe launches verified 60 input views with zero
+copies and 24 outputs each. Minimum host MemAvailable was 14,933 MiB
+during measurement and 14,928 MiB during the diagnostic build.
+
+Keep stock for this workload. The synthetic unread case exposed a real
+scan cost, but this graph never exercised it in the diagnostic runs.
+The experiment does not isolate the cause of the slower tails. Revisit
+the index if deployment traces show frequent pending events elsewhere
+in a context. For this graph, profile data delivery and callback work
+before changing the event algorithm.

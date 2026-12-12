@@ -1,0 +1,51 @@
+--- a/context.cpp
++++ b/context.cpp
+@@ -13,2 +13,3 @@
+ #include <chrono>
++#include <cstdio>
+ #include <cstring>
+@@ -284,2 +285,10 @@
+   std::vector<size_t> ready_slots;
++  // Count once per wait, even when the generation changes during a wakeup.
++  size_t waits = 0, with_events = 0, positions = 0, pending = 0, outside = 0, reused = 0;
++  ~LocalWaitSet()
++  {
++    std::fprintf(stderr,
++      "event_check waits=%zu with_events=%zu positions=%zu pending=%zu outside=%zu reused=%zu\n",
++      waits, with_events, positions, pending, outside, reused);
++  }
+   WaitSignal signal;
+@@ -321,3 +330,10 @@
+   const bool indexed = true;
+-  auto & slots = static_cast<LocalWaitSet *>(set)->ready_slots;
++  auto & stats = *static_cast<LocalWaitSet *>(set);
++  auto & slots = stats.ready_slots;
++  ++stats.waits;
++  if (events && events->event_count) {
++    ++stats.with_events;
++    stats.positions += events->event_count;
++  }
++  bool saw_pending = false, saw_outside = false, saw_reuse = false;
+   uint64_t generation = 0;
+@@ -328,3 +344,9 @@
+     const auto now = s->event_generation.load(std::memory_order_relaxed);
+-    if (current && generation == now) return;
++    if (current && generation == now) {
++      if (events->event_count && !saw_reuse) {
++        ++stats.reused;
++        saw_reuse = true;
++      }
++      return;
++    }
+     slots.clear();
+@@ -333,2 +355,10 @@
+         if (event_ready(events->events[i])) slots.push_back(i);
++      if (events->event_count && !saw_pending) {
++        ++stats.pending;
++        saw_pending = true;
++      }
++      if (events->event_count && slots.empty() && !saw_outside) {
++        ++stats.outside;
++        saw_outside = true;
++      }
+     }

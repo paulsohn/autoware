@@ -16,6 +16,8 @@ assert '-O3' in args and '-DNDEBUG' in args
 variants = {'pending': ('pending',), 'baseline': ()}
 if '--index' in sys.argv:
     variants = {'index': ('pending', 'index')}
+if '--observed' in sys.argv:
+    variants = {'observed': ('pending', 'index', 'universe')}
 for arm, patches in variants.items():
     out = root / 'build/dispatch/pending' / arm
     out.mkdir(parents=True, exist_ok=True)

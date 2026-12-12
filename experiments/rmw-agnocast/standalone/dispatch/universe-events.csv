@@ -1,0 +1,17 @@
+rate,round,role,sets,min_mib,waits,with_events,positions,pending,outside,reused
+nominal,1,component_container,2,15041,69,66,3336,0,0,61
+nominal,1,sync_standalone_cie,3,15041,104,102,2338,0,0,75
+nominal,1,static_transform_publisher,1,15041,2,2,8,0,0,1
+nominal,1,sync_fixture,2,15041,220,220,1324,0,0,218
+nominal,2,component_container,2,15037,69,66,3336,0,0,61
+nominal,2,sync_standalone_cie,3,15037,104,102,2338,0,0,75
+nominal,2,static_transform_publisher,1,15037,2,2,8,0,0,1
+nominal,2,sync_fixture,2,15037,217,217,1306,0,0,215
+double,1,component_container,2,15068,69,66,3336,0,0,61
+double,1,sync_standalone_cie,3,15068,104,102,2338,0,0,75
+double,1,static_transform_publisher,1,15068,2,2,8,0,0,1
+double,1,sync_fixture,2,15068,159,159,958,0,0,157
+double,2,component_container,2,15194,69,66,3336,0,0,61
+double,2,sync_standalone_cie,3,15194,104,102,2338,0,0,75
+double,2,static_transform_publisher,1,15194,2,2,8,0,0,1
+double,2,sync_fixture,2,15194,161,161,970,0,0,159
