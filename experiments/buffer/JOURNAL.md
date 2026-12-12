@@ -7933,3 +7933,122 @@ Require recovery without touching the live writer, then compare match
 and deadline transitions with production under concurrent churn.
 The measured CPU benefit is mostly at launch, and does not justify
 a persistent divergence between graph queries and event listeners.
+
+## 2026-12-12 — Replay recorded traffic through concurrent Autoware branches
+
+The earlier three-LiDAR tests controlled message geometry. Here the laptop's
+sample-rosbag drives three real Universe crop components, concatenate/time
+sync, Euclidean clustering and multi-object tracking while Core gyro
+odometry and stop filtering run alongside them. A separate rosbag2 process
+records the merged cloud and a GNSS trajectory fixture to default MCAP.
+This exercises traffic and scheduling. It cannot establish driving accuracy.
+
+Use the existing Release perception/tracker and dispatch overlays from the
+Universe CPU experiment, including the production full-scan baseline and
+control rclcpp. Reuse the Docker runtime copy with UID 65534 because the
+login UID failed to start the graph watch. Keep the 1200 MiB container
+limit and sequential host memory guard. Use the local sample bag and
+sample-map-rosbag under ~/autoware_data, host NumPy, PyYAML and proj.
+
+The gyro odometer needed logging_demo/srv/config_logger.hpp. Stage the
+logging_demo 0.37.9 source from the local RCR checkout in the Bazel cache.
+The demo executable also needs example_interfaces, absent in this root.
+Build only the service from that package using colcon. No Bazel binaries
+or compiler cache are involved. The service digest is checked at staging.
+
+```bash
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+x=experiments/rmw-agnocast/standalone/road
+b=build/road
+bash "$x/stage.sh" ~/.cache/bazel/_bazel_*/*/external/logging_demo+
+experiments/buffer/run-lyrical.sh bash "$x/build.sh"
+OPENBLAS_NUM_THREADS=1 /usr/bin/python3 "$x/prepare.py"
+bash build/dispatch/runtime.sh --stripped bash "$x/run.sh" standalone "$b/road-a" 285 fine
+experiments/buffer/run-lyrical.sh bash "$x/run.sh" check "$b/road-a" 285
+```
+
+Use a new output directory for each run. Substitute coarse for fine to
+change only the clustering adapter voxel size from 0.25 m to 0.5 m.
+For cyclone and zenoh omit --stripped and change standalone to the mode.
+Only standalone uses the CIE synchronizer. The others run the ordinary
+synchronizer. Compare whole configurations, never attribute the difference
+to middleware alone. Native Agnocast has no equivalent source and recorder
+in this fixture. No native ratio can be inferred.
+
+The packet adapter approximates VLP16 and VLS128 firing angles at block
+resolution using Nebula calibration and sample-kit transforms. It skips
+deskew, matches unique side scans within 50 ms of each top stamp, then
+uses the top bag reception time for the entire triple. The input has
+299 left, 299 right and 288 top scans. Only 285 triples qualify. The
+remaining scans are excluded before replay. IMU and velocity use bag
+reception times because sensor headers use another epoch. The fixture
+rotates IMU vectors and supplies twist in an odometry envelope. A static
+map transform, fixed cluster footprints and a sliding GNSS reference
+stand in for pose estimation, shape estimation and planning. The largest
+distance to a map vertex was 17.36 m. There is no route planner, control
+loop, camera inference or physical sensor driver in this test.
+
+Measure wall time from the source beginning to read a triple through
+materialization in the Python callback. This includes file access, ROS
+publication, copies and scheduling. The tracking measurement also includes
+projection, voxel selection, clustering and detection conversion. CPU is
+cgroup time over the replay window including source and recorder.
+Check every merged width independently against the strict crop bounds,
+match stage stamps, deserialize MCAP, compare cloud CRCs with the live
+adapter and count nonempty reference trajectories. Missing output fails
+the run even when every recorded cloud is valid.
+
+Run the whole matrix with a fresh directory, or pass a list of cases.
+
+```bash
+bash "$x/matrix.sh" "$b/matrix"
+bash "$x/matrix.sh" "$b/repeat" fine-standalone coarse-cyclone coarse-zenoh
+```
+
+The 40 ms smoke run tripped the cloud assertion. At 80 ms the short
+standalone run delivered 40/40 and the following full runs used 80 ms.
+Do not interpret this as a guarantee. Even at 80 ms the first coarse
+Cyclone run produced two fragments of 22,602 and 133,254 points with
+the same stamp and the harness aborted. The first coarse Zenoh run
+delivered 285 live clouds and cluster messages, 280 tracking outputs
+and recorded 283 clouds and 812 references. The first fine standalone
+run recorded all 285 clouds and 825 references but returned only 230
+cluster and tracking messages. The cluster subscription uses keep-last
+one. Large delays coincide with the losses, but the precise source of
+the delay and where each loss occurred are unresolved.
+
+The IMU and velocity fixtures sent 848 and 868 samples during each
+complete replay. Gyro odometry produced 825 fused samples and the stop
+filter returned 825. Startup diagnostics reported missing inputs before
+replay began. The synchronizer reported 855 input views and zero input
+copies on the complete standalone runs. Python endpoints materialize
+messages, so this is not a zero-copy claim for the whole graph.
+
+Cross-run CRCs differed on frame 213 even though all successful fine
+runs had identical per-frame cluster and track counts. Reassembling
+the cropped input blocks explained the difference. The left and right
+blocks exchanged order behind the top block. The checker now accepts
+all six sensor orders while still requiring the recording to match the
+live cloud byte CRC for that run.
+
+All three failed cases passed on the unchanged repeat. This table includes
+only complete runs, one per configuration. Each delivered 37,341,060
+merged points, 285 tracking outputs and 285 recorded clouds plus 825
+recorded references. Per-frame cluster and track counts agreed across
+the three stacks at each grid size. The two grid sizes yield different
+objects. Times are in milliseconds, median / p95, with CPU in seconds.
+
+| Grid | Stack | Attempt | Cloud | Tracking | CPU |
+| --- | --- | --- | --- | --- | --- |
+| 0.25 m | rmw_agnocast | 2 | 15.0 / 25.1 | 70.9 / 141.1 | 26.52 |
+| 0.25 m | Cyclone DDS | 1 | 28.3 / 41.9 | 86.4 / 155.5 | 29.26 |
+| 0.25 m | Zenoh | 1 | 16.4 / 22.2 | 75.6 / 107.2 | 24.79 |
+| 0.50 m | rmw_agnocast | 1 | 19.8 / 27.6 | 36.4 / 50.2 | 13.82 |
+| 0.50 m | Cyclone DDS | 2 | 22.4 / 30.4 | 39.3 / 56.7 | 16.21 |
+| 0.50 m | Zenoh | 2 | 14.2 / 18.0 | 30.5 / 40.5 | 13.11 |
+
+Three failures in nine launches warrant repeated runs with stage-specific
+queue and scheduling traces before a performance ranking. Keep the fine
+case as a stress test. A successful replay alone does not establish
+reliable delivery under load.
