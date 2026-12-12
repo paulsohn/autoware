@@ -47,10 +47,11 @@ if [[ ${3:-} == reuse-completion-trace || ${3:-} == reuse-pair-trace ]]; then
   if [[ $3 == reuse-pair-trace ]]; then export SYNC_COMPLETION=completion-pair; fi
   set -- "$1" "$backend" reuse-fast-trace
 fi
+if [[ ${3:-} == reuse-executor-trace ]]; then export SYNC_COMPLETION=executors; fi
 out="$u/${1:-results}"
 mkdir "$out"
 second=buffered
-if [[ ${SYNC_COMPLETION:-} == completion-pair ]]; then second=deferred; fi
+if [[ ${SYNC_COMPLETION:-} == completion-pair || ${SYNC_COMPLETION:-} == executors ]]; then second=deferred; fi
 if [[ ${3:-} == reuse-*trace ]]; then mkdir "$out/control" "$out/$second"; fi
 for ((round=1; round<=rounds; ++round)); do
   rates=(nominal double)
@@ -73,6 +74,17 @@ for ((round=1; round<=rounds; ++round)); do
     rates=(double)
     arms=(standalone fast)
     if ((round % 2 == 0)); then arms=(fast standalone); fi
+  fi
+  if [[ ${3:-} == reuse-executor-trace ]]; then
+    rates=(double)
+    case $round in
+      1) arms=(cie single two) ;;
+      2) arms=(two single cie) ;;
+      3) arms=(single two cie) ;;
+      4) arms=(cie two single) ;;
+      5) arms=(two cie single) ;;
+      6) arms=(single cie two) ;;
+    esac
   fi
   for rate in "${rates[@]}"; do
     unset SYNC_DOUBLE_RATE

@@ -8,6 +8,7 @@ mode=$2
 shift 2
 launch=$u/dual-history-reuse/sink.launch.py
 if [[ -n ${SYNC_COMPLETION:-} ]]; then launch=$u/$SYNC_COMPLETION/sink.launch.py; fi
+if [[ ${SYNC_COMPLETION:-} == executors ]]; then export SYNC_RECEIVER_EXECUTOR=$arm; fi
 unset SYNC_DEFER_POINTS
 if [[ $mode == deferred ]]; then
   export SYNC_DEFER_POINTS=1
