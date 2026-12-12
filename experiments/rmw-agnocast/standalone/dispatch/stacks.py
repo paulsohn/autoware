@@ -25,14 +25,14 @@ def trace(base, native, log, latencies):
     poll = 'epoll' if native else 'ppoll'
     detail = base.parent.name in detailed
     extra = ('signal', 'signalled', 'admitted', 'routes', 'active', 'filtered') if detail else ()
-    if base.parent.name == 'pending-timed':
+    if base.parent.name in ('pending-timed', 'switch-timed'):
         extra = (*extra[:4], 'scan', 'scanned', *extra[4:])
     split = base.parent.name in split_batches
     if split:
         extra += ('rmw', 'rcl')
     if base.parent.name in ownership_batches:
         extra += ('result', 'release', 'subs_done', 'other_done', 'released')
-    elif base.parent.name in ('pending-timed', 'release-timed', 'scale-timed', 'groups-timed'):
+    elif base.parent.name in ('switch-timed', 'pending-timed', 'release-timed', 'scale-timed', 'groups-timed'):
         extra += ('result', 'release', 'released')
     for i, row in enumerate(clocks):
         tx, rx, address = map(int, row)
@@ -88,16 +88,52 @@ def stats(samples):
             (median(samples), sorted(samples)[ceil(.95 * len(samples))-1], mean(samples))]
 
 
+def compare_blocks(samples, schedule):
+    """Split samples by the recorded policy and pair adjacent five-frame blocks."""
+    if 'publish_wake' in samples:
+        samples['wake_callback'] = [
+            t - w for t, w in zip(samples['total'], samples['publish_wake'], strict=True)]
+        samples['event_scan'] = samples.pop('scan_scanned')
+    result = {}
+    for key in ('publish_wake', 'event_scan', 'active_filtered', 'queued_wait',
+                'wake_callback', 'total'):
+        if key not in samples:
+            continue
+        assert len(samples[key]) == 50
+        blocks = {}
+        for code, label in [('s', 'always'), ('f', 'counter')]:
+            values = [v for choice, v in zip(schedule[10:].lower(), samples[key], strict=True)
+                      if choice == code]
+            blocks[label] = [median(values[i:i+5]) for i in range(0, 25, 5)]
+            result[label + '_' + key] = values
+        result['saved_' + key] = [
+            a-b for a, b in zip(blocks['always'], blocks['counter'], strict=True)]
+    return result
+
+
 ownership_batches = ('ownership-timed', 'events-timed', 'prefetch-timed')
-split_batches = ('pending-timed', 'initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed',
+split_batches = ('switch-timed', 'pending-timed', 'initial', 'direct-timed', 'release-timed', 'scale-timed', 'groups-timed',
                  *ownership_batches)
 detailed = ('breakdown', 'self-timed', *split_batches)
 output = csv.writer(sys.stdout, lineterminator='\n')
-output.writerow(['batch', 'arm', 'round', 'interval', 'frames', 'p50_us', 'p95_us', 'mean_us'])
+paired_report = all(Path(arg).name.startswith('switch') for arg in sys.argv[1:])
+header = ['batch', 'arm', 'round', 'interval', 'samples' if paired_report else 'frames',
+          'p50_us', 'p95_us', 'mean_us']
+output.writerow(header + (['faster_blocks'] if paired_report else []))
+
+
+def write_stats(batch, arm, trial, key, values):
+    row = [batch, arm, trial, key, len(values), *stats(values)]
+    if paired_report:
+        row.append(sum(v > 0 for v in values) if key.startswith('saved_') else '')
+    output.writerow(row)
+
+
 orders = defaultdict(dict)
 for arg in sys.argv[1:]:
     directory = Path(arg)
-    untraced = ('reference', 'scale', 'groups', 'events', 'prefetch', 'pending', 'pending-small',
+    switching = directory.name in ('switch', 'switch-load', 'switch-timed')
+    untraced = ('switch', 'switch-load', 'reference', 'scale', 'groups', 'events', 'prefetch', 'pending', 'pending-small',
                 'pending-reverse', 'pending-small-reverse')
     if directory.name not in ('pairs', *untraced, *detailed):
         raise ValueError(directory)
@@ -105,6 +141,8 @@ for arg in sys.argv[1:]:
     scaling = directory.name in ('scale', 'scale-timed', 'groups', 'groups-timed')
     detail = directory.name in detailed
     arms = {
+        'switch-load': ('deadline',),
+        'switch': ('large', 'small', 'busy'),
         'self': ('base', 'skip'),
         'direct': ('control-timed', 'direct-timed'),
         'release': ('release-timed', 'release-direct-timed'),
@@ -117,13 +155,28 @@ for arg in sys.argv[1:]:
         'pending-small': ('stock', 'fast'),
     }.get(directory.name.removesuffix('-timed').removesuffix('-reverse'),
           ('separate',) if detail else ('native_separate', 'separate'))
-    rounds = 6 if directory.name in ('pairs', 'reference') else 4
+    rounds = 6 if directory.name in ('pairs', 'reference', 'switch', 'switch-load') else 4
     for arm in arms:
         pooled = defaultdict(list)
         for trial in range(1, rounds + 1):
             base = directory / f'{arm}-10hz-{trial}'
             log = base.with_suffix('.log').read_text().splitlines()
             cpp = 'control-timed' if timed else 'control'
+            if switching:
+                cpp = 'release-timed' if timed else 'control'
+                count = 0 if arm == 'small' else 64
+                assert log.count(f'idle_subscriptions={count}') == 1
+                assert log.count(f'idle_handlers={count*2}') == 1
+                assert 'Verified benchmark libraries: librmw_agnocast.so' in log
+                schedule, = [line.split('=')[1] for line in log if line.startswith('scan_choices=')]
+                order = 'sssssfffff' if trial % 2 else 'fffffsssss'
+                assert schedule.lower() == order * 6, base
+                if arm == 'deadline':
+                    traffic, = [line for line in log if line.startswith('deadline_callbacks=')]
+                    calls, misses = (int(item.split('=')[1]) for item in traffic.split())
+                    assert 100 <= calls <= misses
+                else:
+                    assert schedule[10:] == (order.upper() if arm == 'busy' else order) * 5, base
             if directory.name.startswith('pending'):
                 count = 0 if directory.name.startswith('pending-small') else 64
                 assert log.count(f'idle_subscriptions={count}') == 1
@@ -163,6 +216,8 @@ for arg in sys.argv[1:]:
                 if directory.name == 'pending-timed':
                     folder = 'baseline' if arm == 'stock' else 'pending'
                     hooks = f'/ws/build/dispatch/pending/{folder}-timed'
+                if switching:
+                    hooks = '/ws/build/dispatch/switch/timed'
                 if arm == 'skip':
                     hooks = '/ws/build/dispatch/stacks/skip'
                 assert any(f'libagnocast.so => {hooks}/libagnocast.so' in line for line in log)
@@ -179,12 +234,14 @@ for arg in sys.argv[1:]:
                         samples[key].append(value)
             else:
                 samples['total'] = latencies[10:]
+            if switching:
+                samples = compare_blocks(samples, schedule)
             for key, values in samples.items():
-                assert len(values) == 50
-                output.writerow([directory.name, arm, trial, key, len(values), *stats(values)])
+                assert len(values) == (5 if key.startswith('saved_') else 25 if switching else 50)
+                write_stats(directory.name, arm, trial, key, values)
                 pooled[key].extend(values)
         for key, values in pooled.items():
-            output.writerow([directory.name, arm, 'pooled', key, len(values), *stats(values)])
+            write_stats(directory.name, arm, 'pooled', key, values)
 
         if directory.name.startswith('pending') and not timed:
             size = directory.name.removesuffix('-reverse')

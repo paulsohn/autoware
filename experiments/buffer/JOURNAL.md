@@ -5856,3 +5856,95 @@ workload establishes an end-to-end median gain. Next use a within-process
 comparison of the wait path on a fixed graph, alternating the scan policy
 across blocks. Separate time before wake from time after wake, and
 measure busy event traffic as well as the idle case.
+
+## 2026-12-12 — Alternate event scanning within a running reader
+
+The previous separate-process results varied with launch order. Reuse
+the private pending and pending-timed builds, Release CIE fixture, pinned
+CPUs and Lyrical runner above. Start from fresh switch, switch-probe and
+switch-load output directories under build/dispatch. Run serially.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+e=experiments/rmw-agnocast/standalone/dispatch
+b=build/dispatch/switch
+mkdir -p "$b/results"
+experiments/buffer/run-lyrical.sh python3 "$e/build-switch.py"
+experiments/buffer/run-lyrical.sh python3 "$e/build-scale.py" switch-probe
+bash "$e/run.sh" "$b/results/switch-timed" switch-timed
+bash "$e/run.sh" "$b/results/switch" switch
+experiments/buffer/run-lyrical.sh python3 "$e/build-scale.py" switch-load
+bash "$e/run.sh" "$b/results/switch-load" switch-load
+python3 "$e/stacks.py" "$b/results"/{switch-timed,switch,switch-load} > "$b/switch.csv"
+```
+
+Both policies use the same pending-counter binary and maintain the count.
+Always scans the events and filters each handle. Counter skips the scan
+and clears the event slots when no status is pending. This measures the
+choice inside rmw_wait. It does not measure the cost of introducing the
+counter, changing Context layout or deploying another binary.
+
+Switch every five data returns. Guards and event-only wakes do not
+advance the schedule. Audit the sequence per worker on thread exit.
+Alternate the first policy between launches. Discard the first ten frames,
+leaving five adjacent block pairs and 25 samples per policy per launch.
+In the [results](../rmw-agnocast/standalone/dispatch/switch.csv), saved
+rows summarize paired differences between block medians in µs (always
+minus counter). Positive favors the counter. Other rows pool frame
+samples. The pairs share a process and are not independent trials.
+
+All runs use the same 10 Hz active Path stream with default callbacks.
+Small adds no idle subscriptions. Large adds 64 and verifies 128 default
+handlers. Busy keeps those readers and creates one raw matched event
+outside the CIE wait set. Leave its status unread, verify pending state
+at each measured data return, then take and check the match. This forces
+a scan even though the active wait set has no event to deliver.
+
+Four traced launches per graph gave 20 adjacent block pairs. On large
+the median paired saving inside the readiness scan was 5.551 µs
+(20/20 pairs faster), with 4.649 µs from queue insertion to wait return
+and 5.095 µs from poll wake to callback (14/20). Publish to wake changed
+by −0.656 µs. On small the median scan saving was 0.796 µs (20/20).
+With an unread status it was −0.235 µs and wake to callback changed by
+−0.021 µs. The wake timestamp is the return from ppoll, not a kernel
+scheduler timestamp. The scan interval includes instrumentation overhead.
+
+The separate deadline workload adds a publisher on a different topic
+to the large graph. Publish once with a 37 ms offered deadline. Dispatch
+the resulting repeated deadline misses through the active group and
+verify cumulative count changes. Unlike the unread match, these events
+are consumed as they occur. This tests concurrent event traffic without
+forcing pending status at every data return.
+
+Untraced publish-to-callback latency in µs, six launches per workload.
+Each policy has 150 measured frames. Launch wins compare the two medians
+of 25 samples in the same reader. Block wins compare adjacent groups of
+five. Pooled medians and the median of paired differences answer
+different questions.
+
+| Workload | Always median / p95 | Counter median / p95 | Counter launch wins | Block wins |
+| --- | ---: | ---: | ---: | ---: |
+| Large | 77.635 / 131.326 | 75.892 / 132.718 | 6/6 | 19/30 |
+| Small | 68.222 / 118.271 | 71.234 / 122.279 | 1/6 | 11/30 |
+| Busy | 80.826 / 162.433 | 77.946 / 116.969 | 3/6 | 17/30 |
+| Deadline | 58.469 / 109.985 | 54.863 / 110.366 | 4/6 | 15/30 |
+
+Median within-launch savings were 5.856, −1.048, −0.240 and 1.793 µs
+respectively. The busy control had a large pooled p95 difference even
+though both policies scanned. Do not claim a tail improvement. Every
+deadline launch verified 162 callbacks and 162 misses. All 36 launches
+passed frame, address, cadence, mapping and schedule checks. Minimum host
+MemAvailable during measurement was 15337 MiB. Six earlier reports
+(stacks, self-timed, return, scaling, ownership, pending) reproduced
+byte-for-byte.
+
+The large idle graph shows a repeatable local saving. Keep this private
+until an event-count threshold is tested at intermediate sizes. Compare
+against the original RMW without counter maintenance and include a
+same-policy control for periodic noise. Fixed five-frame blocks may line
+up with unrelated activity. This test does not establish a production
+threshold or a reduction in the gap to native Agnocast.

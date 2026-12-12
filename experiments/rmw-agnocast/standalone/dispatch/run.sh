@@ -6,8 +6,9 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch, prefetch-timed, pending, pending-reverse, pending-small, pending-small-reverse or pending-timed} in
-  candidate|lean|inline) rounds=6 ;;
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle, matched, stacks, detail, initial, reference, self, self-timed, direct, direct-timed, release-timed, scale, scale-timed, groups, groups-timed, ownership-timed, events, events-timed, prefetch, prefetch-timed, pending, pending-reverse, pending-small, pending-small-reverse pending-timed, switch, switch-load or switch-timed} in
+  switch-timed) rounds=4 ;;
+  switch-load|switch|candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
   pending|pending-reverse|pending-small|pending-small-reverse|pending-timed|prefetch|prefetch-timed|events|events-timed|ownership-timed|groups|groups-timed|scale|scale-timed|initial|detail|self-timed|direct-timed|release-timed) rounds=4 ;;
@@ -21,7 +22,18 @@ for ((round=1; round<=rounds; ++round)); do
   if [[ $2 == inline* ]]; then base=baseline${2#inline}; fi
   arms=("$base" "$2")
   if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=("$2" "$base"); fi
-  if [[ $2 == pending* ]]; then
+  if [[ $2 == switch-load ]]; then
+    arms=(deadline)
+  elif [[ $2 == switch* ]]; then
+    case $round in
+      1) arms=(large busy small) ;;
+      2) arms=(busy small large) ;;
+      3) arms=(small large busy) ;;
+      4) arms=(small busy large) ;;
+      5) arms=(large small busy) ;;
+      6) arms=(busy large small) ;;
+    esac
+  elif [[ $2 == pending* ]]; then
     arms=(stock fast)
     offset=0
     if [[ $2 == *-reverse ]]; then offset=1; fi
@@ -173,6 +185,24 @@ for ((round=1; round<=rounds; ++round)); do
         fi
       fi
       probe=/ws/build/standalone/release-cie/probe/path_benchmark
+      if [[ $3 == switch* ]]; then
+        probe=$dispatch/switch-probe/path_benchmark
+        if [[ $3 == switch-load ]]; then probe=$dispatch/switch-load/path_benchmark; fi
+        export PATH_IDLE_COUNT=64 PATH_EVENTS=defaults PATH_BUSY=0 PATH_ORDER=forward
+        export PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
+        if [[ $1 == small ]]; then export PATH_IDLE_COUNT=0; fi
+        if [[ $1 == busy ]]; then export PATH_BUSY=1; fi
+        if (($8 % 2 == 0)); then export PATH_ORDER=reverse; fi
+        cpp=control
+        folder=$dispatch/switch/plain
+        if [[ $3 == switch-timed ]]; then
+          cpp=release-timed
+          folder=$dispatch/switch/timed
+          export PATH_BENCH_STACK=$folder
+        fi
+        export PATH_BENCH_EXPECT_RMW=$folder/librmw_agnocast.so
+        export LD_LIBRARY_PATH="$folder:$LD_LIBRARY_PATH"
+      fi
       if [[ $3 == pending* ]]; then
         probe=$dispatch/events/path_benchmark
         export PATH_IDLE_COUNT=64 PATH_EVENTS=defaults PATH_BENCH_WRITER_CPU=$4 PATH_BENCH_READER_CPU=$5
@@ -223,6 +253,6 @@ for ((round=1; round<=rounds; ++round)); do
       if [[ -n ${rcl:-} ]]; then ldd "$probe" | grep -F "librcl.so => $rcl/"; fi
       python3 experiments/rmw-agnocast/path-case.py "$probe" \
         /ws/build/rehearsal-confirm/libagnocast_heaphook.so "$mode" "$2"
-    ' bash "$tag" "$prefix" "$2" "${WRITER_CPU:-4}" "${SEPARATE_CPU:-5}" "${SIBLING_CPU:-20}" "${TRACE_IDLE:-0}" >"$prefix.log" 2>&1 || { tail -12 "$prefix.log"; exit 1; }
+    ' bash "$tag" "$prefix" "$2" "${WRITER_CPU:-4}" "${SEPARATE_CPU:-5}" "${SIBLING_CPU:-20}" "${TRACE_IDLE:-0}" "$round" >"$prefix.log" 2>&1 || { tail -12 "$prefix.log"; exit 1; }
   done
 done

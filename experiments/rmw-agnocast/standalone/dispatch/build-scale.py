@@ -9,7 +9,7 @@ build = root / 'build/standalone/release-cie/probe'
 target = Path('CMakeFiles/path_benchmark.dir')
 src = root / 'src/agnocast_rmw_loan_probe'
 variant, = sys.argv[1:]
-assert variant in ('scaling', 'groups', 'events')
+assert variant in ('scaling', 'groups', 'events', 'switch-probe', 'switch-load')
 out = root / 'build/dispatch' / variant
 out.mkdir()
 text = (src / 'path_benchmark.cpp').read_text()
@@ -24,7 +24,7 @@ addition = r'''
       [](Path::ConstSharedPtr) { throw std::runtime_error("unexpected idle message"); }));
   }
   std::fprintf(stderr, "idle_subscriptions=%zu\n", idle.size());'''
-if variant == 'events':
+if variant in ('events', 'switch-probe', 'switch-load'):
     # Sensitivity check only. Preserve defaults on the active stream.
     addition = r'''
   const int count = std::stoi(std::getenv("PATH_IDLE_COUNT"));
@@ -65,6 +65,48 @@ if variant == 'groups':
   }
   std::fprintf(stderr, "layout=%s\n", split ? "split" : "shared");
   std::fprintf(stderr, "idle_subscriptions=%zu\n", idle.size());'''
+if variant == 'switch-load':
+    # Publish once. Repeated offered deadline misses exercise real event
+    # delivery in the active group without a second stream of data callbacks.
+    addition += r'''
+  int misses = 0;
+  int callbacks = 0;
+  rclcpp::PublisherOptions options_deadline;
+  options_deadline.event_callbacks.deadline_callback = [&](auto & status) {
+    misses += status.total_count_change;
+    check(misses == status.total_count, "lost deadline change");
+    ++callbacks;
+  };
+  auto pulse = node->create_publisher<Path>(
+    "/path_deadline", rclcpp::QoS(4).deadline(37ms), options_deadline);
+  auto first = pulse->borrow_loaned_message();
+  pulse->publish(std::move(first));'''
+    end = '  receiver.run();'
+    index = text.index(end, text.index(marker))
+    text = text[:index] + end + r'''
+  check(callbacks >= 100, "insufficient deadline traffic");
+  std::fprintf(stderr, "deadline_callbacks=%d misses=%d\n", callbacks, misses);''' + text[index + len(end):]
+if variant == 'switch-probe':
+    # A raw match handle is outside CIE's wait set. Its unread status forces
+    # the conservative scan without changing the graph or adding callbacks.
+    addition += r'''
+  rmw_event_t match = rmw_get_zero_initialized_event();
+  const bool busy = std::string(std::getenv("PATH_BUSY")) == "1";
+  if (busy) {
+    auto handle = rcl_subscription_get_rmw_handle(sub->get_subscription_handle().get());
+    check(rmw_subscription_event_init(&match, handle, RMW_EVENT_SUBSCRIPTION_MATCHED) ==
+          RMW_RET_OK, "register raw match");
+  }'''
+    end = '  receiver.run();'
+    index = text.index(end, text.index(marker))
+    text = text[:index] + end + r'''
+  if (busy) {
+    bool taken = false;
+    rmw_matched_status_t status{};
+    check(rmw_take_event(&match, &status, &taken) == RMW_RET_OK && taken &&
+          status.total_count == 1, "expected one unread match");
+    check(rmw_event_fini(&match) == RMW_RET_OK, "match cleanup");
+  }''' + text[index + len(end):]
 text = text.replace(marker, marker + addition)
 source = out / 'path_benchmark.cpp'
 source.write_text(text)
