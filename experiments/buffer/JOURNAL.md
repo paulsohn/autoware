@@ -6604,3 +6604,113 @@ All 48 launches verified 4,992 outputs with metadata in total, including
 remained at the end of verification. Minimum host MemAvailable was
 14,847 MiB during measurement and 14,699 MiB during the new builds.
 No production package or archived benchmark data changed.
+
+## 2026-12-12 — Time shared delivery and private copying on the same cloud
+
+Start with the sustained 104-group view setup above, including both
+native and standalone Release overlays. The two new private executables
+use the existing native collector_view and RMW agnocast_host_view paths.
+Time the first point in the final receive callback after extracting the
+header stamp (T1). Construct a private PointCloud2 using its ordinary
+C++ copy constructor in make_shared and read the same ROS clock again
+(T2). The source group stamp T0 is taken just before the first sensor
+publishes. Both ages include cropping and synchronization. T1 is the
+application's observation of a readable view, not a timestamp inside
+the transport. T2 includes allocating a shared pointer and copying the
+message metadata and payload. The elapsed interval includes any
+preemption. It does not measure the ordinary CPU subscription's
+internal copy in isolation.
+
+Lyrical Buffer copy construction calls clone. HostCloudView::clone
+returns a CPU implementation. After T2, require the CPU backend,
+different byte storage, identical bytes and matching message fields.
+Then check the original view against every expected transformed point
+and verify collection metadata as before. Keep all per-cloud console
+output outside the timed stream. The extra checks still consume CPU
+after T2, so this condition can affect later samples.
+
+Use fresh build directories dual-history and native-dual-history under
+build/dispatch/universe. Keep the same short native executor wait,
+CIE synchronizers, stripped standalone runtime and reversed stack and
+rate order on even rounds as in the previous comparison.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+u=build/dispatch/universe
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --dual-history
+experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" --native-dual-history
+bash "$e/compare-history.sh" results dual
+python3 "$e/compare-history.py" "$u/native-dual-history/results" --dual > "$e/compare-history-dual.csv"
+```
+
+In the dual CSV, full and partial ages end at T1. The ready columns end
+at T2. Copy columns summarize T2 minus T1 computed per cloud before
+pooling. Use nearest-rank p95. The original view-only and ordinary CPU
+controls were measured in earlier batches. Reanalyzing their logs with
+the updated analyzer reproduced both tracked CSVs byte for byte.
+A synthetic nonadditive median check (readable ages 100, 200, 300 ns
+and ready ages 400, 220, 310 ns) gave the correct paired median cost
+of 20 ns. Removing, duplicating or reversing a timestamp in a log in
+memory caused the analyzer to reject that sample set.
+
+Late complete-cloud results (groups 73–104, 96 complete samples per
+stack and rate). Each entry gives the median / p95. Both control ages
+and paired ages are measured from group start.
+
+| Hz | Stack | View only (ms) | Dual T1 (ms) | Explicit copy (µs) | Dual T2 (ms) | Ordinary CPU (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 10 | Native | 1.262 / 1.477 | 1.252 / 1.585 | 53.6 / 77.8 | 1.298 / 1.632 | 1.305 / 1.517 |
+| 10 | RMW | 1.409 / 1.719 | 1.418 / 1.721 | 47.3 / 386.4 | 1.467 / 1.943 | 1.438 / 1.895 |
+| 20 | Native | 1.204 / 1.467 | 1.221 / 1.486 | 42.2 / 67.8 | 1.265 / 1.543 | 1.262 / 1.564 |
+| 20 | RMW | 1.264 / 1.521 | 1.321 / 1.646 | 48.2 / 351.0 | 1.376 / 1.776 | 1.349 / 1.727 |
+
+The median gap was already present at T1. RMW/native T1 median ratios
+were 1.133 and 1.081, compared with T2 ratios 1.130 and 1.088.
+T1 p95 ratios of 1.086 and 1.108 increased to 1.190 and 1.151 at T2.
+Only three of six paired T2 p95 comparisons per rate fell within 1.2×.
+The ordinary CPU control was faster at pooled p95 than explicit copying
+in each condition. Separate launch batches do not establish a causal
+advantage. Timeout-group copy medians were 27–34 µs for 512 KiB,
+versus 42–54 µs on complete 768 KiB clouds.
+
+Every standalone launch had one late complete copy above 300 µs, on
+zero-based sequence 98, 100 or 102. No native late copy exceeded that
+threshold. This descriptive threshold was chosen after seeing the
+samples. Six events in 96 observations can determine the p95. Inspect
+the per-launch worst copy separately from the aggregate distribution.
+Repeat two rounds per rate with a reader-thread minor fault counter
+around the two timestamps, excluding those diagnostic runs from the
+table. Fail the diagnostic on a major fault.
+
+```bash
+for opt in dual-history native-dual-history; do
+  experiments/buffer/run-lyrical.sh python3 "$e/build-sink.py" "--$opt" --copy-faults
+done
+bash "$e/compare-history.sh" results dual faults
+python3 "$e/copy-tail.py" "$u" > "$e/copy-tail.csv"
+```
+
+Each of the four diagnostic standalone runs recorded minor faults on
+exactly its slowest late complete copy. At 10 Hz the two copies took
+263 and 280 µs with 128 faults each. At 20 Hz they took 435 and 416 µs
+with 192 faults each. All other late complete copies, including every
+native one, had zero faults. The diagnostic peak shifted to sequence
+90 or 94. These counters cover the copying thread and both clock reads.
+They cannot attribute faults to a particular address or prove the
+uninstrumented spikes had identical causes. Do not transfer this
+finding to the ordinary CPU take path without measuring it directly.
+
+The next useful control is to reuse a preallocated private destination
+and compare with ordinary copy construction, tracking faults, byte
+identity and ownership. Investigate the gap before T1 separately with
+matched publisher and callback stage timings. No RMW or executor
+implementation change follows from these measurements.
+
+The 24 timed and eight diagnostic launches verified 3,328 output
+groups with metadata and 8,320 synchronizer input views. No output
+view remained live after verification. Minimum host MemAvailable was
+14,820 MiB during runs and 14,618 MiB during builds.

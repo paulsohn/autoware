@@ -16,14 +16,16 @@ if [[ $1 == inside ]]; then
     fixture=retention
   fi
   if [[ $arm == hold || $arm == release ]]; then fixture=retention; fi
-  if [[ $arm == cpu || $arm == view || $arm == hold || $arm == release ]]; then
+  if [[ $arm == dual || $arm == cpu || $arm == view || $arm == hold || $arm == release ]]; then
     export SYNC_SINK_BACKEND=$arm
     echo "sink_backend=$arm"
     arm=baseline
   fi
   if [[ ${3:-} == history ]]; then
     fixture=history
+    if [[ ${SYNC_SINK_BACKEND:-} == dual ]]; then fixture=dual-history; fi
     if [[ $arm == baseline && ${SYNC_SINK_BACKEND:-} == cpu ]]; then fixture=cpu-history; fi
+    if [[ ${5:-} == faults ]]; then fixture=$fixture-faults; fi
     arm=$4
   fi
   prefix=$(mktemp -d)

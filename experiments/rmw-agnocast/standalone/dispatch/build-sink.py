@@ -8,9 +8,13 @@ src = Path('/ws/src/universe_sync_benchmark')
 build = Path('/ws/build/universe-pipeline/obj/universe_sync_benchmark')
 target = Path('CMakeFiles/sync_fixture.dir')
 out = Path('/ws/build/dispatch/universe/sink')
+probe = '--copy-faults' in sys.argv
+if probe:
+    sys.argv.remove('--copy-faults')
 cpu = sys.argv[1:] in (['--cpu-history'], ['--native-cpu-history'])
-native = sys.argv[1:] in (['--native-history'], ['--native-cpu-history'])
-long_run = native or cpu or sys.argv[1:] == ['--history']
+dual = sys.argv[1:] in (['--dual-history'], ['--native-dual-history'])
+native = sys.argv[1:] in (['--native-history'], ['--native-cpu-history'], ['--native-dual-history'])
+long_run = native or cpu or dual or sys.argv[1:] == ['--history']
 retention = long_run or sys.argv[1:] == ['--retention']
 if retention:
     out = out.with_name('history' if long_run else 'retention')
@@ -19,6 +23,11 @@ if native:
     out = out.with_name('native-history')
 if cpu:
     out = out.with_name('native-cpu-history' if native else 'cpu-history')
+if dual:
+    out = out.with_name('native-dual-history' if native else 'dual-history')
+if probe:
+    assert dual
+    out = out.with_name(out.name + '-faults')
 out.mkdir()
 text = (src / 'fixture.cpp').read_text()
 sub = '  auto sub = node->create_subscription<Cloud>("/output", qos, receive);'
@@ -48,6 +57,29 @@ if native:
     if not cpu:
         text = text.replace(marker, 'receive(native_sync::collector_view(std::move(loan)));')
     text = text.removeprefix('#include "host_cloud_view.hpp"\n')
+if dual:
+    marker = '    arrival[stamp] = node->now().nanoseconds() - stamp;'
+    assert text.count(marker) == 1
+    text = text.replace('  auto receive = [&](Cloud::ConstSharedPtr c) {',
+                        '  std::map<int64_t, int64_t> copied;\n  auto receive = [&](Cloud::ConstSharedPtr c) {')
+    text = text.replace(marker, Path(__file__).with_name('dual.inc').read_text().rstrip())
+    marker = '    if (has_cloud) std::cout << "sample,"'
+    assert text.count(marker) == 1
+    text = text.replace(marker, '    std::cout << "copied," << seq << "," << copied.at(stamp) << std::endl;\n' + marker)
+if probe:
+    text = '#include <sys/resource.h>\n' + text
+    text = text.replace('  std::map<int64_t, int64_t> copied;',
+                        '  std::map<int64_t, int64_t> copied, faults;')
+    text = text.replace('    const auto readable =', '''    struct rusage before{}, after{};
+    check(!getrusage(RUSAGE_THREAD, &before), "before copy");
+    const auto readable =''')
+    text = text.replace('    check(ready > readable', '''    check(!getrusage(RUSAGE_THREAD, &after), "after copy");
+    check(before.ru_majflt == after.ru_majflt, "major fault on copy");
+    faults[stamp] = after.ru_minflt - before.ru_minflt;
+    check(ready > readable''')
+    text = text.replace('    std::cout << "copied,"',
+                        '    std::cout << "faults," << seq << "," << faults.at(stamp) << std::endl;\n'
+                        '    std::cout << "copied,"')
 (out / 'fixture.cpp').write_text(text)
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
              if ' = ' in line)
@@ -66,7 +98,7 @@ subprocess.run(link, cwd=build, check=True)
 launch = (src / 'launch/three_lidar.launch.py').read_text()
 marker = '    sink = Node(package="universe_sync_benchmark", executable="sync_fixture",'
 assert launch.count(marker) == 1
-launch = launch.replace(marker, '''    if os.environ["SYNC_SINK_BACKEND"] in ("view", "hold", "release"):
+launch = launch.replace(marker, '''    if os.environ["SYNC_SINK_BACKEND"] in ("view", "hold", "release", "dual"):
         sink_env["AGNOCAST_RMW_HOST_VIEW"] = "1"
     sink = Node(package="universe_sync_benchmark", executable="''' + str(out / 'sync_fixture') + '''",''')
 if long_run:

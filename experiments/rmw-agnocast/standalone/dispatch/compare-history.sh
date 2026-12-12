@@ -3,9 +3,16 @@
 set -eu
 s=experiments/rmw-agnocast/standalone
 backend=${2:-release}
-[[ $backend == release || $backend == cpu ]]
+[[ $backend == release || $backend == cpu || $backend == dual ]]
 u=build/dispatch/universe/native-history
 if [[ $backend == cpu ]]; then u=build/dispatch/universe/native-cpu-history; fi
+if [[ $backend == dual ]]; then u=build/dispatch/universe/native-dual-history; fi
+rounds=6
+if [[ ${3:-} == faults ]]; then
+  [[ $backend == dual ]]
+  u=$u-faults
+  rounds=2
+fi
 if [[ ${1:-} == native ]]; then
   export UNIVERSE_RELEASE_CONTROLS=1 SYNC_SINK_BACKEND=$backend
   script=$(mktemp)
@@ -22,7 +29,7 @@ unset AGNOCAST_RMW_POLL_TOPIC AGNOCAST_RMW_READY_ROUTE AGNOCAST_RMW_REUSE_WAIT_F
 unset SYNC_TYPED_CROP_CONTROL SYNC_STANDALONE_OWNERSHIP SYNC_CIE_EXECUTABLE
 out="$u/${1:-results}"
 mkdir "$out"
-for round in {1..6}; do
+for ((round=1; round<=rounds; ++round)); do
   rates=(nominal double)
   arms=(native standalone)
   if ((round % 2 == 0)); then rates=(double nominal); arms=(standalone native); fi
@@ -33,13 +40,13 @@ for round in {1..6}; do
       log="$out/$rate-$arm-$round.log"
       (
         isolate=()
-        command=(bash "$0" native "$backend")
+        command=(bash "$0" native "$backend" "${3:-}")
         if [[ $arm == standalone ]]; then
           export SYNC_TYPED_CROP_CONTROL=1 SYNC_STANDALONE_OWNERSHIP=crop-view
           export SYNC_CROP_COMPONENT_PREFIX=/ws/build/agnocast-lyrical/install/universe_crop_benchmark
           export SYNC_CIE_EXECUTABLE=/ws/build/universe-pipeline/obj/universe_sync_benchmark/sync_standalone_cie
           isolate=(--stripped)
-          command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline)
+          command=(bash "$s/dispatch/universe.sh" inside "$backend" history baseline "${3:-}")
         fi
         bash "${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}" "${isolate[@]}" \
           timeout -k 8 65 "${command[@]}"

@@ -7,6 +7,7 @@ from statistics import median
 import sys
 
 root = Path(sys.argv[1])
+dual = sys.argv[2:] == ['--dual']
 windows = {'startup': (0, 4), 'early': (4, 24), 'middle': (24, 72),
            'late': (72, 104), 'after_four': (4, 104)}
 arms = ('native', 'standalone')
@@ -37,7 +38,14 @@ def read(rate, arm, number):
     top = re.findall(r'top_release_ns,(\d+),(\d+)', log)
     assert [int(i) for i, _ in top] == list(range(0, 104, 2))
     ages = [int(ns) for _, _, ns in samples]
-    return ages, [int(ns) for _, ns in top], sum(map(float, cpu)), int(memory), float(hz)
+    copies = re.findall(r'copied,(\d+),(\d+)', log)
+    if dual:
+        assert [int(i) for i, _ in copies] == list(range(104)), path
+    else:
+        assert not copies, 'Use --dual for paired timestamps'
+    ready = [int(ns) for _, ns in copies]
+    assert all(end > start for start, end in zip(ages, ready)), path
+    return ages, [int(ns) for _, ns in top], sum(map(float, cpu)), int(memory), float(hz), ready
 
 
 def summarize(rate, arm, number, runs, window):
@@ -53,6 +61,16 @@ def summarize(rate, arm, number, runs, window):
         assert min(values) > 0
         row[key + '_median_ms'] = median(values) / 1e6
         row[key + '_p95_ms'] = sorted(values)[ceil(.95 * len(values)) - 1] / 1e6
+    if dual:
+        # Subtract within a sample before computing any quantile.
+        for i, (kind, readable) in enumerate((('full', full), ('partial', partial))):
+            ready = [ns for run in runs for ns in run[5][lo + i:hi:2]]
+            assert len(ready) == len(readable)
+            cost = [end - start for start, end in zip(readable, ready)]
+            for stage, values in (('ready', ready), ('copy', cost)):
+                prefix = f'{kind}_{stage}'
+                row[prefix + '_median_ms'] = median(values) / 1e6
+                row[prefix + '_p95_ms'] = sorted(values)[ceil(.95 * len(values)) - 1] / 1e6
     return dict(**row, launch_cpu_s=round(median(r[2] for r in runs), 4),
                 min_mib=min(r[3] for r in runs), hz=median(r[4] for r in runs))
 
@@ -67,7 +85,10 @@ for rate in ('nominal', 'double'):
                            for n, run in enumerate(runs[arm], 1)]
             pooled[arm] = summarize(rate, arm, 'all', runs[arm], window)
             rows.extend([*paired[arm], pooled[arm]])
-        for key in ('full_median_ms', 'full_p95_ms'):
+        keys = ['full_median_ms', 'full_p95_ms']
+        if dual:
+            keys.extend(['full_ready_median_ms', 'full_ready_p95_ms', 'full_copy_median_ms'])
+        for key in keys:
             ratios = [r[key] / n[key] for n, r in zip(paired['native'], paired['standalone'])]
             print(rate, window, key, 'pooled', round(pooled['standalone'][key] /
                   pooled['native'][key], 3), 'paired', round(median(ratios), 3),
