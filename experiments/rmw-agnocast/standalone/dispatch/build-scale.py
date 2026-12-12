@@ -9,7 +9,7 @@ build = root / 'build/standalone/release-cie/probe'
 target = Path('CMakeFiles/path_benchmark.dir')
 src = root / 'src/agnocast_rmw_loan_probe'
 variant, = sys.argv[1:]
-assert variant in ('scaling', 'groups', 'events', 'switch-probe', 'switch-load')
+assert variant in ('churn', 'scaling', 'groups', 'events', 'switch-probe', 'switch-load')
 out = root / 'build/dispatch' / variant
 out.mkdir()
 text = (src / 'path_benchmark.cpp').read_text()
@@ -107,7 +107,15 @@ if variant == 'switch-probe':
           status.total_count == 1, "expected one unread match");
     check(rmw_event_fini(&match) == RMW_RET_OK, "match cleanup");
   }''' + text[index + len(end):]
-text = text.replace(marker, marker + addition)
+if variant == 'churn':
+    here = Path(__file__).resolve().parent
+    start = text.index('  Executor exec;', text.index('void cie_reader('))
+    end = text.index('\n}', start)
+    text = ('#include <cstdint>\nextern "C" void allocation_snapshot(uint64_t *, uint64_t *, '
+            'uint64_t *) __attribute__((weak));\n' + text[:start] +
+            (here / 'churn.inc').read_text() + text[end:])
+else:
+    text = text.replace(marker, marker + addition)
 source = out / 'path_benchmark.cpp'
 source.write_text(text)
 flags = dict(line.split(' = ', 1) for line in (build / target / 'flags.make').read_text().splitlines()
@@ -121,3 +129,11 @@ link[link.index(str(target / obj.name))] = str(obj)
 link[link.index('-o') + 1] = str(out / 'path_benchmark')
 link = [a.replace(f'={target}/link.d', f'={out}/link.d') for a in link]
 subprocess.run(link, cwd=build, check=True)
+
+if variant == 'churn':
+    counter = out / 'allocation.o'
+    subprocess.run([link[0], *args, '-c', here / 'churn-alloc.cpp', '-o', counter],
+                   cwd=build, check=True)
+    link.insert(1, str(counter))
+    link[link.index('-o') + 1] = str(out / 'counted')
+    subprocess.run(link, cwd=build, check=True)

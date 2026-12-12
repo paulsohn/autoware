@@ -6051,3 +6051,98 @@ how often this occurs on a real graph before adding the bookkeeping.
 Compare separate builds on a multi-group workload with graph churn,
 including CPU and allocations. The shared timing binary cannot measure
 the full cost of maintaining the generation or changing object layout.
+
+## 2026-12-12 — Independently built event policies under endpoint churn
+
+Does the sparse index help when two callback groups use the same context
+and a publisher repeatedly joins and leaves? Reuse the three complete
+Release RMW builds from the pending and index experiments. Each process
+uses one policy throughout. Stock scans events, counter skips scans when
+the context has no pending events, and slots indexes ready positions
+within a single wait. All use the control rclcpp, standalone CIE, a
+direct reader for /path_latency, and the same CPU placement.
+
+Use the memory-limited Lyrical Docker setup from the dispatch experiments
+with the existing release-cie probe build and runtime.sh. For a fresh
+set of RMW libraries, first run build-pending.py without arguments and
+then with --index under the same Lyrical runner. Start with no churn
+directory. The fixture only changes a private copy of the Path reader.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5
+e=experiments/rmw-agnocast/standalone/dispatch
+j=build/dispatch/churn
+experiments/buffer/run-lyrical.sh python3 "$e/build-scale.py" churn
+mkdir -p "$j/results"
+for batch in churn churn-counted churn-unread; do
+  bash "$e/run.sh" "$j/results/$batch" "$batch"
+done
+python3 "$e/churn.py" "$j/results" > "$e/churn.csv"
+```
+
+One worker receives a 10 Hz Path stream and watches 48 idle subscriptions.
+A second worker watches 16 more and runs a 37 ms timer. After frame 10,
+the timer alternately creates and destroys a publisher every three frames
+on the first idle topic. Check all eight joins and eight departures on
+the data worker. In churn-unread, also register a match event outside
+the executor on the active subscription and take it only after spin.
+This deliberately keeps a status pending in the same context.
+
+Use all six launch orders for ordinary churn and three cyclic orders for
+each diagnostic. Exclude the first ten frames from latency. Read process
+and data-worker CPU clocks at callback entry for frames 10 and 60
+(one-based). The process includes both workers and background activity.
+The separately linked counted executable measures ordinary C++ new and
+new[] calls and requested bytes over the same window. This excludes
+startup, direct malloc, over-aligned allocations and pool reuse. The
+index can reserve capacity before the window. Counts do not measure
+total memory footprint. Exclude counted runs from timing comparisons.
+
+For ordinary churn, each policy delivered 300 measured frames. Latency
+is pooled median / nearest-rank p95 in µs. CPU is the median over
+five-second windows in ms. Calls and bytes are medians from the three
+separate counted launches per policy.
+
+| Policy | Latency | Reader CPU | Data worker CPU | Calls | Bytes requested |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock | 59.867 / 94.596 | 90.780 | 4.672 | 46,210 | 8,639,112 |
+| Counter | 63.103 / 103.223 | 91.097 | 5.100 | 46,210 | 8,639,112 |
+| Slots | 57.343 / 87.273 | 90.672 | 4.476 | 46,211 | 8,639,384 |
+
+Slots beat stock on median latency in four of six rounds and p95 in
+three. The median paired p95 difference was +0.837 µs despite the
+lower pooled p95. Against counter, slots won five medians, four p95s
+and all six data-worker CPU comparisons. Whole-reader CPU was lower
+in only three rounds against each alternative.
+
+All nine counted launches recorded 689 calls on the data worker. One
+extra allocation and 272 bytes per window with slots would fit growth
+to 34 positions on the other worker (16 idle subscriptions and one
+publisher with two default handlers each, eight bytes per position).
+The counter does not attribute allocations to call sites.
+
+With one unread status, each policy delivered 150 measured frames.
+
+| Policy | Latency (µs) | Reader CPU (ms) | Data worker CPU (ms) |
+| --- | ---: | ---: | ---: |
+| Stock | 59.867 / 93.635 | 91.155 | 4.573 |
+| Counter | 63.669 / 108.112 | 92.387 | 4.860 |
+| Slots | 57.793 / 93.655 | 90.573 | 4.864 |
+
+Slots won two of three medians and one of three p95s against each
+alternative. Frequent changes can invalidate the index. These runs do
+not count invalidations or establish how common unread events are.
+Both reader workers shared CPU 5. Changing the graph on a different
+core may change contention.
+
+All 36 launches verified reader library identity, cadence, 2,160 frames
+including warmup, retained loans, matching addresses and 576 transitions
+in total. Minimum host MemAvailable was 15,058 MiB. The threshold-free
+index merits a check on an existing Universe graph before adoption.
+Measure the frequency of pending statuses outside the current wait set
+there. The small pooled median gain over stock and inconsistent paired
+tails alone do not justify changing the default.
