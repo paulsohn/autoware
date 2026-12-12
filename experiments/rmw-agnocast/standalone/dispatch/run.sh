@@ -6,10 +6,11 @@ runner=${DISPATCH_RUNNER:-experiments/buffer/run-lyrical.sh}
 export BUFFER_RUNTIME_ONLY=1
 mkdir "$out"
 chmod g+w "$out"
-case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify or idle} in
+case ${2:?candidate, lean, timed, inline, inline-timed, placement, verify, idle or matched} in
   candidate|lean|inline) rounds=6 ;;
   inline-timed) rounds=4 ;;
   placement|verify|idle) rounds=4 ;;
+  matched) rounds=8 ;;
   timed) rounds=3 ;;
   *) exit 2 ;;
 esac
@@ -35,6 +36,14 @@ for ((round=1; round<=rounds; ++round)); do
   elif [[ $2 == idle ]]; then
     arms=(remote nearby)
     if (((round + ${REVERSE_ORDER:-0}) % 2 == 0)); then arms=(nearby remote); fi
+  elif [[ $2 == matched ]]; then
+    # Balance position and immediate predecessor, then reverse the order of rounds.
+    case $round in
+      1|8) arms=(remote nearby native_nearby native_remote) ;;
+      2|7) arms=(nearby native_remote remote native_nearby) ;;
+      3|6) arms=(native_remote native_nearby nearby remote) ;;
+      4|5) arms=(native_nearby remote native_remote nearby) ;;
+    esac
   elif [[ $2 == verify ]]; then
     case $round in
       1) arms=(free sibling native_free native_sibling) ;;
@@ -48,9 +57,9 @@ for ((round=1; round<=rounds; ++round)); do
     isolate=(--stripped)
     if [[ $tag == native_* ]]; then isolate=(); fi
     launch=(bash "$runner")
-    if [[ $2 == idle ]]; then
+    if [[ $2 == idle || $2 == matched ]]; then
       cpu=${REMOTE_CPU:-23}
-      if [[ $tag == nearby ]]; then cpu=${NEARBY_CPU:-21}; fi
+      if [[ ${tag#native_} == nearby ]]; then cpu=${NEARBY_CPU:-21}; fi
       launch=(python3 experiments/rmw-agnocast/standalone/dispatch/idle.py
               "$prefix" "${SEPARATE_CPU:-5}" "${NEARBY_CPU:-21}" "$cpu" "${launch[@]}")
     fi

@@ -5274,3 +5274,63 @@ before attributing any relative overhead to idle behavior.
 
 All [48 launches](../rmw-agnocast/standalone/dispatch/placement.csv) verified
 60 frames and shared addresses. Lowest host MemAvailable was 15794 MiB.
+
+## 2026-12-12 — Does the sibling timer narrow the gap to native?
+
+Compare native Agnocast with bundled CIE and rmw_agnocast with standalone
+CIE in one uninstrumented 10 Hz Path batch. Use the preceding placement
+setup and CPU topology. The writer and reader remain on cores 4 and 5.
+Only the stack and the timer CPU change. Both placements include a timer.
+This tests sensitivity to timer location, without a no-timer control.
+
+In each of eight rounds run each combination once. The first four rounds
+balance launch position and predecessor. Repeat those rounds in reverse
+round order. Use the same Release probe, heap hook and control rclcpp
+library. The native launch has Cyclone available for ROS infrastructure
+and uses the AgnocastOnly subscription. The standalone launch runs with
+Cyclone removed. No gateway, wakeup hook or executor timestamps are active.
+
+```bash
+set -e
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+export WRITER_CPU=4 SEPARATE_CPU=5 NEARBY_CPU=21 REMOTE_CPU=23
+d=build/dispatch/placement
+e=experiments/rmw-agnocast/standalone/dispatch
+bash "$e/run.sh" "$d/matched" matched
+python3 "$e/placement.py" "$d/matched" > "$d/matched.csv"
+```
+
+Check all 60 frames and three shared addresses per launch. Pool frames
+10–59 for median and nearest-rank p95, keeping all outliers. Within each
+round subtract sibling latency from remote latency for each stack, then
+subtract native savings from standalone savings. A positive result means
+the absolute latency gap narrowed. Compute this separately for median and
+p95. Treat rounds as repeated observations on one laptop.
+
+| Timer CPU | Native median / p95 µs | Standalone median / p95 µs | Standalone / native median and p95 | Median child CPU s, native / standalone |
+| --- | ---: | ---: | ---: | ---: |
+| 23, other core | 44.068 / 66.895 | 65.728 / 100.257 | 1.49× / 1.50× | 0.1515 / 0.2031 |
+| 21, reader sibling | 35.456 / 58.560 | 62.888 / 105.246 | 1.77× / 1.80× | 0.1521 / 0.2069 |
+
+The nearby timer lowered the native median in 8/8 rounds and the standalone
+median in 4/8. Median paired savings were 7.11 and 2.42 µs respectively.
+The median gap narrowed in 3/8 rounds, with a typical widening of 4.88 µs.
+The p95 gap narrowed in 1/8 rounds. The pooled estimates and paired
+differences summarize different quantities. The earlier standalone benefit
+was less consistent in this matched batch.
+
+All [32 launches](../rmw-agnocast/standalone/dispatch/matched.csv) passed.
+Minimum host MemAvailable was 15867 MiB. Median sibling C3 time fell from
+about 85% to effectively zero on both stacks according to the
+[timer logs](../rmw-agnocast/standalone/dispatch/matched-idle.csv).
+Child CPU excludes the timer, which used about 0.08–0.09 CPU seconds per
+launch. The analyzer rejected a deliberately wrong timer CPU and reproduced
+the preceding placement CSV byte for byte.
+
+Keep the timer out of deployment. The measured response does not support
+idle suppression as a way to close the relative gap. The intervention also
+changes frequency and sibling contention. It cannot identify which
+mechanism dominates. Next compare route acquisition and work after wakeup
+on both stacks under matched placement before changing executor code.

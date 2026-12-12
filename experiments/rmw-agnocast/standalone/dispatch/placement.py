@@ -50,6 +50,22 @@ def read_run(base, timed):
     return metrics, round(float(user) + float(system), 6), available
 
 
+def compare_rounds(results):
+    """Positive savings mean lower latency with the timer on the reader sibling."""
+    for index, label in enumerate(('p50', 'p95')):
+        def savings(prefix):
+            remote = results[prefix + 'remote']
+            nearby = results[prefix + 'nearby']
+            return [a[index] - b[index] for a, b in zip(remote, nearby)]
+
+        native = savings('native_')
+        standalone = savings('')
+        narrowing = [r - n for r, n in zip(standalone, native)]
+        for name, values in [('native', native), ('standalone', standalone), ('gap', narrowing)]:
+            print(label, name, 'median savings (us)', round(median(values), 3),
+                  'positive rounds', sum(x > 0 for x in values), '/', len(values), file=sys.stderr)
+
+
 writer = csv.writer(sys.stdout, lineterminator='\n')
 writer.writerow(['batch', 'arm', 'round', 'metric', 'samples', 'p50_us', 'p95_us', 'cpu_s', 'available_mib'])
 for arg in sys.argv[1:]:
@@ -58,19 +74,29 @@ for arg in sys.argv[1:]:
     arms = sorted({p.name.split('-')[0] for p in directory.glob('*.rate')})
     expected = {
         'trace': {'free', 'separate', 'sibling', 'same'},
+        'matched': {'remote', 'nearby', 'native_remote', 'native_nearby'},
         'verify': {'free', 'sibling', 'native_free', 'native_sibling'},
         'idle': {'remote', 'nearby'},
         'idle_trace': {'remote', 'nearby'},
     }[directory.name]
     assert set(arms) == expected
+    rounds = 8 if directory.name == 'matched' else 4
+    results = {}
     for arm in arms:
+        results[arm] = []
         pooled = {}
         idle_stats = []
-        for trial in range(1, 5):
+        for trial in range(1, rounds + 1):
             base = directory / f'{arm}-10hz-{trial}'
             metrics, cpu, available = read_run(base, timed)
-            if directory.name in ('idle', 'idle_trace'):
-                idle_stats.append(list(map(float, base.with_suffix('.idle').read_text().split())))
+            results[arm].append(quantiles(metrics['total']))
+            if directory.name in ('idle', 'idle_trace', 'matched'):
+                timer = list(map(float, base.with_suffix('.idle').read_text().split()))
+                expected_cpu = (os.getenv('NEARBY_CPU', 21) if arm.endswith('nearby')
+                                else os.getenv('REMOTE_CPU', 23))
+                if len(timer) != 6 or timer[0] != int(expected_cpu) or timer[1] <= 0:
+                    raise ValueError(f'Unexpected timer settings: {base}')
+                idle_stats.append(timer)
             for key, values in metrics.items():
                 pooled.setdefault(key, []).extend(values)
                 writer.writerow([directory.name, arm, trial, key, len(values), *quantiles(values), cpu, available])
@@ -79,3 +105,5 @@ for arg in sys.argv[1:]:
                   *(round(median(column), 5) for column in zip(*idle_stats)), file=sys.stderr)
         for key, values in pooled.items():
             print(directory.name, arm, key, len(values), *quantiles(values), file=sys.stderr)
+    if directory.name == 'matched':
+        compare_rounds(results)
