@@ -1,18 +1,27 @@
 """Summarize within-launch wait times and paired changes, not pooled tails."""
+import argparse
 import csv
 from pathlib import Path
 from statistics import median
 import sys
 
 results = {}
-expected = 26 if '--unlocked' in sys.argv else 20
-candidate = 'grouped' if '--grouped' in sys.argv else 'selective'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('directory', type=Path)
+variants = parser.add_mutually_exclusive_group()
+for name in ('grouped', 'unlocked', 'unlink'):
+    variants.add_argument('--' + name, dest='candidate', action='store_const', const=name)
+parser.add_argument('--reference', choices=['baseline', 'unlocked'], default='baseline')
+parser.set_defaults(candidate='selective')
+args = parser.parse_args()
+candidate, reference = args.candidate, args.reference
+if reference == 'unlocked' and candidate != 'unlink':
+    parser.error('unlocked reference requires --unlink')
+expected = 26 if candidate in ('unlocked', 'unlink') else 20
 metrics = ['first_us', 'first_p95_us', 'last_us', 'last_p95_us', 'process_ms', 'idle_ms']
-if '--unlocked' in sys.argv:
-    candidate = 'unlocked'
-for arm in ('baseline', candidate):
+for arm in (reference, candidate):
     for n in range(1, 7):
-        path = Path(sys.argv[1]) / f'{arm}-{n}.log'
+        path = args.directory / f'{arm}-{n}.log'
         records = [line for line in path.read_text().splitlines() if line.startswith('scale,')]
         assert len(records) == expected, path
         for _, workers, width, matches, *raw in csv.reader(records):
@@ -28,10 +37,10 @@ rows = []
 assert len(results) == expected
 for (workers, width, matches), arms in sorted(results.items()):
     row = dict(workers=workers, width=width, matches=matches)
-    assert len(arms['baseline']) == len(arms[candidate]) == 6
+    assert len(arms[reference]) == len(arms[candidate]) == 6
     for i, metric in enumerate(metrics):
-        a, b = ([run[i] for run in arms[variant]] for variant in ('baseline', candidate))
-        row['baseline_' + metric] = round(median(a), 4)
+        a, b = ([run[i] for run in arms[variant]] for variant in (reference, candidate))
+        row[reference + '_' + metric] = round(median(a), 4)
         row[candidate + '_' + metric] = round(median(b), 4)
         row['paired_delta_' + metric] = round(median(y-x for x, y in zip(a, b)), 4)
         row['lower_' + metric] = sum(y < x for x, y in zip(a, b))

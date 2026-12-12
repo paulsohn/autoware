@@ -1,0 +1,40 @@
+--- a/standalone.hpp
++++ b/standalone.hpp
+@@ -60,6 +60,8 @@
+     return true;
+   }
+   BlockedWait * next;
++  // Points to the list head or the preceding wait's next field.
++  BlockedWait ** incoming;
+   bool watches(const void * reader) const
+   {
+     if (!reader) return true;
+--- a/context.cpp
++++ b/context.cpp
+@@ -426,21 +426,20 @@
+       // A previous peer can outlive the wait set that supplied its CV.
+       // Never reuse that CV for a different group while it is borrowed.
+       if (!*link && own.use_count() != 1) own = std::make_shared<std::condition_variable>();
+-      BlockedWait current{subs, *link ? (*link)->changed : own, *link};
++      BlockedWait current{subs, *link ? (*link)->changed : own, *link, link};
++      if (current.next) current.next->incoming = &current.next;
+       *link = &current;
+       auto & changed = *current.changed;
+       // wait and wait_for reacquire lock before returning or throwing.
+       struct Unregister
+       {
+-        Context & context;
+         BlockedWait * wait;
+         ~Unregister()
+         {
+-          auto ** link = &context.blocked;
+-          while (*link != wait) link = &(*link)->next;
+-          *link = wait->next;
++          *wait->incoming = wait->next;
++          if (wait->next) wait->next->incoming = wait->incoming;
+         }
+-      } unregister{*s, &current};
++      } unregister{&current};
+       if (timeout)
+         awake = changed.wait_for(
+           lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);

@@ -7450,3 +7450,69 @@ and 32 sets. The probe measures readiness on a shared reader, separate
 from callback entry, copy completion and end-to-end Universe latency.
 Next isolate the linear removal scan under the mutex with constant-time
 unlinking before considering more elaborate routing.
+
+## 2026-12-12 — Remove a blocked wait in constant time
+
+The previous candidate scans the blocked list for every departing
+waiter while holding the context mutex. When all N waits match, removing
+them can visit O(N²) links. The private unlink patch records the address
+of the incoming link on each registration. Insertion and removal repair
+the successor's incoming pointer under the same mutex. This keeps the
+stack registration valid even when its predecessor returns first.
+Group lookup at registration and the admission scan are unchanged.
+
+Reuse the previous stripped Docker setup, scale probe and baseline and
+unlocked libraries. Check the baseline sources against the working tree.
+The script requires a fresh unlink-results directory.
+
+```bash
+set -eo pipefail
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT=$(cat build/agnocast-lyrical/universe-root)
+export DISPATCH_RUNNER=build/dispatch/runtime.sh
+e=experiments/rmw-agnocast/standalone/dispatch
+d=build/dispatch/pending
+for f in src/rmw_agnocast/*.{hpp,cpp}; do cmp "$f" "$d/baseline/${f##*/}"; done
+experiments/buffer/run-lyrical.sh python3 "$e/build-pending.py" --unlink
+BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" unlink
+for reuse in 0 1 drain; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped env AGNOCAST_RMW_REUSE_WAIT_FD=$reuse bash "$e/check-pending.sh" unlink scale stress
+done
+bash "$e/scale-waits.sh" unlink
+python3 "$e/scale-waits.py" "$d/unlink-results" --unlink > "$e/unlink.csv"
+python3 "$e/scale-waits.py" "$d/unlink-results" --unlink --reference unlocked > "$e/unlink-vs-unlocked.csv"
+for arm in baseline unlocked unlink; do
+  BUFFER_RUNTIME_ONLY=1 bash "$DISPATCH_RUNNER" --stripped bash "$e/check-pending.sh" "$arm" waiters
+done
+```
+
+All 18 launches passed, covering 26 cases each and 44,928 measured
+publishes. Minimum observed available host memory was 14,869 MiB.
+For 32 wait sets the median time in µs from publish to the last
+matching wait's return was as follows (median of six launch medians).
+
+| Readers | Matches | Production | Previous | Constant-time removal | Production / new p95 |
+|---|---:|---:|---:|---:|---:|
+| 16 | 1 | 60.8 | 43.6 | 25.5 | 77.7 / 45.8 |
+| 16 | 16 | 59.9 | 62.6 | 47.3 | 78.1 / 59.6 |
+| 16 | 32 | 63.5 | 90.2 | 72.6 | 82.9 / 90.4 |
+| 8, varied | 32 | 58.8 | 117.3 | 107.3 | 78.7 / 149.9 |
+
+At 32 sets with 16 or 32 matches, removal improved the last median
+over unlocked in all six rounds for all three widths. With only one
+match the change relative to unlocked varied by width. With full
+overlap production won every round at every width. For varied lists
+the first median was already 63.4 µs versus 29.1 on production.
+The previous candidate took 64.4 µs to the first return. Removal alone
+cannot account for this gap. Test signaling every matching group after
+releasing the context mutex, retaining the condition variables until
+signaled. Keep the production broadcast while evaluating this.
+
+The new library passed topic, deadline and all six direct route and
+descriptor combinations. Three stress runs observed both matching
+waits for each of 768 samples, 6,144 temporary wait-set cycles and six
+shutdown releases. The interposed probe saw 66 idle returns on baseline
+and two on each candidate including shutdown. These are same-context
+readiness measurements. No application latency or native Agnocast ratio
+was measured. The updated analyzer reproduced all four previous CSVs
+byte for byte.

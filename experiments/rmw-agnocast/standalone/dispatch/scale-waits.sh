@@ -6,8 +6,8 @@ out=build/dispatch/pending/scale-results
 if [[ ${1:-} == grouped ]]; then out=build/dispatch/pending/grouped-results; fi
 expected=20
 shape=regular
-if [[ ${1:-} == unlocked ]]; then
-  out=build/dispatch/pending/unlocked-results
+if [[ ${1:-} == unlocked || ${1:-} == unlink ]]; then
+  out=build/dispatch/pending/$1-results
   expected=26
   shape=varied
 fi
@@ -16,17 +16,19 @@ export BUFFER_RUNTIME_ONLY=1
 for n in {1..6}; do
   arms=(baseline selective)
   if ((n % 2 == 0)); then arms=(selective baseline); fi
-  if [[ ${1:-} == grouped ]]; then
+  if [[ ${1:-} == grouped || ${1:-} == unlink ]]; then
+    previous=selective
+    if [[ $1 == unlink ]]; then previous=unlocked; fi
+    # Each of the three libraries runs twice in each position.
     case $n in
-      1) arms=(baseline selective grouped) ;;
-      2) arms=(grouped selective baseline) ;;
-      3) arms=(selective grouped baseline) ;;
-      4) arms=(baseline grouped selective) ;;
-      5) arms=(grouped baseline selective) ;;
-      6) arms=(selective baseline grouped) ;;
+      1) arms=(baseline "$previous" "$1") ;;
+      2) arms=("$1" "$previous" baseline) ;;
+      3) arms=("$previous" "$1" baseline) ;;
+      4) arms=(baseline "$1" "$previous") ;;
+      5) arms=("$1" baseline "$previous") ;;
+      6) arms=("$previous" baseline "$1") ;;
     esac
-  fi
-  if [[ ${1:-} == unlocked ]]; then
+  elif [[ ${1:-} == unlocked ]]; then
     arms=(baseline unlocked)
     if ((n % 2 == 0)); then arms=(unlocked baseline); fi
   fi

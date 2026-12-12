@@ -10,7 +10,7 @@ out=/ws/build/dispatch/pending
 export LD_LIBRARY_PATH="$out/$1:/ws/build/dispatch/control:$LD_LIBRARY_PATH"
 probe=check
 if [[ $1 == index ]]; then probe=check-index; fi
-if [[ $1 != baseline && $1 != selective && $1 != grouped && $1 != unlocked ]]; then export CHECK_PENDING_COUNT=1; fi
+if [[ $1 != baseline && $1 != selective && $1 != grouped && $1 != unlocked && $1 != unlink ]]; then export CHECK_PENDING_COUNT=1; fi
 run=(timeout -k 2 20 env LD_PRELOAD=/ws/build/rehearsal-confirm/libagnocast_heaphook.so)
 if [[ ${2:-} == scale ]]; then
   unset AGNOCAST_RMW_POLL_TOPIC
