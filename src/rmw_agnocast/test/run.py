@@ -48,6 +48,17 @@ def run(probe, case, library_dir):
             time.sleep(0.01)
 
     try:
+        if case == "buffer_pressure":
+            reader = start("pressure_reader", name)
+            check(start("pressure_writer", name))
+            Path("writer-exited").touch()
+            check(reader)
+            return 0
+        if case == "buffer_ipc":
+            reader = start("reader", name)
+            check(start("writer", name))
+            check(reader)
+            return 0
         if case.startswith("topic_"):
             if case == "topic_loan":
                 env.update(CHECK_NATIVE_LOAN="1", ROS_DISABLE_LOANED_MESSAGES="0")

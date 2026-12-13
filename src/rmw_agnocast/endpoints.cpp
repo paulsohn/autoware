@@ -135,7 +135,7 @@ Endpoint::Endpoint(
   } else
     route = std::string(rpc ? "/_rmw_agnocast/rpc3/d" : "/_rmw_agnocast/v4/d") +
             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
-  if (cdr_wire) route += "/cdr_v1";
+  if (cdr_wire) route += "/buffer_v1";
 }
 
 Endpoint::~Endpoint()
@@ -177,13 +177,19 @@ agnocast::ipc_shared_ptr<void> Writer::borrow()
   return loan;
 }
 
-void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
+void Writer::publish_bytes(
+  const rmw_serialized_message_t & bytes,
+  const std::vector<const rosidl::Buffer<uint8_t> *> & fields)
 {
   auto loan = transport.publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+  auto * frame = new (loan.get()) BufferFrame;
   try {
-    new (loan.get()) std::vector<uint8_t>(bytes.buffer, bytes.buffer + bytes.buffer_length);
+    frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
+    // Allocate every payload inside the active publisher pool.
+    frame->payloads.reserve(fields.size());
+    for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
   } catch (...) {
-    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    transport.publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
     throw;
   }
   send(std::move(loan));
@@ -192,7 +198,7 @@ void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
 void Writer::destroy(void * p)
 {
   if (cdr_wire)
-    std::destroy_at(static_cast<std::vector<uint8_t> *>(p));
+    std::destroy_at(static_cast<BufferFrame *>(p));
   else
     members->fini_function(p);
   ::operator delete(p);

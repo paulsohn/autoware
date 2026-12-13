@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(rmw_agnocast)
 find_package(ament_cmake REQUIRED)
+find_package(agnocast_buffer REQUIRED)
 find_package(agnocastlib REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(fastcdr REQUIRED)
@@ -18,6 +19,7 @@ add_library(${PROJECT_NAME} SHARED rmw.cpp endpoints.cpp reader.cpp transport.cp
 # direct dependencies that resolve symbols in this shared object.
 target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--as-needed")
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  agnocast_buffer::agnocast_buffer
   agnocastlib::agnocast
   ament_index_cpp::ament_index_cpp
   fastcdr

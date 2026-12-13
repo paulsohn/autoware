@@ -7,6 +7,7 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>agnocast_buffer</depend>
   <depend>agnocastlib</depend>
   <depend>ament_index_cpp</depend>
   <depend>fastcdr</depend>
@@ -28,6 +29,7 @@
   <test_depend>rcl_interfaces</test_depend>
   <test_depend>sensor_msgs</test_depend>
   <test_depend>std_srvs</test_depend>
+  <test_depend>visualization_msgs</test_depend>
 
   <member_of_group>rmw_implementation_packages</member_of_group>
 

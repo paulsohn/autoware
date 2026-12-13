@@ -1,7 +1,10 @@
 #include "endpoints.hpp"
 
+#include <agnocast_buffer/agnocast_buffer.hpp>
+
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
 #include <std_msgs/msg/string.hpp>
+#include <optional>
 
 #include <rmw/features.h>
 #include <rmw/get_network_flow_endpoints.h>
@@ -12,13 +15,23 @@ using namespace standalone;
 using namespace standalone::endpoints;
 using namespace rosidl_typesupport_introspection_cpp;
 
+using Buffer = rosidl::Buffer<uint8_t>;
+
 /// Copy a ROS C++ message field by field using its introspection metadata.
-void copy_message(const MessageMembers & members, const void * from, void * to)
+void copy_message(
+  const MessageMembers & members, const void * from, void * to,
+  std::vector<const Buffer *> * fields = nullptr)
 {
   for (size_t i = 0; i < members.member_count_; ++i) {
     auto & f = members.members_[i];
     const void * src = static_cast<const char *>(from) + f.offset_;
     void * dst = static_cast<char *>(to) + f.offset_;
+    if (fields && f.is_rosidl_buffer_) {
+      if (f.type_id_ != ROS_TYPE_UINT8) throw std::runtime_error("unsupported Buffer element");
+      fields->push_back(static_cast<const Buffer *>(src));
+      *static_cast<Buffer *>(dst) = Buffer{};
+      continue;
+    }
     if (f.is_array_) {
       size_t n = f.size_function(src);
       if (f.resize_function) f.resize_function(dst, n);
@@ -30,7 +43,10 @@ void copy_message(const MessageMembers & members, const void * from, void * to)
         continue;
       }
       for (size_t j = 0; j < n; ++j) {
-        if (f.type_id_ == ROS_TYPE_BOOLEAN) {
+        if (fields && f.type_id_ == ROS_TYPE_MESSAGE) {
+          copy_message(*static_cast<const MessageMembers *>(f.members_->data),
+            f.get_const_function(src, j), f.get_function(dst, j), fields);
+        } else if (f.type_id_ == ROS_TYPE_BOOLEAN) {
           bool v;
           f.fetch_function(src, j, &v);
           f.assign_function(dst, j, &v);
@@ -42,7 +58,7 @@ void copy_message(const MessageMembers & members, const void * from, void * to)
     }
     switch (f.type_id_) {
       case ROS_TYPE_MESSAGE:
-        copy_message(*static_cast<const MessageMembers *>(f.members_->data), src, dst);
+        copy_message(*static_cast<const MessageMembers *>(f.members_->data), src, dst, fields);
         break;
       case ROS_TYPE_STRING:
         *static_cast<std::string *>(dst) = *static_cast<const std::string *>(src);
@@ -80,6 +96,94 @@ void copy_message(const MessageMembers & members, const void * from, void * to)
     }
   }
 }
+/// Temporary generated C++ object for the metadata codec and C/serialized readers.
+class LocalMessage
+{
+  const MessageMembers & members_;
+  std::unique_ptr<unsigned char[]> bytes_;
+
+public:
+  explicit LocalMessage(const MessageMembers & members)
+  : members_(members), bytes_(new unsigned char[members.size_of_])
+  {
+    members_.init_function(bytes_.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
+  }
+  ~LocalMessage() { members_.fini_function(bytes_.get()); }
+  void * get() const { return bytes_.get(); }
+};
+
+/// Traverse the restored sequence lengths in the same order as copy_message.
+template<typename Visit>
+void visit_buffers(const MessageMembers & members, void * msg, const Visit & visit)
+{
+  for (size_t i = 0; i < members.member_count_; ++i) {
+    const auto & f = members.members_[i];
+    void * value = static_cast<char *>(msg) + f.offset_;
+    if (f.is_rosidl_buffer_) {
+      if (f.type_id_ != ROS_TYPE_UINT8) throw std::runtime_error("unsupported Buffer element");
+      visit(*static_cast<Buffer *>(value));
+    } else if (f.type_id_ == ROS_TYPE_MESSAGE) {
+      const auto & nested = *static_cast<const MessageMembers *>(f.members_->data);
+      if (f.is_array_) {
+        const size_t count = f.size_function(value);
+        for (size_t j = 0; j < count; ++j)
+          visit_buffers(nested, f.get_function(value, j), visit);
+      } else {
+        visit_buffers(nested, value, visit);
+      }
+    }
+  }
+}
+
+/// Restore a C++ sample. One shared owner pins every field of the same publication.
+rmw_ret_t restore(Reader & reader, const Loan & loan, void * msg, bool borrow)
+{
+  const auto & frame = *static_cast<const BufferFrame *>(loan.get());
+  // Manual take may reuse an object that still contains views from a previous take.
+  visit_buffers(*reader.members, msg, [](Buffer & buffer) {
+    if (buffer.get_backend_type() != "cpu") buffer = Buffer{};
+  });
+  rmw_serialized_message_t bytes{};
+  bytes.buffer = const_cast<uint8_t *>(frame.cdr.data());
+  bytes.buffer_length = bytes.buffer_capacity = frame.cdr.size();
+  auto ret = rmw_deserialize(&bytes, reader.native_ts, msg);
+  if (ret != RMW_RET_OK || frame.payloads.empty()) return ret;
+  std::vector<Buffer *> fields;
+  visit_buffers(*reader.members, msg, [&](Buffer & b) { fields.push_back(&b); });
+  if (fields.size() != frame.payloads.size()) throw std::runtime_error("Buffer count mismatch");
+  auto owner = borrow ? reader.transport.retain(loan) : nullptr;
+  for (size_t i = 0; i < fields.size(); ++i) {
+    const auto & payload = frame.payloads[i];
+    if (owner) {
+      std::shared_ptr<const std::vector<uint8_t>> bytes_owner(owner, &payload);
+      *fields[i] = Buffer(std::make_unique<agnocast_buffer::AgnocastBufferImpl>(
+        std::move(bytes_owner)));
+    } else {
+      *fields[i] = payload;
+    }
+  }
+  return RMW_RET_OK;
+}
+
+/// Produce ordinary CDR for a logger, gateway or C subscriber.
+rmw_ret_t serialize_frame(Reader & reader, const Loan & loan, rmw_serialized_message_t * msg)
+{
+  const auto & frame = *static_cast<const BufferFrame *>(loan.get());
+  if (!frame.payloads.empty()) {
+    LocalMessage local(*reader.members);
+    const auto ret = restore(reader, loan, local.get(), false);
+    if (ret != RMW_RET_OK) return ret;
+    return rmw_serialize(local.get(), reader.native_ts, msg);
+  }
+  if (msg->buffer_capacity < frame.cdr.size()) {
+    const auto ret = rmw_serialized_message_resize(msg, frame.cdr.size());
+    if (ret != RMW_RET_OK) return ret;
+  }
+  std::memcpy(msg->buffer, frame.cdr.data(), frame.cdr.size());
+  msg->buffer_length = frame.cdr.size();
+  return RMW_RET_OK;
+}
+
 // Build the copy schedule once. Only primitive subobjects are copied, never
 // message padding, container control blocks or C++ object headers.
 struct CopyPlan
@@ -242,9 +346,16 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
     if (w.cdr_wire) {
       rclcpp::SerializedMessage scratch;
       auto & bytes = scratch.get_rcl_serialized_message();
+      std::vector<const Buffer *> fields;
+      std::optional<LocalMessage> metadata;
+      if (!w.library) {
+        metadata.emplace(*w.members);
+        copy_message(*w.members, msg, metadata->get(), &fields);
+        msg = metadata->get();
+      }
       auto ret = rmw_serialize(msg, w.application_ts, &bytes);
       if (ret != RMW_RET_OK) return ret;
-      w.publish_bytes(bytes);
+      w.publish_bytes(bytes, fields);
       return RMW_RET_OK;
     }
     auto loan = w.borrow();
@@ -295,11 +406,15 @@ static rmw_ret_t take_locked(
   try {
     if (r.cdr_wire) {
       if (loan) return RMW_RET_UNSUPPORTED;
-      const auto & bytes = *static_cast<const std::vector<uint8_t> *>(sample.get());
-      rmw_serialized_message_t serialized{};
-      serialized.buffer = const_cast<uint8_t *>(bytes.data());
-      serialized.buffer_length = serialized.buffer_capacity = bytes.size();
-      auto ret = rmw_deserialize(&serialized, r.application_ts, msg);
+      rmw_ret_t ret;
+      if (r.library) {
+        rclcpp::SerializedMessage scratch;
+        auto & bytes = scratch.get_rcl_serialized_message();
+        ret = serialize_frame(r, sample, &bytes);
+        if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, r.application_ts, msg);
+      } else {
+        ret = restore(r, sample, msg, r.borrow_buffers);
+      }
       if (ret != RMW_RET_OK) return ret;
     } else if (r.library) {
       if (loan) return RMW_RET_UNSUPPORTED;
@@ -665,14 +780,7 @@ rmw_ret_t rmw_take_serialized_message_with_info(
   rmw_ret_t ret;
   try {
     if (reader.cdr_wire) {
-      const auto & bytes = *static_cast<const std::vector<uint8_t> *>(sample.loan.get());
-      if (msg->buffer_capacity < bytes.size()) {
-        ret = rmw_serialized_message_resize(msg, bytes.size());
-        if (ret != RMW_RET_OK) return ret;
-      }
-      std::memcpy(msg->buffer, bytes.data(), bytes.size());
-      msg->buffer_length = bytes.size();
-      ret = RMW_RET_OK;
+      ret = serialize_frame(reader, sample.loan, msg);
     } else
       ret = rmw_serialize(sample.loan.get(), reader.native_ts, msg);
   } catch (const std::exception & e) {

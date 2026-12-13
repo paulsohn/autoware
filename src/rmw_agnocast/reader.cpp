@@ -1,5 +1,7 @@
 #include "endpoints.hpp"
 
+#include <agnocast_buffer/agnocast_buffer.hpp>
+
 namespace standalone::endpoints
 {
 Reader::Reader(
@@ -8,6 +10,12 @@ Reader::Reader(
 : Endpoint(owner, ts, name, q, rpc), context(state(owner->context)), transport(*this)
 {
   configure_deadline(false);
+  if (cdr_wire && !library && options.acceptable_buffer_backends) {
+    const std::string accepted = options.acceptable_buffer_backends;
+    borrow_buffers = accepted == "any" ||
+      ("," + accepted + ",").find(std::string(",") + agnocast_buffer::backend + ",") !=
+        std::string::npos;
+  }
   if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
     admission_loss =
       std::shared_ptr<Event>(new Event{context, topic, type, false, qos, RMW_EVENT_MESSAGE_LOST});
