@@ -10,7 +10,6 @@ cc_library(
     hdrs = glob(["include/**/*.hpp"]),
     strip_include_prefix = "include",
     deps = [
-        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
         "@geometry_msgs//:cc",
         "@pcl_conversions//:pcl_conversions_library",
         "@pcl_ros//:pcl_ros_tf_library",
@@ -29,7 +28,6 @@ cc_library(
 collect_transitive_dynamic_deps(
     name = "sdk_dynamic_deps",
     dynamic_deps = [
-        "@autoware_agnocast_wrapper",
         "@geometry_msgs//:cc_shared",
         "@pcl_ros//:pcl_ros_tf",
         "@rclcpp//:rclcpp",
@@ -63,7 +61,6 @@ cc_binary(
 cc_test(
     name = "unit_tests",
     srcs = ["test/test_managed_transform_buffer.cpp"],
-    data = ["@agnocast_heaphook"],
     dynamic_deps = [":runtime_dynamic_deps"],
     deps = [":managed_transform_buffer_library", "@googletest//:gtest"],
     tags = ["no-sandbox", "no-remote"],

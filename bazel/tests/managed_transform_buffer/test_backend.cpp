@@ -1,9 +1,8 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
 
-#include <autoware/agnocast_wrapper/node.hpp>
-#include <autoware/agnocast_wrapper/runtime.hpp>
-#include <autoware/agnocast_wrapper/tf2.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <tf2_ros/static_transform_broadcaster.hpp>
 #include <managed_transform_buffer/managed_transform_buffer.hpp>
 
 #include <gtest/gtest.h>
@@ -12,10 +11,8 @@
 
 TEST(ManagedTransformBackend, ReceivesStaticTransformWithSelectedContext)
 {
-  namespace wrapper = autoware::agnocast_wrapper;
-  EXPECT_EQ(rclcpp::ok(), !wrapper::use_agnocast());
-  wrapper::Node node("managed_transform_backend_publisher");
-  wrapper::StaticTransformBroadcaster broadcaster(node);
+  rclcpp::Node node("managed_transform_backend_publisher");
+  tf2_ros::StaticTransformBroadcaster broadcaster(&node);
   geometry_msgs::msg::TransformStamped transform;
   transform.header.frame_id = "backend_map";
   transform.child_frame_id = "backend_lidar";
@@ -36,9 +33,8 @@ TEST(ManagedTransformBackend, ReceivesStaticTransformWithSelectedContext)
 
 TEST(ManagedTransformBackend, EigenResultsRemainRigidForRoundedQuaternion)
 {
-  namespace wrapper = autoware::agnocast_wrapper;
-  wrapper::Node node("managed_transform_rotation_publisher");
-  wrapper::StaticTransformBroadcaster broadcaster(node);
+  rclcpp::Node node("managed_transform_rotation_publisher");
+  tf2_ros::StaticTransformBroadcaster broadcaster(&node);
   geometry_msgs::msg::TransformStamped transform;
   transform.header.frame_id = "rotation_map";
   transform.child_frame_id = "rotation_sensor";
@@ -80,8 +76,8 @@ TEST(ManagedTransformBackend, EigenResultsRemainRigidForRoundedQuaternion)
 int main(int argc, char ** argv)
 {
   testing::InitGoogleTest(&argc, argv);
-  autoware::agnocast_wrapper::init(argc, argv, true);
+  rclcpp::init(argc, argv);
   const int result = RUN_ALL_TESTS();
-  autoware::agnocast_wrapper::shutdown();
+  rclcpp::shutdown();
   return result;
 }

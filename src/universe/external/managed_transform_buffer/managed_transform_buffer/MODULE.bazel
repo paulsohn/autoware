@@ -1,7 +1,5 @@
 module(name = "managed_transform_buffer", version = "0.0.0")
 
-bazel_dep(name = "agnocast_heaphook", version = "0.0.0")
-bazel_dep(name = "autoware_agnocast_wrapper", version = "0.0.0")
 bazel_dep(name = "geometry_msgs", version = "0.0.0")
 bazel_dep(name = "pcl_conversions", version = "0.0.0")
 bazel_dep(name = "pcl_ros", version = "0.0.0")

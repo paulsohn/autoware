@@ -39340,3 +39340,31 @@ the std_msgs C introspection library required by the radar type support. The
 library was already in the test's runfiles. Set LD_LIBRARY_PATH to the indexed
 lib directory for the launch test. These results cover synthetic radar input on
 one x86-64 host; the LiDAR preprocessing workload remains a separate gate.
+
+### 2026-12-14 — Phase 9.24.2 — Managed transform buffer on ROS middleware
+
+The shared transform provider serves TF lookups for multiple components in one
+process. Keep its singleton, dedicated ROS executor, callback group, dynamic
+and transient-local subscriptions, and listener activation lifetime. Build it
+against tf2_ros and rclcpp. Both middleware implementations can now use that
+same executor and buffer. Remove the application-level Agnocast node, buffer
+variant, wrapper dependency and test-owned allocator dependency. Use the
+ordinary tf2_ros static broadcaster as the peer.
+
+On native x86-64 with the standalone driver loaded, run the original suite and
+late-joiner test and build the installed example:
+
+```sh
+bazel test --config=runtime --config=linux-x86_64 --config=standalone-rmw \
+  --strategy=TestRunner=local --noincompatible_bazel_test_exec_run_under \
+  --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw \
+  --test_env=ROS_DOMAIN_ID=73 @managed_transform_buffer//:unit_tests \
+  //bazel/tests:managed_transform_backend_test @managed_transform_buffer//:ament_index
+```
+
+Repeat the three targets with the runtime, linux-x86_64 and cyclonedds configs
+alone. All 12 original cases and both integration cases passed on each RMW.
+The integration peer published before the lookup, verified the forward and
+inverse translations, and checked that float and double Eigen transforms
+remained rigid for a rounded input quaternion. Both test processes exited
+cleanly and the example executable built in both configurations.

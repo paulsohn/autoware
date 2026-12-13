@@ -2202,7 +2202,6 @@ cc_test(
 cc_test(
     name = "managed_transform_backend_test",
     srcs = ["managed_transform_buffer/test_backend.cpp"],
-    data = ["@agnocast_heaphook"],
     dynamic_deps = ["@managed_transform_buffer//:runtime_dynamic_deps"],
     deps = ["@managed_transform_buffer//:managed_transform_buffer_library", "@googletest//:gtest"],
     tags = ["no-sandbox", "no-remote"],
