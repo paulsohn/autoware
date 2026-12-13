@@ -1,6 +1,8 @@
 #pragma once
 
 #include <agnocast/agnocast_publisher.hpp>
+#include <rclcpp/qos.hpp>
+#include <rmw/types.h>
 #include <poll.h>
 
 #include <memory>
@@ -17,13 +19,10 @@ using Loan = agnocast::ipc_shared_ptr<const void>;
 /// Own one native publisher for the lifetime of its RMW writer.
 class TransportWriter
 {
-  // Members are destroyed in reverse order. The publisher borrows this node.
-  std::shared_ptr<agnocast::Node> node_;
-
 public:
   agnocast::TypeErasedPublisher publisher;
 
-  /// Register the resolved writer route on a private native node.
+  /// Register the resolved writer route with its ROS node name.
   TransportWriter(
     const rmw_node_t & owner, const std::string & route, const std::string & type,
     const rclcpp::QoS & qos);
@@ -64,6 +63,11 @@ public:
   void acquire_ready(const pollfd * descriptors, size_t count);
 
 private:
+  /// Wait for signaled routes or shutdown and report worker failures to the reader.
+  void run();
+  /// Serialize admission across wait sets. A null list probes every route.
+  void drain(const pollfd * descriptors);
+
   Reader & reader_;
   struct Worker;
   std::shared_ptr<Registrations> registrations_;

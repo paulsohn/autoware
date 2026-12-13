@@ -1,110 +1,48 @@
 #include "endpoints.hpp"
 
-#include <agnocast/agnocast_executor.hpp>
-#include <agnocast/node/agnocast_node.hpp>
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
+#include <agnocast/agnocast_subscription.hpp>
 
-#include <algorithm>
+#include <sys/eventfd.h>
+#include <unistd.h>
+
+#include <system_error>
 #include <thread>
 
 namespace standalone::endpoints
 {
 namespace
 {
-/// Only the transport needs a native node. ROS has already resolved all topic names.
-std::shared_ptr<agnocast::Node> make_node(const rmw_node_t & owner)
+/// ROS has resolved the route. Only the kernel registration needs a qualified node name.
+std::string node_name(const rmw_node_t & owner)
 {
-  static std::once_flag once;
-  std::call_once(once, [] { agnocast::init(0, nullptr); });
-  rclcpp::NodeOptions options;
-  options.use_global_arguments(false).start_parameter_services(false).use_clock_thread(false);
-  return std::make_shared<agnocast::Node>(owner.name, owner.namespace_, options);
+  std::string name = owner.namespace_;
+  if (name.empty() || name.back() != '/') name += '/';
+  return name + owner.name;
 }
-
-class PollSubscription : public agnocast::Subscription<void>
-{
-public:
-  using agnocast::Subscription<void>::Subscription;
-  /// Return the native notification descriptor that the wait set can poll.
-  int fd() const { return notify_eventfd_; }
-};
-
-class PollExecutor : public agnocast::AgnocastOnlySingleThreadedExecutor
-{
-public:
-  /// Consume a signaled route and run any continuations queued by native message delivery.
-  void acquire_ready(const std::pair<uint32_t, agnocast::CallbackInfo> & registration);
-  /// Register callback groups and prepare the native poll descriptors.
-  void prepare();
-  /// Dispatch available native subscription work without blocking.
-  void acquire();
-};
-
-void PollExecutor::acquire_ready(const std::pair<uint32_t, agnocast::CallbackInfo> & registration)
-{
-  const auto & [id, info] = registration;
-  eventfd_t count;
-  while (eventfd_read(info.notify_eventfd, &count) < 0) {
-    if (errno == EINTR) continue;
-    if (errno == EAGAIN) return;  // A concurrent take already drained this notification.
-    throw std::runtime_error("cannot read ready Agnocast route");
-  }
-  agnocast::receive_and_execute_message(
-    id, my_pid_, info, ready_agnocast_executables_mutex_, ready_agnocast_executables_);
-  // A kernel receive may schedule a continuation for a coalesced burst.
-  agnocast::AgnocastExecutable next;
-  while (get_next_ready_agnocast_executable(next)) execute_agnocast_executable(next);
-}
-
-void PollExecutor::prepare()
-{
-  add_callback_groups_from_nodes_associated_to_executor();
-  epoll_manager_->prepare_epoll(
-    [this](const auto & group) { return is_callback_group_associated(group); });
-}
-
-void PollExecutor::acquire()
-{
-  agnocast::AgnocastExecutable executable;
-  if (get_next_agnocast_executable(executable, 0)) {
-    do {
-      execute_agnocast_executable(executable);
-    } while (get_next_ready_agnocast_executable(executable));
-  }
-}
-
 }  // namespace
 
 TransportWriter::TransportWriter(
-  const rmw_node_t & owner, const std::string & route, const std::string & type,
+  const rmw_node_t & owner, const std::string & route, const std::string &,
   const rclcpp::QoS & qos)
-: node_(make_node(owner)),
-  publisher(node_.get(), route, type, qos, {}, agnocast::PublisherRole::AgnocastOnly)
+: publisher(node_name(owner), route, qos)
 {
 }
 
 struct TransportReader::Registrations
 {
-  std::shared_ptr<agnocast::Node> node;
-  std::vector<std::shared_ptr<PollSubscription>> routes;
-
-  /// Initialize Agnocast before the executor registers its shutdown eventfd.
-  explicit Registrations(const rmw_node_t & owner) : node(make_node(owner)) {}
+  std::vector<std::unique_ptr<agnocast::IpcSubscription>> routes;
 };
 
-// A retained sample needs the subscriptions, but must never keep a spinning executor alive.
+// A retained sample needs the subscriptions, but must never keep a worker alive.
 struct TransportReader::Worker
 {
-  PollExecutor executor;
-  std::vector<std::pair<uint32_t, agnocast::CallbackInfo>> ready_routes;
   std::mutex acquire_mutex;
+  int stop_fd = -1;
   std::thread thread;
 };
 
 TransportReader::TransportReader(Reader & reader)
-: reader_(reader),
-  registrations_(std::make_shared<Registrations>(*reader.owner_node)),
-  worker_(std::make_unique<Worker>())
+: reader_(reader), registrations_(std::make_shared<Registrations>()), worker_(std::make_unique<Worker>())
 {
 }
 
@@ -112,49 +50,48 @@ TransportReader::~TransportReader() = default;
 
 void TransportReader::attach(const std::string & route, bool ignore_local)
 {
-  agnocast::SubscriptionOptions options;
-  options.ignore_local_publications = ignore_local;
-  registrations_->routes.push_back(std::make_shared<PollSubscription>(
-    registrations_->node.get(), route, reader_.type, reader_.ros_qos(true),
-    [this](Loan sample) { reader_.admit(std::move(sample)); }, options,
-    agnocast::SubscriptionRole::AgnocastOnly));
+  registrations_->routes.push_back(std::make_unique<agnocast::IpcSubscription>(
+    node_name(*reader_.owner_node), route, reader_.ros_qos(true), ignore_local));
 }
 
 void TransportReader::start(bool direct)
 {
-  auto & executor = worker_->executor;
-  executor.add_node(registrations_->node);
-  if (direct) {
-    executor.prepare();
-    const char * exact_route = std::getenv("AGNOCAST_RMW_READY_ROUTE");
-    if (exact_route && std::string_view(exact_route) == "1") {
-      // Each registration belongs to this reader's private native node. Its callback only
-      // admits a loan to the RMW queue. ROS callback-group dispatch stays with rclcpp.
-      std::lock_guard lock(agnocast::id2_callback_info_mtx);
-      for (const auto & route : registrations_->routes) {
-        const auto & registry = agnocast::id2_callback_info;
-        auto it = std::find_if(registry.begin(), registry.end(), [&](const auto & entry) {
-          return entry.second.notify_eventfd == route->fd();
-        });
-        if (it == registry.end()) throw std::runtime_error("missing Agnocast route registration");
-        worker_->ready_routes.push_back(*it);
-      }
-    }
-  } else {
-    worker_->thread = std::thread([this] {
-      try {
-        worker_->executor.spin();
-      } catch (...) {
-        reader_.fail(std::current_exception());
-      }
-    });
+  if (direct) return;
+  worker_->stop_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+  if (worker_->stop_fd < 0)
+    throw std::system_error(errno, std::generic_category(), "create IPC stop descriptor");
+  try {
+    worker_->thread = std::thread(&TransportReader::run, this);
+  } catch (...) {
+    close(worker_->stop_fd);
+    throw;
   }
+}
+
+void TransportReader::run() try {
+  std::vector<pollfd> descriptors;
+  append_routes(descriptors);
+  descriptors.push_back({worker_->stop_fd, POLLIN, 0});
+  for (;;) {
+    if (poll(descriptors.data(), descriptors.size(), -1) < 0) {
+      if (errno == EINTR) continue;
+      throw std::system_error(errno, std::generic_category(), "poll IPC routes");
+    }
+    // Check shutdown first, even when a busy route is continuously readable.
+    if (descriptors.back().revents) return;
+    acquire_ready(descriptors.data(), descriptors.size() - 1);
+  }
+} catch (...) {
+  reader_.fail(std::current_exception());
 }
 
 void TransportReader::stop()
 {
-  worker_->executor.cancel();
-  if (worker_->thread.joinable()) worker_->thread.join();
+  if (!worker_->thread.joinable()) return;
+  while (eventfd_write(worker_->stop_fd, 1) < 0 && errno == EINTR) {
+  }
+  worker_->thread.join();
+  close(worker_->stop_fd);
 }
 
 std::shared_ptr<TransportReader::ViewOwner> TransportReader::retain(const Loan & sample) const
@@ -174,22 +111,30 @@ void TransportReader::append_routes(std::vector<pollfd> & descriptors) const
   for (const auto & route : registrations_->routes) descriptors.push_back({route->fd(), POLLIN, 0});
 }
 
+void TransportReader::drain(const pollfd * descriptors)
+{
+  // Several wait sets can signal the same reader. Keep receive and admission in order.
+  std::lock_guard lock(worker_->acquire_mutex);
+  const auto & routes = registrations_->routes;
+  for (size_t i = 0; i < routes.size(); ++i) {
+    if (!descriptors || (descriptors[i].revents & POLLIN))
+      routes[i]->receive([this](Loan sample) { reader_.admit(std::move(sample)); });
+  }
+}
+
 void TransportReader::acquire()
 {
-  std::lock_guard lock(worker_->acquire_mutex);
-  worker_->executor.acquire();
+  drain(nullptr);
 }
 
 void TransportReader::acquire_ready(const pollfd * descriptors, size_t count)
 {
+  if (count != registrations_->routes.size()) throw std::logic_error("IPC route count mismatch");
   for (size_t i = 0; i < count; ++i) {
-    if (!(descriptors[i].revents & POLLIN)) continue;
-    std::lock_guard lock(worker_->acquire_mutex);
-    if (worker_->ready_routes.empty()) {
-      worker_->executor.acquire();
-      return;
-    }
-    worker_->executor.acquire_ready(worker_->ready_routes[i]);
+    if (descriptors[i].revents & (POLLERR | POLLHUP | POLLNVAL))
+      throw std::runtime_error("invalid IPC route descriptor");
   }
+  drain(descriptors);
 }
+
 }  // namespace standalone::endpoints

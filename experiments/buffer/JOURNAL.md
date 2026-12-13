@@ -8977,3 +8977,91 @@ track counts each. MCAP readback verified 285 clouds and 825 references
 per launch. Both C++ cases reported 855 input views and zero copies.
 This is a functional regression check on one laptop. It does not
 repeat the four-stack performance comparison or change the grid rule.
+
+#### 2026-12-13 — Stage B transport migration with the full native library
+
+Start at 26b04468f (standalone a77a846). Keep the native APIs, tests,
+bundled CIE packages and build entries. Add constructors for resolved
+routes and an IpcSubscription that uses SubscriptionBase registration
+and cleanup. The RMW transport waits on the kernel notification descriptors
+without a private native node or executor. Both wait-set and worker paths
+use the same batch receiver. Retained views keep registrations alive.
+The earlier combined removal trial is excluded from these results.
+
+Use the preceding guarded Lyrical recipe with a new build/early/transport-only
+prefix. Source the existing 2.4.1 CIE packages and patched Release rclcpp.
+Build agnocastlib then rmw_agnocast sequentially with Clang 21, Release,
+BUILD_TESTING=OFF and -Wl,-z,defs. Prepend both new library directories
+and the two bundled CIE library directories. Check the resolved libagnocast.so
+with ldd. The native library and all component containers built.
+
+With the released hook, run a typed std_msgs/String loan through a native
+Node and AgnocastOnlySingleThreadedExecutor, cancelling on receipt. The
+first native probe attempted service registration with an absent bridge
+manager. Set AGNOCAST_BRIDGE_MODE=off for the isolated native and direct
+IPC probes. The native round trip passed. Publish 13 transient-local
+integers before creating the IPC subscription, poll and receive until all
+13 arrive in order. Cancellation, retained first loan, continuation and
+unregistration passed. No bridge setting was needed for the RMW checks.
+
+Repeat the preceding reader_failure_check in both modes with both errors,
+standalone/check.sh, check-cloud.py --nested, the C cloud contract and
+mixed cases, poll_check with reuse unset, 1 and drain, retained view and
+loan checks, dynamic-graph.py standalone and check-qos-contract.sh. All
+passed, including 78/78 raw samples during component churn. This pass did
+not exercise the native bridge, full road replay or performance matrix.
+
+#### Stage B production adoption review
+
+Use the transport-only overlay above. Verify both source packages against
+the standalone checkout with diff -qr and check loaded library paths.
+Run manual-gateway/network-check.py with loopback Cyclone DDS and Zenoh,
+then the stripped-runtime stock, selective wait, churn and scale checks
+from the full-library review. For scale use a byte-identical copy of the
+candidate under its own pending/final directory. Each of eight gateway
+routes delivered 20/20. The stock bag decoded 12 samples. Two interested
+waiters observed 64 samples each. Three churn runs each completed 64
+subscriptions and 256 takes. Each of three descriptor reuse settings
+completed 512 matched waits and 2,048 timeouts.
+
+The initial check-matches.py failed the immediate post-exit node inventory
+assertion. Alternate three rounds of two unchanged runs per build using
+the finalized 26b04468f overlay and Stage B. Production passed 6/6 and
+Stage B 5/6. Leave that failure visible. To distinguish persistent stale
+records from a timing window, instrument a scratch copy only. After
+peer.communicate returns, time the original check_inventory(node, False)
+with monotonic_ns. On assertion failure retry immediately, then at 1 ms
+intervals for at most one second. Still check zero matches and peer
+restart. Repeat the forced-kill case 12 times per process, alternating
+three production and three Stage B processes. The first inventory was
+stale in 4/36 production and 3/36 Stage B exits. All seven passed on the
+next query, 0.45–0.61 ms from the first query including query overhead.
+This reproduces on both builds. The timings are observations, not a
+convergence guarantee. No change to graph code or test assertions.
+
+Replay the four forward 285-frame road cases from the full-library
+review with standalone CIE, the same ROS-only applications and the
+transport-only prefix for both libraries. Verify each process mapping,
+MCAP checksums and readback, then compare cloud width, detection count
+and track count by original timestamp against the verified reference.
+All 1,140 signatures matched. Compare against the recorded finalized
+production runs (rework2 and final-*). Tracker median/p95 in ms follows.
+
+| Case | Production | Stage B |
+| --- | ---: | ---: |
+| C++ coarse | 25.01 / 30.85 | 26.49 / 33.56 |
+| C++ fine | 57.84 / 82.02 | 57.85 / 81.94 |
+| Python coarse | 24.40 / 34.62 | 24.56 / 35.67 |
+| Python fine | 58.52 / 81.58 | 57.34 / 82.77 |
+
+The first coarse C++ container reached its 1,900 MiB peak limit. Repeat
+unchanged, saving memory.events and memory.stat alongside memory.peak.
+The repeat matched all signatures at 977 MiB with no limit or OOM events
+and tracker 24.26 / 31.37 ms. Readable and copy-complete p95 were
+6.59 / 7.08 ms then 6.56 / 7.51 ms against 6.35 / 6.74 ms previously.
+Keep copy tails and container pressure under observation. These are
+regression screens, not a new native Agnocast performance comparison.
+
+Adopt Stage B as the next local production baseline. Keep native packages
+intact. Track post-kill graph convergence separately. This review does
+not qualify a vehicle deployment or a physical multi-host network.
