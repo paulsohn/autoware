@@ -101,20 +101,22 @@ struct TransportReader::Worker
   std::thread thread;
 };
 
-TransportReader::TransportReader(const rmw_node_t & owner)
-: registrations_(std::make_shared<Registrations>(owner)), worker_(std::make_unique<Worker>())
+TransportReader::TransportReader(Reader & reader)
+: reader_(reader),
+  registrations_(std::make_shared<Registrations>(*reader.owner_node)),
+  worker_(std::make_unique<Worker>())
 {
 }
 
 TransportReader::~TransportReader() = default;
 
-void TransportReader::attach(Reader & reader, const std::string & route, bool ignore_local)
+void TransportReader::attach(const std::string & route, bool ignore_local)
 {
   agnocast::SubscriptionOptions options;
   options.ignore_local_publications = ignore_local;
   registrations_->routes.push_back(std::make_shared<PollSubscription>(
-    registrations_->node.get(), route, reader.type, reader.ros_qos(true),
-    [&reader](Loan sample) { reader.admit(std::move(sample)); }, options,
+    registrations_->node.get(), route, reader_.type, reader_.ros_qos(true),
+    [this](Loan sample) { reader_.admit(std::move(sample)); }, options,
     agnocast::SubscriptionRole::AgnocastOnly));
 }
 
@@ -138,8 +140,15 @@ void TransportReader::start(bool direct)
         worker_->ready_routes.push_back(*it);
       }
     }
-  } else
-    worker_->thread = std::thread([this] { worker_->executor.spin(); });
+  } else {
+    worker_->thread = std::thread([this] {
+      try {
+        worker_->executor.spin();
+      } catch (...) {
+        reader_.fail(std::current_exception());
+      }
+    });
+  }
 }
 
 void TransportReader::stop()

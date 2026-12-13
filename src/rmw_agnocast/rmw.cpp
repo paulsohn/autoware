@@ -313,6 +313,7 @@ static rmw_ret_t take_locked(
     if (!plan || plan->type != r.members || r.library) return RMW_RET_INVALID_ARGUMENT;
   }
   *taken = false;
+  if (r.failure) return r.report_failure();
   if (!r.ready()) return RMW_RET_OK;
   auto & sample = r.pending.front().loan;
   try {
@@ -724,6 +725,7 @@ rmw_ret_t rmw_take_serialized_message_with_info(
   reader.before_take();
   std::lock_guard lock(reader.context->mutex);
   *taken = false;
+  if (reader.failure) return reader.report_failure();
   if (!reader.ready()) return RMW_RET_OK;
   auto & sample = reader.pending.front();
   rmw_ret_t ret;

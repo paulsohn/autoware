@@ -43,11 +43,11 @@ public:
   };
 
   /// Prepare a private receiver. No callback runs until start().
-  explicit TransportReader(const rmw_node_t & owner);
+  explicit TransportReader(Reader & reader);
   /// Release the stopped worker and drop this reader's registration references.
   ~TransportReader();
   /// Attach a resolved route to the reader's admission callback.
-  void attach(Reader & reader, const std::string & route, bool ignore_local);
+  void attach(const std::string & route, bool ignore_local);
   /// Start background delivery or prepare synchronous dispatch from a ROS wait set.
   void start(bool direct);
   /// Join the worker before the reader's queue and callbacks are destroyed.
@@ -64,6 +64,7 @@ public:
   void acquire_ready(const pollfd * descriptors, size_t count);
 
 private:
+  Reader & reader_;
   struct Worker;
   std::shared_ptr<Registrations> registrations_;
   std::unique_ptr<Worker> worker_;

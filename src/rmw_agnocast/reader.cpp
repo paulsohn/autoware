@@ -5,7 +5,7 @@ namespace standalone::endpoints
 Reader::Reader(
   const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
   const rmw_qos_profile_t & q, const rmw_subscription_options_t & options, bool rpc)
-: Endpoint(owner, ts, name, q, rpc), context(state(owner->context)), transport(*owner)
+: Endpoint(owner, ts, name, q, rpc), context(state(owner->context)), transport(*this)
 {
   configure_deadline(false);
   if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
@@ -25,7 +25,7 @@ Reader::Reader(
     throw std::runtime_error("cloud filters unsupported");
   if (options.content_filter_options) filter = Filter(*members, *options.content_filter_options);
   auto attach = [&](const std::string & suffix) {
-    transport.attach(*this, route + suffix, options.ignore_local_publications);
+    transport.attach(route + suffix, options.ignore_local_publications);
   };
   auto attach_durabilities = [&](const std::string & reliability) {
     attach(reliability + "/t");
@@ -94,14 +94,43 @@ void Reader::admit(Loan sample)
     ++unreported;
 }
 
+void Reader::fail(std::exception_ptr error)
+{
+  {
+    std::lock_guard lock(context->mutex);
+    if (failure) return;
+    failure = std::move(error);
+  }
+  context->notify();
+}
+
+rmw_ret_t Reader::report_failure() const
+{
+  try {
+    std::rethrow_exception(failure);
+  } catch (const std::bad_alloc &) {
+    RMW_SET_ERROR_MSG("reader allocation failed");
+    return RMW_RET_BAD_ALLOC;
+  } catch (const std::exception & error) {
+    RMW_SET_ERROR_MSG(error.what());
+  } catch (...) {
+    RMW_SET_ERROR_MSG("unknown reader failure");
+  }
+  return RMW_RET_ERROR;
+}
+
 void Reader::before_take()
 {
   if (!direct) return;
   {
     std::lock_guard lock(context->mutex);
-    if (ready()) return;
+    if (failure || ready()) return;
   }
-  transport.acquire();
+  try {
+    transport.acquire();
+  } catch (...) {
+    fail(std::current_exception());
+  }
 }
 
 bool Reader::ready()
@@ -132,5 +161,6 @@ void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t c
 }
 bool standalone::ready(void * sub)
 {
-  return static_cast<Reader *>(sub)->ready();
+  auto & reader = *static_cast<Reader *>(sub);
+  return reader.failure || reader.ready();
 }
