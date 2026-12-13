@@ -8829,3 +8829,151 @@ views without input copies and successful MCAP readback. Readable
 median/p95 was 2.863/5.965 ms, copied 3.029/6.439 ms. This single run
 checks functionality. Its container peak reached the 1900 MiB cap and
 does not establish memory headroom or a change in default latency.
+
+#### 2026-12-13 — Prepare reader failure handling before changing transport
+
+Start at 99031bb25. Keep the full agnocastlib and all application
+packages. Stage A is optional housekeeping. The later IPC implementation
+should replace the native transport in transport.hpp and transport.cpp
+and reduce agnocastlib to one implementation. The archived Stage B
+demonstration and its build switch are outside this dependency graph.
+
+Associate the receiving transport with its Reader once. Reader records
+the first exception under the same mutex as its queue and wakes waiters.
+A failed worker has no future samples to signal. The calling thread sets
+the RMW error for typed, serialized and sequence takes. Direct take
+uses the same path. Exceptions during direct wait dispatch already have
+an error boundary in rmw_wait. Recovery from a stored terminal failure
+requires recreating the subscription.
+
+Rebuild only rmw_agnocast in the early Release overlay described above
+with the original agnocastlib. For the failure check compile
+experiments/rmw-agnocast/standalone/reader_failure_check.cpp with the
+same C++20 compiler, definitions and include flags as rmw_agnocast,
+adding its source directory for endpoints.hpp. Use the topic_check
+link libraries with the same patched rclcpp. Run under the packaged
+heap hook in the stripped Lyrical environment. With RMW_IMPLEMENTATION
+set to rmw_agnocast, run the resulting probe as follows.
+
+```bash
+unset FAIL_ALLOC AGNOCAST_RMW_POLL_TOPIC
+build/early/error
+FAIL_ALLOC=1 build/early/error
+export AGNOCAST_RMW_POLL_TOPIC=/failure
+build/early/error
+FAIL_ALLOC=1 build/early/error
+```
+
+All four runs passed. The probe substitutes a throwing filter before
+publishing, so normal sample readiness cannot conceal a missed wake.
+Ordinary exceptions returned RMW_RET_ERROR and allocation failures
+returned RMW_RET_BAD_ALLOC with zero samples taken. In all four cases
+the probe recreated the subscription on the same topic and reused the
+publisher and wait set. The first zero-timeout wait expired, then the
+next publish woke the replacement with the expected payload. The probe directly
+accesses private layout and must match the loaded RMW revision.
+
+Repeated the full-library checks above. The loan, C/C++, event, QoS,
+RPC and six direct descriptor cases passed. Dynamic loading delivered
+78 raw and 59 expected cropped clouds. The eight gateway cases each
+delivered 20/20. Both coarse C++ road replays passed payload, MCAP
+and graph counts with 285 frames and 855 synchronizer views. In the
+first run ten tracker counts differed from the reference starting at
+frame 154, despite matching cloud widths and detection counts. Seven
+cloud CRCs differed within the allowed sensor permutations. The order
+experiment below explains the tracker differences. The first container
+reached its 1900 MiB cap. The unchanged repeat peaked at 989 MiB and
+matched all frame signatures. Readable median/p95 was 4.74/6.31 and
+4.75/6.35 ms respectively. These default-allocator runs do not test
+the controlled trimming comparison or establish a latency improvement.
+
+#### Isolate the ten tracker count differences
+
+Compare the recorded reference and rework launches with the offline
+helper after the usual payload and MCAP checks. It needs NumPy and the
+original recording. For example, from the replay workspace run
+
+```bash
+d=build/early
+python3 experiments/rmw-agnocast/standalone/road/compare-order.py \
+  "$d/verified/forward-cpp-coarse-baseline" "$d/rework/forward-cpp-coarse-candidate" \
+  --data build/road
+```
+
+The three sensor blocks share a timestamp. Match their six possible
+concatenations against each log's CRC and reconstruct the coarse grid
+projection in drive.py. All seven differing CRCs matched valid orders.
+Only frame 150 (zero-based) changed the projected XYZ bytes. Selecting
+the first point per occupied cell makes this fixture sensitive to sensor
+order. Top/right/left and left/top/right occupied the same 2,810 cells
+but chose different points in nine, up to 0.574 m apart.
+
+For a causal check, rebuild 99031bb25 and use the same native library
+and patched rclcpp for that build and the working-tree reader changes.
+Bind each RMW at the same path in an isolated container. In a copy of
+the driver, after recording the received cloud CRC, split xyz at the
+cumulative cropped widths in observed order. Reassemble the views in
+the original reference order before applying the grid filter. Leave
+the incoming message and bag untouched. In the intervention arm use
+left/top/right on frame 150 only. Record each projected XYZ CRC and
+the per-stamp detection and track XY positions. Run production then
+candidate for the intervention and reverse the order for the reference.
+This diagnostic changes callback work and is unsuitable for timing.
+
+Both builds produced 6,211 summed per-frame tracks with reference
+ordering and 6,201 with the single change. All four runs passed MCAP,
+285 cloud/cluster/tracker callbacks, 825 gyro and stop callbacks and
+855 synchronizer views without copies. With the same order, projected
+CRCs and sorted detection and track XY positions matched across builds.
+There were 23 detections on frame 150 in both conditions, but two
+positions moved about 0.72 and 0.75 m. Each build then reported one
+fewer track at 154–158, 160, 161, 163, 164 and 167. The intervention
+reproduced the original discrepancy exactly. No missing message or
+RMW change is needed to explain it. The runs do not establish how
+often either build produces a given sensor order.
+
+For an offline control, enumerate all six block orders per group in
+the coarse grid. Compare projected bytes. The original first-point
+rule varied on 227/285 groups. An alternative varied on zero. For each
+point use squared distance to the cell center in grid units, then
+lexicographically break exact ties with the three uint32 bit patterns
+of the float32 coordinates. Sort by cell key, distance and tie breakers,
+then take the first point in each cell. This changes the benchmark's
+input selection and computational cost. Keep existing timings separate
+and validate the alternative on the complete pipeline before adoption.
+
+#### Additional regression checks for the full-library reader
+
+Use the same stripped Release environment with the tested library
+first in LD_LIBRARY_PATH. Run check-matches.py for peer churn and
+check-stock.py with the stock examples_rclcpp_minimal_publisher
+publisher_member_function. Both matched counts survived QoS and type
+changes, peer removal, kill and restart. The stock C++ to Python
+exchange and parameter request passed, the SQLite recording decoded
+12 samples, and killing the talker removed its graph endpoints.
+
+Use dispatch/build-waiters.py's selective and scale probes. For the
+scale probe put an identical copy of librmw_agnocast.so first on the
+search path under pending/final so its loaded-path check selects that
+build. Run waiters without a direct topic, then scale final stress
+with AGNOCAST_RMW_POLL_TOPIC=/idle_0 and AGNOCAST_RMW_REUSE_WAIT_FD
+set to 0, 1 and drain in turn. With ROS_DISABLE_LOANED_MESSAGES=1
+the two interested waits observed 64 samples each. The unrelated
+wait returned from the underlying condition variable 65 times
+including shutdown. Each stress case matched 512 waits on 256 samples
+and completed 2,048 timeout cycles. Compile and run just live_churn
+from dispatch/batch-lifetime.cpp three times with the topic_check
+link libraries. The experimental WakeBatch internals are absent from
+production. All 192 temporary subscriptions and 768 ordered takes
+passed under concurrent publication and guard triggers.
+
+Complete the forward road matrix on the same binary with the unchanged
+first-point rule. Reuse the matching coarse C++ repeat, then run paired
+C++ fine and Python coarse and fine sequentially. Use the early road
+runner with the candidate overlay and compare the three per-frame
+signature fields with the validated forward references by original
+timestamp. All four matched on 285 cloud widths, detection counts and
+track counts each. MCAP readback verified 285 clouds and 825 references
+per launch. Both C++ cases reported 855 input views and zero copies.
+This is a functional regression check on one laptop. It does not
+repeat the four-stack performance comparison or change the grid rule.

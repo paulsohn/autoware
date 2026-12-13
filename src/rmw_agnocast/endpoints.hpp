@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <deque>
+#include <exception>
 #include <map>
 
 namespace standalone
@@ -147,6 +148,8 @@ struct Reader : Endpoint
   uint64_t sequence{};
   // Native subscriptions must still exist when queued and held loans release their references.
   TransportReader transport;
+  // Protected by context->mutex, like the queue. A failed receiver must wake waiters.
+  std::exception_ptr failure;
   std::deque<QueuedSample> pending;
   std::shared_ptr<Event> admission_loss;
   Filter filter;
@@ -165,6 +168,10 @@ struct Reader : Endpoint
     const rmw_qos_profile_t & q, const rmw_subscription_options_t & options, bool rpc = false);
   /// Apply RMW admission policy and notify waiters for one native loan.
   void admit(Loan sample);
+  /// Store the first receive error and wake wait sets even if no sample arrived.
+  void fail(std::exception_ptr error);
+  /// Report the stored failure on the calling ROS thread with context->mutex held.
+  rmw_ret_t report_failure() const;
   /// A direct reader has no background spin thread. Acquire native samples if its queue is empty.
   void before_take();
   /// Caller holds context->mutex. Checking readiness also discards expired samples at the front.
