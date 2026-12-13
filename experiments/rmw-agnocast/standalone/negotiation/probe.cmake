@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(buffer_negotiation_probe LANGUAGES CXX)
+find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
+foreach(target IN ITEMS writer reader)
+  add_executable(${target} ${target}.cpp)
+  target_link_libraries(${target} PRIVATE rclcpp::rclcpp sensor_msgs::sensor_msgs__rosidl_typesupport_cpp)
+endforeach()

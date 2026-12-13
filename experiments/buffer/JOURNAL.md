@@ -9256,6 +9256,22 @@ before requesting mutable access and reacquires them after editing.
 Keep that stricter lifetime contract opt-in. Reproduction and patches
 are under experiments/rmw-agnocast/standalone/cow.
 
+## 2026-12-13 — Check option B subscription negotiation
+
+Return to option B using the original fcd53663f fixture. Follow the
+standalone/negotiation README under experiments/rmw-agnocast.
+All ten two-process cases passed using 1 MiB samples and Clang 21
+Release. Initially the UniquePtr case expected a shared view.
+AnySubscriptionCallback copy-constructs the unique message in this
+path and the view clone materializes a CPU vector. Correct the test
+to expect private storage and cover mutable SharedPtr separately.
+With any and the view enabled, const and mutable shared callbacks
+and manual take received borrowed data. Manual take worked on a
+subscription registered with a const callback and never dispatched it.
+Default subscriptions retained CPU data. Explicit negotiation is
+viable for backend-aware code. No automatic eligibility rule based
+only on callback signature follows from these results.
+
 ## 2026-12-13 — Audit Universe borrowers for option C
 
 Reviewed the Universe subtree 584433ae8b4273f91ab1d82cad45cd6065d2e2ee
