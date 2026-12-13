@@ -10,6 +10,7 @@ A ROS 2 Lyrical middleware for same-host communication using Agnocast shared mem
 |---|---|
 | `src/rclcpp` | Patched rclcpp package from [ros2/rclcpp 32.0.3](https://github.com/ros2/rclcpp/tree/9a1e199abeea7ac07363d5c890bdf9078d2d3b3d/rclcpp), including shared ownership for retained subscription loans. |
 | `src/agnocastlib` | IPC transport derived from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846), including the Lyrical and standalone middleware changes. |
+| `src/agnocast_buffer` | Optional read-only access to shared ROS Buffer payloads for C++ subscribers. |
 | `src/rmw_agnocast` | Native RMW implementation. |
 | `src/rmw_agnocast_gateway`, `src/rmw_agnocast_discovery_msgs` | Gateway, installed network configurations and discovery interfaces. |
 | `examples/` | Member-function talker and listener from [ros2/examples](https://github.com/ros2/examples/tree/cc721964a79192e46db0111c0ba9f6a831fc9395/rclcpp/topics). Each example builds one executable. |
@@ -20,10 +21,10 @@ This agnocastlib provides kernel registration, shared pools, event notifications
 
 ## Performance regression benchmark
 
-The Autoware colcon experiment hosts the native Agnocast, standalone RMW, Cyclone DDS and Zenoh workload suite. From the provisioned experiment checkout, run the following command with the path to this repository. Each run builds a pinned commit and writes a new results directory.
+The Autoware colcon experiment hosts the native Agnocast, standalone RMW, Cyclone DDS and Zenoh workload suite. From the provisioned experiment checkout, run the following command with the path to this repository. The historical crop and synchronizer fixtures expect the old PointCloud2 backend. Use the pinned revision below to reproduce that matrix. For the current Buffer layout, see the [RMW contract tests](src/rmw_agnocast/test/README.md).
 
 ```bash
-bash experiments/rmw-agnocast/standalone/benchmark.sh full build/replay-main ../rmw_agnocast
+bash experiments/rmw-agnocast/standalone/benchmark.sh full build/replay-main ../rmw_agnocast f9a71798315b55eacff4b1673545be3fd594ecb6
 ```
 
-Use `smoke` in place of `full` for the four-stack Path check. The optional fourth argument selects a Git revision. The historical comprehensive benchmark is tagged `benchmark/four-stack-colcon-524ad8a37`. See the [benchmark guide](https://github.com/paulsohn/autoware/blob/b8fd77b8c70f06d1be972b1322ae77dc68959840/experiments/rmw-agnocast/standalone/BENCHMARK.md).
+Use `smoke` in place of `full` for the four-stack Path check. The optional fourth argument selects a Git revision. The command pins the historical standalone commit directly. See the [benchmark guide](https://github.com/paulsohn/autoware/blob/b8fd77b8c70f06d1be972b1322ae77dc68959840/experiments/rmw-agnocast/standalone/BENCHMARK.md).

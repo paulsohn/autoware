@@ -2,7 +2,11 @@
 
 Start with an ordinary ROS 2 Lyrical project that you normally run with Cyclone DDS. Build your application once against the middleware overlay, then select the RMW when you launch it. On this revision, every supported topic in that process uses native shared memory by default. Your node code, topic names, remappings, executor and launch descriptions can stay as they are.
 
-Choose two processes on the same Linux host, running as the same user with the same ROS domain, IPC namespace, accessible /dev/agnocast and shared /dev/shm. Use matching builds on both ends. The worked example exchanges std_msgs/msg/String with ordinary rclcpp and then records it locally. Step 7 exports the same topic to a stock Cyclone recorder. A top-level Lyrical PointCloud2 uses the specialized host-cloud representation. For an enclosing message with Buffer fields, the RMW uses the generated CDR serializer to carry its contents through shared memory. This path supports ordinary typed subscribers and serialized readers, including a local recorder. Budget for encoding and decoding nested clouds.
+Choose two processes on the same Linux host, running as the same user with the same ROS domain, IPC namespace, accessible /dev/agnocast and shared /dev/shm. Use matching builds on both ends. The worked example exchanges std_msgs/msg/String with ordinary rclcpp and then records it locally. Step 7 exports the same topic to a stock Cyclone recorder.
+
+Upgrade all processes on a topic together, including recorders and gateways.
+The shared-memory layout for messages containing Buffer fields has changed.
+Default subscriptions still receive independent CPU data.
 
 ## 1. Get the middleware sources and build tools
 
@@ -33,7 +37,7 @@ export XML_CATALOG_FILES="$PWD/build/schema/catalog.xml"
 
 ## 2. Build the overlay and the worked example
 
-The overlay contains the three middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+The overlay contains the four middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
@@ -50,10 +54,11 @@ source install/local_setup.bash
 ros2 pkg prefix rclcpp
 ros2 pkg prefix rmw_agnocast
 ros2 pkg prefix agnocastlib
+ros2 pkg prefix agnocast_buffer
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect seven packages finished and all three prefixes under your checkout’s install directory. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
+Expect eight packages finished and all four prefixes under your checkout’s install directory. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
 
 Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 
@@ -129,6 +134,48 @@ ros2 run examples_rclcpp_minimal_publisher publisher_member_function
 ```
 
 Expect successive `I heard: 'Hello, world! …'` lines in terminal A. For your own project, launch the nodes from the configured environment. Every participating process inherits the middleware choice. Topic selection lists, a handoff file, native ROS CLI shims and bridge-mode flags are unnecessary. The old handoff file was benchmark instrumentation. CYCLONEDDS_URI applies only to processes you launch with Cyclone.
+
+### Optional read-only access to shared Buffer fields
+
+Keep default subscription options if you need ordinary vector access.
+For read-only processing of a large byte field, add `agnocast_buffer`
+to your application's package.xml and CMakeLists.txt.
+
+```xml
+<depend>agnocast_buffer</depend>
+```
+
+Replace `image_node` with your target name.
+
+```cmake
+find_package(agnocast_buffer REQUIRED)
+target_link_libraries(image_node PRIVATE agnocast_buffer::agnocast_buffer)
+```
+
+For example, inside a node that already processes images, keep the returned
+subscription as a member and pass the bytes to your own processing function.
+
+```cpp
+// Include <agnocast_buffer/agnocast_buffer.hpp> and <sensor_msgs/msg/image.hpp>.
+rclcpp::SubscriptionOptions options;
+options.acceptable_buffer_backends = "agnocast";
+image_sub_ = create_subscription<sensor_msgs::msg::Image>(
+  "image", 4, [this](sensor_msgs::msg::Image::ConstSharedPtr msg) {
+    if (auto bytes = agnocast_buffer::try_share(msg->data)) {
+      process(*bytes);
+    } else {
+      process(static_cast<const std::vector<uint8_t> &>(msg->data));
+    }
+  }, options);
+```
+
+The fallback above reads CPU storage directly inside the callback.
+The shared pointer pins the entire publication, including sibling fields.
+Keep it alive while reading and release it promptly. Copy the message
+before editing. A C++ publisher copies the payload into the loan once.
+C and serialized publishers send complete CDR, so allow for CPU fallback.
+The gateway and recorder receive ordinary serialized data. No separate
+Buffer plugin or backend registration is required.
 
 ## 6. Record the topic on the same host
 
