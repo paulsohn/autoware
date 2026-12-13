@@ -1,0 +1,46 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,6 +18,7 @@
+ add_library(${PROJECT_NAME} SHARED rmw.cpp c_cloud.cpp endpoints.cpp reader.cpp transport.cpp context.cpp gateway_start.cpp filter.cpp events.cpp graph.cpp services.cpp serialization.cpp unsupported.cpp)
+ # Some ROS targets export every generated typesupport library. Only retain
+ # direct dependencies that resolve symbols in this shared object.
++target_include_directories(${PROJECT_NAME} BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../include")
+ target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--as-needed")
+ target_link_libraries(${PROJECT_NAME} PRIVATE
+   agnocastlib::agnocast
+--- a/endpoints.cpp
++++ b/endpoints.cpp
+@@ -241,7 +241,7 @@
+ 
+ void Writer::publish_cloud(const Cloud & cloud)
+ {
+-  if (cloud.data.get_backend_type() != "cpu")
++  if (cloud.data.get_backend_type() != "cpu" && cloud.data.get_backend_type() != "borrowed_cpu")
+     throw std::runtime_error("standalone cloud transport currently requires CPU data");
+   send_cloud(*this, cloud);
+ }
+--- a/reader.cpp
++++ b/reader.cpp
+@@ -15,9 +15,8 @@
+   }
+   const std::string backends =
+     options.acceptable_buffer_backends ? options.acceptable_buffer_backends : "";
+-  host_view = host_cloud && !library && std::getenv("AGNOCAST_RMW_HOST_VIEW") &&
+-              (backends == "any" ||
+-               ("," + backends + ",").find(",agnocast_host_view,") != std::string::npos);
++  host_view = host_cloud && !library &&
++              ("," + backends + ",").find(",borrowed_cpu,") != std::string::npos;
+   if (
+     !typed_wire() && options.content_filter_options &&
+     options.content_filter_options->filter_expression &&
+--- a/rmw.cpp
++++ b/rmw.cpp
+@@ -339,7 +339,7 @@
+         // The Buffer exposes just the bytes. Its owner keeps the loan and its native routes alive.
+         std::shared_ptr<const std::vector<uint8_t>> bytes(owner, &wire.bytes);
+         cloud.data =
+-          rosidl::Buffer<uint8_t>(std::make_unique<rmw_agnocast::HostCloudView>(std::move(bytes)));
++          rosidl::Buffer<uint8_t>(std::make_unique<rosidl::BorrowedCpuBuffer<uint8_t>>(std::move(bytes)));
+       } else
+         cloud.data = wire.bytes;
+     } else if (r.library) {

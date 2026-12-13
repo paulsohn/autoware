@@ -1,0 +1,11 @@
+--- a/rclcpp/subscription_options.hpp
++++ b/rclcpp/subscription_options.hpp
+@@ -97,7 +97,7 @@
+    * Comma-separated for specific backends, e.g. "cuda,demo".
+    * CPU is always implicitly acceptable regardless of this value.
+    */
+-  std::string acceptable_buffer_backends{"cpu"};
++  std::string acceptable_buffer_backends{"cpu,borrowed_cpu"};
+ };
+ 
+ /// Structure containing optional configuration for Subscriptions.

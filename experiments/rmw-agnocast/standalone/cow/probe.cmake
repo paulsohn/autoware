@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.16)
+project(buffer_cow_probe LANGUAGES CXX)
+
+find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
+foreach(name IN ITEMS stock explicit patched)
+  add_executable(${name} probe.cpp)
+  target_link_libraries(${name} PRIVATE rclcpp::rclcpp sensor_msgs::sensor_msgs__rosidl_typesupport_cpp)
+endforeach()
+target_include_directories(explicit BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/buffer-only")
+target_include_directories(patched BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")

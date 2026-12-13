@@ -1,0 +1,482 @@
+--- a/rosidl_buffer/buffer.hpp
++++ b/rosidl_buffer/buffer.hpp
+@@ -32,6 +32,35 @@
+ namespace rosidl
+ {
+ 
++/// Immutable CPU storage whose lifetime is pinned by its transport.
++template<typename T>
++class BorrowedCpuBuffer final : public BufferImplBase<T>
++{
++public:
++  explicit BorrowedCpuBuffer(std::shared_ptr<const std::vector<T>> bytes)
++  : bytes_(std::move(bytes))
++  {
++    if (!bytes_) throw std::invalid_argument("Missing CPU storage");
++  }
++
++  const std::vector<T> & storage() const {return *bytes_;}
++  std::string get_backend_type() const override {return "borrowed_cpu";}
++  size_t size() const override {return bytes_->size();}
++  std::unique_ptr<BufferImplBase<T>> clone() const override
++  {
++    return std::make_unique<BorrowedCpuBuffer>(bytes_);
++  }
++  std::unique_ptr<BufferImplBase<T>> to_cpu() const override
++  {
++    auto copy = std::make_unique<CpuBufferImpl<T>>();
++    copy->get_storage() = *bytes_;
++    return copy;
++  }
++
++private:
++  std::shared_ptr<const std::vector<T>> bytes_;
++};
++
+ /// Buffer<T> provides a drop-in replacement for std::vector<T> with support
+ /// for vendor-specific memory backends (CPU, GPU, etc.).
+ ///
+@@ -144,7 +173,7 @@
+   /// This must come before vector assignment to resolve ambiguity with {{...}} syntax
+   Buffer & operator=(std::initializer_list<T> init)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     cpu_impl_->get_storage() = init;
+     return *this;
+   }
+@@ -155,7 +184,7 @@
+     typename std::enable_if<std::is_same<U, std::vector<T, Allocator>>::value, int>::type = 0>
+   Buffer & operator=(const U & vec)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     cpu_impl_->get_storage() = vec;
+     return *this;
+   }
+@@ -166,7 +195,7 @@
+     typename std::enable_if<std::is_same<U, std::vector<T, Allocator>>::value, int>::type = 0>
+   Buffer & operator=(U && vec)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     cpu_impl_->get_storage() = std::move(vec);
+     return *this;
+   }
+@@ -176,104 +205,95 @@
+   /// Access element at position (CPU only)
+   reference operator[](size_t pos)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage()[pos];
+   }
+ 
+   const_reference operator[](size_t pos) const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage()[pos];
++    return read_storage()[pos];
+   }
+ 
+   /// Access element with bounds checking (CPU only)
+   reference at(size_t pos)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().at(pos);
+   }
+ 
+   const_reference at(size_t pos) const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().at(pos);
++    return read_storage().at(pos);
+   }
+ 
+   /// Access first element (CPU only)
+   reference front()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().front();
+   }
+ 
+   const_reference front() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().front();
++    return read_storage().front();
+   }
+ 
+   /// Access last element (CPU only)
+   reference back()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().back();
+   }
+ 
+   const_reference back() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().back();
++    return read_storage().back();
+   }
+ 
+   /// Get pointer to data (CPU only)
+   pointer data()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().data();
+   }
+ 
+   const_pointer data() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().data();
++    return read_storage().data();
+   }
+ 
+   // ========== Iterators (CPU only) ==========
+ 
+   iterator begin()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().begin();
+   }
+ 
+   const_iterator begin() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().begin();
++    return read_storage().begin();
+   }
+ 
+   const_iterator cbegin() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().cbegin();
++    return read_storage().cbegin();
+   }
+ 
+   iterator end()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().end();
+   }
+ 
+   const_iterator end() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().end();
++    return read_storage().end();
+   }
+ 
+   const_iterator cend() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().cend();
++    return read_storage().cend();
+   }
+ 
+   reverse_iterator rbegin()
+@@ -316,158 +336,157 @@
+ 
+   size_t max_size() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().max_size();
++    return read_storage().max_size();
+   }
+ 
+   void reserve(size_t new_cap)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().reserve(new_cap);
+   }
+ 
+   size_t capacity() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().capacity();
++    return read_storage().capacity();
+   }
+ 
+   void shrink_to_fit()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().shrink_to_fit();
+   }
+ 
+   allocator_type get_allocator() const
+   {
+-    throw_if_not_cpu_backend();
+-    return get_cpu_impl()->get_storage().get_allocator();
++    return read_storage().get_allocator();
+   }
+ 
+   // ========== Modifiers (CPU only) ==========
+ 
+   void assign(size_t count, const T & value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().assign(count, value);
+   }
+ 
+   template<typename InputIt>
+   void assign(InputIt first, InputIt last)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().assign(first, last);
+   }
+ 
+   void assign(std::initializer_list<T> ilist)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().assign(ilist);
+   }
+ 
+   iterator insert(const_iterator pos, const T & value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().insert(pos, value);
+   }
+ 
+   iterator insert(const_iterator pos, T && value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().insert(pos, std::move(value));
+   }
+ 
+   iterator insert(const_iterator pos, size_t count, const T & value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().insert(pos, count, value);
+   }
+ 
+   template<typename InputIt>
+   iterator insert(const_iterator pos, InputIt first, InputIt last)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().insert(pos, first, last);
+   }
+ 
+   iterator insert(const_iterator pos, std::initializer_list<T> ilist)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().insert(pos, ilist);
+   }
+ 
+   void clear()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().clear();
+   }
+ 
+   void resize(size_t n)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().resize(n);
+   }
+ 
+   void resize(size_t n, const T & value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().resize(n, value);
+   }
+ 
+   void push_back(const T & value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().push_back(value);
+   }
+ 
+   void push_back(T && value)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().push_back(std::move(value));
+   }
+ 
+   void pop_back()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     get_cpu_impl()->get_storage().pop_back();
+   }
+ 
+   template<typename ... Args>
+   iterator emplace(const_iterator pos, Args && ... args)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().emplace(pos, std::forward<Args>(args)...);
+   }
+ 
+   template<typename ... Args>
+   reference emplace_back(Args && ... args)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return get_cpu_impl()->get_storage().emplace_back(std::forward<Args>(args)...);
+   }
+ 
+   iterator erase(const_iterator pos)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach_at(pos);
+     return get_cpu_impl()->get_storage().erase(pos);
+   }
+ 
+   iterator erase(const_iterator first, const_iterator last)
+   {
+-    throw_if_not_cpu_backend();
++    auto count = last - first;
++    auto pin = detach_at(first);
++    last = first + count;
+     return get_cpu_impl()->get_storage().erase(first, last);
+   }
+ 
+-  void swap(Buffer & other) noexcept
++  void swap(Buffer & other)
+   {
+-    throw_if_not_cpu_backend();
+-    other.throw_if_not_cpu_backend();
++    auto pin = detach();
++    auto other_pin = other.detach();
+     cpu_impl_->get_storage().swap(other.cpu_impl_->get_storage());
+   }
+ 
+-  void swap(std::vector<T, Allocator> & vec) noexcept
++  void swap(std::vector<T, Allocator> & vec)
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     cpu_impl_->get_storage().swap(vec);
+   }
+ 
+@@ -478,14 +497,13 @@
+   /// @throws std::runtime_error if backend is not CPU.
+   operator std::vector<T, Allocator> &()
+   {
+-    throw_if_not_cpu_backend();
++    auto pin = detach();
+     return cpu_impl_->get_storage();
+   }
+ 
+   operator const std::vector<T, Allocator> &() const
+   {
+-    throw_if_not_cpu_backend();
+-    return cpu_impl_->get_storage();
++    return read_storage();
+   }
+ 
+   /// Escape hatch: Explicit conversion to std::vector<T, Allocator> (all backends).
+@@ -513,8 +531,8 @@
+     if (size() != other.size()) {
+       return false;
+     }
+-    if (cpu_impl_ && other.cpu_impl_) {
+-      return cpu_impl_->get_storage() == other.cpu_impl_->get_storage();
++    if ((cpu_impl_ || borrowed()) && (other.cpu_impl_ || other.borrowed())) {
++      return read_storage() == other.read_storage();
+     }
+     return to_vector() == other.to_vector();
+   }
+@@ -544,7 +562,7 @@
+   /// @throws std::runtime_error if backend is not CPU.
+   void throw_if_not_cpu_backend() const
+   {
+-    if (!cpu_impl_) {
++    if (!cpu_impl_ && !borrowed()) {
+       throw std::runtime_error(
+               "Operation requires CPU backend. Current backend: " +
+               impl_->get_backend_type() +
+@@ -553,6 +571,46 @@
+   }
+ 
+ private:
++  const BorrowedCpuBuffer<T> * borrowed() const
++  {
++    if constexpr (std::is_same_v<Allocator, std::allocator<T>>) {
++      return dynamic_cast<const BorrowedCpuBuffer<T> *>(impl_.get());
++    }
++    return nullptr;
++  }
++
++  const std::vector<T, Allocator> & read_storage() const
++  {
++    if (cpu_impl_) return cpu_impl_->get_storage();
++    if constexpr (std::is_same_v<Allocator, std::allocator<T>>) {
++      if (auto view = borrowed()) return view->storage();
++    }
++    throw_if_not_cpu_backend();
++    throw std::logic_error("Unknown CPU storage");
++  }
++
++  // Keep the old storage alive through the operation. Its arguments may
++  // reference the borrowed vector, e.g. push_back(as_const(data).front()).
++  std::unique_ptr<BufferImplBase<T>> detach()
++  {
++    if (cpu_impl_) return {};
++    throw_if_not_cpu_backend();
++    auto copy = impl_->to_cpu();
++    auto previous = std::move(impl_);
++    set_impl(std::move(copy));
++    return previous;
++  }
++
++  // The vector may change on detach. Translate positions before editing.
++  std::unique_ptr<BufferImplBase<T>> detach_at(const_iterator & pos)
++  {
++    if (cpu_impl_) return {};
++    auto offset = pos - cbegin();
++    auto previous = detach();
++    pos = cbegin() + offset;
++    return previous;
++  }
++
+   /// Unique pointer for proper ownership and value semantics.
+   /// The implementation is the sole source of truth for the backend type.
+   std::unique_ptr<BufferImplBase<T>> impl_;
+@@ -605,19 +663,19 @@
+ }
+ 
+ template<typename T, typename Allocator>
+-void swap(Buffer<T, Allocator> & lhs, Buffer<T, Allocator> & rhs) noexcept
++void swap(Buffer<T, Allocator> & lhs, Buffer<T, Allocator> & rhs)
+ {
+   lhs.swap(rhs);
+ }
+ 
+ template<typename T, typename Allocator>
+-void swap(Buffer<T, Allocator> & lhs, std::vector<T, Allocator> & rhs) noexcept
++void swap(Buffer<T, Allocator> & lhs, std::vector<T, Allocator> & rhs)
+ {
+   lhs.swap(rhs);
+ }
+ 
+ template<typename T, typename Allocator>
+-void swap(std::vector<T, Allocator> & lhs, Buffer<T, Allocator> & rhs) noexcept
++void swap(std::vector<T, Allocator> & lhs, Buffer<T, Allocator> & rhs)
+ {
+   rhs.swap(lhs);
+ }

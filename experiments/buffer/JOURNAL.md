@@ -9221,3 +9221,93 @@ Image, PointCloud2 and nested messages. Preserve serialized readers
 and plain C consumers. For Stage 3, require the generic backend to
 hold a loan across reader destruction, handle cancellation and
 release exactly once before considering a production switch.
+
+## 2026-12-13 — Borrowed CPU access and copy-on-write feasibility
+
+See experiments/rmw-agnocast/standalone/cow/README.md for the replay.
+Use the earlier PointCloud2 transport as a fixture to separate the
+consumer API question from generic wire layout. Clang 21 Release built
+the RMW and three reader variants in the guarded Lyrical container.
+The writer and reader ran in different processes with the real hook.
+No installed ROS headers or production packages were changed.
+
+A first attempt advertising cpu failed when the installed generated
+serializer tried to cast the Buffer to an owned CPU vector. A distinct
+borrowed_cpu name selects the existing to_vector fallback. This makes
+a copy during serialization. With the updated fixture, stock headers
+and patched Buffer alone both gave private storage by default. Explicit
+borrowed_cpu selection with patched Buffer and automatic selection with
+both header patches each shared the 1 MiB publication address. The four
+cases passed forwarding, retained reads and isolated mutable edits.
+Both sharing cases passed the generated codec round trip.
+
+GCC 15 Release flags with ASan and UBSan passed the alias probe. Clang's
+sanitizer runtime archives were missing. Weak ownership showed the last
+const pointer can expire on mutable data() access without a write. The
+test never dereferences it after expiry. The prototype is unsuitable as
+a transparent default. Prefer a distinct read-only lifetime contract
+with owned mutable copies. No timing or generic transport claim follows.
+
+## 2026-12-13 — Park explicit COW borrowing
+
+The option C alias probe passed 10,000 scoped read/edit cycles with
+GCC 15 -O3, ASan and UBSan. The program ends all reads on a Buffer
+before requesting mutable access and reacquires them after editing.
+Keep that stricter lifetime contract opt-in. Reproduction and patches
+are under experiments/rmw-agnocast/standalone/cow.
+
+## 2026-12-13 — Audit Universe borrowers for option C
+
+Reviewed the Universe subtree 584433ae8b4273f91ab1d82cad45cd6065d2e2ee
+under src/universe/autoware_universe. Lyrical generates Buffer fields
+for Image, CompressedImage and PointCloud2 data. The parked transport
+fixture only lends PointCloud2. Image findings concern extending that
+policy. This was a source audit plus a local OpenCV probe.
+
+From the subtree root, search application code and trace the owner,
+the first mutable access and the last use of each candidate view.
+
+```bash
+git grep -nE 'toCvShare|const_cast|const_pointer_cast|as_const|span<|PointCloud2(Const)?(Iterator|View|Modifier)|[.>]data(\[|\.(data|c?begin|c?end|front|back|at)\()|& .* = .*([.]|->)data;' -- '*.cpp' '*.hpp' '*.h' '*.cu' '*.cuh' '*.hxx' '*.cxx' '*.cc' '*.ipp' '*.inl' | grep -Ev '(^|/)(test|example)[^/]*/'
+```
+
+No confirmed case of using a saved const view after the same Buffer
+detached. This search cannot rule out indirect aliases, accesses in
+external libraries or asynchronous work that outlives the owner.
+
+* In sensing/autoware_pointcloud_preprocessor/src, distortion_corrector/
+  distortion_corrector.cpp lines 327–332 creates mutable iterators before
+  the const timestamp iterator. Lyrical's iterator takes addresses from
+  front() and back(), so the first mutable iterator already detaches.
+  The crop box filter reads a const input vector and resizes a separate
+  output. Ring outlier filtering likewise separates input and output.
+* time_synchronizer/time_synchronizer_node.cpp lines 438–445 and 488–491
+  and concatenate_data/concatenate_pointclouds.cpp lines 362–369 and
+  425–427 copy the input message and read the copy with mutable iterators.
+  Under C that forces a private payload even for reads. Pass the original
+  const input and use PointCloud2ConstIterator to avoid that copy.
+* A different hazard exists in localization/yabloc/yabloc_image_processing/
+  src/line_segments_overlay/line_segments_overlay_core.cpp lines 46–49,
+  74–75 and 89–91. A cached const image stays alive while cv::line draws
+  through a shallow Mat. In the inspected cv_bridge/src/cv_bridge.cpp
+  lines 299 and 439–455, matching bgr8 and native byte order allow
+  toCvShare to expose the original bytes through a const_cast. A draw
+  can change another reader's pixels or fault on read-only memory.
+  Conversion takes the copy path. Use toCvCopy before drawing. This
+  alias also exists with ordinary shared images. C never sees a mutable
+  Buffer call here. BEVDet and BEVFormer clone immediately, and VAD
+  reads a view then converts or clones before processing.
+
+Reproduce the shallow Mat behavior with the prepared cow include tree
+(v from standalone/cow/README.md), stock BUFFER_INCLUDE and OpenCV 4.
+Run from the experiment repository root.
+
+```bash
+g++ -std=c++17 -O3 -I"$v/include" -I"$BUFFER_INCLUDE" $(pkg-config --cflags opencv4) experiments/rmw-agnocast/standalone/cow/overlay.cpp -lopencv_imgproc -lopencv_core -o "$v/overlay"
+"$v/overlay"
+```
+
+OpenCV 4.6.0 reported peer_green=255 with a shallow Mat and 0 with
+clone. Both draws changed the output. This models the matching-format
+bridge path with writable local bytes. It does not run YabLoc or write
+to a transport mapping. Keep C opt-in.
