@@ -1,4 +1,5 @@
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp/executors/events_cbg_executor/events_cbg_executor.hpp>
 
 #include <std_msgs/msg/int32.hpp>
 #include <std_srvs/srv/set_bool.hpp>
@@ -21,12 +22,53 @@ size_t eventfd_count()
   return count;
 }
 
+/// Exercise callback registration before and after the reader has queued data.
+int check_events(const rclcpp::Node::SharedPtr & node, const char * topic)
+{
+  std::vector<int> received;
+  auto sub = node->create_subscription<Msg>(
+    topic, 10, [&](const Msg & msg) { received.push_back(msg.data); });
+  auto pub = node->create_publisher<Msg>(topic, 10);
+  Msg sample;
+  sample.data = 1;
+  pub->publish(sample);
+  // Admit the first sample without taking it before handing off to the event executor.
+  rclcpp::WaitSet wait;
+  wait.add_subscription(sub);
+  if (wait.wait(2s).kind() != rclcpp::WaitResultKind::Ready) return 24;
+  wait.remove_subscription(sub);
+  {
+    rclcpp::executors::EventsCBGExecutor executor(rclcpp::ExecutorOptions(), 1);
+    executor.add_node(node);
+    sample.data = 2;
+    pub->publish(sample);
+    auto end = std::chrono::steady_clock::now() + 2s;
+    while (received.size() < 2 && std::chrono::steady_clock::now() < end)
+      executor.spin_once(50ms);
+    executor.remove_node(node);
+  }
+  if (received != std::vector<int>{1, 2}) return 25;
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  sample.data = 3;
+  pub->publish(sample);
+  auto end = std::chrono::steady_clock::now() + 2s;
+  while (received.size() < 3 && std::chrono::steady_clock::now() < end)
+    executor.spin_once(50ms);
+  return received == std::vector<int>{1, 2, 3} ? 0 : 26;
+}
+
 int main(int argc, char ** argv)
 {
   const char * topic = std::getenv("AGNOCAST_RMW_POLL_TOPIC");
   if (!topic) return 1;
   rclcpp::init(argc, argv);
   auto node = std::make_shared<rclcpp::Node>("poll_check");
+  if (argc == 2 && std::string_view(argv[1]) == "events") {
+    int result = check_events(node, topic);
+    rclcpp::shutdown();
+    return result;
+  }
   auto context = node->get_node_base_interface()->get_context()->get_rcl_context();
   auto ctx = rcl_context_get_rmw_context(context.get());
   auto sub = node->create_subscription<Msg>(topic, 64, [](const Msg &) {});
@@ -57,8 +99,6 @@ int main(int argc, char ** argv)
   // Retained mixed wait sets each own one descriptor until destruction. Idle
   // notifications accumulate, so guard-only and mixed waits must recheck readiness.
   const auto baseline = eventfd_count();
-  const auto option = std::getenv("AGNOCAST_RMW_REUSE_WAIT_FD");
-  const bool reuse = option && (std::string_view(option) == "1" || std::string_view(option) == "drain");
   for (int i = 0; i < 16; ++i) {
     auto second = rmw_create_wait_set(ctx, 2);
     if (!second) return 20;
@@ -69,7 +109,7 @@ int main(int argc, char ** argv)
       if (
         rmw_wait(&readers, nullptr, nullptr, nullptr, nullptr, second, &immediate) !=
           RMW_RET_TIMEOUT ||
-        reader || eventfd_count() != baseline + size_t(reuse))
+        reader || eventfd_count() != baseline + 1)
         return 21;
       if (
         rmw_trigger_guard_condition(guard) != RMW_RET_OK || wait(&immediate) != RMW_RET_OK ||
@@ -78,7 +118,7 @@ int main(int argc, char ** argv)
     }
     if (rmw_destroy_wait_set(second) != RMW_RET_OK || eventfd_count() != baseline) return 23;
   }
-  std::cout << "wait-set descriptor lifetime and stale wake checks passed, reuse=" << reuse << '\n';
+  std::cout << "wait-set descriptor lifetime and stale wake checks passed" << '\n';
   auto later = [](auto wake) {
     return std::thread([wake] {
       std::this_thread::sleep_for(30ms);

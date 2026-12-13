@@ -808,11 +808,21 @@ rmw_ret_t rmw_subscription_set_on_new_message_callback(
 {
   if (!sub || sub->implementation_identifier != rmw_agnocast::id) return RMW_RET_INVALID_ARGUMENT;
   auto & r = *static_cast<Reader *>(sub->data);
-  if (r.direct && callback) {
-    RMW_SET_ERROR_MSG("experimental directly polled topic requires a wait-set executor");
-    return RMW_RET_UNSUPPORTED;
-  }
   std::lock_guard lock(r.callback_mutex);
+  if (callback && r.direct) {
+    // An event executor needs delivery even when nobody calls rmw_wait. Keep the worker
+    // after unregistering so we never have to join it from inside its own callback.
+    try {
+      r.transport.start();
+      r.direct = false;
+    } catch (const std::bad_alloc &) {
+      RMW_SET_ERROR_MSG("cannot allocate subscription worker");
+      return RMW_RET_BAD_ALLOC;
+    } catch (const std::exception & e) {
+      RMW_SET_ERROR_MSG(e.what());
+      return RMW_RET_ERROR;
+    }
+  }
   r.callback = callback;
   r.callback_data = data;
   if (callback && r.unreported) {

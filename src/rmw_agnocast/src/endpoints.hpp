@@ -8,6 +8,7 @@
 #include <rosidl_buffer/buffer.hpp>
 #include <rcpputils/shared_library.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <deque>
 #include <exception>
@@ -167,7 +168,8 @@ struct Reader : Endpoint
 
   // A successful loaned take moves ownership here until the subscriber returns the pointer.
   std::map<const void *, Loan> held;
-  bool direct{};
+  // Callback registration can start a worker while an existing wait still polls the routes.
+  std::atomic<bool> direct{};
   /// Register native routes for the requested QoS and configure how samples enter the reader queue.
   Reader(
     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,

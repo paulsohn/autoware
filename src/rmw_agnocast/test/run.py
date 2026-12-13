@@ -105,9 +105,7 @@ def run(probe, case, library_dir):
             check(start(name))
         elif case.startswith("poll_"):
             env["AGNOCAST_RMW_POLL_TOPIC"] = name
-            if case != "poll_default":
-                env["AGNOCAST_RMW_REUSE_WAIT_FD"] = "1" if case == "poll_reuse" else "drain"
-            check(start())
+            check(start("events") if case == "poll_events" else start())
         elif case.startswith(("direct_", "background_")):
             if case.startswith("direct_"):
                 env["AGNOCAST_RMW_POLL_TOPIC"] = "/failure"

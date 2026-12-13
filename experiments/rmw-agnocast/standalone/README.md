@@ -129,7 +129,17 @@ select one topic in the reader process.
 export AGNOCAST_RMW_POLL_TOPIC=/path_latency
 ```
 
-The selected reader has no background worker and cannot use asynchronous
-new-message callbacks. A take without a preceding wait probes all its routes
-without blocking. Other readers use a worker that polls the same descriptors.
-The earlier AGNOCAST_RMW_READY_ROUTE switch has no effect in this version.
+The selected reader starts without a background worker. A take without a
+preceding wait probes its routes without blocking. Registering a new-message
+callback starts a worker so event executors can receive samples without
+calling `rmw_wait`. The worker stays active until subscription destruction.
+Other readers use a worker from creation.
+
+Each wait set opens one wake descriptor on its first direct wait and closes
+it at destruction. Blocking waits discard stale notifications before
+checking readiness. Zero-timeout checks consume notifications in the poll
+itself.
+
+Use direct polling only when the publisher remains alive while the reader
+is idle. A kernel wakeup alone does not acquire a sample reference.
+Publisher teardown can discard unread data before the next wait or take.

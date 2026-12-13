@@ -9833,3 +9833,81 @@ of eight per-run statistics in microseconds follow.
 Large-reply p95 ranged from 42.84 to 50.85 us on C and 40.40 to 59.94
 on D. Prefer the simpler dependency and ownership model. These laptop
 measurements do not establish a consistent tail improvement.
+
+### Stage E — blocking wait reuse and callback registration
+
+Used the Stage D Lyrical environment, Clang 21 Release, one build job,
+matching kernel module and packaged hook. Rebuilt separate test-off and
+test-on overlays as for Stage D. Minimum host MemAvailable was 16325 MiB.
+The optional direct topic selector still controls initial admission.
+A mixed wait set now owns a single eventfd from first use to destruction.
+Before blocking, discard accumulated wake tokens and recheck readiness
+under the context mutex. Immediate polls consume tokens during ppoll.
+The deployed RMW no longer reads AGNOCAST_RMW_REUSE_WAIT_FD. Ready route
+selection was already unconditional. The current Path smoke profile sets
+only the topic selector. Keep historical flags for the pinned full replay.
+
+Build the timing probe in the experiment checkout and switch the sourced
+RMW overlay between arms. Use RMW_IMPLEMENTATION=rmw_agnocast and the
+absolute AGNOCAST_HOOK from the contract suite.
+
+```bash
+cmake -S experiments/rmw-agnocast/standalone -B build/wait-probe -DCMAKE_BUILD_TYPE=Release
+cmake --build build/wait-probe --target wait_timing -j1
+export AGNOCAST_RMW_POLL_TOPIC=/wait_input
+LD_PRELOAD="$AGNOCAST_HOOK" build/wait-probe/wait_timing
+unset AGNOCAST_RMW_POLL_TOPIC
+LD_PRELOAD="$AGNOCAST_HOOK" python3 experiments/rmw-agnocast/standalone/check-idle-reader.py
+```
+
+On 25e5f136c compare the unset, 1 and drain values of
+AGNOCAST_RMW_REUSE_WAIT_FD. Then compare unset, Stage E and drain.
+Run all six permutations per block. Each launch measures 20,000 empty
+polls after 200 warmups, then 5,000 waits through take after 200 warmups
+on two threads in one process. CPU includes sender and warmup. Medians
+of launch statistics in microseconds follow. These are local handoffs,
+not interprocess or Universe latency.
+
+| Block | Policy | Empty | Wait median | Wait p95 | CPU per handoff |
+|---|---|---:|---:|---:|---:|
+| 1 | Per wait | 3.35 | 12.63 | 16.05 | 19.15 |
+| 1 | Reuse | 0.70 | 11.45 | 14.03 | 18.61 |
+| 1 | Drain | 1.64 | 10.99 | 14.12 | 17.31 |
+| 2 | Per wait | 3.33 | 12.36 | 16.23 | 19.35 |
+| 2 | Stage E | 0.69 | 11.36 | 14.78 | 17.73 |
+| 2 | Drain | 1.65 | 10.75 | 13.42 | 16.81 |
+
+Registration of a new-message callback starts a worker on a direct reader.
+It stays alive after callback removal. The IPC test, all 20 current RMW
+tests, mixed C++/Python Buffer checks and production dependency checks
+passed. Replaced three policy cases with one lifetime test and a handoff
+from a wait set to EventsCBGExecutor and then SingleThreadedExecutor.
+The handoff passed 20 further repetitions. The smoke script passed bash -n.
+The full historical replay was not run.
+
+A separate one-object experiment replaced the selector in reader.cpp
+with `direct = !rpc && !deadline && !admission_loss;`. It passed 18 tests
+excluding the two explicitly requiring background injection. The idle
+reader probe exposed a regression. Publish eight integers at depth four,
+wait 250 ms, exit the writer and only then spin the reader. Three paired
+runs retained 4 through 7 with normal background admission and nothing
+with automatic direct reception. The same outcome appeared in an earlier
+three pairs. agnocast_ioctl_remove_publisher deletes entries without a
+subscriber reference. An eventfd wake does not establish that reference.
+Keep automatic direct selection out of production. The opt-in mode still
+requires the writer to remain alive until the reader acquires its data.
+
+#### Stage E adoption
+
+Adopt descriptor reuse and the one-way callback handoff. Keep direct
+reception opt-in. For one focused Universe check, use the Stage C cooldown
+procedure with the Stage E Release prefix and the fine three-LiDAR graph.
+Set AGNOCAST_RMW_POLL_TOPIC=/perception/cloud in the replay shell before
+launching adopt.py paired with 285 groups. Use standalone CIE, the
+option-b Buffer inputs and the released hook. Run road/check.py on the
+output with 285 expected groups. The scratch run was stage-e-cf0.
+The launcher verified the staged library paths. Live results contained
+285 clouds, 285 cluster outputs, 285 tracker outputs, 825 gyro and 825
+stop-filter outputs. MCAP verification found 285 clouds and 825 references.
+Tracker median and p95 were 58.80 and 81.37 ms. This single run checks
+delivery and recording. It has no paired control for latency claims.

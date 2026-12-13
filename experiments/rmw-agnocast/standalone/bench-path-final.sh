@@ -16,10 +16,12 @@ for round in 1 2 3 4; do
     modes=(native-cie standalone-cie)
     if ((round % 2 == 0)); then modes=(standalone-cie native-cie); fi
   fi
+  profile=historical
   rates=(10 50)
   if ((round % 2 == 0)); then rates=(50 10); fi
   if [[ ${2:-} == --smoke ]]; then
     modes=(native-cie standalone-cie cyclone zenoh)
+    profile=current
     rates=(10)
   fi
   for hz in "${rates[@]}"; do
@@ -47,7 +49,11 @@ for round in 1 2 3 4; do
               export RMW_IMPLEMENTATION=rmw_agnocast
               unset AGNOCAST_RMW_POLL_TOPIC AGNOCAST_RMW_READY_ROUTE AGNOCAST_RMW_REUSE_WAIT_FD
               if [[ $1 == standalone-cie ]]; then
-                export AGNOCAST_RMW_POLL_TOPIC=/path_latency AGNOCAST_RMW_READY_ROUTE=1 AGNOCAST_RMW_REUSE_WAIT_FD=drain
+                export AGNOCAST_RMW_POLL_TOPIC=/path_latency
+                # Only the pinned historical full replay needs the old polling controls.
+                if [[ $4 == historical ]]; then
+                  export AGNOCAST_RMW_READY_ROUTE=1 AGNOCAST_RMW_REUSE_WAIT_FD=drain
+                fi
               else
                 set -- standalone-cie "${@:2}"
               fi
@@ -63,7 +69,7 @@ for round in 1 2 3 4; do
             kill -0 "$router";;
         esac
         python3 experiments/rmw-agnocast/path-case.py /ws/build/standalone/release-cie/probe/path_benchmark "$hook" "$1" "$3"
-      ' bash "$mode" "$hz" "$prefix" >"$prefix.log" 2>&1 || { tail -20 "$prefix.log"; exit 1; }
+      ' bash "$mode" "$hz" "$prefix" "$profile" >"$prefix.log" 2>&1 || { tail -20 "$prefix.log"; exit 1; }
     done
   done
   if [[ ${2:-} == --smoke ]]; then break; fi

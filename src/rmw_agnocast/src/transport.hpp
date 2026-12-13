@@ -37,8 +37,8 @@ public:
   ~TransportReader();
   /// Attach a resolved route to the reader's admission callback.
   void attach(const std::string & route, bool ignore_local);
-  /// Start background delivery or prepare synchronous dispatch from a ROS wait set.
-  void start(bool direct);
+  /// Start background delivery once when the reader needs asynchronous notification.
+  void start();
   /// Join the worker before the reader's queue and callbacks are destroyed.
   void stop();
   /// Return the registrations and loan needed by a Buffer view that can outlive its reader.
