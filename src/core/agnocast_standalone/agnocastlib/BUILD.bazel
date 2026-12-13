@@ -1,0 +1,38 @@
+load("@agnocast_heaphook//:tests.bzl", "heaphook_test")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+genrule(
+    name = "agnocast_version_hpp",
+    srcs = [
+        "include/agnocast/agnocast_version.hpp.in",
+        "package.xml",
+    ],
+    outs = ["agnocast_version.hpp"],
+    cmd = "version=$$(sed -n 's:.*<version>\\(.*\\)</version>.*:\\1:p' $(location package.xml) | head -1) && " +
+          "sed -e 's/[$$]{PROJECT_NAME}/agnocastlib/g' -e \"s/[$$]{PACKAGE_VERSION}/$$version/g\" " +
+          "$(location include/agnocast/agnocast_version.hpp.in) > $@",
+)
+
+cc_library(
+    name = "agnocast_library",
+    srcs = glob(["src/*.cpp"]) + [":agnocast_version_hpp"],
+    hdrs = glob(["include/agnocast/*.hpp", "include/agnocast/*.h"]),
+    includes = ["include"],
+    deps = ["@rcutils//:rcutils_library", "@rmw//:rmw_library", "@rosdistro//cc:lttng_ust"],
+)
+
+cc_shared_library(
+    name = "agnocast",
+    shared_lib_name = "libagnocast.so",
+    dynamic_deps = ["@rcutils//:rcutils", "@rmw//:rmw", "@rosdistro//cc:lttng_ust_shared"],
+    deps = [":agnocast_library"],
+)
+
+heaphook_test(
+    name = "ipc_test",
+    srcs = ["test/ipc.cpp"],
+    dynamic_deps = [":agnocast", "@rcutils//:rcutils", "@rmw//:rmw"],
+    deps = [":agnocast_library", "@rcutils//:rcutils_library", "@rmw//:rmw_library"],
+)

@@ -50,6 +50,8 @@ build:qemu --extra_toolchains=//bazel/platforms:qemu_tests
 build --@rosdistro//:rmw=rmw_cyclonedds_cpp
 build:fastdds --@rosdistro//:rmw=rmw_fastrtps_cpp
 
+build:standalone-rmw --@agnocast_heaphook//:transport=@agnocast_transport//:agnocast
+
 # Keep Cyclone interface generation while selecting the experimental RMW loader.
 build:scoped-loans --//bazel/tests/scoped_pointcloud_loans:enabled=true
 build:scoped-loans --@rmw_implementation//:rmw_implementation_library=@rmw_implementation//:rmw_implementation_dynamic_library

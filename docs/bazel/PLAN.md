@@ -4246,6 +4246,22 @@ ordering. This milestone covers build and behavior reproduction on this
 pipeline. Selecting a wrapper default requires separate workload evidence.
 [Colcon implementation, commands and measurements](https://github.com/paulsohn/autoware/blob/e1699e0e4c7654c01f6dcfa8436851e3d63aa295/experiments/rmw-agnocast/README.md#scope-the-agnocast-allocation-to-point-storage).
 
+## Phase 9.24 — Standalone Agnocast middleware (in progress)
+
+Use standalone revision `9bc83d11ad5eb4ded1aa37abfe529651745407a7`
+at the native application boundary. ROS nodes use rcl/rclcpp executors over
+rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
+together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
+`--config=fastdds` as explicit DDS choices alongside the Agnocast default.
+Only the Agnocast middleware needs the heap hook and kernel device.
+
+| Step | Acceptance |
+| --- | --- |
+| 9.24.1 | Build the matched transport, heap hook, Buffer API and RMW. Pass the original IPC test and all 20 serial middleware scenarios on the real driver. Inspect loader selection and ordinary talker/listener behavior. |
+| 9.24.2 | Migrate direct node/executor and wrapper consumers onto ROS APIs, beginning with a sensing chain. Verify original module suites, payloads and shutdown. |
+| 9.24.3 | Select standalone middleware in product launchers, shell and deployment entrypoints. Qualify hook startup and remove the old wrapper toggle and bridge composition after migrating their consumers. |
+| 9.24.4 | Qualify CLI, services, actions, recording, headless Core, sensing and packaged execution. Compare the new Buffer pipeline with the recorded 9.23 workload. Cross-build and native device checks have separate evidence. |
+
 <a id="phase-10-frozen-cache"></a>
 
 ## Phase 10 — Frozen baseline cache and upstream-change builds (proposed)

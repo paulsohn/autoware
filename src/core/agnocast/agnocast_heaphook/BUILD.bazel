@@ -10,9 +10,14 @@ exports_files([
     "tests.bzl",
 ])
 
+label_flag(
+    name = "transport",
+    build_setting_default = "@agnocastlib//:agnocast",
+)
+
 cc_import(
     name = "agnocast_runtime",
-    shared_library = "@agnocastlib//:agnocast",
+    shared_library = ":transport",
 )
 
 rust_shared_library(

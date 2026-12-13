@@ -39111,3 +39111,26 @@ With all three retirement changes selected together, rerunning the five
 [cv_bridge and camera checks](#cv-bridge-rcr3-retirement) and the three
 [interface checks and C++ runfiles inspection](#rosidl-rcr7-retirement)
 also passed with fresh test results.
+
+## Phase 9.24.1 — Standalone transport on the 2.4.1 driver (2026-12-13)
+
+Pin the transport sources from src/agnocastlib at standalone revision
+9bc83d11ad5eb4ded1aa37abfe529651745407a7. Use a distinct Bazel module
+label during migration because both transport revisions export libagnocast.so.
+The standalone CMake target comprises five C++ files, generated version header,
+rcutils, rmw and LTTng. Link the heap hook's cc_import to the same selected
+shared object as the application. A hook built against the old library would
+initialize a different implementation from the selected middleware.
+
+Run the upstream IPC executable with its own heap hook and accessible native
+/dev/agnocast. The test exercises cancellation, retained history over multiple
+batches, a retained first loan and continuation after a callback throws.
+An initial link exposed rcutils logging references from inline code in ipc.cpp.
+Declare rcutils directly on the test link as well as on the transport.
+On the native x86_64 host, module 2.4.1 and kernel 7.0.0-44-generic,
+the following command passes its one executable with zero errors or skips.
+
+```sh
+bazel test --config=runtime --config=standalone-rmw --config=linux-x86_64 \
+  --nocache_test_results @agnocast_transport//:ipc_test
+```
