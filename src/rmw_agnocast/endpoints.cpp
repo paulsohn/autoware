@@ -8,8 +8,6 @@
 #include <sys/random.h>
 
 #include <algorithm>
-#include <cstdio>
-#include <fstream>
 
 namespace standalone::endpoints
 {
@@ -108,11 +106,7 @@ Endpoint::Endpoint(
     if (!intro) throw std::runtime_error("canonical C++ introspection unavailable");
   }
   members = static_cast<const MessageMembers *>(intro->data);
-  host_cloud = std::string_view(members->message_namespace_) == "sensor_msgs::msg" &&
-               std::string_view(members->message_name_) == "PointCloud2";
-  // Buffer backends belong to the publishing process. Transport nested layouts with
-  // their generated serializer; PointCloud2 retains its specialized host representation.
-  cdr_wire = !host_cloud && has_buffer(*members);
+  cdr_wire = has_buffer(*members);
   resolve_defaults(qos);
   if (const char * error = validate_endpoint_qos(qos, rpc)) throw std::runtime_error(error);
   type = std::string(members->message_namespace_) + "/" + members->message_name_;
@@ -141,8 +135,7 @@ Endpoint::Endpoint(
   } else
     route = std::string(rpc ? "/_rmw_agnocast/rpc3/d" : "/_rmw_agnocast/v4/d") +
             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
-  if (cdr_wire) route += "/cdr_v1";
-  if (host_cloud) route += "/cpu_cloud_v1";
+  if (cdr_wire) route += "/buffer_v1";
 }
 
 Endpoint::~Endpoint()
@@ -170,33 +163,11 @@ rclcpp::QoS Endpoint::ros_qos(bool reader) const
   return rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(native), native);
 }
 
-bool Writer::owns_payload(const std::vector<uint8_t> & bytes, const void * loan)
-{
-  if (!pool_end) {
-    std::ifstream maps("/proc/self/maps");
-    for (std::string line; std::getline(maps, line);) {
-      unsigned long begin, end;
-      char mode[5];
-      if (
-        std::sscanf(line.c_str(), "%lx-%lx %4s", &begin, &end, mode) == 3 &&
-        std::string_view(mode) == "rw-s" && begin <= reinterpret_cast<uintptr_t>(loan) &&
-        reinterpret_cast<uintptr_t>(loan) < end) {
-        pool_begin = begin;
-        pool_end = end;
-        break;
-      }
-    }
-  }
-  if (bytes.empty()) return !bytes.capacity();
-  const auto ptr = reinterpret_cast<uintptr_t>(bytes.data());
-  return pool_begin <= ptr && ptr < pool_end && bytes.capacity() <= pool_end - ptr;
-}
-
 agnocast::ipc_shared_ptr<void> Writer::borrow()
 {
   auto loan =
     transport.publisher.borrow_loaned_message(
-      std::max(members->size_of_, wire_size()) + sizeof(SampleHeader));
+      members->size_of_ + sizeof(SampleHeader));
   try {
     members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
   } catch (...) {
@@ -206,57 +177,28 @@ agnocast::ipc_shared_ptr<void> Writer::borrow()
   return loan;
 }
 
-void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
+void Writer::publish_bytes(
+  const rmw_serialized_message_t & bytes,
+  const std::vector<const rosidl::Buffer<uint8_t> *> & fields)
 {
   auto loan = transport.publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+  auto * frame = new (loan.get()) BufferFrame;
   try {
-    new (loan.get()) std::vector<uint8_t>(bytes.buffer, bytes.buffer + bytes.buffer_length);
+    frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
+    // Allocate every payload inside the active publisher pool.
+    frame->payloads.reserve(fields.size());
+    for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
   } catch (...) {
-    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    transport.publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
     throw;
   }
   send(std::move(loan));
 }
 
-/// Construct all owned fields while the thread is allocating from the publisher pool.
-template<class Message>
-static void send_cloud(Writer & writer, const Message & cloud)
-{
-  auto loan =
-    writer.transport.publisher.borrow_loaned_message(writer.wire_size() + sizeof(SampleHeader));
-  HostCloud * wire = nullptr;
-  try {
-    wire = new (loan.get()) HostCloud(cloud);
-    if (const char * path = std::getenv("AGNOCAST_VIEW_ADDRESS_FILE"))
-      std::ofstream(path) << reinterpret_cast<uintptr_t>(wire->bytes.data());
-  } catch (...) {
-    writer.transport.publisher.cancel_message(std::move(loan), [wire](void * p) {
-      if (wire) wire->~HostCloud();
-      ::operator delete(p);
-    });
-    throw;
-  }
-  writer.send(std::move(loan));
-}
-
-void Writer::publish_cloud(const Cloud & cloud)
-{
-  if (cloud.data.get_backend_type() != "cpu")
-    throw std::runtime_error("standalone cloud transport currently requires CPU data");
-  send_cloud(*this, cloud);
-}
-
-void Writer::publish_cloud(const sensor_msgs__msg__PointCloud2 & cloud)
-{
-  send_cloud(*this, cloud);
-}
-
 void Writer::destroy(void * p)
 {
   if (cdr_wire)
-    std::destroy_at(static_cast<std::vector<uint8_t> *>(p));
-  else if (host_cloud)
-    static_cast<HostCloud *>(p)->~HostCloud();
+    std::destroy_at(static_cast<BufferFrame *>(p));
   else
     members->fini_function(p);
   ::operator delete(p);
@@ -290,10 +232,6 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
 
 Writer::~Writer()
 {
-  if (published_loans)
-    std::fprintf(
-      stderr, "host-cloud publisher loans=%zu private_copies=%zu\n", published_loans,
-      private_copies);
   for (auto & entry : borrowed) cancel(std::move(entry.second));
 }
 
@@ -312,8 +250,7 @@ Writer::Writer(
     throw std::runtime_error("native publisher ID unavailable");
   gid.implementation_identifier = id;
   if (!rpc) lease.announce(owner, 'P', topic, type, ts->get_type_hash_func(ts), &qos, &gid);
-  cloud_loans = host_cloud && !library && std::getenv("AGNOCAST_RMW_HOST_LOAN");
-  handle = {id, this, topic.c_str(), options, (!library && typed_wire()) || cloud_loans};
+  handle = {id, this, topic.c_str(), options, !library && typed_wire()};
 }
 
 }  // namespace standalone::endpoints

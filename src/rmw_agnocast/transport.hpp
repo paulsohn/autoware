@@ -51,7 +51,7 @@ public:
   void start(bool direct);
   /// Join the worker before the reader's queue and callbacks are destroyed.
   void stop();
-  /// Return the registrations and loan needed by a cloud view that can outlive its reader.
+  /// Return the registrations and loan needed by a Buffer view that can outlive its reader.
   std::shared_ptr<ViewOwner> retain(const Loan & sample) const;
   /// Sum native publisher counts for internal RPC routes.
   size_t publisher_count() const;

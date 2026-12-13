@@ -1,5 +1,7 @@
 #include "endpoints.hpp"
 
+#include <agnocast_buffer/agnocast_buffer.hpp>
+
 namespace standalone::endpoints
 {
 Reader::Reader(
@@ -8,21 +10,22 @@ Reader::Reader(
 : Endpoint(owner, ts, name, q, rpc), context(state(owner->context)), transport(*this)
 {
   configure_deadline(false);
+  if (cdr_wire && !library && options.acceptable_buffer_backends) {
+    const std::string accepted = options.acceptable_buffer_backends;
+    borrow_buffers = accepted == "any" ||
+      ("," + accepted + ",").find(std::string(",") + agnocast_buffer::backend + ",") !=
+        std::string::npos;
+  }
   if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
     admission_loss =
       std::shared_ptr<Event>(new Event{context, topic, type, false, qos, RMW_EVENT_MESSAGE_LOST});
     events.emplace(RMW_EVENT_MESSAGE_LOST, admission_loss);
   }
-  const std::string backends =
-    options.acceptable_buffer_backends ? options.acceptable_buffer_backends : "";
-  host_view = host_cloud && !library && std::getenv("AGNOCAST_RMW_HOST_VIEW") &&
-              (backends == "any" ||
-               ("," + backends + ",").find(",agnocast_host_view,") != std::string::npos);
   if (
     !typed_wire() && options.content_filter_options &&
     options.content_filter_options->filter_expression &&
     *options.content_filter_options->filter_expression)
-    throw std::runtime_error("cloud filters unsupported");
+    throw std::runtime_error("filters on serialized messages unsupported");
   if (options.content_filter_options) filter = Filter(*members, *options.content_filter_options);
   auto attach = [&](const std::string & suffix) {
     transport.attach(route + suffix, options.ignore_local_publications);
