@@ -9776,3 +9776,60 @@ Latency is in milliseconds and CPU time in seconds.
 
 Rebuild both libraries together because the C++ transport constructors
 changed. Keep the patched client overlay for shared loan retention.
+
+### Stage D — private service request and reply frames
+
+Compared with 8f1afe5b7, services no longer use std_msgs/String as a
+binary envelope. A single loan contains the request ID and length, the
+existing sample header and inline CDR. The reader keeps that loan alive
+while decoding outside the context lock. Timestamps now reflect publication
+and queue admission. Sending still copies serialized bytes into the loan.
+The service hash stays in the route. A new frame tag separates versions
+even on raw and timed routes.
+
+Used the Stage C Lyrical Docker setup with the same hook, kernel module,
+patched client overlay, Clang 21 Release and one job. Built agnocast_buffer,
+agnocastlib and rmw_agnocast in fresh prefixes with BUILD_TESTING=OFF,
+CMAKE_DISABLE_FIND_PACKAGE_std_msgs=TRUE and CMAKE_DISABLE_FIND_PACKAGE_rclcpp=TRUE.
+Checked both libraries with ldd for missing libraries and dependencies on
+std_msgs, rcl and rclcpp. None appeared. Python pub/sub passed. Rebuilt
+with testing enabled and both discovery restrictions removed. The IPC
+test and all 21 RMW cases passed, including two clients with two outstanding
+requests each, lease recovery and timed QoS. Mixed-language Buffer checks
+passed. The tested package matched both working trees byte for byte.
+
+Additional local probes exercised 96 calls from 12 successive Python
+clients to a C++ server, get_parameters, and 1,100 calls in reverse
+with 8 KiB replies. The Python server harness needed to catch rclpy's
+ExternalShutdownException on intentional SIGINT. The rerun exited cleanly.
+Direct rmw_send_request/take_request/send_response/take_response checked
+100 varying replies for exact payloads, matching GUIDs and sequence numbers,
+and ordered nonzero timestamps. Cross-version clients in either direction
+timed out waiting for a server after three seconds as intended.
+
+For timing, source the same client overlay and select one RMW install
+in both shells. Use RMW_IMPLEMENTATION=rmw_agnocast and the packaged hook.
+Build the probe once per block, then switch only the runtime libraries.
+
+```bash
+cmake -S experiments/rmw-agnocast/standalone -B build/service-probe -DCMAKE_BUILD_TYPE=Release
+cmake --build build/service-probe --target service_timing -j1
+LD_PRELOAD="$AGNOCAST_HOOK" build/service-probe/service_timing server /bench 8
+# In the second shell
+LD_PRELOAD="$AGNOCAST_HOOK" build/service-probe/service_timing client /bench 8
+```
+
+Stop the server after each client. Use 8 then 65536 bytes with C D D C
+D C C D, then reverse both orders. The first block used the service test
+compiler and linker flags, the second the explicit CMake target. Each
+pair ran 100 warmups and 1,000 checked sequential SetBool calls. Medians
+of eight per-run statistics in microseconds follow.
+
+| Reply bytes | C median | D median | C p95 | D p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 8 | 30.19 | 29.78 | 35.39 | 35.69 |
+| 65536 | 37.70 | 36.19 | 46.91 | 46.61 |
+
+Large-reply p95 ranged from 42.84 to 50.85 us on C and 40.40 to 59.94
+on D. Prefer the simpler dependency and ownership model. These laptop
+measurements do not establish a consistent tail improvement.

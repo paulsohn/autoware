@@ -6,6 +6,13 @@
 #include <fstream>
 #include <iostream>
 using namespace std::chrono_literals;
+
+/// Exercise both short replies and CDR payloads larger than a page.
+std::string reply(bool value)
+{
+  return value ? std::string(8192, 'T') : "false client";
+}
+
 int main(int argc, char ** argv)
 {
   if (argc != 3) return 2;
@@ -18,7 +25,7 @@ int main(int argc, char ** argv)
       argv[2],
       [](std::shared_ptr<Service::Request> request, std::shared_ptr<Service::Response> response) {
         response->success = request->data;
-        response->message = request->data ? "true client" : "false client";
+        response->message = reply(request->data);
       });
     rclcpp::spin(node);
   } else {
@@ -50,15 +57,22 @@ int main(int argc, char ** argv)
       if (std::chrono::steady_clock::now() >= until) return 3;
       std::this_thread::sleep_for(1ms);
     }
-    auto req = std::make_shared<Service::Request>();
-    req->data = role == "first";
-    auto future = client->async_send_request(req);
-    if (rclcpp::spin_until_future_complete(node, future, 5s) != rclcpp::FutureReturnCode::SUCCESS)
-      return 4;
-    auto res = future.get();
-    std::cout << role << " received " << res->message << std::endl;
-    if (res->success != req->data || res->message != (req->data ? "true client" : "false client"))
-      return 5;
+    // Both clients reuse the same sequence numbers. Keep two requests in flight per client.
+    const bool first = role == "first";
+    auto send = [&](bool value) {
+      auto req = std::make_shared<Service::Request>();
+      req->data = value;
+      return client->async_send_request(req);
+    };
+    auto a = send(first);
+    auto b = send(!first);
+    auto matches = [&](auto & future, bool expected) {
+      if (rclcpp::spin_until_future_complete(node, future, 5s) != rclcpp::FutureReturnCode::SUCCESS)
+        return false;
+      auto res = future.get();
+      return res->success == expected && res->message == reply(expected);
+    };
+    if (!matches(b, !first) || !matches(a, first)) return 5;
   }
   node.reset();
   rclcpp::shutdown();

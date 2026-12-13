@@ -26,7 +26,8 @@ Reader::Reader(
     options.content_filter_options->filter_expression &&
     *options.content_filter_options->filter_expression)
     throw std::runtime_error("filters on serialized messages unsupported");
-  if (options.content_filter_options) filter = Filter(*members, *options.content_filter_options);
+  if (!rpc && options.content_filter_options)
+    filter = Filter(*members, *options.content_filter_options);
   auto attach = [&](const std::string & suffix) {
     transport.attach(route + suffix, options.ignore_local_publications);
   };

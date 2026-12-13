@@ -89,9 +89,5 @@ void append_routes(void * subscription, std::vector<pollfd> & descriptors);
 void acquire_routes(void * subscription, const pollfd * descriptors, size_t count);
 /// Check the incoming RPC reader for an available request or response.
 bool rpc_ready(void * endpoint);
-/// Create the internal writer used by a service or client.
-rmw_publisher_t * rpc_writer(const rmw_node_t *, const char *, const rmw_qos_profile_t &);
-/// Create the internal reader used by a service or client.
-rmw_subscription_t * rpc_reader(const rmw_node_t *, const char *, const rmw_qos_profile_t &);
 
 }  // namespace rmw_agnocast

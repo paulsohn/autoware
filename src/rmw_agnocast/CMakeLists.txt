@@ -11,7 +11,6 @@ find_package(rmw REQUIRED)
 find_package(rosidl_runtime_c REQUIRED)
 find_package(rosidl_typesupport_fastrtps_cpp REQUIRED)
 find_package(rosidl_typesupport_introspection_cpp REQUIRED)
-find_package(std_msgs REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED
   src/rmw.cpp
@@ -41,8 +40,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   rmw::rmw
   rosidl_runtime_c::rosidl_runtime_c
   rosidl_typesupport_fastrtps_cpp::rosidl_typesupport_fastrtps_cpp
-  rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp
-  std_msgs::std_msgs__rosidl_typesupport_cpp)
+  rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
 register_rmw_implementation("cpp:rosidl_typesupport_introspection_cpp")
 install(TARGETS ${PROJECT_NAME} DESTINATION lib)
 if(BUILD_TESTING)

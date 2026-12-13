@@ -4,7 +4,6 @@
 #include <agnocast_buffer/agnocast_buffer.hpp>
 
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
-#include <std_msgs/msg/string.hpp>
 #include <optional>
 
 #include <rmw/features.h>
@@ -801,23 +800,6 @@ rmw_ret_t rmw_take_serialized_message(
 {
   rmw_message_info_t info{};
   return rmw_take_serialized_message_with_info(sub, msg, taken, &info, allocation);
-}
-
-rmw_publisher_t * rmw_agnocast::rpc_writer(
-  const rmw_node_t * node, const char * name, const rmw_qos_profile_t & qos)
-{
-  return &(new Writer(
-             node, rosidl_typesupport_cpp::get_message_type_support_handle<std_msgs::msg::String>(),
-             name, qos, rmw_get_default_publisher_options(), true))
-            ->handle;
-}
-rmw_subscription_t * rmw_agnocast::rpc_reader(
-  const rmw_node_t * node, const char * name, const rmw_qos_profile_t & qos)
-{
-  return &(new Reader(
-             node, rosidl_typesupport_cpp::get_message_type_support_handle<std_msgs::msg::String>(),
-             name, qos, rmw_get_default_subscription_options(), true))
-            ->handle;
 }
 
 /// Set the on new message callback function for the subscription.

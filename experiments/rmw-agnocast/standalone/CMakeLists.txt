@@ -11,6 +11,8 @@ target_link_libraries(rosout_check PRIVATE rclcpp::rclcpp ${rcl_interfaces_TARGE
 find_package(std_srvs REQUIRED)
 add_executable(service_check service_check.cpp)
 target_link_libraries(service_check PRIVATE rclcpp::rclcpp ${std_srvs_TARGETS})
+add_executable(service_timing EXCLUDE_FROM_ALL service_timing.cpp)
+target_link_libraries(service_timing PRIVATE rclcpp::rclcpp std_srvs::std_srvs__rosidl_typesupport_cpp)
 add_executable(api_check api_check.cpp)
 target_link_libraries(api_check PRIVATE rclcpp::rclcpp std_msgs::std_msgs)
 find_package(geometry_msgs REQUIRED)
