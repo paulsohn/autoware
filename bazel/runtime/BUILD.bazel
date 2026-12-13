@@ -14,6 +14,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "run",
     "debug/cli.py",
+    "agnocast_preload_python.py",
     "carla_sensor_kit.yaml",
     "carla_adapi.param.yaml",
     "modular_carla.launch.xml",

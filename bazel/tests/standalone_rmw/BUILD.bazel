@@ -36,9 +36,11 @@ py_test(
 
 sh_binary(
     name = "with_standalone_rmw",
+    testonly = True,
+    visibility = ["//visibility:public"],
     srcs = ["with_standalone_rmw.sh"],
     data = [
-        "agnocast_preload_python.py",
+        "//bazel/runtime:agnocast_preload_python.py",
         "@agnocast_heaphook",
         "@bazel_tools//tools/bash/runfiles",
         "@rmw_agnocast_standalone//:runtime",

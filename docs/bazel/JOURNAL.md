@@ -39422,3 +39422,21 @@ Use the managed-transform check's native runner and profiles with
 `//bazel/tests:pointcloud_preprocessor_behavior_test` and
 `//bazel/tests:pointcloud_fast_voxel_test`. Repeat with the explicit Cyclone
 profile and its ordinary test runner.
+
+### Phase 9.24.3 — Share the Python allocator bootstrap
+
+The generated rules_python launcher prepares its interpreter and import paths
+before starting the ROS program. Add `-m agnocast_preload_python` to the
+launcher’s additional interpreter arguments, and pass the runfiles-resolved
+heap hook in `AUTOWARE_AGNOCAST_HEAPHOOK`. The module re-execs that interpreter
+with the hook preloaded. Clear the one-shot module argument on re-exec and
+preserve other interpreter options, so nested launchers do not consume the
+hook-path variable again. Both product entrypoints and integration tests can
+use the same module. Export the merged RUNFILES_DIR for child type-support
+loaders.
+
+Verify `//bazel/tests/standalone_rmw:long_topics` with the native Python runner
+from the long-topic entry. It passed using the shared module. In a separate
+native interpreter probe, append `-X dev` to the extra arguments and start a
+child using `sys.executable`. Both processes mapped libagnocast_heaphook.so,
+and the surviving extra interpreter argument was exactly `-X dev`.
