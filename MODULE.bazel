@@ -598,6 +598,12 @@ local_path_override(
     path = "src/core/callback_isolated_executor/cie_thread_configurator",
 )
 
+bazel_dep(name = "callback_isolated_executor")
+local_path_override(
+    module_name = "callback_isolated_executor",
+    path = "src/core/callback_isolated_executor/callback_isolated_executor",
+)
+
 bazel_dep(name = "agnocast_cie_config_msgs")
 local_path_override(
     module_name = "agnocast_cie_config_msgs",

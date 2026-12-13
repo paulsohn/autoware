@@ -1,0 +1,12 @@
+module(name = "callback_isolated_executor", version = "1.0.0")
+
+bazel_dep(name = "cie_config_msgs", version = "0.0.0")
+bazel_dep(name = "cie_thread_configurator", version = "0.0.0")
+bazel_dep(name = "launch_ros", version = "0.0.0")
+bazel_dep(name = "launch_testing", version = "0.0.0")
+bazel_dep(name = "rclcpp", version = "0.0.0")
+bazel_dep(name = "rclcpp_components", version = "0.0.0")
+bazel_dep(name = "rclpy", version = "0.0.0")
+bazel_dep(name = "rosdistro", version = "0.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.26.rcr.0")
+bazel_dep(name = "std_msgs", version = "0.0.0")

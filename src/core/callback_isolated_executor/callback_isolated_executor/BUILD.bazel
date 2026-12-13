@@ -1,0 +1,77 @@
+load("@launch_testing//:defs.bzl", "launch_test")
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "executor_library",
+    srcs = ["src/callback_isolated_executor.cpp", "src/multi_threaded_executor_internal.cpp"],
+    hdrs = glob(["include/**/*.hpp"]),
+    strip_include_prefix = "include",
+    deps = [
+        "@cie_config_msgs//:cc",
+        "@cie_thread_configurator//:thread_configurator_library",
+        "@rclcpp//:rclcpp_library",
+    ],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = [
+        "@cie_thread_configurator//:runtime_dynamic_deps",
+        "@cie_thread_configurator//:thread_configurator",
+    ],
+)
+
+cc_shared_library(
+    name = "callback_isolated_executor",
+    shared_lib_name = "libcallback_isolated_executor.so",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":executor_library"],
+)
+
+[cc_binary(
+    name = name,
+    srcs = ["src/" + name + ".cpp"],
+    dynamic_deps = [":callback_isolated_executor", ":runtime_dynamic_deps", "@rclcpp_components//:component_manager"],
+    deps = [":executor_library", "@rclcpp_components//:component_manager_library"],
+) for name in ["component_container_callback_isolated", "component_container_single"]]
+
+register_ament_files(
+    name = "executables",
+    files = [":component_container_callback_isolated", ":component_container_single"],
+    prefix = "lib/callback_isolated_executor",
+    strip_prefix = "*",
+)
+
+ament_index(
+    package_xml = "package.xml",
+    data = [":executables"],
+    libraries = [":callback_isolated_executor"],
+    deps = ["@cie_thread_configurator//:ament_index", "@rclcpp_components//:ament_index"],
+)
+
+cc_binary(
+    name = "cie_pubsub_test_node",
+    testonly = True,
+    srcs = ["test/cie_pubsub_test_node.cpp"],
+    dynamic_deps = [":callback_isolated_executor", ":runtime_dynamic_deps", "@std_msgs//:cc_shared"],
+    deps = [":executor_library", "@std_msgs//:cc"],
+)
+
+register_ament_files(
+    name = "test_executable",
+    testonly = True,
+    files = [":cie_pubsub_test_node"],
+    prefix = "lib/callback_isolated_executor",
+    strip_prefix = "*",
+)
+
+launch_test(
+    name = "pubsub_test",
+    src = "test/test_cie_pubsub.launch.py",
+    data = [":ament_index", ":test_executable"],
+    deps = ["@cie_config_msgs//:py", "@launch_ros", "@rclpy", "@std_msgs//:py"],
+)

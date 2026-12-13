@@ -39224,3 +39224,23 @@ CIE_QOS_DEPTH in the bundled native executor's agnocastlib/src/cie_client_utils.
 The original Agnocast launch test then passed with no depth override. The
 standalone KEEP_ALL reader limits unread samples to 256. The writer depth alone
 therefore cannot establish a 5000-announcement replay guarantee.
+
+## Phase 9.24.2 — Standalone callback-isolated executor
+
+Build the executor and internal multithreaded executor into one shared library.
+Expose both original component-container binaries in the ament index. Register
+the upstream pub/sub fixture executable in a test-only index and run the original
+Python launch test against it. On Lyrical, the overridden rclcpp add/remove
+methods take shared pointers by const reference. The configurator supplies the
+announcement publisher and selects the native writer history described above.
+
+On native x86-64 the Cyclone DDS launch test passed with the upstream KEEP_ALL
+writer policy. With the Agnocast kernel device available, repeat the standalone
+configurator command above with
+`'--run_under=//bazel/tests/standalone_rmw:with_standalone_rmw --python'`
+and the single target `@callback_isolated_executor//:pubsub_test`. The original
+test passed with the Agnocast-specific KEEP_LAST(5000) writer. It requires
+announcements from at least two distinct callback threads, five strictly
+increasing echo messages and successful process shutdown. This exercises the
+executor and announcement payload, but does not measure the largest replayable
+history or qualify the sensing chain.
