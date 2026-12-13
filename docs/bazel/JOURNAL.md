@@ -39394,3 +39394,31 @@ test passed from cache. To exercise graph lookup and delivery, run
 `--noincompatible_bazel_test_exec_run_under`,
 `--run_under='//bazel/tests/standalone_rmw:with_standalone_rmw --python'`
 and `--test_env=ROS_DOMAIN_ID=87`.
+
+### Phase 9.24.2 — Release the concatenator's node on teardown
+
+Run the original point-cloud preprocessor suite as one process per original
+test executable. Even after identifying long transport keys, later cases in the
+56-case characterization executable also reported “cannot watch local graph”.
+The native kernel allowed 128 inotify instances per user and a separate probe
+could acquire 28 more. The original fixture identifies a shared ownership cycle:
+the node owns the cloud collectors and each collector kept the node alive.
+Removing the component from the executor could leave its subscriptions,
+graph watcher and parent node alive through subsequent cases.
+
+Store a weak parent reference in the collector. Acquire a strong reference
+before processing or publishing and release it at the end of that callback.
+Create the timer with the live constructor argument. Keep the original fixture's
+teardown and timing. With the bounded transport routes, the native module
+built and passed all 16 original test executables and both filter payload
+targets (including fast voxel). The concatenator passed all 56 cases in a
+single process twice, in about 43 seconds per run, at the original host limit.
+The same rebuilt characterization executable passed all 56 cases with the
+Cyclone DDS plugin in 42.5 seconds. The original Python launch scenarios are
+a separate integration check.
+
+Use the managed-transform check's native runner and profiles with
+`@autoware_pointcloud_preprocessor//:all`,
+`//bazel/tests:pointcloud_preprocessor_behavior_test` and
+`//bazel/tests:pointcloud_fast_voxel_test`. Repeat with the explicit Cyclone
+profile and its ordinary test runner.

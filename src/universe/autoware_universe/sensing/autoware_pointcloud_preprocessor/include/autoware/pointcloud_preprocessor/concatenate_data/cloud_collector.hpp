@@ -65,7 +65,7 @@ public:
   void reset();
 
 private:
-  std::shared_ptr<PointCloudConcatenateDataSynchronizerComponentTemplated<MsgTraits>>
+  std::weak_ptr<PointCloudConcatenateDataSynchronizerComponentTemplated<MsgTraits>>
     ros2_parent_node_;
   std::shared_ptr<CombineCloudHandler<typename MsgTraits::PointCloudMessage>>
     combine_cloud_handler_;
