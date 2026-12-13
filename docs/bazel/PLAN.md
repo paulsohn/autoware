@@ -4254,10 +4254,15 @@ rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
 together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
 `--config=fastdds` as explicit DDS choices alongside the Agnocast default.
 Only the Agnocast middleware needs the heap hook and kernel device.
+Use the standalone callback_isolated_executor repository for components requiring
+callback isolation. The recorded three-LiDAR comparison used its revision
+`06713baf54be962afe041b2b256671310489fd32`. For selected topics crossing
+middleware domains, use rmw_agnocast_gateway and its discovery messages from
+the middleware subtree. Same-host communication uses the RMW directly.
 
 | Step | Acceptance |
 | --- | --- |
-| 9.24.1 | Build the matched transport, heap hook, Buffer API and RMW. Pass the original IPC test and all 20 serial middleware scenarios on the real driver. Inspect loader selection and ordinary talker/listener behavior. |
+| 9.24.1 (complete, native x86_64) | Build the matched transport, heap hook, Buffer API and RMW. Pass the original IPC test and all 20 serial middleware scenarios on the real driver. Inspect loader selection and ordinary talker/listener behavior. |
 | 9.24.2 | Migrate direct node/executor and wrapper consumers onto ROS APIs, beginning with a sensing chain. Verify original module suites, payloads and shutdown. |
 | 9.24.3 | Select standalone middleware in product launchers, shell and deployment entrypoints. Qualify hook startup and remove the old wrapper toggle and bridge composition after migrating their consumers. |
 | 9.24.4 | Qualify CLI, services, actions, recording, headless Core, sensing and packaged execution. Compare the new Buffer pipeline with the recorded 9.23 workload. Cross-build and native device checks have separate evidence. |

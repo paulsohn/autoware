@@ -1,0 +1,34 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+_PROBES = ["api", "buffer", "buffer_ipc", "deadline", "poll", "qos_contract", "reader_failure", "rosout", "service", "topic"]
+_INPUTS = [
+    "@agnocast_heaphook",
+    "@rmw_agnocast_standalone//:rmw_agnocast",
+    "@rmw_agnocast_standalone//:test/run.py",
+] + ["@rmw_agnocast_standalone//:" + probe + "_check" for probe in _PROBES]
+
+py_test(
+    name = "contracts",
+    timeout = "long",
+    srcs = ["contracts.py"],
+    args = ["$(rootpath " + label + ")" for label in _INPUTS],
+    data = _INPUTS + ["@rmw_agnocast_standalone//:runtime"],
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+)
+
+py_test(
+    name = "pubsub",
+    srcs = ["pubsub.py"],
+    args = [
+        "$(rootpath //bazel/tests:talker)",
+        "$(rootpath //bazel/tests:listener)",
+        "$(rootpath @agnocast_heaphook)",
+    ],
+    data = [
+        "//bazel/tests:talker",
+        "//bazel/tests:listener",
+        "@agnocast_heaphook",
+        "@rmw_agnocast_standalone//:runtime",
+    ],
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+)

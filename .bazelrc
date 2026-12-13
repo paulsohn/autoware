@@ -48,9 +48,15 @@ build:qemu --extra_toolchains=//bazel/platforms:qemu_tests
 # Keep the primary and compatibility paths fixed to one RMW implementation.
 # The dynamic loader configured more than 76,000 targets for this smoke graph.
 build --@rosdistro//:rmw=rmw_cyclonedds_cpp
+build:cyclonedds --@rosdistro//:rmw=rmw_cyclonedds_cpp
 build:fastdds --@rosdistro//:rmw=rmw_fastrtps_cpp
 
 build:standalone-rmw --@agnocast_heaphook//:transport=@agnocast_transport//:agnocast
+build:standalone-rmw --@rmw_implementation//:rmw_implementation_library=@rmw_implementation//:rmw_implementation_dynamic_library
+build:standalone-rmw --@rmw_implementation//:rmw_implementation=@rmw_implementation//:rmw_implementation_dynamic
+build:standalone-rmw --@rmw_implementation//:dynamic_plugins=@rmw_agnocast_standalone//:runtime
+common:standalone-rmw --run_env=RMW_IMPLEMENTATION=rmw_agnocast
+common:standalone-rmw --test_env=RMW_IMPLEMENTATION=rmw_agnocast
 
 # Keep Cyclone interface generation while selecting the experimental RMW loader.
 build:scoped-loans --//bazel/tests/scoped_pointcloud_loans:enabled=true
@@ -76,6 +82,8 @@ common --run_env=ROS_HOME=/tmp/autoware-bazel-ros-home
 common --run_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 common --run_env=LD_LIBRARY_PATH=lib
 common --run_env=TMPDIR=/tmp
+common:cyclonedds --run_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+common:cyclonedds --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 common:fastdds --run_env=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 # Agnocast support is compiled into Bazel targets unconditionally. Runtime

@@ -39134,3 +39134,46 @@ the following command passes its one executable with zero errors or skips.
 bazel test --config=runtime --config=standalone-rmw --config=linux-x86_64 \
   --nocache_test_results @agnocast_transport//:ipc_test
 ```
+
+The standalone branch also supplies the gateway and discovery messages. Its
+installation guide pins the released heap hook and kernel module separately.
+Keep those two 2.4.1 source directories alongside the transport and point the
+root heap-hook override at that checkout. With the same configuration above,
+both @agnocast_heaphook//:unit_tests and @agnocast_transport//:ipc_test
+passed with fresh results. To check the separate driver build without changing
+the loaded driver, copy agnocast_kmod to a temporary directory, enter the copy
+and run `make all KVERSION="$(uname -r)"`. On this host, `modinfo -F version
+./agnocast.ko` reported 2.4.1 and the vermagic matched 7.0.0-44-generic.
+
+The graph_api scenario originally crashed publishing a C rosout Log. Its RCR
+C dispatch table advertised both Fast CDR implementations, and selecting the
+C++ serializer interpreted C strings as C++ objects. Select the C serializer
+for a C dispatch handle. The original rosout scenario now receives the fresh
+retained record and rejects the expired record. The three-process domain check
+also requires sufficient free per-user inotify instances. At exhaustion,
+inotify_init1 returned EMFILE during node creation. After capacity was freed,
+the unchanged reader observed zero foreign-domain matches and zero callbacks.
+
+Run `//bazel/tests/standalone_rmw:contracts` and
+`//bazel/tests/standalone_rmw:pubsub` with the same test configuration above.
+All 20 original scenarios passed on the host, including Buffer ownership,
+services, QoS, domain isolation and failure injection. The ordinary talker
+and listener exchanged five ordered messages and the publisher shut down
+on SIGINT. The publisher mapped the standalone RMW and the test checked
+the diagnostic when the heap hook was absent.
+
+Import the complete standalone branch under src/core/rmw_agnocast_standalone
+and AWF's callback_isolated_executor repository under src/core/callback_isolated_executor
+with separate squashed subtree additions. For the initial import use
+`git subtree add --prefix=<directory> --squash <fetched-commit>`. Compare
+`git rev-parse HEAD:<directory>` with `git rev-parse '<fetched-commit>^{tree}'`
+before layering Bazel files. Both trees matched. The middleware pin is
+9bc83d11ad5eb4ded1aa37abfe529651745407a7 and the CIE pin is
+06713baf54be962afe041b2b256671310489fd32, also used by the
+[standalone CIE experiment](https://github.com/paulsohn/autoware/blob/54105beaf4c124657fbf885f54031cdd2bd85c40/experiments/buffer/JOURNAL.md).
+Point package overrides into the middleware subtree's src/ directory. Keep the
+released hook and kernel sources in src/core/agnocast_host. After relocation,
+the hook and IPC tests above passed again. From src/rmw_agnocast_gateway
+inside the middleware subtree, `python3 -m unittest discover -s test` passed
+four gateway unit tests. Network forwarding and the standalone CIE executable
+still need Bazel integration and behavior checks.

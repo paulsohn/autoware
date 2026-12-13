@@ -601,13 +601,25 @@ local_path_override(
 bazel_dep(name = "agnocast_heaphook")
 local_path_override(
     module_name = "agnocast_heaphook",
-    path = "src/core/agnocast/agnocast_heaphook",
+    path = "src/core/agnocast_host/agnocast_heaphook",
 )
 
 bazel_dep(name = "agnocast_transport")
 local_path_override(
     module_name = "agnocast_transport",
-    path = "src/core/agnocast_standalone/agnocastlib",
+    path = "src/core/rmw_agnocast_standalone/src/agnocastlib",
+)
+
+bazel_dep(name = "agnocast_buffer")
+local_path_override(
+    module_name = "agnocast_buffer",
+    path = "src/core/rmw_agnocast_standalone/src/agnocast_buffer",
+)
+
+bazel_dep(name = "rmw_agnocast_standalone")
+local_path_override(
+    module_name = "rmw_agnocast_standalone",
+    path = "src/core/rmw_agnocast_standalone/src/rmw_agnocast",
 )
 
 bazel_dep(name = "agnocastlib")
