@@ -33,7 +33,7 @@ export XML_CATALOG_FILES="$PWD/build/schema/catalog.xml"
 
 ## 2. Build the overlay and the worked example
 
-The overlay contains the five middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+The overlay contains the three middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
@@ -53,7 +53,9 @@ ros2 pkg prefix agnocastlib
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect nine packages finished and all three prefixes under your checkout’s install directory. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
+Expect seven packages finished and all three prefixes under your checkout’s install directory. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
+
+Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 
 ## 3. Use the released hook and kernel module
 
