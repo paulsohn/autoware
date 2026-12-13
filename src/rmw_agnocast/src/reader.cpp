@@ -62,7 +62,7 @@ void Reader::admit(Loan sample)
     if (header.expiry && monotonic_ns() >= header.expiry) return;
     if (filter.matches && !filter.matches(sample.get())) return;
     if (deadline) deadline->sample();
-    if (admission_loss && ready() && pending.size() >= keep_all_sample_limit) {
+    if (admission_loss && ready() && pending.size() >= history_limit) {
       ++admission_loss->added;
       ++admission_loss->total;
       admission_loss->pending = true;

@@ -97,6 +97,9 @@ def run(probe, case, library_dir):
             marker("published")
             check(start("reader", os.getcwd()))
             check(writer)
+        elif case == "history":
+            env["RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT"] = "2"
+            check(start(case))
         elif case in ("topics", "best_available"):
             check(start(case))
         elif case in ("graph_api", "deadline", "buffer_roundtrip"):
