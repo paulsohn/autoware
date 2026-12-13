@@ -44,3 +44,24 @@ sh_binary(
         "@rmw_agnocast_standalone//:runtime",
     ],
 )
+
+py_test(
+    name = "gateway_routes",
+    srcs = ["gateway_routes.py"],
+    args = [
+        "$(rootpath //bazel/tests:talker)",
+        "$(rootpath //bazel/tests:listener)",
+        "$(rootpath @agnocast_heaphook)",
+    ],
+    data = [
+        "//bazel/tests:listener",
+        "//bazel/tests:talker",
+        "//third_party/rmw_implementation:cyclonedds_runtime",
+        "@agnocast_heaphook",
+        "@rmw_agnocast_gateway//:ament_package",
+        "@rmw_agnocast_standalone//:runtime",
+        "@std_msgs//:ament_package",
+    ],
+    deps = ["@std_msgs//:py"],
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+)

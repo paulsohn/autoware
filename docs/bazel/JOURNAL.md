@@ -39257,3 +39257,39 @@ import the Python snapshot type without inspecting a host ROS installation.
 On linux-x86_64 the package's cc_shared, py and ament_package targets all built.
 This interface-only package has no original test suite. Network forwarding
 needs its own runtime check with both middleware domains.
+
+## Phase 9.24.2 — Standalone topic gateway with a deployer-selected network RMW
+
+Build the gateway's existing Python supervisor and C++ serialized export worker
+in the gateway module. Keep the worker beside gateway.py in runfiles and expose
+both executables under lib/rmw_agnocast_gateway in the ament index. Link the
+worker with rclcpp's transitive shared libraries: the generic publisher and
+timer also reference allocator, rcl and RMW functions. Linking only the rclcpp
+shared object left those symbols unresolved.
+
+The deployer pairs its route configuration with a product containing the
+selected network runtime. The gateway package has no fixed network backend.
+For a typed route the product also supplies the message bindings and type
+support. In the test fixture, pass only the selected message import paths
+through PYTHONPATH. Passing the test interpreter's entire sys.path shadowed the
+gateway interpreter's Bazel site initialization and the worker could not import
+rcl_interfaces. The gateway sources required no change.
+
+With the matching kernel device available, run:
+
+```sh
+bazel test --config=runtime --config=linux-x86_64 --config=standalone-rmw \
+  --strategy=TestRunner=local --test_output=errors \
+  @rmw_agnocast_gateway//:test_export_sender \
+  @rmw_agnocast_gateway//:test_gateway_config \
+  //bazel/tests/standalone_rmw:gateway_routes
+```
+
+Both original test targets passed (four cases). The integration test launched
+the indexed executable and used separate input/output topics. Each listener
+received five increasing String payloads. Export workers reported Agnocast
+source and Cyclone destination, with five samples and 135 bytes on both sides.
+Import reversed those roles and both reported five samples and 140 bytes.
+Workers exited cleanly. These results cover explicitly typed routes on one host.
+Zenoh, dynamic discovery, automatic gateway startup and multi-host forwarding
+require separate qualification.

@@ -1,0 +1,57 @@
+load("@rosdistro//ament:defs.bzl", "ament_package", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+
+package(default_visibility = ["//visibility:public"])
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = ["@rclcpp//:rclcpp"],
+)
+
+cc_binary(
+    name = "export_destination",
+    srcs = ["export_destination.cpp"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = ["@rclcpp//:rclcpp_library"],
+)
+
+py_library(
+    name = "route_helpers",
+    srcs = ["export_sender.py", "gateway_config.py"],
+    imports = ["."],
+)
+
+py_binary(
+    name = "topic_gateway",
+    srcs = ["gateway.py", "gateway_discovery.py"],
+    data = [":export_destination"],
+    main = "gateway.py",
+    deps = [
+        ":route_helpers",
+        "@rclpy",
+        "@rmw_agnocast_discovery_msgs//:py",
+        "@rosgraph_msgs//:py",
+        "@rosidl_runtime_py",
+    ],
+)
+
+[py_test(
+    name = name,
+    srcs = ["test/" + name + ".py"],
+    deps = [":route_helpers"],
+) for name in ["test_export_sender", "test_gateway_config"]]
+
+register_ament_files(
+    name = "executable_index",
+    files = [":topic_gateway", ":export_destination"],
+    prefix = "lib/rmw_agnocast_gateway",
+    strip_prefix = "*",
+)
+
+ament_package(
+    data = [":executable_index"] + glob(["config/*.json"]),
+    executables = [":topic_gateway", ":export_destination"],
+    deps = ["@rmw_agnocast_discovery_msgs//:ament_package"],
+)
