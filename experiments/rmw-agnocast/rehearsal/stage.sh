@@ -7,8 +7,7 @@ mkdir "$out"
 out=$(realpath "$out")
 mkdir "$out/src" "$out/schema"
 git rev-parse HEAD > "$out/middleware.rev"
-git archive HEAD src/rclcpp/rclcpp src/core/agnocast/src/agnocast_cie_config_msgs \
-    src/core/agnocast/src/agnocast_cie_thread_configurator src/core/agnocast/src/agnocastlib \
+git archive HEAD src/rclcpp/rclcpp src/core/agnocast/src/agnocastlib \
     src/rmw_agnocast src/rmw_agnocast_discovery_msgs src/rmw_agnocast_gateway | tar -x -C "$out"
 rev=cc721964a79192e46db0111c0ba9f6a831fc9395
 git -C "$examples" archive "$rev" rclcpp/topics/minimal_publisher rclcpp/topics/minimal_subscriber | tar -x -C "$out/src"

@@ -9065,3 +9065,85 @@ regression screens, not a new native Agnocast performance comparison.
 Adopt Stage B as the next local production baseline. Keep native packages
 intact. Track post-kill graph convergence separately. This review does
 not qualify a vehicle deployment or a physical multi-host network.
+
+#### 2026-12-13 — Separate removal of native adapters from IPC simplification
+
+Use the two published Stage B trees as the reference. A1 (49940d456
+in Autoware and 21bd27b in standalone) removes native TF2, message
+filters, diagnostic updater, three component containers and their
+associated tests, includes and build entries. In the larger Autoware
+tree it also removes the native metapackage, component registration,
+sample and end-to-end packages, ros2agnocast CLI, discovery agent and
+messages, and the userspace ioctl wrapper. The standalone tree already
+excluded those packages. The executors still have
+callers in the native bridge and tests. Their removal belongs with A2.
+The A1 source list and test entries resolve after the deletions.
+Keep this record outside the removal commit.
+
+A2 replaces the remaining native node, executor, callback and bridge
+dependencies with the IPC operations used by Stage B. Keep the ROS
+QoS and logging interfaces, kernel ABI, heap hook entry points, mapping
+lock, pool cleanup and publish tracepoint. The RMW sources are identical
+to Stage B for both steps. The two bundled CIE support packages leave
+the middleware overlay in A2. Build native comparison binaries against
+a separate pre-removal overlay. A2 is incompatible with applications
+that use the upstream Agnocast C++ API despite sharing its library name.
+For native ENABLE_AGNOCAST=1 builds, the old bridge-restart.py ioctl
+probe and the plugin-comparison generator, use the pre-A1 checkout
+748a25851 with its own overlay. Leave the upstream Autoware callers
+unchanged. For the RMW path, keep ENABLE_AGNOCAST disabled.
+
+After extending A1, compare the staged library file hashes with the
+tested A1 input. They matched. Run colcon list --names-only on each
+Agnocast source subset. A1 lists agnocastlib and its two CIE packages.
+A2 lists only agnocastlib. Rerun all four reader failure probes against
+each verified build. All eight passed.
+
+Use the guarded Lyrical Docker procedure from the Stage B review with
+separate clean build and install directories for each step. Copy the
+two working packages into build/early/a1 or build/early/a2 in the
+replay workspace. Source the existing bundled CIE dependencies for
+A1 only, then the validated patched rclcpp prefix. Use Clang 21,
+Release, one job and -Wl,-z,defs. Build agnocastlib then rmw_agnocast,
+sourcing the fresh install before the latter. Enable BUILD_TESTING
+only for the A2 library. Run the probes under the released 2.4.1 hook
+and matching device in the stripped runtime, confirming the library
+prefix via ldd. The native node and IPC probes from Stage B both
+passed on A1 with native bridging disabled. The A2 test can be run
+directly inside this runtime.
+
+```bash
+d=build/early/a2
+source "$d/install/local_setup.bash"
+export LD_PRELOAD=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+export ROS_DOMAIN_ID=177
+timeout 15 "$d/obj/agnocastlib/test_ipc"
+```
+
+The test returned zero. It checked cancellation, alias invalidation,
+13 retained samples across a batch boundary, delayed loan release,
+deregistration and continuation after an admission exception. A missing
+hook returns 77 and does not constitute a pass.
+
+Repeat the Stage B reader failure, check.sh, nested cloud, C cloud,
+poll_check, host view and loan, dynamic-graph.py standalone and QoS
+contract checks in each overlay. Both passed all four reader failure
+cases and the functional checks. Churn delivered 78 raw and 59 cropped
+clouds on each build. The full upstream native test suite was outside
+the scope of this RMW regression.
+
+With A2 selected, repeat manual-gateway/network-check.py over loopback.
+All eight Cyclone DDS and Zenoh cases delivered 20/20. Replay the
+forward coarse C++ road case from the Stage B review twice, checking
+both mapped libraries in each application. Both runs matched Stage B
+cloud widths, detection counts and track counts for every one of 285
+timestamps. MCAP readback verified 285 clouds and 825 references each.
+
+The first container peaked at its 1,900 MiB cap. Repeat with the same
+binaries and record memory.events and memory.stat. Peak was 1,085 MiB
+with no limit or OOM events. Tracker median/p95 was 27.39/37.86 ms
+then 25.67/33.92 ms versus the two recorded Stage B results of
+26.49/33.56 and 24.26/31.37 ms. Readable p95 was 6.38 then 6.65 ms.
+Copy-complete p95 was 6.63 then 7.13 ms. These runs verify function
+and leave some tracker-tail variation to monitor. They do not establish
+performance equivalence or repeat the full four-stack comparison.

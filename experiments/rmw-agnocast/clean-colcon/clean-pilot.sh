@@ -21,7 +21,7 @@ case "$1" in
     mkdir -p "$w/src/point_cloud_msg_wrapper"
     echo "7c3b7e8a8099891f3bff22c11b572978bf7fdf27660df45c3d0fd6da6bcf4373  $inputs/point_cloud_msg_wrapper.tar.gz" | sha256sum -c -
     tar -xzf "$inputs/point_cloud_msg_wrapper.tar.gz" --strip-components=1 -C "$w/src/point_cloud_msg_wrapper"
-    build_packages src/core/agnocast/src/{agnocast_cie_config_msgs,agnocast_cie_thread_configurator,agnocastlib} src/rmw_agnocast
+    build_packages src/core/agnocast/src/agnocastlib src/rmw_agnocast
     export PATH="$inputs/rust-toolchain/bin:$PATH" CARGO_BUILD_JOBS=1
     export CARGO_TARGET_DIR="$PWD/$w/cargo"
     rustc --version

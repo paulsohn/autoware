@@ -1,20 +1,16 @@
-#include "agnocast/agnocast.hpp"
+#include "agnocast/agnocast_utils.hpp"
+#include "agnocast_version.hpp"
 
-#include "agnocast/agnocast_ioctl.hpp"
-#include "agnocast/agnocast_version.hpp"
-#include "agnocast/bridge/agnocast_bridge_manager.hpp"
-
-#include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
-#include <sys/types.h>
+#include <unistd.h>
 
-#include <algorithm>
 #include <array>
-#include <atomic>
-#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
-#include <mutex>
-#include <span>
+#include <sstream>
 #include <vector>
 
 extern "C" {
@@ -37,39 +33,10 @@ uint32_t get_registered_domain_id() noexcept
 int agnocast_fd = -1;
 std::vector<int> shm_fds;
 std::mutex shm_fds_mtx;
+// The kernel reports a pool only on its first receive in the process.
+// Serialize receive through mmap so another reader cannot see an unmapped
+// address or advance the same subscriber cursor concurrently.
 std::mutex mmap_mtx;
-// mmap_mtx serves two distinct purposes. Both require it to be held across the whole
-// receive/take ioctl *and* the shared-memory mapping that follows it, so it must stay
-// process-global and must not be narrowed to per-subscription or per-executor scope.
-//
-// (1) Prevents a race condition and segfault between two threads
-// in a multithreaded executor using the same eventfd.
-//
-// Race Scenario:
-// 1. Thread 1 (T1):
-//    - Calls epoll_wait(), reads the eventfd, then ioctl(RECEIVE_CMD), initially obtaining
-//      publisher info (PID, shared memory address `shm_addr`).
-//    - Critical: OS context switch occurs *after* ioctl() but *before* T1 fully
-//      processes/maps `shm_addr`.
-// 2. Thread 2 (T2):
-//    - Calls epoll_wait(), reads the eventfd, then ioctl(RECEIVE_CMD) on the same eventfd,
-//      but does *not* receive publisher info (assuming it's already set up).
-//    - Proceeds to a callback which attempts to use `shm_addr`, leading to a SEGFAULT.
-//
-// Root Cause: T2's callback uses `shm_addr` that T1 fetched but hadn't initialized/mapped yet.
-// This mutex ensures atomicity for T1's critical section: from ioctl fetching publisher
-// info through to completing shared memory setup.
-//
-// (2) Serializes RECEIVE_CMD/TAKE_CMD process-wide, which the kernel module depends on.
-// agnocast_ioctl_receive_msg and agnocast_ioctl_take_msg take only a *read* lock on the topic, so
-// the kernel lets receives on one topic run concurrently and relies on this mutex to keep two of
-// them from overlapping within one process. That matters most under a Reentrant callback group,
-// where one subscription's callback runs on several threads at once: two concurrent calls for the
-// same subscriber would read the same sub_info->latest_received_entry_id and walk the same
-// entries, and the loser would fail the ioctl with -EALREADY, which every call site below treats
-// as fatal.
-// RELEASE_SUB_REF_CMD deliberately stays outside this mutex, to keep the ipc_shared_ptr
-// destructor path from contending on the receive fast path.
 
 void * map_area(
   const pid_t pid, const uint64_t shm_addr, const uint64_t shm_size, const bool writable)
@@ -148,64 +115,8 @@ void map_read_only_area(const pid_t pid, const uint64_t shm_addr, const uint64_t
   }
 }
 
-// Initializes the child allocator for bridge functionality.
-// Note: This function must only be called in a forked child process before TLSF initialization.
-// Calling it after initialization will result in double initialization.
-void initialize_bridge_allocator(void * mempool_ptr, size_t mempool_size)
-{
-  void * handle = dlopen(nullptr, RTLD_NOW);
-  if (handle == nullptr) {
-    const char * err_msg = dlerror();
-    throw std::runtime_error(
-      std::string("dlopen failed: ") + (err_msg != nullptr ? err_msg : "Unknown"));
-  }
-
-  using InitFunc = bool (*)(void *, size_t);
-  auto init_func = reinterpret_cast<InitFunc>(dlsym(handle, "init_child_allocator"));
-
-  const char * dlsym_error = dlerror();
-  if ((dlsym_error != nullptr) || (init_func == nullptr)) {
-    dlclose(handle);
-    throw std::runtime_error(
-      std::string("dlsym 'init_child_allocator' failed: ") +
-      (dlsym_error != nullptr ? dlsym_error : "Symbol is null"));
-  }
-
-  bool success = init_func(mempool_ptr, mempool_size);
-
-  if (!success) {
-    throw std::runtime_error("init_child_allocator returned false.");
-  }
-}
-
-initialize_agnocast_result acquire_agnocast_resources_for_bridge()
-{
-  union ioctl_add_process_args add_process_args = {};
-  add_process_args.role = PROCESS_ROLE_BRIDGE_MANAGER;
-  add_process_args.domain_id = get_ros_domain_id();
-  if (ioctl(agnocast_fd, AGNOCAST_ADD_PROCESS_CMD, &add_process_args) < 0) {
-    throw std::runtime_error(std::string("AGNOCAST_ADD_PROCESS_CMD failed: ") + strerror(errno));
-  }
-
-  if (add_process_args.ret_bridge_daemon_exist) {
-    close(agnocast_fd);
-    exit(EXIT_SUCCESS);
-  }
-
-  void * mempool_ptr =
-    map_writable_area(getpid(), add_process_args.ret_addr, add_process_args.ret_shm_size);
-
-  if (mempool_ptr == nullptr) {
-    throw std::runtime_error("map_writable_area failed.");
-  }
-
-  return {
-    mempool_ptr,
-    add_process_args.ret_shm_size,
-  };
-}
-
-void poll_for_unlink()
+/// Remove pools owned by exited processes in this IPC namespace.
+[[noreturn]] static void poll_for_unlink()
 {
   // Register so the kernel module can tell a live daemon from a dead one. No domain_id: the
   // kernel module records this daemon as belonging to none.
@@ -245,20 +156,6 @@ void poll_for_unlink()
     }
   }
 
-  exit(0);
-}
-
-void poll_for_bridge_manager()
-{
-  try {
-    const auto resources = acquire_agnocast_resources_for_bridge();
-    initialize_bridge_allocator(resources.mempool_ptr, resources.mempool_size);
-    BridgeManager manager;
-    manager.run();
-  } catch (const std::exception & e) {
-    RCLCPP_ERROR(logger, "BridgeManager crashed: %s", e.what());
-    exit(EXIT_FAILURE);
-  }
   exit(0);
 }
 
@@ -339,15 +236,9 @@ bool is_version_consistent(
   struct ioctl_get_version_args kmod_version)
 {
   std::array<char, VERSION_BUFFER_LEN> heaphook_version_arr{};
-  struct semver lib_ver
-  {
-  };
-  struct semver heaphook_ver
-  {
-  };
-  struct semver kmod_ver
-  {
-  };
+  struct semver lib_ver{};
+  struct semver heaphook_ver{};
+  struct semver kmod_ver{};
 
   size_t copy_len = heaphook_version_str_len < (VERSION_BUFFER_LEN - 1) ? heaphook_version_str_len
                                                                         : (VERSION_BUFFER_LEN - 1);
@@ -386,8 +277,8 @@ bool is_version_consistent(
   return true;
 }
 
-template <typename Func>
-pid_t spawn_daemon_process(Func && func)
+/// Fork the pool cleanup daemon before the application starts its workers.
+static void spawn_unlink_daemon()
 {
   auto fail = [](const char * err_fmt) {
     RCLCPP_ERROR(logger, err_fmt, strerror(errno));
@@ -400,7 +291,6 @@ pid_t spawn_daemon_process(Func && func)
     fail("fork failed: %s");
   }
   if (pid == 0) {
-    agnocast::is_bridge_process = true;
     unsetenv("LD_PRELOAD");
 
     // Redirect stdio to /dev/null when stdout or stderr is an inherited pipe or socket. In that
@@ -449,15 +339,19 @@ pid_t spawn_daemon_process(Func && func)
       fail("setsid failed: %s");
     }
 
-    func();
-    exit(0);
+    poll_for_unlink();
   }
-
-  return pid;
 }
 
-// NOTE: Avoid heap allocation inside initialize_agnocast. TLSF is not initialized yet.
-struct initialize_agnocast_result initialize_agnocast(
+// The preloaded allocator consumes this pair by value through the C ABI.
+struct initialize_agnocast_result
+{
+  void * mempool_ptr;
+  uint64_t mempool_size;
+};
+
+/// Register the process and return its writable pool to the heaphook.
+extern "C" initialize_agnocast_result initialize_agnocast(
   const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len)
 {
   if (agnocast_fd >= 0) {
@@ -506,27 +400,12 @@ struct initialize_agnocast_result initialize_agnocast(
 
   registered_domain_id = domain_id;
 
-  bool should_spawn_bridge = false;
-  // The standalone RMW owns its graph. An ordinary native endpoint must never
-  // start the native ROS bridge manager as a side effect.
-  const char * rmw = std::getenv("RMW_IMPLEMENTATION");
-  const bool standalone_rmw = rmw && std::strcmp(rmw, "rmw_agnocast") == 0;
-  auto bridge_mode = standalone_rmw ? BridgeMode::Off : get_bridge_mode();
-
   // Create a shm_unlink daemon process if it doesn't exist in its ipc namespace.
   // ret_unlink_daemon_exist is only an early-out hint: poll_for_unlink() makes the singleton
   // decision when it registers.
   if (!add_process_args.ret_unlink_daemon_exist) {
-    spawn_daemon_process([]() { poll_for_unlink(); });
+    spawn_unlink_daemon();
   }
-  if (bridge_mode == BridgeMode::On && !add_process_args.ret_bridge_daemon_exist) {
-    should_spawn_bridge = true;
-  }
-
-  if (should_spawn_bridge) {
-    spawn_daemon_process([]() { poll_for_bridge_manager(); });
-  }
-
   void * mempool_ptr =
     map_writable_area(getpid(), add_process_args.ret_addr, add_process_args.ret_shm_size);
   if (mempool_ptr == nullptr) {

@@ -23,8 +23,6 @@ sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-r
 rosdep update
 rosdep install --rosdistro lyrical --ignore-src -t build -t buildtool -t build_export -t buildtool_export -t exec --from-paths \
   src/rclcpp/rclcpp \
-  src/core/agnocast/src/agnocast_cie_config_msgs \
-  src/core/agnocast/src/agnocast_cie_thread_configurator \
   src/core/agnocast/src/agnocastlib \
   src/rmw_agnocast
 ```
@@ -39,9 +37,9 @@ echo '<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog"><uri name="ht
 export XML_CATALOG_FILES="$PWD/build/migration-guide/schema/catalog.xml"
 ```
 
-## 2. Build the five-package middleware overlay
+## 2. Build the three-package middleware overlay
 
-The checkout supplies rclcpp, two CIE library prerequisites, agnocastlib and rmw_agnocast. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+The checkout supplies rclcpp, agnocastlib and rmw_agnocast. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
@@ -55,8 +53,6 @@ colcon --log-base build/migration-guide/log build \
   --install-base build/migration-guide/install \
   --executor sequential \
   --paths src/rclcpp/rclcpp \
-          src/core/agnocast/src/agnocast_cie_config_msgs \
-          src/core/agnocast/src/agnocast_cie_thread_configurator \
           src/core/agnocast/src/agnocastlib \
           src/rmw_agnocast \
   --cmake-args -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
@@ -69,7 +65,9 @@ ros2 pkg prefix agnocastlib
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect five packages finished and all three prefixes under build/migration-guide/install. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
+Expect three packages finished and all three prefixes under build/migration-guide/install. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
+
+Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 
 ## 3. Use the released hook and kernel module
 
