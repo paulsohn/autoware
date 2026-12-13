@@ -48,6 +48,13 @@ struct BufferFrame
   std::vector<std::vector<uint8_t>> payloads;
 };
 
+/// Private service loan layout is RpcFrame, SampleHeader, then inline CDR bytes.
+struct RpcFrame
+{
+  rmw_request_id_t request;
+  size_t size;
+};
+
 struct Endpoint
 {
   std::string topic, type, route;
@@ -60,17 +67,18 @@ struct Endpoint
   bool internal;
   bool cdr_wire{};
   /// Return whether the wire object uses the native ROS C++ message layout.
-  bool typed_wire() const { return !cdr_wire; }
+  bool typed_wire() const { return !internal && !cdr_wire; }
   /// Return the size of the wire object itself, excluding separately allocated payloads.
   size_t wire_size() const
   {
+    if (internal) return sizeof(RpcFrame);
     return cdr_wire ? sizeof(BufferFrame) : members->size_of_;
   }
   /// Set up deadline tracking for this endpoint's requested or offered interval.
   void configure_deadline(bool publisher);
   std::shared_ptr<rcpputils::SharedLibrary> library;
   const rosidl_message_type_support_t * native_ts;
-  const MessageMembers * members;
+  const MessageMembers * members{};
   rmw_qos_profile_t qos;
   const int64_t deadline_period;
   /// Resolve the native representation and type support for the requested ROS endpoint.

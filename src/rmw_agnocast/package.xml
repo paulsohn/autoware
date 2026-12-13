@@ -17,7 +17,6 @@
   <depend>rosidl_runtime_c</depend>
   <depend>rosidl_typesupport_fastrtps_cpp</depend>
   <depend>rosidl_typesupport_introspection_cpp</depend>
-  <depend>std_msgs</depend>
 
   <!-- Install separately when using RMW_AGNOCAST_GATEWAY_CONFIG.
        The gateway already depends on this package, so keep this dependency inactive. -->
@@ -28,6 +27,7 @@
   <test_depend>rcl_interfaces</test_depend>
   <test_depend>rclcpp</test_depend>
   <test_depend>sensor_msgs</test_depend>
+  <test_depend>std_msgs</test_depend>
   <test_depend>std_srvs</test_depend>
   <test_depend>visualization_msgs</test_depend>
 

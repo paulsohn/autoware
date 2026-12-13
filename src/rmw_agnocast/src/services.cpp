@@ -2,8 +2,7 @@
 #include "graph.hpp"
 #include "serialized_message.hpp"
 
-#include <std_msgs/msg/string.hpp>
-
+#include <rmw/qos_profiles.h>
 #include <rosidl_runtime_c/type_description/type_description__struct.h>
 #include <sys/stat.h>
 
@@ -17,6 +16,28 @@
 namespace
 {
 using namespace rmw_agnocast;
+using endpoints::RpcFrame;
+constexpr size_t payload_offset = sizeof(RpcFrame) + sizeof(endpoints::SampleHeader);
+
+/// Create a private writer without advertising a ROS topic.
+rmw_publisher_t * rpc_writer(
+  const rmw_node_t * node, const char * name, const rmw_qos_profile_t & qos)
+{
+  auto * writer = new endpoints::Writer(
+    node, nullptr, name, qos, rmw_get_default_publisher_options(), true);
+  return &writer->handle;
+}
+
+/// Create a private reader for the corresponding request or reply route.
+rmw_subscription_t * rpc_reader(
+  const rmw_node_t * node, const char * name, const rmw_qos_profile_t & qos)
+{
+  auto * reader = new endpoints::Reader(
+    node, nullptr, name, qos, rmw_get_default_subscription_options(), true);
+  return &reader->handle;
+}
+
+
 /// Encode identifier bytes as hexadecimal text for use in a route name.
 std::string hex(const uint8_t * bytes, size_t size)
 {
@@ -177,18 +198,6 @@ rmw_ret_t destroy(rmw_node_t * n, H * h)
   delete h;
   return RMW_RET_OK;
 }
-/// Read the wall clock in nanoseconds for RPC timestamps.
-int64_t wall_ns()
-{
-  return std::chrono::duration_cast<std::chrono::nanoseconds>(
-           std::chrono::system_clock::now().time_since_epoch())
-    .count();
-}
-struct Header
-{
-  rmw_request_id_t request;
-  int64_t stamp;
-};
 /// Serialize the RPC payload and send it with its request identity.
 rmw_ret_t send(
   rmw_publisher_t * pub, const rosidl_message_type_support_t * ts, const rmw_request_id_t & id,
@@ -199,11 +208,16 @@ rmw_ret_t send(
     auto & data = bytes.data;
     auto ret = rmw_serialize(msg, ts, &data);
     if (ret != RMW_RET_OK) return ret;
-    Header header{id, wall_ns()};
-    std_msgs::msg::String frame;
-    frame.data.assign(reinterpret_cast<const char *>(&header), sizeof(header));
-    frame.data.append(reinterpret_cast<const char *>(data.buffer), data.buffer_length);
-    return rmw_publish(pub, &frame, nullptr);
+    if (data.buffer_length > SIZE_MAX - payload_offset) {
+      RMW_SET_ERROR_MSG("service payload too large");
+      return RMW_RET_ERROR;
+    }
+    auto & writer = *static_cast<endpoints::Writer *>(pub->data);
+    auto loan = writer.publisher.borrow_loaned_message(payload_offset + data.buffer_length);
+    new (loan.get()) RpcFrame{id, data.buffer_length};
+    std::memcpy(static_cast<uint8_t *>(loan.get()) + payload_offset, data.buffer, data.buffer_length);
+    writer.send(std::move(loan));
+    return RMW_RET_OK;
   } catch (const std::exception & e) {
     RMW_SET_ERROR_MSG(e.what());
     return RMW_RET_ERROR;
@@ -215,24 +229,29 @@ rmw_ret_t receive(
   bool * taken)
 {
   if (!ep || !info || !msg || !taken) return RMW_RET_INVALID_ARGUMENT;
-  std_msgs::msg::String frame;
-  auto ret = rmw_take(ep->reader, &frame, taken, nullptr);
-  if (ret != RMW_RET_OK || !*taken) return ret;
   *taken = false;
-  if (frame.data.size() < sizeof(Header)) {
-    RMW_SET_ERROR_MSG("invalid service frame");
-    return RMW_RET_ERROR;
+  auto & reader = *static_cast<endpoints::Reader *>(ep->reader->data);
+  reader.before_take();
+  // Hold the loan through deserialization without blocking other readers in this context.
+  endpoints::Loan loan;
+  {
+    std::lock_guard lock(reader.context->mutex);
+    if (reader.failure) return reader.report_failure();
+    if (!reader.ready()) return RMW_RET_OK;
+    auto & sample = reader.pending.front();
+    loan = std::move(sample.loan);
+    info->source_timestamp = sample.header.stamp;
+    info->received_timestamp = sample.received;
+    reader.pending.pop_front();
   }
-  Header header;
-  std::memcpy(&header, frame.data.data(), sizeof(header));
+  const auto & frame = *static_cast<const RpcFrame *>(loan.get());
   rmw_serialized_message_t bytes{};
-  bytes.buffer = reinterpret_cast<uint8_t *>(frame.data.data() + sizeof(header));
-  bytes.buffer_length = bytes.buffer_capacity = frame.data.size() - sizeof(header);
-  ret = rmw_deserialize(&bytes, ts, msg);
+  // The RMW byte descriptor has a mutable pointer even for read-only input.
+  bytes.buffer = const_cast<uint8_t *>(static_cast<const uint8_t *>(loan.get()) + payload_offset);
+  bytes.buffer_length = bytes.buffer_capacity = frame.size;
+  auto ret = rmw_deserialize(&bytes, ts, msg);
   if (ret == RMW_RET_OK) {
-    info->request_id = header.request;
-    info->source_timestamp = header.stamp;
-    info->received_timestamp = wall_ns();
+    info->request_id = frame.request;
     *taken = true;
   }
   return ret;

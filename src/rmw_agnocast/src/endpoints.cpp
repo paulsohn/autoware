@@ -121,26 +121,31 @@ Endpoint::Endpoint(
   qos(requested),
   deadline_period(deadline_ns(requested.deadline))
 {
-  auto intro = get_message_typesupport_handle(ts, "rosidl_typesupport_introspection_cpp");
-  if (!intro) {
-    rmw_reset_error();
-    auto c = get_message_typesupport_handle(ts, "rosidl_typesupport_introspection_c");
-    if (!c || !ts->get_type_description_func)
-      throw std::runtime_error("missing generated type support");
-    const auto * desc = ts->get_type_description_func(ts);
-    if (!desc || !desc->type_description.type_name.data)
-      throw std::runtime_error("no message description");
-    native_ts = load_cpp_support(desc->type_description.type_name.data, library);
-    intro = get_message_typesupport_handle(native_ts, "rosidl_typesupport_introspection_cpp");
-    if (!intro) throw std::runtime_error("canonical C++ introspection unavailable");
+  if (rpc) {
+    // The service path already includes the type hash. Version every route, including raw and timed.
+    type = "rpc_v4";
+  } else {
+    auto intro = get_message_typesupport_handle(ts, "rosidl_typesupport_introspection_cpp");
+    if (!intro) {
+      rmw_reset_error();
+      auto c = get_message_typesupport_handle(ts, "rosidl_typesupport_introspection_c");
+      if (!c || !ts->get_type_description_func)
+        throw std::runtime_error("missing generated type support");
+      const auto * desc = ts->get_type_description_func(ts);
+      if (!desc || !desc->type_description.type_name.data)
+        throw std::runtime_error("no message description");
+      native_ts = load_cpp_support(desc->type_description.type_name.data, library);
+      intro = get_message_typesupport_handle(native_ts, "rosidl_typesupport_introspection_cpp");
+      if (!intro) throw std::runtime_error("canonical C++ introspection unavailable");
+    }
+    members = static_cast<const MessageMembers *>(intro->data);
+    cdr_wire = has_buffer(*members);
+    type = std::string(members->message_namespace_) + "/" + members->message_name_;
+    for (auto pos = type.find("::"); pos != std::string::npos; pos = type.find("::"))
+      type.replace(pos, 2, "/");
   }
-  members = static_cast<const MessageMembers *>(intro->data);
-  cdr_wire = has_buffer(*members);
   resolve_defaults(qos);
   if (const char * error = validate_endpoint_qos(qos, rpc)) throw std::runtime_error(error);
-  type = std::string(members->message_namespace_) + "/" + members->message_name_;
-  for (auto pos = type.find("::"); pos != std::string::npos; pos = type.find("::"))
-    type.replace(pos, 2, "/");
   const bool timed_rpc = rpc && (deadline_ns(qos.deadline) != INT64_MAX ||
                                  deadline_ns(qos.liveliness_lease_duration) != INT64_MAX);
   if (qos.avoid_ros_namespace_conventions || timed_rpc) {
@@ -162,7 +167,7 @@ Endpoint::Endpoint(
     }
     route += "/" + type;
   } else
-    route = std::string(rpc ? "/_rmw_agnocast/rpc3/d" : "/_rmw_agnocast/v4/d") +
+    route = std::string(rpc ? "/_rmw_agnocast/rpc4/d" : "/_rmw_agnocast/v4/d") +
             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
   if (cdr_wire) route += "/buffer_v1";
 }
@@ -226,7 +231,9 @@ void Writer::publish_bytes(
 
 void Writer::destroy(void * p)
 {
-  if (cdr_wire)
+  if (internal)
+    std::destroy_at(static_cast<RpcFrame *>(p));
+  else if (cdr_wire)
     std::destroy_at(static_cast<BufferFrame *>(p));
   else
     members->fini_function(p);
