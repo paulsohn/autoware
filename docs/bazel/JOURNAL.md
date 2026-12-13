@@ -39293,3 +39293,50 @@ Import reversed those roles and both reported five samples and 140 bytes.
 Workers exited cleanly. These results cover explicitly typed routes on one host.
 Zenoh, dynamic discovery, automatic gateway startup and multi-host forwarding
 require separate qualification.
+
+## Phase 9.24.2 — Radar objects adapter on ordinary ROS topics
+
+Use the radar adapter to exercise the sensing-to-perception boundary. RadarInfo
+describes the incoming fields. After accepting that metadata the adapter converts
+RadarObjects into DetectedObjects and TrackedObjects. Preserve topic names,
+remaps, parameter defaults, QoS and the component class when moving its node,
+publishers and subscriptions to rclcpp. The output publishers can publish the
+converted messages directly. Register the component with rclcpp_components and
+install the standalone executable and original parameter and launch resources.
+
+Keep the existing scheduling choice in the executable: after rclcpp::init,
+select the standalone CallbackIsolatedExecutor when the active implementation
+identifies itself as rmw_agnocast. Otherwise spin the node on the ordinary
+single-threaded executor. A component container can supply its own executor.
+Remove the launcher-local heap-hook override. The native runtime must supply
+the matching preloaded hook and kernel device before launching the process.
+Remove the old CMake ENABLE_AGNOCAST test exclusion now that the test peer and
+the adapter communicate through the same RMW.
+
+For native linux-x86_64 run the two original targets with the C++ test wrapper:
+
+```sh
+bazel test --config=runtime --config=linux-x86_64 --config=standalone-rmw \
+  --strategy=TestRunner=local --noincompatible_bazel_test_exec_run_under \
+  --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw \
+  --test_env=ROS_DOMAIN_ID=73 \
+  @autoware_radar_objects_adapter//:test_adapter @autoware_radar_objects_adapter//:test_node
+```
+
+For `//bazel/tests/autoware_radar_objects_adapter:launch_test` use the same
+native options with `'--run_under=//bazel/tests/standalone_rmw:with_standalone_rmw --python'`.
+The fixture launches the package's actual XML, feeds radar metadata and an
+empty scan, and checks the frame ID and timestamp on both outputs. On Agnocast
+it additionally requires an announcement identifying the adapter callback group
+and a positive worker thread ID. Launch teardown checks the executable's exit code.
+For Cyclone use `--config=runtime --config=linux-x86_64 --config=cyclonedds`
+and run all three targets without a wrapper.
+
+All 39 conversion cases and seven node cases passed on each RMW. Both XML launch
+checks delivered the empty scan on the two remapped outputs and exited cleanly.
+The Agnocast test also received the worker announcement. On Cyclone the Python
+peer initially failed to create its RadarInfo publisher: dlopen could not locate
+the std_msgs C introspection library required by the radar type support. The
+library was already in the test's runfiles. Set LD_LIBRARY_PATH to the indexed
+lib directory for the launch test. These results cover synthetic radar input on
+one x86-64 host; the LiDAR preprocessing workload remains a separate gate.

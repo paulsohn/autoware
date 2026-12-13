@@ -1,19 +1,18 @@
-load("@autoware_agnocast_wrapper//:defs.bzl", "autoware_agnocast_node")
+load("@rclcpp_components//:defs.bzl", "rclcpp_components_register_node")
 load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
 load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_shared_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
 cc_library(
     name = "autoware_radar_objects_adapter_library",
-    srcs = glob(["src/*.cpp"]),
+    srcs = ["src/radar_objects_adapter.cpp", "src/radar_objects_adapter_node.cpp"],
     hdrs = glob(["src/*.hpp"]),
     includes = ["src"],
     deps = [
         "@rclcpp//:rclcpp_library",
         "@rclcpp_components//:rclcpp_components_library",
-        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper_library",
         "@autoware_perception_msgs//:cc",
         "@autoware_sensing_msgs//:cc",
         "@autoware_utils_geometry",
@@ -25,7 +24,6 @@ collect_transitive_dynamic_deps(
     name = "runtime_dynamic_deps",
     dynamic_deps = [
         "@rclcpp_components//:rclcpp_components",
-        "@autoware_agnocast_wrapper//:autoware_agnocast_wrapper",
         "@autoware_perception_msgs//:cc_shared",
         "@autoware_sensing_msgs//:cc_shared",
         "@autoware_utils_geometry//:test_dynamic_deps",
@@ -38,11 +36,28 @@ cc_shared_library(
     deps = [":autoware_radar_objects_adapter_library"],
 )
 
-autoware_agnocast_node(
-    name = "radar_objects_adapter_node",
-    package_name = "autoware_radar_objects_adapter",
+rclcpp_components_register_node(
+    name = "radar_objects_adapter_registration",
     component = ":autoware_radar_objects_adapter_component",
     plugin = "autoware::radar_objects_adapter::RadarObjectsAdapterNode",
+)
+
+collect_transitive_dynamic_deps(
+    name = "node_dynamic_deps",
+    dynamic_deps = [
+        ":autoware_radar_objects_adapter_component",
+        "@callback_isolated_executor//:callback_isolated_executor",
+    ],
+)
+
+cc_binary(
+    name = "radar_objects_adapter_node",
+    srcs = ["src/radar_objects_adapter_main.cpp"],
+    dynamic_deps = [":node_dynamic_deps"],
+    deps = [
+        ":autoware_radar_objects_adapter_library",
+        "@callback_isolated_executor//:executor_library",
+    ],
 )
 
 register_ament_files(
@@ -54,8 +69,9 @@ register_ament_files(
 
 ament_index(
     package_xml = "package.xml",
-    components = [":radar_objects_adapter_node_components"],
-    data = glob(["config/**", "launch/**"]) + [":executables"] + [":radar_objects_adapter_node_plugin"],
+    libraries = [":autoware_radar_objects_adapter_component"],
+    components = [":radar_objects_adapter_registration_record"],
+    data = glob(["config/**", "launch/**"]) + [":executables"],
 )
 
 cc_test(

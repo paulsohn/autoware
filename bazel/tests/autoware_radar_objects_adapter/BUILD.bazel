@@ -1,0 +1,18 @@
+load("@launch_testing//:defs.bzl", "launch_test")
+
+launch_test(
+    name = "launch_test",
+    src = "test_launch.py",
+    data = ["@autoware_radar_objects_adapter//:ament_index"],
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "76"},
+    deps = [
+        "@ament_index_python",
+        "@autoware_perception_msgs//:py",
+        "@autoware_sensing_msgs//:py",
+        "@cie_config_msgs//:py",
+        "@launch",
+        "@launch_ros",
+        "@launch_xml",
+        "@rclpy",
+    ],
+)

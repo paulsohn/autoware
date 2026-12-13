@@ -258,8 +258,6 @@ protected:
       [this](TrackedObjects::ConstSharedPtr message) { tracks_.push_back(message); });
 
     executor_ = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
-    // The node derives from autoware::agnocast_wrapper::Node, not from rclcpp::Node, so it joins
-    // the executor through its base interface.
     executor_->add_node(node_->get_node_base_interface());
     executor_->add_node(peer_);
   }

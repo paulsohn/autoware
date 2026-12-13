@@ -102,19 +102,13 @@ void RadarObjectsAdapterNode::objects_callback(
 void RadarObjectsAdapterNode::publish_detections(
   const autoware_perception_msgs::msg::DetectedObjects & output_object)
 {
-  auto output_msg_ptr = ALLOCATE_OUTPUT_MESSAGE_UNIQUE(detections_pub_);
-  *output_msg_ptr = output_object;
-
-  detections_pub_->publish(std::move(output_msg_ptr));
+  detections_pub_->publish(output_object);
 }
 
 void RadarObjectsAdapterNode::publish_tracks(
   const autoware_perception_msgs::msg::TrackedObjects & output_object)
 {
-  auto output_msg_ptr = ALLOCATE_OUTPUT_MESSAGE_UNIQUE(tracks_pub_);
-  *output_msg_ptr = output_object;
-
-  tracks_pub_->publish(std::move(output_msg_ptr));
+  tracks_pub_->publish(output_object);
 }
 
 void RadarObjectsAdapterNode::radar_info_callback(

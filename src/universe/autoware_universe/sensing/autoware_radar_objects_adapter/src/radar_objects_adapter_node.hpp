@@ -17,7 +17,6 @@
 
 #include "radar_objects_adapter.hpp"
 
-#include <autoware/agnocast_wrapper/node.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include <autoware_perception_msgs/msg/detected_objects.hpp>
@@ -31,7 +30,7 @@
 
 namespace autoware::radar_objects_adapter
 {
-class RadarObjectsAdapterNode : public autoware::agnocast_wrapper::Node
+class RadarObjectsAdapterNode : public rclcpp::Node
 {
 public:
   explicit RadarObjectsAdapterNode(const rclcpp::NodeOptions & options);
@@ -43,10 +42,10 @@ private:
   void publish_detections(const autoware_perception_msgs::msg::DetectedObjects & output_object);
   void publish_tracks(const autoware_perception_msgs::msg::TrackedObjects & output_object);
 
-  AUTOWARE_SUBSCRIPTION_PTR(autoware_sensing_msgs::msg::RadarObjects) radar_objects_sub_;
-  AUTOWARE_SUBSCRIPTION_PTR(autoware_sensing_msgs::msg::RadarInfo) radar_info_sub_;
-  AUTOWARE_PUBLISHER_PTR(autoware_perception_msgs::msg::DetectedObjects) detections_pub_;
-  AUTOWARE_PUBLISHER_PTR(autoware_perception_msgs::msg::TrackedObjects) tracks_pub_;
+  rclcpp::Subscription<autoware_sensing_msgs::msg::RadarObjects>::SharedPtr radar_objects_sub_;
+  rclcpp::Subscription<autoware_sensing_msgs::msg::RadarInfo>::SharedPtr radar_info_sub_;
+  rclcpp::Publisher<autoware_perception_msgs::msg::DetectedObjects>::SharedPtr detections_pub_;
+  rclcpp::Publisher<autoware_perception_msgs::msg::TrackedObjects>::SharedPtr tracks_pub_;
 
   std::shared_ptr<RadarObjectsAdapter> adapter_;
 
