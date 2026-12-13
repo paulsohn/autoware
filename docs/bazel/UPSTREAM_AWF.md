@@ -4244,3 +4244,12 @@ source commit. See the [diagnosis and complete module evidence](JOURNAL.md#phase
   C++ QoS object. Pass ServicesQoS directly on rclcpp 32 and retain the
   existing profile for older versions. The original nine callback-group
   identification cases passed on native x86-64 with Cyclone DDS and Agnocast.
+
+### Standalone CIE executor overloads on Lyrical
+
+- [ ] Associate an upstream change for the rclcpp executor overrides at
+  [CIE revision 06713baf](https://github.com/autowarefoundation/callback_isolated_executor/tree/06713baf54be962afe041b2b256671310489fd32).
+  Lyrical's add/remove node and callback-group overloads take shared pointers by
+  const reference. Match the base class signature on rclcpp 32 and retain the
+  older signatures for earlier releases. The original launch test exercised
+  isolated callback threads, echoed messages and process shutdown on x86-64.
