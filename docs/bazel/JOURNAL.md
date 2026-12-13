@@ -39216,7 +39216,11 @@ wrapper. Preloading in the shell bootstrap registered the same PID again after
 exec and failed with EINVAL. Installing the hook on entry to the final Python
 interpreter allowed the observer and C++ child to start.
 
-The executor's separate pubsub launch test passed on Cyclone DDS. On Agnocast
-the C++ child reached construction of its reliable, transient-local KEEP_ALL
-publisher for callback-group announcements. The native RMW rejected that writer
-history. The configurator unit tests do not exercise late-join replay.
+The executor's original launch test exposed a writer-history mismatch. Cyclone
+DDS accepts the reliable, transient-local KEEP_ALL announcement publisher. The
+standalone Agnocast RMW rejects that writer at creation. Select KEEP_LAST(5000)
+only for rmw_agnocast using the active RMW identifier. The depth comes from
+CIE_QOS_DEPTH in the bundled native executor's agnocastlib/src/cie_client_utils.cpp.
+The original Agnocast launch test then passed with no depth override. The
+standalone KEEP_ALL reader limits unread samples to 256. The writer depth alone
+therefore cannot establish a 5000-announcement replay guarantee.

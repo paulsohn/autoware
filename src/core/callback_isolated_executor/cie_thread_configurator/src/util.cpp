@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
+#include <cstring>
 #include <functional>
 #include <memory>
 #include <sstream>
@@ -11,10 +13,14 @@
 
 #include "cie_config_msgs/msg/callback_group_info.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "rmw/rmw.h"
 
 #include "cie_thread_configurator/cie_thread_configurator.hpp"
 
 namespace cie_thread_configurator {
+
+// Match CIE_QOS_DEPTH in the bundled agnocastlib/src/cie_client_utils.cpp.
+constexpr std::size_t CIE_QOS_DEPTH = 5000;
 
 std::string create_callback_group_id(
     rclcpp::CallbackGroup::SharedPtr group,
@@ -89,10 +95,14 @@ create_client_publisher() {
   auto node =
       std::make_shared<rclcpp::Node>("client_node_" + std::to_string(getpid()),
                                      "/cie_thread_configurator", options);
+  rclcpp::QoS qos(rclcpp::KeepAll{});
+  if (std::strcmp(rmw_get_implementation_identifier(), "rmw_agnocast") == 0) {
+    qos.keep_last(CIE_QOS_DEPTH);
+  }
   auto publisher =
       node->create_publisher<cie_config_msgs::msg::CallbackGroupInfo>(
           "/cie_thread_configurator/callback_group_info",
-          rclcpp::QoS(rclcpp::KeepAll()).reliable().transient_local());
+          qos.reliable().transient_local());
   return publisher;
 }
 
