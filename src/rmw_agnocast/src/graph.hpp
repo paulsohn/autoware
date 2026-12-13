@@ -5,7 +5,7 @@
 #include <string>
 #include <thread>
 
-namespace standalone
+namespace rmw_agnocast
 {
 struct Lease
 {
@@ -50,4 +50,4 @@ struct GraphWatch
   /// Signal the graph watcher to stop and join it before closing its descriptors.
   ~GraphWatch();
 };
-}  // namespace standalone
+}  // namespace rmw_agnocast

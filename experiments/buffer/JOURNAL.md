@@ -9578,3 +9578,18 @@ stage.sh against the example and schema inputs. Both staged packages
 matched their sources. The full workspace rebuild and historical four-stack
 replay were outside this promotion check. The replay instructions pin the
 older implementation required by those fixtures.
+
+### Private RMW source layout
+
+Moved all 12 implementation files and six private headers under
+src/rmw_agnocast/src. Only reader_failure_check needs the private include
+path. The rmw_agnocast namespace distinguishes middleware state from
+agnocast transport objects. Older experiment patches still target their
+original revisions.
+
+Rebuilt agnocast_buffer and rmw_agnocast in a fresh Lyrical Release
+overlay (build/early/generic/layout, Clang 21, one job) with the same
+underlays as the promotion check. Ran the package contract suite with
+the real driver and heap hook. All 21 tests passed. Compared the sorted
+rmw_* names from nm -D --defined-only on librmw_agnocast.so against
+standalone-b. All 97 names matched. Private C++ symbols changed.

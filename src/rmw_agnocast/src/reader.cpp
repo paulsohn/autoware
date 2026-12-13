@@ -2,7 +2,7 @@
 
 #include <agnocast_buffer/agnocast_buffer.hpp>
 
-namespace standalone::endpoints
+namespace rmw_agnocast::endpoints
 {
 Reader::Reader(
   const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
@@ -148,21 +148,21 @@ Reader::~Reader()
 {
   transport.stop();
 }
-}  // namespace standalone::endpoints
+}  // namespace rmw_agnocast::endpoints
 
-using namespace standalone::endpoints;
+using namespace rmw_agnocast::endpoints;
 
-void standalone::append_routes(void * sub, std::vector<pollfd> & descriptors)
+void rmw_agnocast::append_routes(void * sub, std::vector<pollfd> & descriptors)
 {
   auto & reader = *static_cast<Reader *>(sub);
   if (reader.direct) reader.transport.append_routes(descriptors);
 }
-void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
+void rmw_agnocast::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
 {
   auto & reader = *static_cast<Reader *>(sub);
   reader.transport.acquire_ready(descriptors, count);
 }
-bool standalone::ready(void * sub)
+bool rmw_agnocast::ready(void * sub)
 {
   auto & reader = *static_cast<Reader *>(sub);
   return reader.failure || reader.ready();

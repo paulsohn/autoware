@@ -8,7 +8,7 @@
 #include <system_error>
 #include <thread>
 
-namespace standalone::endpoints
+namespace rmw_agnocast::endpoints
 {
 namespace
 {
@@ -137,4 +137,4 @@ void TransportReader::acquire_ready(const pollfd * descriptors, size_t count)
   drain(descriptors);
 }
 
-}  // namespace standalone::endpoints
+}  // namespace rmw_agnocast::endpoints

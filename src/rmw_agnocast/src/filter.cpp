@@ -43,7 +43,7 @@ auto numeric(const std::string & value, size_t offset, Op op)
   };
 }
 }  // namespace
-standalone::Filter::Filter(
+rmw_agnocast::Filter::Filter(
   const MessageMembers & members, const rmw_subscription_content_filter_options_t & options)
 {
   if (!options.filter_expression) throw std::invalid_argument("missing filter expression");
@@ -155,7 +155,7 @@ standalone::Filter::Filter(
       throw std::invalid_argument("unsupported filter field type");
   }
 }
-rmw_ret_t standalone::Filter::get(
+rmw_ret_t rmw_agnocast::Filter::get(
   rcutils_allocator_t * a, rmw_subscription_content_filter_options_t * out) const
 {
   std::vector<const char *> args;

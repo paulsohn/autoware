@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <utility>
-using namespace standalone;
+using namespace rmw_agnocast;
 namespace
 {
 /// Identify events that track peer matches or changes in liveliness.
@@ -85,7 +85,7 @@ void Event::update(
   else
     unreported += joins + leaves;
 }
-bool standalone::event_ready(const void * opaque)
+bool rmw_agnocast::event_ready(const void * opaque)
 {
   auto handle = static_cast<const rmw_event_t *>(opaque);
   return handle && handle->implementation_identifier == id &&
@@ -142,7 +142,7 @@ rmw_ret_t rmw_event_set_callback(rmw_event_t * handle, rmw_event_callback_t cb, 
   return RMW_RET_OK;
 }
 
-bool standalone::deadline_event(rmw_event_type_t kind)
+bool rmw_agnocast::deadline_event(rmw_event_type_t kind)
 {
   return kind == RMW_EVENT_OFFERED_DEADLINE_MISSED || kind == RMW_EVENT_REQUESTED_DEADLINE_MISSED;
 }

@@ -13,7 +13,7 @@
 #include <cstring>
 #include <new>
 #include <string>
-using namespace standalone;
+using namespace rmw_agnocast;
 
 /// Return the implementation identifier used to validate RMW handles.
 const char * rmw_get_implementation_identifier()
@@ -188,7 +188,7 @@ struct LocalNode
   GraphCache cache;
   GraphWatch watch;
 };
-standalone::GraphCache & standalone::graph_cache(const rmw_node_t * node)
+rmw_agnocast::GraphCache & rmw_agnocast::graph_cache(const rmw_node_t * node)
 {
   return static_cast<LocalNode *>(node->data)->cache;
 }
@@ -453,7 +453,7 @@ rmw_ret_t rmw_wait(
   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;
 }
 
-void standalone::observe_event(const rmw_node_t * node, const std::shared_ptr<Event> & event)
+void rmw_agnocast::observe_event(const rmw_node_t * node, const std::shared_ptr<Event> & event)
 {
   auto & watch = static_cast<LocalNode *>(node->data)->watch;
   {

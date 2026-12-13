@@ -27,7 +27,7 @@
 #include <sstream>
 #include <vector>
 
-namespace standalone
+namespace rmw_agnocast
 {
 struct Metadata
 {
@@ -42,11 +42,11 @@ struct GraphRecord
   timespec modified;
   std::string node, ns, enclave, name, type;
 };
-}  // namespace standalone
+}  // namespace rmw_agnocast
 
 namespace
 {
-using namespace standalone;
+using namespace rmw_agnocast;
 namespace fs = std::filesystem;
 /// Locate the native graph directory for the node's domain.
 std::string directory(const rmw_node_t * node)
@@ -277,7 +277,7 @@ rmw_ret_t nodes(
   });
 }
 }  // namespace
-void standalone::Lease::announce(
+void rmw_agnocast::Lease::announce(
   const rmw_node_t * node, char kind, const std::string & name, const std::string & type,
   const rosidl_type_hash_t * hash, const rmw_qos_profile_t * qos, const rmw_gid_t * gid)
 {
@@ -316,14 +316,14 @@ void standalone::Lease::announce(
   if (rename(path.c_str(), dest.c_str())) throw std::runtime_error("cannot publish graph record");
   path.swap(dest);
 }
-standalone::Lease::~Lease()
+rmw_agnocast::Lease::~Lease()
 {
   if (fd >= 0) {
     unlink(path.c_str());
     close(fd);
   }
 }
-void standalone::GraphWatch::start(const rmw_node_t * node, rmw_guard_condition_t * guard)
+void rmw_agnocast::GraphWatch::start(const rmw_node_t * node, rmw_guard_condition_t * guard)
 {
   events = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
   stop = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
@@ -369,7 +369,7 @@ void standalone::GraphWatch::start(const rmw_node_t * node, rmw_guard_condition_
     }
   });
 }
-standalone::GraphWatch::~GraphWatch()
+rmw_agnocast::GraphWatch::~GraphWatch()
 {
   if (worker.joinable()) {
     stopping = true;
@@ -571,12 +571,12 @@ rmw_ret_t rmw_get_subscriptions_info_by_topic(
   return endpoint_info(node, allocator, topic_name, 'S', no_mangle, subscriptions_info);
 }
 
-standalone::GraphCache::~GraphCache()
+rmw_agnocast::GraphCache::~GraphCache()
 {
   if (events >= 0) close(events);
 }
 
-rmw_ret_t standalone::live_service_lease(
+rmw_ret_t rmw_agnocast::live_service_lease(
   const rmw_node_t * node, const std::string & name, const rosidl_type_hash_t * hash,
   const rmw_qos_profile_t & qos, bool * available)
 {
@@ -609,7 +609,7 @@ rmw_ret_t standalone::live_service_lease(
   }
 }
 
-rmw_ret_t standalone::count_compatible(
+rmw_ret_t rmw_agnocast::count_compatible(
   const rmw_node_t * node, const std::string & topic, const std::string & type,
   const rmw_qos_profile_t & qos, bool publisher, size_t * count)
 {

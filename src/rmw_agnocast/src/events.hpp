@@ -1,5 +1,5 @@
 #pragma once
-#include "standalone.hpp"
+#include "rmw_agnocast.hpp"
 
 #include <rmw/events_statuses/events_statuses.h>
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <thread>
 #include <vector>
-namespace standalone
+namespace rmw_agnocast
 {
 struct Peer
 {
@@ -75,4 +75,4 @@ private:
 bool event_ready(const void * handle);
 /// Register an endpoint event to receive graph membership updates.
 void observe_event(const rmw_node_t *, const std::shared_ptr<Event> &);
-}  // namespace standalone
+}  // namespace rmw_agnocast

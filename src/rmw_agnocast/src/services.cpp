@@ -17,7 +17,7 @@
 
 namespace
 {
-using namespace standalone;
+using namespace rmw_agnocast;
 /// Encode identifier bytes as hexadecimal text for use in a route name.
 std::string hex(const uint8_t * bytes, size_t size)
 {
@@ -239,7 +239,7 @@ rmw_ret_t receive(
   return ret;
 }
 }  // namespace
-bool standalone::rpc_ready(void * ep)
+bool rmw_agnocast::rpc_ready(void * ep)
 {
   return ready(static_cast<Rpc *>(ep)->reader->data);
 }

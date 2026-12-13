@@ -14,7 +14,20 @@ find_package(rosidl_typesupport_fastrtps_cpp REQUIRED)
 find_package(rosidl_typesupport_introspection_cpp REQUIRED)
 find_package(std_msgs REQUIRED)
 
-add_library(${PROJECT_NAME} SHARED rmw.cpp endpoints.cpp reader.cpp transport.cpp context.cpp gateway_start.cpp filter.cpp events.cpp graph.cpp services.cpp serialization.cpp unsupported.cpp)
+add_library(${PROJECT_NAME} SHARED
+  src/rmw.cpp
+  src/endpoints.cpp
+  src/reader.cpp
+  src/transport.cpp
+  src/context.cpp
+  src/gateway_start.cpp
+  src/filter.cpp
+  src/events.cpp
+  src/graph.cpp
+  src/services.cpp
+  src/serialization.cpp
+  src/unsupported.cpp
+)
 # Some ROS targets export every generated typesupport library. Only retain
 # direct dependencies that resolve symbols in this shared object.
 target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--as-needed")

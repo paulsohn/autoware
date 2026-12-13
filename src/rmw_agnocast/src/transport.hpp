@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace standalone
+namespace rmw_agnocast
 {
 namespace endpoints __attribute__((visibility("hidden")))
 {
@@ -74,4 +74,4 @@ private:
   std::unique_ptr<Worker> worker_;
 };
 }  // namespace endpoints
-}  // namespace standalone
+}  // namespace rmw_agnocast

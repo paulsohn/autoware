@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace standalone::endpoints
+namespace rmw_agnocast::endpoints
 {
 namespace
 {
@@ -58,7 +58,7 @@ static const char * validate_endpoint_qos(const rmw_qos_profile_t & qos, bool rp
      (rpc || qos.history != RMW_QOS_POLICY_HISTORY_KEEP_ALL)) ||
     (qos.durability != RMW_QOS_POLICY_DURABILITY_VOLATILE &&
      qos.durability != RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL))
-    return "standalone endpoint requires supported durability and KeepLast with positive depth";
+    return "rmw_agnocast endpoint requires supported durability and KeepLast with positive depth";
   return nullptr;
 }
 
@@ -253,4 +253,4 @@ Writer::Writer(
   handle = {id, this, topic.c_str(), options, !library && typed_wire()};
 }
 
-}  // namespace standalone::endpoints
+}  // namespace rmw_agnocast::endpoints
