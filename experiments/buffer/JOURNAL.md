@@ -9327,3 +9327,39 @@ OpenCV 4.6.0 reported peer_green=255 with a shallow Mat and 0 with
 clone. Both draws changed the output. This models the matching-format
 bridge path with writable local bytes. It does not run YabLoc or write
 to a transport mapping. Keep C opt-in.
+
+## 2026-12-13 — Discover option B payloads through C++ introspection
+
+Use the stock Lyrical generated messages, default allocator and C++
+introspection libraries. This local probe uses the previous view class
+as a stand-in for an immutable loan. The collector knows no message
+names. It visits initialized submessages, including sequence elements,
+and selects uint8 Buffer fields using is_rosidl_buffer_. Typed addresses
+serve as an independent check of the slots and their order.
+
+From the experiment repository, point d at the exported Lyrical prefix
+(build/standalone/distro in the replay workspace) or a matching install.
+
+```bash
+d=/opt/ros/lyrical
+e=experiments/rmw-agnocast/standalone
+t=$(mktemp -d)
+includes=()
+for dir in "$d"/include/*; do includes+=("-I$dir"); done
+g++ -std=c++20 -O3 "${includes[@]}" -I"$e/road" "$e/negotiation/fields.cpp" -L"$d/lib" -Wl,-rpath-link,"$d/lib" -l{sensor_msgs,stereo_msgs,visualization_msgs,std_msgs}__rosidl_typesupport_introspection_cpp -o "$t/fields"
+LD_LIBRARY_PATH="$d/lib" "$t/fields"
+```
+
+GCC 13.3 passed at -O3 and with -fsanitize=address,undefined
+-fno-omit-frame-pointer added. LeakSanitizer could not inspect threads
+in the sandbox, so the same sanitized executable ran outside it.
+String and empty MarkerArray yielded zero slots. PointCloud2, Image
+and DisparityImage each yielded one. Two markers yielded four slots
+in texture and mesh order. Each view retained the original address,
+message copies owned independent CPU bytes and clearing the original
+released the last owner.
+
+The Agnocast device was absent. This checks local field placement only.
+Next reconstruct sequence sizes and other metadata before attaching
+views, validate the payload count and retain a real IPC loan across
+reader destruction. Keep C and serialized subscribers on the CDR path.
