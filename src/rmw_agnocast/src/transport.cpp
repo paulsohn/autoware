@@ -10,22 +10,11 @@
 
 namespace rmw_agnocast::endpoints
 {
-namespace
-{
-/// ROS has resolved the route. Only the kernel registration needs a qualified node name.
 std::string node_name(const rmw_node_t & owner)
 {
   std::string name = owner.namespace_;
   if (name.empty() || name.back() != '/') name += '/';
   return name + owner.name;
-}
-}  // namespace
-
-TransportWriter::TransportWriter(
-  const rmw_node_t & owner, const std::string & route, const std::string &,
-  const rclcpp::QoS & qos)
-: publisher(node_name(owner), route, qos)
-{
 }
 
 struct TransportReader::Registrations

@@ -1,7 +1,6 @@
 #pragma once
 
-#include <agnocast/agnocast_publisher.hpp>
-#include <rclcpp/qos.hpp>
+#include <agnocast/agnocast_smart_pointer.hpp>
 #include <rmw/types.h>
 #include <poll.h>
 
@@ -16,17 +15,8 @@ namespace endpoints __attribute__((visibility("hidden")))
 struct Reader;
 using Loan = agnocast::ipc_shared_ptr<const void>;
 
-/// Own one native publisher for the lifetime of its RMW writer.
-class TransportWriter
-{
-public:
-  agnocast::TypeErasedPublisher publisher;
-
-  /// Register the resolved writer route with its ROS node name.
-  TransportWriter(
-    const rmw_node_t & owner, const std::string & route, const std::string & type,
-    const rclcpp::QoS & qos);
-};
+/// Return the fully qualified ROS node name for kernel route registration.
+std::string node_name(const rmw_node_t & owner);
 
 /// Manage native subscriptions independently of the RMW queue and ROS callback policy.
 class TransportReader

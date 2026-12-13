@@ -9606,3 +9606,50 @@ guidance regardless of device visibility. The uncaught C++ exception
 caused SIGABRT and Python exited 1. With the hook, hiding the device
 produced the Agnocast device error and exit 1 in both processes. Both
 succeeded with both prerequisites. All 21 contract tests passed.
+
+### Gateway configuration cleanup and direct publisher ownership
+
+The gateway now accepts a single deployment schema with an explicit
+dynamic_discovery boolean. A positional CLI invocation still starts one
+fixed route. Updated the ownership fixtures to submit one-entry deployments.
+Renamed endpoint nodes and the discovery exclusion together. The runtime
+checks the RMW identifier. The network test inspects the live native
+worker's mapped libraries to detect a Cyclone dependency. The first test
+revision confused a sink with the destination worker and read a removed
+type field in the inferred case. The corrected check selects the worker
+by direction and keeps the expected type independently of the route file.
+
+Install rmw_agnocast and rmw_agnocast_gateway together because they share
+the renamed recovery lease variable. The writer owns TypeErasedPublisher
+directly and shares the node name helper with the reader. No route or
+payload layout changed.
+
+Rebuilt agnocast_buffer, rmw_agnocast and rmw_agnocast_gateway with
+BUILD_TESTING=ON, Release, Clang 21 and one job in the layout overlay.
+Used the matching A2 transport, patched rclcpp and released hook. All 21
+RMW tests passed in stripped Lyrical. For network tests use the full
+Lyrical runtime with both network RMWs and the discovery messages sourced.
+Both gateway CTest targets, islands/check-policy.py and all five
+plugin-comparison/check_destination_frame.py cases passed with
+BENCH_DESTINATION_WORKER set to the installed export_destination.
+
+With TEST_GATEWAY_EXECUTABLE and TEST_HEAPHOOK pointing to the installed
+program and hook, loopback Cyclone and ROS_DOMAIN_ID=175, run from
+experiments/rmw-agnocast with a fresh output path for each command.
+
+```bash
+python3 manual-gateway/network-check.py /tmp/ab-network
+python3 manual-gateway/group-check.py /tmp/ab-groups
+RMW_IMPLEMENTATION=rmw_cyclonedds_cpp python3 manual-gateway/ownership.py /tmp/ab-owners
+RMW_IMPLEMENTATION=rmw_cyclonedds_cpp TEST_OWNER_CRASH=crash python3 manual-gateway/ownership.py /tmp/ab-crash
+TEST_RACE_NETWORK=rmw_cyclonedds_cpp python3 islands/cold-race.py /tmp/ab-cyclone
+TEST_RACE_NETWORK=rmw_zenoh_cpp python3 islands/cold-race.py /tmp/ab-zenoh
+```
+
+Each of eight network cases delivered 20/20 and passed the native worker
+isolation check. All four three-route groups delivered 60/60. Manual and
+automatic ownership each delivered 40/40. All twelve discovery elections
+passed. Killing the automatic owner produced one replacement and resumed
+delivery after 526.3 ms. The receiver saw 220/240 in order without
+duplicates. Recovery does not replay outage traffic. The tests used one
+laptop and private Docker IPC. Minimum host MemAvailable was 15570 MiB.

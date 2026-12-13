@@ -166,12 +166,12 @@ rclcpp::QoS Endpoint::ros_qos(bool reader) const
 agnocast::ipc_shared_ptr<void> Writer::borrow()
 {
   auto loan =
-    transport.publisher.borrow_loaned_message(
+    publisher.borrow_loaned_message(
       members->size_of_ + sizeof(SampleHeader));
   try {
     members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
   } catch (...) {
-    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
     throw;
   }
   return loan;
@@ -181,7 +181,7 @@ void Writer::publish_bytes(
   const rmw_serialized_message_t & bytes,
   const std::vector<const rosidl::Buffer<uint8_t> *> & fields)
 {
-  auto loan = transport.publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+  auto loan = publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
   auto * frame = new (loan.get()) BufferFrame;
   try {
     frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
@@ -189,7 +189,7 @@ void Writer::publish_bytes(
     frame->payloads.reserve(fields.size());
     for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
   } catch (...) {
-    transport.publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
+    publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
     throw;
   }
   send(std::move(loan));
@@ -206,7 +206,7 @@ void Writer::destroy(void * p)
 
 void Writer::cancel(agnocast::ipc_shared_ptr<void> && loan)
 {
-  transport.publisher.cancel_message(std::move(loan), [this](void * p) {
+  publisher.cancel_message(std::move(loan), [this](void * p) {
     members->fini_function(p);
     ::operator delete(p);
   });
@@ -226,7 +226,7 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
     if (duration < INT64_MAX - now) header.expiry = now + duration;
   }
   std::memcpy(static_cast<char *>(loan.get()) + wire_size(), &header, sizeof(header));
-  transport.publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
+  publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
   if (deadline) deadline->sample();
 }
 
@@ -239,11 +239,11 @@ Writer::Writer(
   const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
   const rmw_qos_profile_t & q, const rmw_publisher_options_t & options, bool rpc)
 : Endpoint(owner, ts, name, q, rpc),
-  transport(
-    *owner,
+  publisher(
+    node_name(*owner),
     route + (qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE ? "/r" : "/b") +
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
-    type, ros_qos())
+    ros_qos())
 {
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
