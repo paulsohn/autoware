@@ -8743,3 +8743,68 @@ frequency. Hold promotion pending a matched comparison of allocation
 and minor faults in the synchronizer. Append timing alone cannot
 establish the cause. Host MemAvailable remained above 13 GiB during
 the initial road matrix.
+
+#### Follow-up — Does the synchronizer pay to touch reclaimed pages?
+
+Compare `503078aff` and `514dae70c` with the fixed-path mounts above.
+Use the same 285-group coarse C++ replay, CIE, MCAP checks and trace
+flags. Run one container at a time. Only instrument the benchmark copy
+of `loan-input/combine_cloud_handler.cpp`. Recompile it with the existing
+Clang Release flags from CMakeFiles/universe_sync.dir/flags.make and
+relink using that target's link.txt with the replacement object. Mount
+the resulting libuniverse_sync.so over the installed plugin read-only.
+Leave the middleware, hook and Universe sources unchanged.
+
+Use differences in `getrusage(RUSAGE_THREAD, &usage)`'s ru_minflt
+immediately around each dst.data.insert, accumulated per group. Count
+processing faults separately from just after initialize_concatenated_cloud
+until the return from combine_pointclouds. Record frame order, thread ID,
+output bytes and address, faults and cumulative append time. Join by
+output order only after checking out_start stamps match the sent and
+received sequences. For callback timing subtract the last sync_in for
+the stamp from out_start.
+
+With normal allocator settings the earlier gap reversed. Readable
+median/p95 was 4.902/6.826 ms for production and 2.942/6.174 ms for
+the refactor. In production, 238/285 frames had over 500 processing
+faults, versus 53/285 on the refactor. Median append time in these
+groups was 865 and 990 µs respectively, compared with 98 and 103 µs
+on the remaining frames. Both groups occurred at the same output
+address within a run. These are observations, with different payloads
+and no control over allocator history.
+
+For a controlled intervention, set glibc's M_MMAP_THRESHOLD to 8 MiB
+with mallopt on the first combine call in the synchronizer process.
+After five warm-up frames, change only M_TRIM_THRESHOLD at the start
+of each 35-frame block. Use 131072 for 0 and -1 for 1. Check each
+mallopt return. Run candidate then production with sequence 01101001.
+Invert to 10010110 and reverse launch order. This exposes each of the
+280 measured inputs once per build and policy. The settings affect all
+threads in the test synchronizer. They are diagnostic and should never
+be set by the RMW. Both policies use the same mmap threshold so neither
+is a reproduction of the default adaptive allocator.
+
+| Build and trim policy | Processing faults, median | Readable median/p95 ms | Copied median/p95 ms |
+| --- | ---: | ---: | ---: |
+| Production, 128 KiB | 914 | 4.333/6.757 | 4.549/7.190 |
+| Refactor, 128 KiB | 915 | 4.250/6.567 | 4.396/7.271 |
+| Production, disabled | 0 | 2.833/4.588 | 2.972/5.086 |
+| Refactor, disabled | 0 | 2.856/4.136 | 2.994/4.885 |
+
+The paired median readable improvement with trimming disabled was
+1.421 ms in production (252/280 improved) and 1.349 ms after refactoring
+(257/280 improved). Both builds had 204 high-fault frames with trimming,
+versus seven and six respectively with retention. This reproduces the
+latency shift without changing the RMW. It does not establish how often
+the default allocator selects each behavior or justify changing the
+application's memory policy globally.
+
+All six accepted launches passed the graph, 855-view, MCAP and frame
+signature checks. One additional forward candidate launch passed the
+payload and recording checks but differed at zero-based frame 148.
+The 108,911 points matched a different allowed sensor ordering (CRC
+2510848290 versus 2750171521). Detection count was 21 versus 22 and
+12 later tracker counts differed. The ordering is a possible contributor.
+An unchanged retry matched the reference and is used in the table.
+Keep this separate from the timing conclusion. No native class duplication
+or allocator override was retained.
