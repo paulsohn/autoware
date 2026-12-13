@@ -52,3 +52,27 @@ of a message does not imply writable bytes. The adapter must inspect
 the backend and materialize a CPU copy for editing. Only use "any"
 if the adapter can handle every backend that may arrive. Otherwise
 request known compatible backends explicitly.
+
+## Generic option B with a Python subscriber
+
+The earlier table describes the old PointCloud2 fixture. For the generic
+implementation, build agnocast_buffer and rmw_agnocast with tests enabled.
+Use the matching Lyrical overlay, a free domain, the device and an absolute
+AGNOCAST_HOOK path. A fresh directory isolates the two readiness files.
+Set probe to the buffer_ipc_check binary in your colcon build tree.
+
+```bash
+probe="$PWD/build/rmw_agnocast/test/buffer_ipc_check"
+reader="$PWD/experiments/rmw-agnocast/standalone/negotiation/python_reader.py"
+work=$(mktemp -d)
+cd "$work"
+export RMW_IMPLEMENTATION=rmw_agnocast
+LD_PRELOAD="$AGNOCAST_HOOK" "$probe" writer /mixed &
+writer=$!
+LD_PRELOAD="$AGNOCAST_HOOK" python3 "$reader"
+wait "$writer"
+```
+
+Expect sequence numbers 1, 2, 2. The Python reader receives two C++
+batches, sends the second back through the C typesupport path and then
+receives the writer's serialized replay. The writer checks the echo.

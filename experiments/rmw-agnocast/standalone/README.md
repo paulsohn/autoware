@@ -36,7 +36,7 @@ source build/migration-guide/install/local_setup.bash
 export CC=/usr/bin/clang-21
 export CXX=/usr/bin/clang++-21
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
-colcon build --paths src/core/agnocast/src/agnocastlib src/rmw_agnocast --build-base build/standalone/obj --install-base build/standalone/install --executor sequential --cmake-args -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DBUILD_TESTING=OFF
+colcon build --paths src/core/agnocast/src/agnocastlib src/agnocast_buffer src/rmw_agnocast --build-base build/standalone/obj --install-base build/standalone/install --executor sequential --cmake-args -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DBUILD_TESTING=OFF
 source build/standalone/install/local_setup.bash
 cmake -S experiments/rmw-agnocast/standalone -B build/standalone/probe -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15
 cmake --build build/standalone/probe -j1

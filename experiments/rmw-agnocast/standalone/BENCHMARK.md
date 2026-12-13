@@ -8,10 +8,10 @@ For a quick check, run the 10 Hz loaned Path fixture with native Agnocast + bund
 bash experiments/rmw-agnocast/standalone/benchmark.sh smoke build/smoke-main ../rmw_agnocast
 ```
 
-For the historical workload matrix, choose a **new** output directory.
+The historical workload matrix uses fixtures compiled for the old PointCloud2 backend. Pin the matching standalone revision and choose a **new** output directory. For the current Buffer layout, run the [RMW contract tests](../../../src/rmw_agnocast/test/README.md).
 
 ```bash
-bash experiments/rmw-agnocast/standalone/benchmark.sh full build/replay-main ../rmw_agnocast
+bash experiments/rmw-agnocast/standalone/benchmark.sh full build/replay-main ../rmw_agnocast f9a71798315b55eacff4b1673545be3fd594ecb6
 ```
 
 For a specific revision, append the Git tag or commit after the repository argument. The reference data is the [four-stack baseline](workload-results/final-524ad8a37/README.md), tagged `benchmark/four-stack-colcon-524ad8a37` in the standalone repository.

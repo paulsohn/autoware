@@ -9363,3 +9363,218 @@ The Agnocast device was absent. This checks local field placement only.
 Next reconstruct sequence sizes and other metadata before attaching
 views, validate the payload count and retain a real IPC loan across
 reader destruction. Keep C and serialized subscribers on the CDR path.
+
+## 2026-12-13 — Option B implementation and plugin deferral
+
+Resume from the generic CDR control. Keep option C isolated. Use agnocast
+as the backend identifier. The agnocast_buffer package implements
+BufferImplBase for immutable host bytes. The RMW constructs it locally
+from a retained loan. Request agnocast explicitly, or any only when the
+caller handles all backends. Keep CPU as the default. Message copies
+materialize independent writable storage.
+
+Defer a pluginlib BufferBackend until another RMW needs to exchange
+Agnocast descriptors independently. Queuing a descriptor alone failed
+to pin the destination loan in the earlier delayed-reader test. See
+“Reserve the destination loan before descriptor publication” above.
+The RMW already owns the queue and registration lifetime. Revisit a
+plugin only with a policy for delayed take, lost descriptors, peer exit,
+bounded reservations and CPU fallback. Local RMW delivery needs no
+plugin registration or separate reservation service.
+
+C++ publication copies the non-payload fields into a local generated
+message, serializes that metadata and copies each Buffer into the
+publisher pool. The /buffer_v1 route separates this layout from /cdr_v1.
+All payloads in a sample share one retained reader loan. A view can
+therefore keep sibling fields and route registrations alive. C and
+serialized publications carry complete CDR and yield CPU storage.
+Serialized readers of split frames reconstruct CDR in the reader.
+No end-to-end zero-copy or performance claim follows.
+
+Reproduce with the Stage 1 stripped Lyrical environment and A2 transport,
+adding src/agnocast_buffer to the colcon paths before src/rmw_agnocast.
+Use Clang 21 Release, one job, BUILD_TESTING=ON and the 2.4.1 hook.
+Run the suite in src/rmw_agnocast/test/README.md and the generic Python
+case in experiments/rmw-agnocast/standalone/negotiation/README.md.
+
+The desktop UID passed 18/20. concurrent_clients and topic_domain failed
+to watch the graph. A probe could create only two inotify instances
+before EMFILE. Repeating the expanded suite with an isolated container
+UID passed 20/20 with no skips. The nested MarkerArray test checks equal
+payload addresses across explicit and any subscriptions, CPU and serialized
+readers, changing sequence lengths, private edits, forwarding, serialized
+replay and a retained 1 MiB payload after subscription teardown. The
+mixed Python check received 1, 2, 2 and the C++ echo comparison passed.
+Minimum host MemAvailable across builds and checks was 12965 MiB.
+
+Next measure the added metadata and recorder work against the CDR control
+and the specialized baseline. Stress cancellation and stalled consumers
+before adopting the layout outside this branch.
+
+## 2026-12-13 — Generic host views on the recorded Universe road graph
+
+Compare option B on b65140300 plus the working implementation with
+fcd53663f (specialized PointCloud2) and d022a69e6 (generic CDR).
+Reuse the archived native build in the IPC replay tree as a separate
+reference. No native API was restored to agnocastlib. All runs used
+Clang 21 Release -O3, a single laptop and the 2.4.1 hook and driver.
+Use the Stage 1 road fixture, C++ source, 285 triples, coarse 0.50 m grid,
+three crops, concatenation, clustering, tracking, gyro odometry, stop
+filter and a concurrent local MCAP recorder. Each arm ran twice.
+Native used bundled CIE and handed off to Cyclone DDS. The three RMWs
+used standalone CIE and continued through the same selected RMW.
+
+The replay scratch directory is build/early/generic/compareB in the IPC
+replay workspace. Keep the separate base, cdr and option-b installs
+under build/early/generic. Use the Stage 1 C++ adapter for the first two.
+For option B rebuild only the crop and sync adapters and the handoff
+using the same colcon object flags and link inputs. Replace the old view
+cast with agnocast_buffer::try_share and request agnocast at sync and
+handoff. Crop already accepts any and checks the backend. Mount the two
+rebuilt libraries only for option B. The source and handoff processes
+share the same executable within each arm. Check the loaded RMW prefix
+and hook in drive.py. Use the stripped Lyrical container for RMW replays.
+Use the full environment for MCAP readback and the archived native graph.
+
+Run serially with the existing memory guard. Set LYRICAL_ROOT to the
+exported Lyrical filesystem, BUFFER_BENCHMARK_ENGINE=docker and
+BENCH_ROAD_CIE=1. The scratch commands below require fresh result paths.
+
+```bash
+v=build/early/generic/compareB
+bash "$v/native.sh" 1
+bash "$v/rmw.sh" base-1 cdr-1
+experiments/buffer/run-lyrical.sh python3 "$v/adapters.py"
+bash "$v/rmw.sh" option-b-1
+bash "$v/remaining.sh"
+```
+
+The remaining order was CDR bulk, option B, CDR, CDR bulk, specialized
+and native. The ordinary CDR fixture uses per-point iterators. The
+extra CDR control sets SYNC_BYTE_INPUT=1 to run the same bulk XYZIRC
+conversion on owned CPU data. The counters must show 855 owned inputs
+for this control and 855 views in each shared arm.
+
+Pool both runs including the first frame. Measure readable and private
+copy completion from immediately before the first of three publications.
+Tracking starts before preparing the private source clouds and includes
+the handoff. CPU is the mean cgroup CPU seconds during each replay.
+Use local timings to compare native because its downstream middleware
+differs. Times below are median / p95 in milliseconds.
+
+| Arm | Readable | Copy complete | Tracker | CPU s |
+| --- | --- | --- | --- | --- |
+| Native + bundled CIE | 2.477 / 5.834 | 2.617 / 6.019 | 25.687 / 34.043 | 11.114 |
+| PointCloud2 | 3.808 / 5.932 | 4.027 / 6.468 | 23.487 / 30.499 | 10.867 |
+| CDR | 8.211 / 12.103 | 9.068 / 13.030 | 30.187 / 38.163 | 12.670 |
+| CDR bulk | 7.096 / 11.372 | 7.942 / 12.394 | 29.931 / 37.979 | 12.617 |
+| Option B | 2.746 / 5.913 | 2.876 / 6.355 | 22.474 / 29.975 | 10.389 |
+
+All ten MCAP readbacks passed with 285 clouds and 825 reference paths
+each. Live cloud, cluster and tracker coverage was complete. Every
+payload passed the crop CRC check allowing sensor concatenation order.
+The scratch summary.py checks the per-frame cloud width, detection and
+track counts against native with timestamps aligned. All matched.
+The native input audit released 855/855 owners on each run.
+
+Option B reached 1.11x / 1.01x native for readable and 1.10x / 1.06x
+for copy completion. Its medians were 2.781 and 2.692 ms versus native
+2.520 and 2.434. The specialized medians varied from 4.378 to 2.809 ms.
+Avoid claiming a reliable speedup over that implementation. The first
+frame was the slowest in every run. Option B took 27.92 and 28.22 ms
+versus native 8.12 and 9.08 ms. The copy-only p95 was 0.964 ms versus
+0.243 ms native. Investigate these separately if startup or private
+handoff tail matters. The publication of all three clouds took 0.219 ms
+median with B versus 1.428 ms with CDR bulk. The conversion algorithm
+alone cannot explain the observed gap.
+
+Minimum host MemAvailable was 14678 MiB including the adapter build.
+Native cgroup peak reached the 1900 MiB limit once, then 992 MiB.
+Option B peaked at 971 and 967 MiB. No memory advantage inferred.
+This single-host replay does not qualify default CPU-only consumers,
+other graphs, long-held views or fine-grid pressure.
+
+## 2026-12-13 — Qualify option B for the same-host pilot
+
+Use the previous Release prefixes and isolated test UID. Add buffer_pressure
+to the RMW CTest suite. In the second field's to_cpu() throw bad_alloc
+after copying the first 1 MiB field into the publisher pool. Check
+RMW_RET_BAD_ALLOC and that the thread has left shared allocation mode.
+Alternate 128 such cancellations with 128 valid publications. Wait for
+each valid admission, take the first and leave the rest unread until
+the end. Check KeepLast(4) delivers only 125 through 128. Destroy the
+subscription, wait for publisher process exit, read the retained first
+payload and drop its last shared pointer on a different thread.
+
+All 21 contract tests passed. Repeat the Buffer subset using the test
+README and CTest arguments `-R '^buffer_' --repeat until-fail:10`.
+All 30 invocations passed, including 1280 injected cancellations.
+The weak owner expired after final release and the runner observed
+shared pool cleanup. These checks do not establish a leak bound for
+unlimited application retention.
+
+Reuse the preceding compareB replay environment. cpu.sh selects the
+RMW prefix before disabling adapter opt-in, with SYNC_BYTE_INPUT=1
+for both implementations. fine.sh keeps opt-in and changes the grid
+to 0.25 m. Compare each pair by unshifted timestamp, cloud width,
+detection count and track count. Verify MCAP and live coverage with
+the original road/check.py. Reproduction order in the scratch workspace:
+
+```bash
+v=build/early/generic/compareB
+bash "$v/cpu.sh" option-b-cpu base-cpu
+bash "$v/fine.sh" base-fine option-b-fine
+bash "$v/fine.sh" option-b-fine2 base-fine2 option-b-fine3
+bash "$v/pause.sh" base-pause
+bash "$v/pause.sh" option-b-pause
+```
+
+Default CPU subscribers used 855 owned inputs on each arm. Both passed.
+Readable median / p95 was 3.97 / 8.32 ms for B versus 4.93 / 8.33 ms
+specialized. Tracker p95 was 32.21 versus 31.56 ms. Both specialized
+fine runs and two of three B fine runs passed with all 285 frames,
+825 reference paths, 6810 objects, 855 sync views and matching per-frame
+signatures. Successful B fine runs reached 84.15 and 83.17 ms tracker
+p95 versus 82.58 and 88.80 ms specialized.
+
+Keep the first B fine run as a failure. After 252 frames the C++ LiDAR
+and Python telemetry sources had simultaneous 6.64 and 6.71 second
+gaps between starts. Both preceding publishes had completed in under
+1 ms. The last 33 triples were emitted in 46 ms. Only 273 handoffs,
+264 live clouds and 252 tracked frames arrived. The initial pause is
+unexplained. The host clock monitor ran only on the three repeats and
+observed a maximum sampling interval of 50.63 ms at a 50 ms target.
+
+To reproduce catch-up pressure, pause.py stops only the two replay
+source children after 252 sent triples for 6.6 seconds. Keep the rest
+of the graph running and resume both without changing the schedule.
+The normal coverage check remains enabled and is expected to fail.
+The specialized and B runs delivered 270 and 269 handoffs respectively,
+with 252 tracked frames each. Catch-up duration differed (69 and 33 ms),
+so the single-frame difference cannot rank the implementations. Both
+graphs lose samples when the source floods bounded queues. Minimum
+host MemAvailable across the additional checks was 14863 MiB.
+
+Decision: select option B to replace the PointCloud2 specialization in
+the same-host pilot, with owned CPU delivery by default. Update all
+processes together because the wire layout changed. Keep the plugin
+deferred. The evidence covers paced operation on this laptop and
+application-controlled retention. It does not qualify lossless burst
+delivery or a vehicle deployment. Track cold-start latency, interruption
+recovery and sustained load on the target system separately.
+
+### Option B production branch promotion
+
+Built the standalone copies of agnocast_buffer and rmw_agnocast in a fresh
+Lyrical Release overlay (Clang 21, one job, build/early/generic/standalone-b)
+on the matching patched rclcpp and A2 agnocastlib underlays. The two
+repositories share package trees 862206d90784 and 325c87711cec respectively.
+All 21 contract tests passed with /dev/agnocast. The negotiation fixture
+verified C++ to Python, Python to C++ and serialized delivery to Python.
+Minimum host MemAvailable during the build and these tests was 15407 MiB.
+
+Checked the rehearsal build and staging scripts with bash -n and ran
+stage.sh against the example and schema inputs. Both staged packages
+matched their sources. The full workspace rebuild and historical four-stack
+replay were outside this promotion check. The replay instructions pin the
+older implementation required by those fixtures.

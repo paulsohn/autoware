@@ -12,6 +12,10 @@ pkgs=(rclcpp agnocastlib rmw_agnocast
 if [[ ${2:-} == --middleware-only ]]; then
   pkgs=(rclcpp agnocastlib rmw_agnocast)
 fi
+# The benchmark runner also stages historical revisions without this package.
+if [[ -f src/agnocast_buffer/package.xml ]]; then
+  pkgs+=(agnocast_buffer)
+fi
 colcon build --base-paths src --packages-select "${pkgs[@]}" --executor sequential \
     --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15
