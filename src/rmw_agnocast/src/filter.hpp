@@ -6,7 +6,7 @@
 #include <functional>
 #include <string>
 #include <vector>
-namespace standalone
+namespace rmw_agnocast
 {
 struct Filter
 {
@@ -22,4 +22,4 @@ struct Filter
   /// Copy the current filter expression and parameters into allocator-owned RMW options.
   rmw_ret_t get(rcutils_allocator_t *, rmw_subscription_content_filter_options_t *) const;
 };
-}  // namespace standalone
+}  // namespace rmw_agnocast

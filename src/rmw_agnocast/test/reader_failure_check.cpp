@@ -16,7 +16,7 @@ int main(int argc, char ** argv)
   auto sub = node->create_subscription<Msg>("/failure", 4, [](const Msg &) {});
   auto pub = node->create_publisher<Msg>("/failure", 4);
   auto raw = rcl_subscription_get_rmw_handle(sub->get_subscription_handle().get());
-  auto & reader = *static_cast<standalone::endpoints::Reader *>(raw->data);
+  auto & reader = *static_cast<rmw_agnocast::endpoints::Reader *>(raw->data);
   if (reader.direct != direct) return 1;
   {
     // Fail admission before the sample enters the queue. No production test hook.

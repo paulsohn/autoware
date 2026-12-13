@@ -16,7 +16,7 @@
 #include <thread>
 #include <vector>
 
-namespace standalone
+namespace rmw_agnocast
 {
 inline constexpr char id[] = "rmw_agnocast";
 /// Check that a handle is initialized and belongs to this RMW.
@@ -94,4 +94,4 @@ rmw_publisher_t * rpc_writer(const rmw_node_t *, const char *, const rmw_qos_pro
 /// Create the internal reader used by a service or client.
 rmw_subscription_t * rpc_reader(const rmw_node_t *, const char *, const rmw_qos_profile_t &);
 
-}  // namespace standalone
+}  // namespace rmw_agnocast

@@ -13,7 +13,7 @@
 #include <exception>
 #include <map>
 
-namespace standalone
+namespace rmw_agnocast
 {
 namespace endpoints __attribute__((visibility("hidden")))
 {
@@ -178,4 +178,4 @@ struct Reader : Endpoint
   ~Reader();
 };
 }  // namespace endpoints
-}  // namespace standalone
+}  // namespace rmw_agnocast

@@ -1,4 +1,4 @@
-#include "standalone.hpp"
+#include "rmw_agnocast.hpp"
 
 #include <ament_index_cpp/get_package_prefix.hpp>
 
@@ -73,7 +73,7 @@ int wait_descriptors(pollfd * fds, nfds_t n, int timeout)
 }
 
 /// Rejoin a lost automatic gateway while the context is live and has recovery attempts left.
-void monitor(standalone::Context & ctx, GatewayCommand cmd)
+void monitor(rmw_agnocast::Context & ctx, GatewayCommand cmd)
 {
   pollfd stop{ctx.gateway_stop, POLLIN, 0};
   // Recovery attempts are counted over the context lifetime, including successful rejoins.
@@ -104,7 +104,7 @@ void monitor(standalone::Context & ctx, GatewayCommand cmd)
 }
 }  // namespace
 
-standalone::Context::~Context()
+rmw_agnocast::Context::~Context()
 {
   if (gateway_monitor.joinable()) {
     while (eventfd_write(gateway_stop, 1) < 0 && errno == EINTR) {}
@@ -114,7 +114,7 @@ standalone::Context::~Context()
   if (gateway_lease >= 0) close(gateway_lease);
 }
 
-bool standalone::join_gateway(Context & context, size_t domain)
+bool rmw_agnocast::join_gateway(Context & context, size_t domain)
 {
   const char * config = std::getenv("RMW_AGNOCAST_GATEWAY_CONFIG");
   if (!config || !*config) return true;

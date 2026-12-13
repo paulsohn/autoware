@@ -11,8 +11,8 @@
 
 namespace
 {
-using namespace standalone;
-using namespace standalone::endpoints;
+using namespace rmw_agnocast;
+using namespace rmw_agnocast::endpoints;
 using namespace rosidl_typesupport_introspection_cpp;
 
 using Buffer = rosidl::Buffer<uint8_t>;
@@ -261,7 +261,7 @@ rmw_publisher_t * rmw_create_publisher(
   const rmw_qos_profile_t * q, const rmw_publisher_options_t * o)
 {
   if (
-    !n || n->implementation_identifier != standalone::id || !t || !name || !q || !o ||
+    !n || n->implementation_identifier != rmw_agnocast::id || !t || !name || !q || !o ||
     (!q->avoid_ros_namespace_conventions && !valid_ros_topic(name)))
     return nullptr;
   if (
@@ -283,7 +283,7 @@ rmw_subscription_t * rmw_create_subscription(
   const rmw_qos_profile_t * q, const rmw_subscription_options_t * o)
 {
   if (
-    !n || n->implementation_identifier != standalone::id || !t || !name || !q || !o ||
+    !n || n->implementation_identifier != rmw_agnocast::id || !t || !name || !q || !o ||
     (!q->avoid_ros_namespace_conventions && !valid_ros_topic(name)))
     return nullptr;
   if (
@@ -310,8 +310,8 @@ rmw_ret_t destroy_endpoint(rmw_node_t * node, Handle * handle)
     return RMW_RET_INVALID_ARGUMENT;
   }
   if (
-    node->implementation_identifier != standalone::id ||
-    handle->implementation_identifier != standalone::id) {
+    node->implementation_identifier != rmw_agnocast::id ||
+    handle->implementation_identifier != rmw_agnocast::id) {
     RMW_SET_ERROR_MSG("endpoint or node belongs to a different middleware implementation");
     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
   }
@@ -394,7 +394,7 @@ static rmw_ret_t take_locked(
 {
   const CopyPlan * plan = nullptr;
   if (allocation) {
-    if (allocation->implementation_identifier != standalone::id)
+    if (allocation->implementation_identifier != rmw_agnocast::id)
       return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
     plan = static_cast<const CopyPlan *>(allocation->data);
     if (!plan || plan->type != r.members || r.library) return RMW_RET_INVALID_ARGUMENT;
@@ -480,7 +480,7 @@ rmw_ret_t rmw_init_subscription_allocation(
       RMW_SET_ERROR_MSG("subscription allocation requires fixed-size fields");
       return RMW_RET_UNSUPPORTED;
     }
-    *allocation = {standalone::id, plan.release()};
+    *allocation = {rmw_agnocast::id, plan.release()};
     return RMW_RET_OK;
   } catch (const std::bad_alloc &) {
     return RMW_RET_BAD_ALLOC;
@@ -490,7 +490,7 @@ rmw_ret_t rmw_init_subscription_allocation(
 rmw_ret_t rmw_fini_subscription_allocation(rmw_subscription_allocation_t * a)
 {
   if (!a || !a->data) return RMW_RET_INVALID_ARGUMENT;
-  if (a->implementation_identifier != standalone::id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
+  if (a->implementation_identifier != rmw_agnocast::id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
   delete static_cast<CopyPlan *>(a->data);
   *a = {};
   return RMW_RET_OK;
@@ -506,7 +506,7 @@ rmw_ret_t rmw_take_sequence(
     RMW_SET_ERROR_MSG("invalid batch take arguments or insufficient capacity");
     return RMW_RET_INVALID_ARGUMENT;
   }
-  if (sub->implementation_identifier != standalone::id) {
+  if (sub->implementation_identifier != rmw_agnocast::id) {
     RMW_SET_ERROR_MSG("subscription belongs to another middleware");
     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
   }
@@ -802,7 +802,7 @@ rmw_ret_t rmw_take_serialized_message(
   return rmw_take_serialized_message_with_info(sub, msg, taken, &info, allocation);
 }
 
-rmw_publisher_t * standalone::rpc_writer(
+rmw_publisher_t * rmw_agnocast::rpc_writer(
   const rmw_node_t * node, const char * name, const rmw_qos_profile_t & qos)
 {
   return &(new Writer(
@@ -810,7 +810,7 @@ rmw_publisher_t * standalone::rpc_writer(
              name, qos, rmw_get_default_publisher_options(), true))
             ->handle;
 }
-rmw_subscription_t * standalone::rpc_reader(
+rmw_subscription_t * rmw_agnocast::rpc_reader(
   const rmw_node_t * node, const char * name, const rmw_qos_profile_t & qos)
 {
   return &(new Reader(
@@ -823,7 +823,7 @@ rmw_subscription_t * standalone::rpc_reader(
 rmw_ret_t rmw_subscription_set_on_new_message_callback(
   rmw_subscription_t * sub, rmw_event_callback_t callback, const void * data)
 {
-  if (!sub || sub->implementation_identifier != standalone::id) return RMW_RET_INVALID_ARGUMENT;
+  if (!sub || sub->implementation_identifier != rmw_agnocast::id) return RMW_RET_INVALID_ARGUMENT;
   auto & r = *static_cast<Reader *>(sub->data);
   if (r.direct && callback) {
     RMW_SET_ERROR_MSG("experimental directly polled topic requires a wait-set executor");
@@ -897,7 +897,7 @@ rmw_ret_t init_event(rmw_event_t * handle, Endpoint & ep, bool publisher, rmw_ev
         observe_event(ep.owner_node, event);
       it = ep.events.emplace(kind, event).first;
     }
-    *handle = {standalone::id, it->second.get(), kind};
+    *handle = {rmw_agnocast::id, it->second.get(), kind};
     return RMW_RET_OK;
   } catch (const std::exception & e) {
     RMW_SET_ERROR_MSG(e.what());
@@ -908,14 +908,14 @@ rmw_ret_t init_event(rmw_event_t * handle, Endpoint & ep, bool publisher, rmw_ev
 /// Initialize a rmw publisher event.
 rmw_ret_t rmw_publisher_event_init(rmw_event_t * h, const rmw_publisher_t * p, rmw_event_type_t e)
 {
-  if (!h || !p || p->implementation_identifier != standalone::id) return RMW_RET_INVALID_ARGUMENT;
+  if (!h || !p || p->implementation_identifier != rmw_agnocast::id) return RMW_RET_INVALID_ARGUMENT;
   return init_event(h, *static_cast<Writer *>(p->data), true, e);
 }
 /// Initialize a rmw subscription event.
 rmw_ret_t rmw_subscription_event_init(
   rmw_event_t * h, const rmw_subscription_t * s, rmw_event_type_t e)
 {
-  if (!h || !s || s->implementation_identifier != standalone::id) return RMW_RET_INVALID_ARGUMENT;
+  if (!h || !s || s->implementation_identifier != rmw_agnocast::id) return RMW_RET_INVALID_ARGUMENT;
   return init_event(h, *static_cast<Reader *>(s->data), false, e);
 }
 
@@ -923,7 +923,7 @@ rmw_ret_t rmw_subscription_event_init(
 rmw_ret_t rmw_publisher_assert_liveliness(const rmw_publisher_t * p)
 {
   if (!p) return RMW_RET_INVALID_ARGUMENT;
-  if (p->implementation_identifier != standalone::id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
+  if (p->implementation_identifier != rmw_agnocast::id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
   // Accepted native publishers use automatic liveliness with no finite lease.
   return RMW_RET_OK;
 }
@@ -931,7 +931,7 @@ rmw_ret_t rmw_publisher_assert_liveliness(const rmw_publisher_t * p)
 rmw_ret_t rmw_publisher_wait_for_all_acked(const rmw_publisher_t * p, rmw_time_t)
 {
   if (!p) return RMW_RET_INVALID_ARGUMENT;
-  if (p->implementation_identifier != standalone::id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
+  if (p->implementation_identifier != rmw_agnocast::id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
   if (static_cast<Writer *>(p->data)->qos.reliability == RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT)
     return RMW_RET_OK;
   RMW_SET_ERROR_MSG("native publish completion has no per-reader acknowledgement");
@@ -951,7 +951,7 @@ rmw_ret_t rmw_publisher_get_network_flow_endpoints(
   rmw_network_flow_endpoint_array_t * network_flow_endpoint_array)
 {
   if (
-    !publisher || publisher->implementation_identifier != standalone::id || !allocator ||
+    !publisher || publisher->implementation_identifier != rmw_agnocast::id || !allocator ||
     !rcutils_allocator_is_valid(allocator) || !network_flow_endpoint_array)
     return RMW_RET_INVALID_ARGUMENT;
   auto ret = rmw_network_flow_endpoint_array_check_zero(network_flow_endpoint_array);
@@ -966,7 +966,7 @@ rmw_ret_t rmw_subscription_get_network_flow_endpoints(
   rmw_network_flow_endpoint_array_t * network_flow_endpoint_array)
 {
   if (
-    !subscription || subscription->implementation_identifier != standalone::id || !allocator ||
+    !subscription || subscription->implementation_identifier != rmw_agnocast::id || !allocator ||
     !rcutils_allocator_is_valid(allocator) || !network_flow_endpoint_array)
     return RMW_RET_INVALID_ARGUMENT;
   auto ret = rmw_network_flow_endpoint_array_check_zero(network_flow_endpoint_array);

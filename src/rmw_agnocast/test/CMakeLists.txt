@@ -18,7 +18,7 @@ contract(poll std_msgs::std_msgs__rosidl_typesupport_cpp std_srvs::std_srvs__ros
 contract(qos_contract std_msgs::std_msgs__rosidl_typesupport_cpp std_srvs::std_srvs__rosidl_typesupport_cpp)
 contract(reader_failure std_msgs::std_msgs__rosidl_typesupport_cpp agnocastlib::agnocast
   rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
-target_include_directories(reader_failure_check PRIVATE "${PROJECT_SOURCE_DIR}")
+target_include_directories(reader_failure_check PRIVATE "${PROJECT_SOURCE_DIR}/src")
 contract(rosout rcl_interfaces::rcl_interfaces__rosidl_typesupport_cpp)
 contract(service std_srvs::std_srvs__rosidl_typesupport_cpp)
 contract(topic std_msgs::std_msgs__rosidl_typesupport_cpp)

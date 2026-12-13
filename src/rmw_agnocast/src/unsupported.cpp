@@ -8,7 +8,7 @@ namespace
 /// Record the operation name and return RMW_RET_UNSUPPORTED.
 rmw_ret_t unsupported(const char * operation)
 {
-  RMW_SET_ERROR_MSG_WITH_FORMAT_STRING("standalone RMW does not implement %s", operation);
+  RMW_SET_ERROR_MSG_WITH_FORMAT_STRING("rmw_agnocast does not implement %s", operation);
   return RMW_RET_UNSUPPORTED;
 }
 }  // namespace
