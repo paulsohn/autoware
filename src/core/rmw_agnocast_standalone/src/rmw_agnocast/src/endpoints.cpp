@@ -1,5 +1,6 @@
 #include "endpoints.hpp"
 
+#include <agnocast/agnocast_ioctl.hpp>
 #include <ament_index_cpp/get_package_prefix.hpp>
 #include <rcpputils/find_library.hpp>
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
@@ -16,6 +17,23 @@ namespace rmw_agnocast::endpoints
 namespace
 {
 using namespace rosidl_typesupport_introspection_cpp;
+
+std::string sha256_hex(const std::string & name)
+{
+  rcutils_sha256_ctx_t sha;
+  uint8_t digest[RCUTILS_SHA256_BLOCK_SIZE];
+  rcutils_sha256_init(&sha);
+  rcutils_sha256_update(&sha, reinterpret_cast<const uint8_t *>(name.data()), name.size());
+  rcutils_sha256_final(&sha, digest);
+  constexpr char digits[] = "0123456789abcdef";
+  std::string result;
+  result.reserve(sizeof(digest) * 2);
+  for (uint8_t byte : digest) {
+    result += digits[byte >> 4];
+    result += digits[byte & 15];
+  }
+  return result;
+}
 
 /// Resolve the generated C++ layout for C clients. The endpoint must keep the library
 /// loaded while it uses the returned handle and its introspection callbacks.
@@ -151,25 +169,19 @@ Endpoint::Endpoint(
   if (qos.avoid_ros_namespace_conventions || timed_rpc) {
     if (topic.empty()) throw std::invalid_argument("empty native endpoint name");
     // Use a fixed-size component: RPC reply names can already approach the native name limit.
-    rcutils_sha256_ctx_t sha;
-    uint8_t digest[RCUTILS_SHA256_BLOCK_SIZE];
-    rcutils_sha256_init(&sha);
-    rcutils_sha256_update(&sha, reinterpret_cast<const uint8_t *>(topic.data()), topic.size());
-    rcutils_sha256_final(&sha, digest);
-    constexpr char digits[] = "0123456789abcdef";
     const char * prefix = !qos.avoid_ros_namespace_conventions ? "/_rmw_agnocast/timed_rpc/d"
                           : rpc                                ? "/_rmw_agnocast/raw_rpc/d"
                                                                : "/_rmw_agnocast/raw/d";
     route = std::string(prefix) + std::to_string(owner->context->actual_domain_id) + "/n";
-    for (uint8_t byte : digest) {
-      route += digits[byte >> 4];
-      route += digits[byte & 15];
-    }
+    route += sha256_hex(topic);
     route += "/" + type;
   } else
     route = std::string(rpc ? "/_rmw_agnocast/rpc4/d" : "/_rmw_agnocast/v4/d") +
             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
   if (cdr_wire) route += "/buffer_v1";
+  // Reserve room for the reliability/durability suffix and the terminating NUL.
+  if (route.size() + sizeof("/r/t") > TOPIC_NAME_BUFFER_SIZE)
+    route = "/_rmw_agnocast/long/" + sha256_hex(route);
 }
 
 Endpoint::~Endpoint()

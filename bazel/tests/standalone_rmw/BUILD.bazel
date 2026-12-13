@@ -65,3 +65,11 @@ py_test(
     deps = ["@std_msgs//:py"],
     tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
 )
+
+py_test(
+    name = "long_topics",
+    srcs = ["long_topics.py"],
+    data = ["@std_msgs//:ament_package", "@rmw_agnocast_standalone//:runtime"],
+    deps = ["@rclpy", "@std_msgs//:py"],
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+)

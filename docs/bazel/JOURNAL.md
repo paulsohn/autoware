@@ -39368,3 +39368,29 @@ The integration peer published before the lookup, verified the forward and
 inverse translations, and checked that float and double Eigen transforms
 remained rigid for a rounded input quaternion. Both test processes exited
 cleanly and the example executable built in both configurations.
+
+### Phase 9.24.2 — Preserve long ROS topics in the standalone transport
+
+The original point-cloud concatenator includes its test namespace twice in
+several diagnostic topics. The ROS name fits, but native IPC registration
+returned EINVAL after the RMW added the domain, type and QoS suffix. On the
+matched kernel module, use domain 87, std_msgs/String and vary the name length
+so the complete transport key occupies 254 through 257 bytes. Registration
+succeeded at 254 and 255 and failed at 256 and 257. The kernel reserves a
+byte for NUL in its 256-byte buffer.
+
+Keep existing route keys when they fit. For longer keys, hash the assembled
+route (including its domain, type and wire encoding) before adding the reliability
+and durability suffix. Publishers and subscribers derive the same key. Graph
+announcements retain the original name. Install this RMW on both endpoints.
+After the change, all four lengths registered. Two 232-byte ROS names differing
+only in their last byte were discoverable and delivered only their own payloads.
+
+With the runtime, linux-x86_64 and standalone-rmw profiles, run
+`//bazel/tests/standalone_rmw:contracts` and `@agnocast_transport//:ipc_test`
+using the local test strategy. All 20 RMW scenarios passed and the transport
+test passed from cache. To exercise graph lookup and delivery, run
+`//bazel/tests/standalone_rmw:long_topics` with the same profiles,
+`--noincompatible_bazel_test_exec_run_under`,
+`--run_under='//bazel/tests/standalone_rmw:with_standalone_rmw --python'`
+and `--test_env=ROS_DOMAIN_ID=87`.
