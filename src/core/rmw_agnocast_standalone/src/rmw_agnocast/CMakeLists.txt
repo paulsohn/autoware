@@ -1,0 +1,50 @@
+cmake_minimum_required(VERSION 3.16)
+project(rmw_agnocast)
+find_package(ament_cmake REQUIRED)
+find_package(agnocast_buffer REQUIRED)
+find_package(agnocastlib REQUIRED)
+find_package(ament_index_cpp REQUIRED)
+find_package(fastcdr REQUIRED)
+find_package(rcpputils REQUIRED)
+find_package(rcutils REQUIRED)
+find_package(rmw REQUIRED)
+find_package(rosidl_runtime_c REQUIRED)
+find_package(rosidl_typesupport_fastrtps_cpp REQUIRED)
+find_package(rosidl_typesupport_introspection_cpp REQUIRED)
+
+add_library(${PROJECT_NAME} SHARED
+  src/rmw.cpp
+  src/endpoints.cpp
+  src/reader.cpp
+  src/transport.cpp
+  src/context.cpp
+  src/gateway_start.cpp
+  src/filter.cpp
+  src/events.cpp
+  src/graph.cpp
+  src/services.cpp
+  src/serialization.cpp
+  src/unsupported.cpp
+)
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_17)
+# Some ROS targets export every generated typesupport library. Only retain
+# direct dependencies that resolve symbols in this shared object.
+target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--as-needed")
+target_link_libraries(${PROJECT_NAME} PRIVATE
+  agnocast_buffer::agnocast_buffer
+  agnocastlib::agnocast
+  ament_index_cpp::ament_index_cpp
+  fastcdr
+  rcpputils::rcpputils
+  rcutils::rcutils
+  rmw::rmw
+  rosidl_runtime_c::rosidl_runtime_c
+  rosidl_typesupport_fastrtps_cpp::rosidl_typesupport_fastrtps_cpp
+  rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
+register_rmw_implementation("cpp:rosidl_typesupport_introspection_cpp")
+install(TARGETS ${PROJECT_NAME} DESTINATION lib)
+if(BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(test)
+endif()
+ament_package()

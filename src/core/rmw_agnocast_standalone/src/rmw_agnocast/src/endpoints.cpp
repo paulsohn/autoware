@@ -1,0 +1,292 @@
+#include "endpoints.hpp"
+
+#include <ament_index_cpp/get_package_prefix.hpp>
+#include <rcpputils/find_library.hpp>
+#include <rosidl_typesupport_introspection_cpp/field_types.hpp>
+
+#include <rcutils/sha256.h>
+#include <rosidl_runtime_c/type_description/type_description__struct.h>
+#include <sys/random.h>
+
+#include <algorithm>
+#include <filesystem>
+
+namespace rmw_agnocast::endpoints
+{
+namespace
+{
+using namespace rosidl_typesupport_introspection_cpp;
+
+/// Resolve the generated C++ layout for C clients. The endpoint must keep the library
+/// loaded while it uses the returned handle and its introspection callbacks.
+const rosidl_message_type_support_t * load_cpp_support(
+  const std::string & type, std::shared_ptr<rcpputils::SharedLibrary> & library)
+{
+  const auto first = type.find('/');
+  const auto last = type.rfind('/');
+  if (!first || first == last || last == first + 1 || last + 1 == type.size() ||
+      type.find('/', first + 1) != last)
+    throw std::invalid_argument("expected a generated package/module/type name");
+
+  const auto package = type.substr(0, first);
+  std::filesystem::path prefix;
+  ament_index_cpp::get_package_prefix(package, prefix);
+  const auto path = rcpputils::path_for_library(
+    (prefix / "lib").string(), package + "__rosidl_typesupport_cpp");
+  if (path.empty()) throw std::runtime_error("missing C++ type support for " + type);
+  library = std::make_shared<rcpputils::SharedLibrary>(path);
+
+  // ROSIDL joins the package, module and type with double underscores in the C symbol.
+  const auto symbol = "rosidl_typesupport_cpp__get_message_type_support_handle__" + package +
+    "__" + type.substr(first + 1, last - first - 1) + "__" + type.substr(last + 1);
+  using GetHandle = const rosidl_message_type_support_t * (*)();
+  auto get_handle = reinterpret_cast<GetHandle>(library->get_symbol(symbol));
+  const auto * handle = get_handle();
+  if (!handle) throw std::runtime_error("missing C++ type support handle for " + type);
+  return handle;
+}
+
+/// Inspect message fields recursively for a ROS buffer.
+bool has_buffer(const MessageMembers & m)
+{
+  for (size_t i = 0; i < m.member_count_; ++i) {
+    auto & f = m.members_[i];
+    if (
+      f.is_rosidl_buffer_ || (f.type_id_ == ROS_TYPE_MESSAGE &&
+                              has_buffer(*static_cast<const MessageMembers *>(f.members_->data))))
+      return true;
+  }
+  return false;
+}
+
+}  // namespace
+
+void resolve_defaults(rmw_qos_profile_t & qos)
+{
+  if (qos.history == RMW_QOS_POLICY_HISTORY_SYSTEM_DEFAULT) {
+    qos.history = RMW_QOS_POLICY_HISTORY_KEEP_LAST;
+    if (!qos.depth) qos.depth = 10;
+  }
+  if (qos.reliability == RMW_QOS_POLICY_RELIABILITY_SYSTEM_DEFAULT)
+    qos.reliability = RMW_QOS_POLICY_RELIABILITY_RELIABLE;
+  if (qos.durability == RMW_QOS_POLICY_DURABILITY_SYSTEM_DEFAULT)
+    qos.durability = RMW_QOS_POLICY_DURABILITY_VOLATILE;
+  if (qos.liveliness == RMW_QOS_POLICY_LIVELINESS_SYSTEM_DEFAULT)
+    qos.liveliness = RMW_QOS_POLICY_LIVELINESS_AUTOMATIC;
+}
+/// Reject QoS policies the native endpoint cannot honor.
+static const char * validate_endpoint_qos(const rmw_qos_profile_t & qos, bool rpc)
+{
+  if (
+    (qos.reliability != RMW_QOS_POLICY_RELIABILITY_RELIABLE &&
+     qos.reliability != RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT) ||
+    (!rpc && !rmw_time_equal(qos.liveliness_lease_duration, RMW_DURATION_UNSPECIFIED) &&
+     !rmw_time_equal(qos.liveliness_lease_duration, RMW_DURATION_INFINITE)) ||
+    qos.liveliness != RMW_QOS_POLICY_LIVELINESS_AUTOMATIC)
+    return "unsupported native endpoint QoS";
+  if (
+    ((qos.history != RMW_QOS_POLICY_HISTORY_KEEP_LAST || !qos.depth) &&
+     (rpc || qos.history != RMW_QOS_POLICY_HISTORY_KEEP_ALL)) ||
+    (qos.durability != RMW_QOS_POLICY_DURABILITY_VOLATILE &&
+     qos.durability != RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL))
+    return "rmw_agnocast endpoint requires supported durability and KeepLast with positive depth";
+  return nullptr;
+}
+
+void Endpoint::configure_deadline(bool publisher)
+{
+  if (deadline_period == INT64_MAX) return;
+  if (internal) return;  // RPC has no public deadline event; its frames carry the offered deadline.
+  if (members->has_any_key_member_)
+    throw std::invalid_argument("finite deadlines require unkeyed topic endpoints");
+  auto kind = publisher ? RMW_EVENT_OFFERED_DEADLINE_MISSED : RMW_EVENT_REQUESTED_DEADLINE_MISSED;
+  auto event = std::shared_ptr<Event>(
+    new Event{state(owner_node->context), topic, type, publisher, qos, kind});
+  events.emplace(kind, event);
+  deadline = std::make_shared<Deadline>(event);
+  if (!publisher) {
+    event->requested_timer = deadline;
+    observe_event(owner_node, event);
+  }
+}
+
+Endpoint::Endpoint(
+  const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
+  const rmw_qos_profile_t & requested, bool rpc)
+: topic(name),
+  application_ts(ts),
+  owner_node(owner),
+  internal(rpc),
+  native_ts(ts),
+  qos(requested),
+  deadline_period(deadline_ns(requested.deadline))
+{
+  if (rpc) {
+    // The service path already includes the type hash. Version every route, including raw and timed.
+    type = "rpc_v4";
+  } else {
+    auto intro = get_message_typesupport_handle(ts, "rosidl_typesupport_introspection_cpp");
+    if (!intro) {
+      rmw_reset_error();
+      auto c = get_message_typesupport_handle(ts, "rosidl_typesupport_introspection_c");
+      if (!c || !ts->get_type_description_func)
+        throw std::runtime_error("missing generated type support");
+      const auto * desc = ts->get_type_description_func(ts);
+      if (!desc || !desc->type_description.type_name.data)
+        throw std::runtime_error("no message description");
+      native_ts = load_cpp_support(desc->type_description.type_name.data, library);
+      intro = get_message_typesupport_handle(native_ts, "rosidl_typesupport_introspection_cpp");
+      if (!intro) throw std::runtime_error("canonical C++ introspection unavailable");
+    }
+    members = static_cast<const MessageMembers *>(intro->data);
+    cdr_wire = has_buffer(*members);
+    type = std::string(members->message_namespace_) + "/" + members->message_name_;
+    for (auto pos = type.find("::"); pos != std::string::npos; pos = type.find("::"))
+      type.replace(pos, 2, "/");
+  }
+  resolve_defaults(qos);
+  if (const char * error = validate_endpoint_qos(qos, rpc)) throw std::runtime_error(error);
+  const bool timed_rpc = rpc && (deadline_ns(qos.deadline) != INT64_MAX ||
+                                 deadline_ns(qos.liveliness_lease_duration) != INT64_MAX);
+  if (qos.avoid_ros_namespace_conventions || timed_rpc) {
+    if (topic.empty()) throw std::invalid_argument("empty native endpoint name");
+    // Use a fixed-size component: RPC reply names can already approach the native name limit.
+    rcutils_sha256_ctx_t sha;
+    uint8_t digest[RCUTILS_SHA256_BLOCK_SIZE];
+    rcutils_sha256_init(&sha);
+    rcutils_sha256_update(&sha, reinterpret_cast<const uint8_t *>(topic.data()), topic.size());
+    rcutils_sha256_final(&sha, digest);
+    constexpr char digits[] = "0123456789abcdef";
+    const char * prefix = !qos.avoid_ros_namespace_conventions ? "/_rmw_agnocast/timed_rpc/d"
+                          : rpc                                ? "/_rmw_agnocast/raw_rpc/d"
+                                                               : "/_rmw_agnocast/raw/d";
+    route = std::string(prefix) + std::to_string(owner->context->actual_domain_id) + "/n";
+    for (uint8_t byte : digest) {
+      route += digits[byte >> 4];
+      route += digits[byte & 15];
+    }
+    route += "/" + type;
+  } else
+    route = std::string(rpc ? "/_rmw_agnocast/rpc4/d" : "/_rmw_agnocast/v4/d") +
+            std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
+  if (cdr_wire) route += "/buffer_v1";
+}
+
+Endpoint::~Endpoint()
+{
+  deadline.reset();
+  for (auto & entry : events) {
+    auto & event = *entry.second;
+    std::lock_guard lock(event.callback_mutex);
+    event.callback = nullptr;
+  }
+}
+
+rmw_qos_profile_t Endpoint::transport_qos(bool reader) const
+{
+  auto native = qos;
+  if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
+    if (!reader) throw std::invalid_argument("native publishers require KeepLast history");
+    native.history = RMW_QOS_POLICY_HISTORY_KEEP_LAST;
+    native.depth = keep_all_sample_limit;
+  }
+  native.avoid_ros_namespace_conventions = false;  // Already applied to the route.
+  native.liveliness_lease_duration = {};  // Native automatic liveliness has no lease timer.
+  native.deadline = {};
+  native.lifespan = {};  // The RMW enforces publisher lifespan at receive and take.
+  return native;
+}
+
+agnocast::ipc_shared_ptr<void> Writer::borrow()
+{
+  auto loan =
+    publisher.borrow_loaned_message(
+      members->size_of_ + sizeof(SampleHeader));
+  try {
+    members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
+  } catch (...) {
+    publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    throw;
+  }
+  return loan;
+}
+
+void Writer::publish_bytes(
+  const rmw_serialized_message_t & bytes,
+  const std::vector<const rosidl::Buffer<uint8_t> *> & fields)
+{
+  auto loan = publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+  auto * frame = new (loan.get()) BufferFrame;
+  try {
+    frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
+    // Allocate every payload inside the active publisher pool.
+    frame->payloads.reserve(fields.size());
+    for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
+  } catch (...) {
+    publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
+    throw;
+  }
+  send(std::move(loan));
+}
+
+void Writer::destroy(void * p)
+{
+  if (internal)
+    std::destroy_at(static_cast<RpcFrame *>(p));
+  else if (cdr_wire)
+    std::destroy_at(static_cast<BufferFrame *>(p));
+  else
+    members->fini_function(p);
+  ::operator delete(p);
+}
+
+void Writer::cancel(agnocast::ipc_shared_ptr<void> && loan)
+{
+  publisher.cancel_message(std::move(loan), [this](void * p) {
+    members->fini_function(p);
+    ::operator delete(p);
+  });
+}
+
+void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
+{
+  std::lock_guard lock(send_mutex);
+  SampleHeader header{};
+  std::memcpy(header.gid, gid.data, sizeof(header.gid));
+  header.offered_deadline = deadline_period;
+  header.sequence = ++sequence;
+  header.stamp = system_ns();
+  auto duration = rmw_time_total_nsec(qos.lifespan);
+  if (duration) {
+    auto now = monotonic_ns();
+    if (duration < INT64_MAX - now) header.expiry = now + duration;
+  }
+  std::memcpy(static_cast<char *>(loan.get()) + wire_size(), &header, sizeof(header));
+  publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
+  if (deadline) deadline->sample();
+}
+
+Writer::~Writer()
+{
+  for (auto & entry : borrowed) cancel(std::move(entry.second));
+}
+
+Writer::Writer(
+  const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
+  const rmw_qos_profile_t & q, const rmw_publisher_options_t & options, bool rpc)
+: Endpoint(owner, ts, name, q, rpc),
+  publisher(
+    node_name(*owner),
+    route + (qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE ? "/r" : "/b") +
+      (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
+    transport_qos())
+{
+  configure_deadline(true);
+  if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
+    throw std::runtime_error("native publisher ID unavailable");
+  gid.implementation_identifier = id;
+  if (!rpc) lease.announce(owner, 'P', topic, type, ts->get_type_hash_func(ts), &qos, &gid);
+  handle = {id, this, topic.c_str(), options, !library && typed_wire()};
+}
+
+}  // namespace rmw_agnocast::endpoints

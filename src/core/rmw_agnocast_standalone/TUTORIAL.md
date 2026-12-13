@@ -1,0 +1,338 @@
+# Move a same-host ROS 2 project from Cyclone DDS to rmw_agnocast
+
+Start with an ordinary ROS 2 Lyrical project that you normally run with Cyclone DDS. Build your application once against the middleware overlay, then select the RMW when you launch it. On this revision, every supported topic in that process uses native shared memory by default. Your node code, topic names, remappings, executor and launch descriptions can stay as they are.
+
+Choose two processes on the same Linux host, running as the same user with the same ROS domain, IPC namespace, accessible /dev/agnocast and shared /dev/shm. Use matching builds on both ends. The worked example exchanges std_msgs/msg/String with ordinary rclcpp and then records it locally. Step 7 exports the same topic to a stock Cyclone recorder.
+
+Upgrade all processes on a topic together, including recorders and gateways.
+The shared-memory layout for messages containing Buffer fields has changed.
+Default subscriptions still receive independent CPU data.
+
+## 1. Get the middleware sources and build tools
+
+Start in the root of this repository in a fresh Bash shell. The examples for subsequent terminals assume the checkout is at `$HOME/rmw_agnocast`. Substitute your checkout path there. The laptop used Ubuntu 26.04 x86-64 Lyrical userspace with Clang 21 and GCC 15's standard library, running on the host kernel. A native Lyrical installation uses the same overlay steps. Run each command separately.
+
+```bash
+source /opt/ros/lyrical/setup.bash
+git rev-parse --short HEAD
+```
+
+Save the commit ID alongside your project's dependencies. The kernel module version for this recipe is **2.4.1**. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
+
+```bash
+sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-zenoh-cpp ros-lyrical-rosbag2-storage-default-plugins
+rosdep update
+rosdep install --rosdistro lyrical --ignore-src -t build -t buildtool -t build_export -t buildtool_export -t exec --from-paths src examples
+```
+
+Stage the two ROS package schemas locally so message generation can resolve them during the build. The catalog maps the schema URI used in package.xml to these files.
+
+```bash
+mkdir -p build/schema
+curl -fL https://raw.githubusercontent.com/ros-infrastructure/rep/master/xsd/package_format3.xsd -o build/schema/package_format3.xsd
+curl -fL https://raw.githubusercontent.com/ros-infrastructure/rep/master/xsd/package_common.xsd -o build/schema/package_common.xsd
+echo '<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog"><uri name="http://download.ros.org/schema/package_format3.xsd" uri="package_format3.xsd"/></catalog>' > build/schema/catalog.xml
+export XML_CATALOG_FILES="$PWD/build/schema/catalog.xml"
+```
+
+## 2. Build the overlay and the worked example
+
+The overlay contains the four middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+
+```bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+export CC=/usr/bin/clang-21
+export CXX=/usr/bin/clang++-21
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+export MAKEFLAGS=-j1
+export PYTHON_CPU_COUNT=1
+colcon build --base-paths src examples --executor sequential \
+  --cmake-args -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
+               -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 \
+               -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+source install/local_setup.bash
+ros2 pkg prefix rclcpp
+ros2 pkg prefix rmw_agnocast
+ros2 pkg prefix agnocastlib
+ros2 pkg prefix agnocast_buffer
+ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
+```
+
+Expect eight packages finished and all four prefixes under your checkout’s install directory. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
+
+Keep the patched `rclcpp` overlay for C++ applications. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
+
+Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
+
+## 3. Use the released hook and kernel module
+
+Use the upstream **2.4.1** runtime for native processes. Install the matching released kernel module and heap hook on the host. The repository supplies their userspace consumer. Use the agnocastlib built in step 2 alongside rmw_agnocast; it exposes the registered process domain to the middleware.
+
+On the **native host**, check what is already available:
+
+```bash
+cat /sys/module/agnocast/version
+ls -l /dev/agnocast
+test -r /dev/agnocast
+test -w /dev/agnocast
+dpkg-query -L agnocast-heaphook-v2.4.1
+```
+
+If the running module reports 2.4.1, the device checks succeed, and you have the matching hook, skip installation. Otherwise, on an Ubuntu host with the upstream packages available, check the candidates and install the missing components:
+
+```bash
+apt-cache policy agnocast-kmod-v2.4.1 agnocast-heaphook-v2.4.1
+sudo apt install "linux-headers-$(uname -r)" agnocast-kmod-v2.4.1 agnocast-heaphook-v2.4.1
+sudo modprobe agnocast
+cat /sys/module/agnocast/version
+ls -l /dev/agnocast
+dpkg-query -L agnocast-heaphook-v2.4.1
+```
+
+Use a package source supporting your host release. The tested packages came from the upstream `t4-system-software/agnocast` Noble PPA on the host. A candidate for Ubuntu 26.04 was not verified. DKMS may compile the released module for the host kernel during installation. Coordinate replacement of any different loaded version before proceeding.
+
+For Agnocast 2.4.1, the Ubuntu release targeted by the Debian package fixes the heap hook directory at build time. The Jammy (22.04) package uses `/opt/ros/humble/lib/` and the Noble (24.04) package uses `/opt/ros/jazzy/lib/`, even on a host that has never had Humble or Jazzy installed. Keep sourcing Lyrical for the application. The laptop ran Lyrical userspace with the Noble-built hook. As of 2026-11-27, the PPA lists Jammy and Noble for this installation procedure. On Ubuntu 26.04 (Resolute), verify package availability before using it. [Packaging rule](https://github.com/autowarefoundation/agnocast/blob/a6034b52ef9ce798a668fbafba9ce15e46436846/agnocast_heaphook/debian/rules#L15-L22) · [PPA distribution index](https://ppa.launchpadcontent.net/t4-system-software/agnocast/ubuntu/dists/)
+
+Use the absolute library path from the package listing in the native terminals below. In a container with a mounted or copied hook, use its path inside the container instead of querying the host package database.
+
+## 4. Build your ordinary ROS project once
+
+In a fresh shell, source Lyrical and then the new middleware overlay **before the first application build**. This gives typed subscriptions the overlay's rclcpp headers, including support for callbacks that retain loans. Keep your project's existing packages, source and launch files. There is no Agnocast-specific application build flag to set.
+
+For the bundled talker and listener, proceed directly to step 5. For your own project, from its clean workspace root, run your usual colcon build. For example:
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source "$HOME/rmw_agnocast/install/local_setup.bash"
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+export MAKEFLAGS=-j1
+export PYTHON_CPU_COUNT=1
+colcon build --executor sequential
+```
+
+## 5. Run the same nodes with shared memory
+
+In **each terminal**, source the overlay before setting the hook. For your own project, also source its application overlay after the middleware overlay. Keep the same ROS_DOMAIN_ID in every terminal participating in this stream. To run another domain, launch separate processes with that domain in their environment. The heap hook registers the process domain at startup. All ROS contexts in that process must use the registered domain. Requesting another domain fails during context initialization and reports both IDs. Changing ROS_DOMAIN_ID in an already running process does not change its registration. Set LD_PRELOAD to the absolute hook path you verified in step 3.
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source "$HOME/rmw_agnocast/install/local_setup.bash"
+export RMW_IMPLEMENTATION=rmw_agnocast
+AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnocast_heaphook[.]so$')"
+test -f "$AGNOCAST_HOOK"
+export LD_PRELOAD="$AGNOCAST_HOOK"
+```
+
+In terminal A, start the listener.
+
+```bash
+ros2 run examples_rclcpp_minimal_subscriber subscriber_member_function
+```
+
+In terminal B, start the talker.
+
+```bash
+ros2 run examples_rclcpp_minimal_publisher publisher_member_function
+```
+
+Expect successive `I heard: 'Hello, world! …'` lines in terminal A. For your own project, launch the nodes from the configured environment. Every participating process inherits the middleware choice. Topic selection lists, a handoff file, native ROS CLI shims and bridge-mode flags are unnecessary. The old handoff file was benchmark instrumentation. CYCLONEDDS_URI applies only to processes you launch with Cyclone.
+
+### If a node fails to start
+
+`rmw_agnocast` stops at startup if either prerequisite is missing. It never switches to another RMW.
+
+**`Agnocast heap hook is not initialized`** means ROS initialization failed before the node could start. Check the launch environment in the terminal or service that starts the node. Setting `AGNOCAST_HOOK` alone does not load the library. With the path from step 3, run
+
+```bash
+test -r "$AGNOCAST_HOOK"
+export LD_PRELOAD="$AGNOCAST_HOOK"
+```
+
+Restart the process. If the loader says the library `cannot be preloaded`, check that the path exists inside the process's container or host. An uncaught C++ `RCLError` can end in `SIGABRT`. Python reports the error at `rclpy.init()`.
+
+**`Failed to open /dev/agnocast: Device not found`** means the hook loaded but could not open the device. The process exits before ROS can raise an exception. Check the device on the host first, then inside the container if applicable.
+
+```bash
+ls -l /dev/agnocast
+test -r /dev/agnocast
+test -w /dev/agnocast
+```
+
+If the host device is missing, follow step 3 to install the matching module and run `sudo modprobe agnocast` on the host. If only the container lacks the device, recreate it with `--device=/dev/agnocast` for Docker. For `Permission denied`, check read and write access as the account running the node.
+
+If both prerequisites are missing, fix the hook first. The device error appears on the next launch.
+
+### Optional read-only access to shared Buffer fields
+
+Keep default subscription options if you need ordinary vector access.
+For read-only processing of a large byte field, add `agnocast_buffer`
+to your application's package.xml and CMakeLists.txt.
+
+```xml
+<depend>agnocast_buffer</depend>
+```
+
+Replace `image_node` with your target name.
+
+```cmake
+find_package(agnocast_buffer REQUIRED)
+target_link_libraries(image_node PRIVATE agnocast_buffer::agnocast_buffer)
+```
+
+For example, inside a node that already processes images, keep the returned
+subscription as a member and pass the bytes to your own processing function.
+
+```cpp
+// Include <agnocast_buffer/agnocast_buffer.hpp> and <sensor_msgs/msg/image.hpp>.
+rclcpp::SubscriptionOptions options;
+options.acceptable_buffer_backends = "agnocast";
+image_sub_ = create_subscription<sensor_msgs::msg::Image>(
+  "image", 4, [this](sensor_msgs::msg::Image::ConstSharedPtr msg) {
+    if (auto bytes = agnocast_buffer::try_share(msg->data)) {
+      process(*bytes);
+    } else {
+      process(static_cast<const std::vector<uint8_t> &>(msg->data));
+    }
+  }, options);
+```
+
+The fallback above reads CPU storage directly inside the callback.
+The shared pointer pins the entire publication, including sibling fields.
+Keep it alive while reading and release it promptly. Copy the message
+before editing. A C++ publisher copies the payload into the loan once.
+C and serialized publishers send complete CDR, so allow for CPU fallback.
+The gateway and recorder receive ordinary serialized data. No separate
+Buffer plugin or backend registration is required.
+
+## 6. Record the topic on the same host
+
+Leave the talker running. Open terminal C with the step 5 environment. The stock recorder joins the native graph through the same device and hook and writes serialized CDR to disk. Choose a fresh bag directory.
+
+```bash
+ros2 bag record -o migration-topic-bag --topics /topic
+```
+
+After several publications press Ctrl-C, then inspect the bag.
+
+```bash
+ros2 bag info migration-topic-bag
+```
+
+Lyrical uses MCAP by default. In the bag information, look for storage ID `mcap`, topic `/topic`, type `std_msgs/msg/String`, and a positive message count. Local delivery and disk recording have different costs. A C++ subscription can take a native loan. C-layout consumers convert the message and recording requires serialization.
+
+A stock `ros2 bag record` process subscribes through the RMW selected in its own terminal. With `RMW_IMPLEMENTATION=rmw_agnocast` and the hook loaded, it records the original local topic directly. For the export in step 7, a Cyclone recorder sees the gateway publisher on `/from_robot/topic`; the native recorder still sees the talker on `/topic`. If you omit the remap, both sides use `/topic`, and the recorder’s RMW still selects which publisher it sees. The same rule applies to Zenoh exports and to `ros2 bag record --all`. To capture both observations, run one recorder on each side with distinct bag directories. The network bag can have gaps during a gateway outage while the native bag continues recording.
+
+## 7. Record the native talker from a Cyclone peer
+
+Keep the talker from step 5 running. On the host with the Agnocast device, open a fresh gateway terminal. Use the same ROS domain as the talker and your usual working Cyclone network configuration for the peer. Install the message package on both sides. The gateway loads the installed type by name.
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source "$HOME/rmw_agnocast/install/local_setup.bash"
+cd "$HOME/rmw_agnocast"
+unset LD_PRELOAD
+AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnocast_heaphook[.]so$')"
+test -f "$AGNOCAST_HOOK"
+ros2 run rmw_agnocast_gateway topic_gateway export std_msgs/msg/String /topic /from_robot/topic --network-rmw rmw_cyclonedds_cpp --heaphook "$AGNOCAST_HOOK"
+```
+
+Use the absolute hook path from step 3. The command starts a native reader and a Cyclone writer in separate processes. The gateway advertises the DDS topic immediately. Watch for both endpoint readiness lines. The native subscription arms when a compatible DDS reader appears.
+
+On the peer, open a stock Lyrical terminal with your working Cyclone discovery configuration and matching domain. The peer needs only Cyclone, rosbag2 and the message package.
+
+```bash
+source /opt/ros/lyrical/setup.bash
+unset LD_PRELOAD
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+ros2 bag record --topics /from_robot/topic -o robot-topic-bag
+```
+
+Wait for `source armed` in the gateway terminal. After several messages, press Ctrl+C in the recorder terminal, then inspect the bag.
+
+```bash
+ros2 bag info robot-topic-bag
+```
+
+Expect a positive count on /from_robot/topic. The gateway releases its native subscription after the last match disappears. Recording begins after discovery and activation. Stopping the gateway creates a gap in a volatile stream. Local subscribers continue receiving.
+
+For the reverse direction, set `AGNOCAST_HOOK` as above in another gateway terminal with the project overlay sourced. This example imports a distinct peer topic into the local graph.
+
+```bash
+ros2 run rmw_agnocast_gateway topic_gateway import std_msgs/msg/String /from_peer/topic /local/peer_topic --network-rmw rmw_cyclonedds_cpp --heaphook "$AGNOCAST_HOOK"
+```
+
+Run a listener on /local/peer_topic with the native setup from step 5. Publish on /from_peer/topic from the Cyclone peer. An import subscribes immediately. Each positional command above owns one route until Ctrl+C. Both routes use volatile history, depth 10, best-effort input and reliable output. Use `--input-reliability reliable` for a reliable source when the bridge must request retransmission, or set `--output-reliability best_effort` for compatible readers. Use `--depth` for queue depth. Each serialized sample must fit within 64 MiB.
+
+For an explicitly typed export, install the message package with its generated Python bindings and C++ type support. The gateway loads them at runtime. Custom interfaces use the same configuration as standard messages. An export with the type omitted discovers it at runtime and uses the Python destination.
+
+The source tries one nonblocking write per sample when the channel is free. A worker finishes a partial write. When the network destination stalls, an export keeps the sample being sent plus the newest waiting sample. New arrivals replace older waiting samples. On shutdown, the native worker reports the number replaced as `export overwritten`. A reliable DDS output covers samples the gateway publishes. For a complete archive through a peer outage, record on the native host as well. This release has laptop-to-isolated-container evidence in both directions. Two physical hosts still need qualification.
+
+For a JSON configuration, use the same format for one or more topics. Put the native-to-network topic names under `exports` and the network-to-native names under `imports` in one JSON file. Start with the installed example and edit the heap hook path for your host. Keep its required `"dynamic_discovery": false` for configured routes only. Set it to `true` on both native islands for additional matching topics. An ordinary network subscriber can trigger a route without installing Agnocast. Keep a configured export for topics a remote stock recorder should discover, including with `ros2 bag record -a`. An optional `discovery_namespace` limits the discovery scope. Use matching discovery namespaces on the participating gateways.
+
+```bash
+cp "$(ros2 pkg prefix --share rmw_agnocast_gateway)/config/cyclonedds.json" ./gateway.json
+export RMW_AGNOCAST_GATEWAY_CONFIG="$PWD/gateway.json"
+```
+
+The `topic` field always names the local Agnocast topic. An entry such as `{"topic": "/commands"}` keeps the same topic name on both sides. The gateway waits for exactly one distinct source publisher type before activating that route. Export `{"topic":"/status","remap_to":"/robot/status","type":"std_msgs/msg/String"}` to rename it and advertise the destination before the source starts. To receive network `/to_robot/commands` on local `/commands`, add `{"topic":"/commands","remap_from":"/to_robot/commands"}` to `imports`. Volatile samples sent during discovery can be missed.
+
+For manual startup, use the gateway terminal.
+
+```bash
+ros2 run rmw_agnocast_gateway topic_gateway --config "$RMW_AGNOCAST_GATEWAY_CONFIG"
+```
+
+For automatic startup, set the configuration path in the native application's terminal before launching the node. Use the same configuration path for applications sharing the gateway.
+
+```bash
+export RMW_AGNOCAST_GATEWAY_CONFIG="$(realpath gateway.json)"
+ros2 run examples_rclcpp_minimal_publisher publisher_member_function
+```
+
+The installed `zenoh.json` selects a Zenoh worker. Start your Zenoh router before launching that gateway. [Cyclone configuration](src/rmw_agnocast_gateway/config/cyclonedds.json) · [Zenoh configuration](src/rmw_agnocast_gateway/config/zenoh.json)
+
+Automatic startup locates the installed gateway through the sourced ROS package index. With a gateway configuration selected, a missing gateway package or executable causes ROS context initialization to fail.
+
+### Gateway Q&A
+
+**Which RMW should I select in each terminal?**
+
+| Terminal | What to set |
+|---|---|
+| Local Agnocast application or local recorder | Set `RMW_IMPLEMENTATION=rmw_agnocast` and preload the heap hook as in step 5. Keep these settings when the application starts the gateway automatically. |
+| Manually launched gateway | Source the overlay and unset `LD_PRELOAD`. You can leave `RMW_IMPLEMENTATION` unset. Select the network transport with `network_rmw` in the JSON, or with `--network-rmw` on a positional export or import command. An explicit network RMW is required. Install the selected backend on the gateway host. |
+| Network peer or network-side recorder | Select the configured network RMW in this terminal, for example `RMW_IMPLEMENTATION=rmw_zenoh_cpp` for the Zenoh example. Use the usual peer or router configuration for that middleware. |
+
+The gateway launches a separate ROS process for each side of a route and sets each worker’s RMW explicitly. For an export, the Agnocast worker subscribes locally and the network worker publishes. An import reverses those roles. The gateway supplies the configured heap hook to the Agnocast worker only. Setting `RMW_IMPLEMENTATION` in the gateway terminal does not override `network_rmw`.
+
+**Do I need a different gateway for each network RMW?**
+
+Use the same `rmw_agnocast_gateway` executable for Cyclone DDS (`rmw_cyclonedds_cpp`) and Zenoh (`rmw_zenoh_cpp`). Install the selected network RMW where its worker runs. These are the two supported network choices in this revision. An additional RMW needs explicit support and validation of discovery, QoS matching and message delivery.
+
+## 8. Decide which processes to migrate together
+
+| Project requirement | Behavior in this revision |
+|---|---|
+| A local node uses services or parameters | Native request/reply and graph discovery support ordinary ROS nodes. The stock check exercised get_parameters across processes. |
+| A stock Cyclone process needs the same topic | The transports are isolated even with identical names and ROS_DOMAIN_ID. Use the explicit topic route in step 7 or migrate the communicating ends together. |
+| A recorder or node lives on another host | Cross-host delivery requires a separate gateway. Use the gateway in step 7 with a reachable peer and compatible QoS. |
+| A cluster subscription reports “unsupported Buffer wire type” | The older standalone library rejected enclosing types such as DetectedObjectsWithFeature when creating the endpoint. Check the sourced middleware prefix in both processes. Use the revision with generated CDR support for enclosing Buffer fields. |
+| Two local nodes start but no samples arrive | Check the resolved topic, compatible QoS, domain, effective user, IPC namespace and shared /dev/shm. Verify both can access the device and resolve the same middleware overlay and hook. Start the worked String pair to isolate application-specific problems. |
+
+### API and QoS limits when migrating from Cyclone DDS
+
+For ordinary topic publishers and subscriptions, use `KEEP_LAST` with the depth your application needs. A `KEEP_ALL` subscription retains up to 256 unread samples across its native routes. Once full, it reports `MESSAGE_LOST` for additional samples until the reader frees space. Publishers requesting `KEEP_ALL` are unsupported. Ordinary topic endpoints support automatic liveliness with a default or infinite lease. For a persistent recording, use the local rosbag2 recorder in step 6. Its subscription must keep up with the stream.
+
+Five low-level calls return `RMW_RET_UNSUPPORTED` in both this middleware and the Lyrical Cyclone DDS build used for the rehearsal. They are the DynamicData calls `rmw_take_dynamic_message`, `rmw_take_dynamic_message_with_info` and `rmw_serialization_support_init`, and the publisher preallocation calls `rmw_init_publisher_allocation` and `rmw_fini_publisher_allocation`. Ordinary typed subscriptions, serialized rosbag2 recording, and gateway discovery using installed message types work independently of these calls.
+
+## 9. Check your migration and roll back
+
+To return the example to Cyclone, stop the native processes and any manually started gateway. Open fresh shells, source the same Lyrical, middleware and application overlays, and run the same executables.
+
+```bash
+unset LD_PRELOAD
+unset RMW_AGNOCAST_GATEWAY_CONFIG
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+```
+
+Launch the listener and talker from step 5 again and check that their sequence advances. Use the same installed executables for the native run and the Cyclone rollback.

@@ -1,0 +1,57 @@
+# RMW contract tests
+
+Use a Lyrical workspace with the patched rclcpp, agnocast_buffer and the matching agnocastlib.
+The tests use the real driver and heap hook. Choose an unused ROS domain
+because some cases check exact endpoint counts. The domain isolation test
+also uses the next domain modulo 101.
+
+From the workspace root, source the ROS underlay and any dependency overlays.
+For the packaged 2.4.1 hook, run
+
+```bash
+unset LD_PRELOAD
+export ROS_DOMAIN_ID=73
+export AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnocast_heaphook[.]so$')"
+test -f "$AGNOCAST_HOOK"
+test -r /dev/agnocast
+test -w /dev/agnocast
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+colcon build --executor sequential --packages-up-to rmw_agnocast --cmake-args -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+source install/local_setup.bash
+colcon test --packages-select rmw_agnocast --return-code-on-test-failure --ctest-args --output-on-failure
+colcon test-result --test-result-base build/rmw_agnocast --verbose
+```
+
+For a different installation, export the absolute path to the matching hook.
+An unset or empty `AGNOCAST_HOOK` skips the suite. A configured but invalid
+path or inaccessible device fails it. Check the skip count before accepting
+a run. The runner selects the build-tree RMW and preloads the hook only for
+its child processes. It clears gateway configuration for local tests.
+
+CTest runs the scenarios serially. To repeat one, append `-R '^topic_loan$'`
+after `--output-on-failure`. The rosout test takes about 25 seconds because it
+waits for real samples to expire. The lease test stops, resumes and kills
+its own server. The deadline test counts C++ allocations inside its own
+executable. The reader failure probe uses private reader state to inject
+exceptions without adding fault switches to the middleware.
+
+The `poll_default` test checks direct reception, descriptor lifetime and
+mixed wakeups. The `poll_events` test hands a queued message to an event
+executor, then moves the same subscription to a single-threaded executor.
+
+The Buffer tests require sensor_msgs and visualization_msgs. Run them
+alone by adding `-R '^buffer_'` to the CTest arguments. Use
+`--repeat until-fail:10` to repeat each case in a fresh process.
+
+- `buffer_roundtrip` checks independent CPU copies of clouds and images.
+- `buffer_ipc` checks nested fields, explicit and wildcard subscriptions,
+  CPU and serialized readers, forwarding and reuse of the destination.
+- `buffer_pressure` injects a failed second payload conversion after
+  allocating the first payload. Each failure must leave shared allocation
+  mode before the next publication. The subscriber acknowledges admission
+  without taking samples, so KeepLast eviction is deterministic. It holds
+  the first payload through publisher exit and releases it on another thread.
+
+If three-process cases fail with `cannot watch local graph`, check the user's
+available inotify instances. Containers sharing a host UID can share that
+quota. An isolated test UID can avoid contention with desktop applications.
