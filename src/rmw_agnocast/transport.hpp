@@ -34,13 +34,6 @@ class TransportReader
 public:
   struct Registrations;
 
-  /// A retained view must release its loan before the last route registration.
-  struct ViewOwner
-  {
-    std::shared_ptr<const Registrations> registrations;
-    Loan sample;
-  };
-
   /// Prepare a private receiver. No callback runs until start().
   explicit TransportReader(Reader & reader);
   /// Release the stopped worker and drop this reader's registration references.
@@ -51,8 +44,6 @@ public:
   void start(bool direct);
   /// Join the worker before the reader's queue and callbacks are destroyed.
   void stop();
-  /// Return the registrations and loan needed by a cloud view that can outlive its reader.
-  std::shared_ptr<ViewOwner> retain(const Loan & sample) const;
   /// Sum native publisher counts for internal RPC routes.
   size_t publisher_count() const;
   /// Append route descriptors in the order expected by acquire_ready().
@@ -70,7 +61,7 @@ private:
 
   Reader & reader_;
   struct Worker;
-  std::shared_ptr<Registrations> registrations_;
+  std::unique_ptr<Registrations> registrations_;
   std::unique_ptr<Worker> worker_;
 };
 }  // namespace endpoints

@@ -9147,3 +9147,77 @@ then 25.67/33.92 ms versus the two recorded Stage B results of
 Copy-complete p95 was 6.63 then 7.13 ms. These runs verify function
 and leave some tracker-tail variation to monitor. They do not establish
 performance equivalence or repeat the full four-stack comparison.
+
+## 2026-12-13 — Generic Buffer transport, Stage 1
+
+Measure the cost of removing the PointCloud2 representation from fcd53663f.
+Use the generic CDR route for any message with a Buffer field, including
+nested fields. Keep the typed shared-memory route for other messages.
+Both endpoints must change together. A top-level cloud now uses cdr_v1
+instead of cpu_cloud_v1. The experimental RMW no longer installs the
+specialized view header. Keep a copy with the road comparison fixtures
+so the same benchmark adapter can consume the original representation.
+
+Build separate base and cdr prefixes with the A2 transport, patched
+rclcpp, Clang 21, Release, one job, -Wl,-z,defs and the matching 2.4.1
+hook. Use the guarded Lyrical Docker setup with a separate test UID.
+Enable BUILD_TESTING on cdr and run CTest under the stripped ROS prefix
+with AGNOCAST_HOOK set. All 19 cases passed. The baseline view lifetime
+test is replaced by a CPU round trip for Image and PointCloud2 with
+publisher loans enabled in ROS but unsupported for these endpoints.
+The old shared-view lifetime guarantee is absent on this branch.
+
+Replay the Stage B 285-frame coarse road workload, including the three
+crops, standalone CIE synchronizer, clustering, tracking, odometry,
+stop filter and local MCAP recorder. Reuse the same application binaries
+and A2 library for both arms. Prepend the selected RMW install to the
+library path and verify the mapped prefixes in drive.py. Set BENCH_WIRE
+to base or cdr. Only base requests the specialized crop and sync views.
+Use the standalone Python source in base, cdr, cdr, base order. Run
+road/check.py on each bag before removing the temporary MCAP files.
+The scratch runner and per-run checks are under build/early/generic
+in the replay workspace.
+
+| Python source | Cloud median/p95 ms | Tracker median/p95 ms | CPU s |
+| --- | --- | --- | --- |
+| base 1 | 10.75 / 14.01 | 28.28 / 36.27 | 11.07 |
+| cdr 1 | 14.73 / 18.94 | 30.45 / 38.42 | 12.24 |
+| cdr 2 | 14.82 / 20.27 | 30.34 / 38.57 | 12.29 |
+| base 2 | 8.93 / 13.08 | 26.89 / 35.52 | 10.98 |
+
+All four runs matched per-frame cloud width, detection count and track
+count. MCAP readback and live checks passed for 285 clouds and 825
+reference messages per run. These timings include the Python adapters.
+
+For the paired C++ source, rebuild edge.cpp once with the Release
+sync_fixture flags and standalone CIE from the ROS-only overlay. Run
+the same executable on both arms with ROAD_EDGE=paired and
+SYNC_SHORT_WAIT=1. Set AGNOCAST_RMW_HOST_VIEW only on the base arm.
+Measure from immediately before the first of three publications to
+callback data access and then completion of the same explicit private
+copy. The CDR callback already receives private CPU storage. Its second
+timestamp includes an additional copy for the handoff fixture.
+
+| C++ source | Readable median/p95 ms | Copy done median/p95 ms | Tracker median/p95 ms | CPU s |
+| --- | --- | --- | --- | --- |
+| cdr 1 | 7.66 / 12.72 | 8.57 / 13.78 | 29.67 / 43.05 | 12.81 |
+| base 1 | 5.03 / 6.86 | 5.19 / 7.78 | 27.64 / 36.82 | 11.57 |
+| base 2 | 4.91 / 6.41 | 5.06 / 7.28 | 27.63 / 36.36 | 11.44 |
+| cdr 2 | 7.74 / 11.78 | 8.63 / 12.69 | 30.28 / 38.70 | 12.67 |
+
+The C++ runs passed the same live, bag and per-frame signature checks.
+Minimum host MemAvailable across replay and readback was 12983 MiB.
+Both run orders show an early latency cost. The comparison changes
+encoding and view availability together, so it cannot assign that
+cost to serialization alone. These are two pairs on one laptop and
+one grid, with fcd53663f as reference. There is no new native
+Agnocast comparison.
+
+Keep Stage 1 as a control. For Stage 2 first disable view consumption
+on the specialized control to separate encoding from reader copies.
+Then test writing CDR directly into loan storage to avoid the scratch
+copy. Evaluate a field-based payload path using introspection with
+Image, PointCloud2 and nested messages. Preserve serialized readers
+and plain C consumers. For Stage 3, require the generic backend to
+hold a loan across reader destruction, handle cancellation and
+release exactly once before considering a production switch.

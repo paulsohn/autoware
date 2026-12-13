@@ -1,6 +1,7 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(geometry_msgs REQUIRED)
 find_package(rcl_interfaces REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 
 function(contract name)
@@ -9,13 +10,11 @@ function(contract name)
 endfunction()
 
 contract(api std_msgs::std_msgs__rosidl_typesupport_cpp)
-contract(cloud sensor_msgs::sensor_msgs__rosidl_typesupport_cpp)
-target_include_directories(cloud_check PRIVATE "${PROJECT_SOURCE_DIR}")
+contract(buffer sensor_msgs::sensor_msgs__rosidl_typesupport_cpp)
 contract(deadline std_msgs::std_msgs__rosidl_typesupport_cpp geometry_msgs::geometry_msgs__rosidl_typesupport_cpp)
 contract(poll std_msgs::std_msgs__rosidl_typesupport_cpp std_srvs::std_srvs__rosidl_typesupport_cpp)
 contract(qos_contract std_msgs::std_msgs__rosidl_typesupport_cpp std_srvs::std_srvs__rosidl_typesupport_cpp)
 contract(reader_failure std_msgs::std_msgs__rosidl_typesupport_cpp agnocastlib::agnocast
-  sensor_msgs::sensor_msgs__rosidl_generator_cpp
   rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
 target_include_directories(reader_failure_check PRIVATE "${PROJECT_SOURCE_DIR}")
 contract(rosout rcl_interfaces::rcl_interfaces__rosidl_typesupport_cpp)
@@ -30,7 +29,7 @@ function(scenario name probe)
 endfunction()
 
 scenario(graph_api api)
-scenario(cloud_lifetime cloud)
+scenario(buffer_roundtrip buffer)
 scenario(deadline deadline)
 scenario(rosout rosout)
 scenario(concurrent_clients service)

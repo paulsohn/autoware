@@ -1,5 +1,4 @@
 #include "endpoints.hpp"
-#include "host_cloud_view.hpp"
 
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
 #include <std_msgs/msg/string.hpp>
@@ -248,29 +247,6 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
       w.publish_bytes(bytes);
       return RMW_RET_OK;
     }
-    if (w.host_cloud) {
-      if (!w.library)
-        w.publish_cloud(*static_cast<const Cloud *>(msg));
-      else {
-        const auto & input = *static_cast<const sensor_msgs__msg__PointCloud2 *>(msg);
-        if (!HostCloud::valid_c_input(input)) {
-          RMW_SET_ERROR_MSG("invalid C PointCloud2 storage");
-          return RMW_RET_INVALID_ARGUMENT;
-        }
-        if (!input.data.is_rosidl_buffer) {
-          w.publish_cloud(input);
-          return RMW_RET_OK;
-        }
-        rclcpp::SerializedMessage scratch;
-        auto & bytes = scratch.get_rcl_serialized_message();
-        Cloud cloud;
-        auto ret = rmw_serialize(msg, w.application_ts, &bytes);
-        if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, w.native_ts, &cloud);
-        if (ret != RMW_RET_OK) return ret;
-        w.publish_cloud(cloud);
-      }
-      return RMW_RET_OK;
-    }
     auto loan = w.borrow();
     try {
       if (w.library) {
@@ -325,23 +301,6 @@ static rmw_ret_t take_locked(
       serialized.buffer_length = serialized.buffer_capacity = bytes.size();
       auto ret = rmw_deserialize(&serialized, r.application_ts, msg);
       if (ret != RMW_RET_OK) return ret;
-    } else if (r.host_cloud && r.library) {
-      if (loan) return RMW_RET_UNSUPPORTED;
-      static_cast<const HostCloud *>(sample.get())->restore_c(
-        *static_cast<sensor_msgs__msg__PointCloud2 *>(msg));
-    } else if (r.host_cloud) {
-      if (loan) return RMW_RET_UNSUPPORTED;
-      auto & cloud = *static_cast<Cloud *>(msg);
-      auto & wire = *static_cast<const HostCloud *>(sample.get());
-      wire.restore_metadata(cloud);
-      if (r.host_view) {
-        auto owner = r.transport.retain(sample);
-        // The Buffer exposes just the bytes. Its owner keeps the loan and its native routes alive.
-        std::shared_ptr<const std::vector<uint8_t>> bytes(owner, &wire.bytes);
-        cloud.data =
-          rosidl::Buffer<uint8_t>(std::make_unique<rmw_agnocast::HostCloudView>(std::move(bytes)));
-      } else
-        cloud.data = wire.bytes;
     } else if (r.library) {
       if (loan) return RMW_RET_UNSUPPORTED;
       rclcpp::SerializedMessage scratch;
@@ -524,24 +483,6 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
   std::lock_guard lock(w.mutex);
   auto it = w.borrowed.find(msg);
   if (it == w.borrowed.end()) return RMW_RET_INVALID_ARGUMENT;
-  if (publish && w.cloud_loans) {
-    auto cloud = static_cast<Cloud *>(msg);
-    try {
-      if (cloud->data.get_backend_type() != "cpu")
-        throw std::runtime_error("publisher loan requires CPU cloud");
-      const bool shared = w.owns_payload(cloud->data, msg);
-      // A vector backed by private memory must be copied before another process can read it.
-      HostCloud wire = shared ? HostCloud(std::move(*cloud)) : HostCloud(*cloud);
-      static_assert(std::is_nothrow_move_constructible_v<HostCloud>);
-      std::destroy_at(cloud);
-      new (msg) HostCloud(std::move(wire));
-      if (!shared) ++w.private_copies;
-      ++w.published_loans;
-    } catch (const std::exception & e) {
-      RMW_SET_ERROR_MSG(e.what());
-      return RMW_RET_ERROR;
-    }
-  }
   if (publish)
     w.send(std::move(it->second));
   else
@@ -693,13 +634,6 @@ rmw_ret_t rmw_publish_serialized_message(
       writer.publish_bytes(*msg);
       return RMW_RET_OK;
     }
-    if (writer.host_cloud) {
-      Cloud cloud;
-      auto ret = rmw_deserialize(msg, writer.native_ts, &cloud);
-      if (ret != RMW_RET_OK) return ret;
-      writer.publish_cloud(cloud);
-      return RMW_RET_OK;
-    }
     auto loan = writer.borrow();
     auto ts = writer.native_ts;
     auto ret = rmw_deserialize(msg, ts, loan.get());
@@ -739,12 +673,6 @@ rmw_ret_t rmw_take_serialized_message_with_info(
       std::memcpy(msg->buffer, bytes.data(), bytes.size());
       msg->buffer_length = bytes.size();
       ret = RMW_RET_OK;
-    } else if (reader.host_cloud) {
-      Cloud cloud;
-      auto & wire = *static_cast<const HostCloud *>(sample.loan.get());
-      wire.restore_metadata(cloud);
-      cloud.data = wire.bytes;
-      ret = rmw_serialize(&cloud, reader.native_ts, msg);
     } else
       ret = rmw_serialize(sample.loan.get(), reader.native_ts, msg);
   } catch (const std::exception & e) {

@@ -42,7 +42,7 @@ struct TransportReader::Worker
 };
 
 TransportReader::TransportReader(Reader & reader)
-: reader_(reader), registrations_(std::make_shared<Registrations>()), worker_(std::make_unique<Worker>())
+: reader_(reader), registrations_(std::make_unique<Registrations>()), worker_(std::make_unique<Worker>())
 {
 }
 
@@ -92,11 +92,6 @@ void TransportReader::stop()
   }
   worker_->thread.join();
   close(worker_->stop_fd);
-}
-
-std::shared_ptr<TransportReader::ViewOwner> TransportReader::retain(const Loan & sample) const
-{
-  return std::make_shared<ViewOwner>(ViewOwner{registrations_, sample});
 }
 
 size_t TransportReader::publisher_count() const

@@ -88,11 +88,9 @@ def run(probe, case, library_dir):
             check(writer)
         elif case in ("topics", "best_available"):
             check(start(case))
-        elif case == "cloud_lifetime":
-            env.update(AGNOCAST_RMW_HOST_VIEW="1", AGNOCAST_RMW_HOST_LOAN="1",
-                       ROS_DISABLE_LOANED_MESSAGES="0")
-            check(start(name))
-        elif case in ("graph_api", "deadline"):
+        elif case in ("graph_api", "deadline", "buffer_roundtrip"):
+            if case == "buffer_roundtrip":
+                env["ROS_DISABLE_LOANED_MESSAGES"] = "0"
             check(start(name))
         elif case.startswith("poll_"):
             env["AGNOCAST_RMW_POLL_TOPIC"] = name

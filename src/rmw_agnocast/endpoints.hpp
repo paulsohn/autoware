@@ -2,7 +2,6 @@
 
 #include "filter.hpp"
 #include "graph.hpp"
-#include "host_cloud.hpp"
 #include "transport.hpp"
 
 #include <rclcpp/qos.hpp>
@@ -50,16 +49,13 @@ struct Endpoint
   Lease lease;
   std::shared_ptr<Deadline> deadline;
   bool internal;
-  bool host_cloud{};
   bool cdr_wire{};
   /// Return whether the wire object uses the native ROS C++ message layout.
-  bool typed_wire() const { return !host_cloud && !cdr_wire; }
+  bool typed_wire() const { return !cdr_wire; }
   /// Return the size of the wire object itself, excluding separately allocated payloads.
   size_t wire_size() const
   {
-    return host_cloud ? sizeof(HostCloud)
-           : cdr_wire ? sizeof(std::vector<uint8_t>)
-                      : members->size_of_;
+    return cdr_wire ? sizeof(std::vector<uint8_t>) : members->size_of_;
   }
   /// Set up deadline tracking for this endpoint's requested or offered interval.
   void configure_deadline(bool publisher);
@@ -115,19 +111,10 @@ struct Writer : Endpoint
   // The RMW caller receives a raw pointer. Keep its owning handle until publish or return.
   std::map<void *, agnocast::ipc_shared_ptr<void>> borrowed;
 
-  bool cloud_loans{};
-  size_t published_loans{}, private_copies{};
-  uintptr_t pool_begin = 0, pool_end = 0;
-  /// Linux maps this writer's native loan and its shared vector storage in one VMA.
-  bool owns_payload(const std::vector<uint8_t> & bytes, const void * loan);
   /// Allocate and initialize a native loan suitable for the writer's message representation.
   agnocast::ipc_shared_ptr<void> borrow();
   /// Publish serialized message bytes in a native shared-memory loan.
   void publish_bytes(const rmw_serialized_message_t & bytes);
-  /// Construct the host representation of a point cloud in a native loan and publish it.
-  void publish_cloud(const Cloud & cloud);
-  /// Publish a validated C cloud whose data is an ordinary byte sequence.
-  void publish_cloud(const sensor_msgs__msg__PointCloud2 & cloud);
   /// Destroy the message according to its wire representation and release its storage.
   void destroy(void * p);
   /// Return an unpublished loan and destroy its application-side contents.
@@ -161,7 +148,6 @@ struct Reader : Endpoint
   // A successful loaned take moves ownership here until the subscriber returns the pointer.
   std::map<const void *, Loan> held;
   bool direct{};
-  bool host_view{};
   /// Register native routes for the requested QoS and configure how samples enter the reader queue.
   Reader(
     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,

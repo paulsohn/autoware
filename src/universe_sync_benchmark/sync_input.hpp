@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rmw_agnocast/host_cloud_view.hpp>
+#include "../../experiments/rmw-agnocast/standalone/road/host_cloud_view.hpp"
 
 #include <autoware/point_types/types.hpp>
 #include <autoware/pointcloud_preprocessor/utility/memory.hpp>

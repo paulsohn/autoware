@@ -52,7 +52,7 @@ def start(name, *args):
         if mode == "native":
             env.update(ENABLE_AGNOCAST="1",
                        LD_PRELOAD="/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so")
-        elif mode == "paired":
+        elif mode == "paired" and os.getenv("BENCH_WIRE") != "cdr":
             env.update(AGNOCAST_RMW_HOST_VIEW="1")
     with (out/(name+".log")).open("w") as log:
         procs[name] = subprocess.Popen(args, env=env, stdout=log, stderr=log, start_new_session=True)

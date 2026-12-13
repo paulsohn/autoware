@@ -6,7 +6,7 @@
 #include "native_executor.hpp"
 #else
 #include <callback_isolated_executor/callback_isolated_executor.hpp>
-#include <rmw_agnocast/host_cloud_view.hpp>
+#include "host_cloud_view.hpp"
 #endif
 #include <filesystem>
 #include <fstream>
@@ -124,11 +124,11 @@ void handoff(rclcpp::Node::SharedPtr node, const fs::path & dir)
   native_sync::Executor executor;
 #else
   rclcpp::SubscriptionOptions options;
-  const bool host_view = std::string(rmw_get_implementation_identifier()) == "rmw_agnocast";
+  const bool host_view = std::getenv("AGNOCAST_RMW_HOST_VIEW") != nullptr;
   if (host_view) options.acceptable_buffer_backends = "agnocast_host_view";
   auto sub = node->create_subscription<Cloud>("/output", qos, [&](Cloud::ConstSharedPtr msg) {
     if (!host_view) {
-      // The network RMW has already materialized a CPU cloud at callback entry.
+      // The RMW has already materialized a CPU cloud at callback entry.
       if (msg->data.get_backend_type() != "cpu") throw std::runtime_error("expected CPU cloud");
       receive(*msg, static_cast<const std::vector<uint8_t> &>(msg->data));
       return;
