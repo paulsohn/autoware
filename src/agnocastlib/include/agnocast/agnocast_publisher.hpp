@@ -80,6 +80,9 @@ class PublisherBase
   void generate_gid();
 
 protected:
+  /// Register an already resolved route without creating a node or a native bridge.
+  PublisherBase(const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos);
+
   topic_local_id_t id_ = -1;
   std::string topic_name_;
   rmw_gid_t gid_;
@@ -303,6 +306,13 @@ class TypeErasedPublisher : public PublisherBase
 {
 public:
   using SharedPtr = std::shared_ptr<TypeErasedPublisher>;
+
+  /// Publish on a route already resolved by the middleware.
+  TypeErasedPublisher(
+    const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos)
+  : PublisherBase(node_name, topic, qos)
+  {
+  }
 
   TypeErasedPublisher(
     rclcpp::Node * node, const std::string & topic_name, const std::string & topic_type,

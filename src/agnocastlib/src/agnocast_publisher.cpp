@@ -178,6 +178,15 @@ template void PublisherBase::init_base<agnocast::Node>(
   agnocast::Node *, const std::string &, const std::string &, const rclcpp::QoS &,
   const PublisherOptions &, PublisherRole);
 
+PublisherBase::PublisherBase(
+  const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos)
+: topic_name_(topic), actual_qos_(qos)
+{
+  validate_publisher_qos(qos);
+  id_ = initialize_publisher(topic_name_, node_name, qos, false, {});
+  generate_gid();
+}
+
 void PublisherBase::generate_gid()
 {
   constexpr size_t kPidOffset = 2;
