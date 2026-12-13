@@ -4235,3 +4235,12 @@ Boost's convex-hull API/strategy compatibility, not this alternative QuickHull
 partition. This is a portable algorithm-progress defect, not a demonstrated
 Lyrical-only API issue. This finding and its correction share their signed-off
 source commit. See the [diagnosis and complete module evidence](JOURNAL.md#phase-83-quickhull-progress).
+
+### Standalone CIE service QoS in Lyrical tests
+
+- [ ] Associate an upstream fix for the service and client fixtures in
+  `cie_thread_configurator/test/test_util.cpp`. At CIE revision `06713baf`,
+  the fixtures pass the RMW profile to rclcpp. The Lyrical overload takes the
+  C++ QoS object. Pass ServicesQoS directly on rclcpp 32 and retain the
+  existing profile for older versions. The original nine callback-group
+  identification cases passed on native x86-64 with Cyclone DDS and Agnocast.

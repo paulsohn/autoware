@@ -17,6 +17,7 @@
 #include <string>
 
 #include "rclcpp/rclcpp.hpp"
+#include "rclcpp/version.h"
 #include "std_msgs/msg/string.hpp"
 #include "std_srvs/srv/empty.hpp"
 #include "gtest/gtest.h"
@@ -24,6 +25,14 @@
 #include "cie_thread_configurator/cie_thread_configurator.hpp"
 
 using cie_thread_configurator::create_callback_group_id;
+
+static auto service_qos() {
+#if RCLCPP_VERSION_MAJOR >= 32
+  return rclcpp::ServicesQoS();
+#else
+  return rclcpp::ServicesQoS().get_rmw_qos_profile();
+#endif
+}
 
 // Each test runs in its own rclcpp context so node names and the ROS graph
 // do not leak between cases.
@@ -57,7 +66,7 @@ protected:
         name,
         [](const std::shared_ptr<std_srvs::srv::Empty::Request>,
            std::shared_ptr<std_srvs::srv::Empty::Response>) {},
-        rclcpp::ServicesQoS().get_rmw_qos_profile(), group);
+        service_qos(), group);
   }
 
   rclcpp::ClientBase::SharedPtr
@@ -65,7 +74,7 @@ protected:
              const rclcpp::CallbackGroup::SharedPtr &group,
              const std::string &name) {
     return node->create_client<std_srvs::srv::Empty>(
-        name, rclcpp::ServicesQoS().get_rmw_qos_profile(), group);
+        name, service_qos(), group);
   }
 
   rclcpp::TimerBase::SharedPtr
