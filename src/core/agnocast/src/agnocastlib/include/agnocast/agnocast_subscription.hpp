@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -98,6 +99,9 @@ rclcpp::CallbackGroup::SharedPtr get_valid_callback_group(
 class SubscriptionBase
 {
 protected:
+  /// Bind the resolved route without registering a native executor callback.
+  explicit SubscriptionBase(const std::string & topic) : topic_name_(topic) {}
+
   topic_local_id_t id_{-1};
   const std::string topic_name_;
   int notify_eventfd_ = -1;  // publish-notification eventfd (-1 for take subscriptions)
@@ -156,6 +160,29 @@ public:
 
     close_notify_eventfd(notify_eventfd_);
   }
+};
+
+/// A subscription driven by the middleware's wait set or receiver thread.
+class IpcSubscription final : public SubscriptionBase
+{
+public:
+  using Loan = ipc_shared_ptr<const void>;
+
+  /// Register the resolved route and arm delivery of any retained history.
+  IpcSubscription(
+    const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos,
+    bool ignore_local);
+  IpcSubscription(const IpcSubscription &) = delete;
+  IpcSubscription & operator=(const IpcSubscription &) = delete;
+
+  /// Poll for new samples and continuations of a coalesced batch.
+  int fd() const noexcept { return notify_eventfd_; }
+  /// Admit one kernel batch, returning unclaimed loans on failure.
+  void receive(const std::function<void(Loan)> & admit);
+
+private:
+  /// Schedule another receive without waiting for a new publication.
+  void notify();
 };
 
 /**
