@@ -9593,3 +9593,16 @@ underlays as the promotion check. Ran the package contract suite with
 the real driver and heap hook. All 21 tests passed. Compared the sorted
 rmw_* names from nm -D --defined-only on librmw_agnocast.so against
 standalone-b. All 97 names matched. Private C++ symbols changed.
+
+### Missing heap hook at startup
+
+Rebuilt the layout overlay after refining the rmw_init diagnostic.
+In Lyrical Docker with RMW_IMPLEMENTATION=rmw_agnocast, ran the package
+api_check /probe and Python rclpy.init() followed by rclpy.shutdown().
+Repeated each with LD_PRELOAD unset and with the matching hook, both
+with and without Docker --device=/dev/agnocast. The host driver stayed
+loaded. Without the hook both clients reported the new LD_PRELOAD
+guidance regardless of device visibility. The uncaught C++ exception
+caused SIGABRT and Python exited 1. With the hook, hiding the device
+produced the Agnocast device error and exit 1 in both processes. Both
+succeeded with both prerequisites. All 21 contract tests passed.

@@ -93,8 +93,8 @@ rmw_ret_t rmw_init(const rmw_init_options_t * o, rmw_context_t * ctx)
   if (!o->enclave || !ctx || ctx->impl) return RMW_RET_INVALID_ARGUMENT;
   if (agnocast::agnocast_fd < 0) {
     RMW_SET_ERROR_MSG(
-      "native transport unavailable: preload the matching Agnocast heap hook and check "
-      "/dev/agnocast");
+      "rmw_agnocast: Agnocast heap hook is not initialized. Set LD_PRELOAD to the absolute "
+      "path of the matching libagnocast_heaphook.so before starting the process.");
     return RMW_RET_ERROR;
   }
   const auto native_domain = agnocast::get_registered_domain_id();

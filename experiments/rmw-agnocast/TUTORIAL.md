@@ -168,6 +168,31 @@ ros2 run examples_rclcpp_minimal_publisher publisher_member_function
 
 Expect successive `I heard: 'Hello, world! …'` lines in terminal A. For your own project, launch the nodes from the configured environment. Every participating process inherits the middleware choice. Topic selection lists, a handoff file, native ROS CLI shims and bridge-mode flags are unnecessary. The old handoff file was benchmark instrumentation. CYCLONEDDS_URI applies only to processes you launch with Cyclone.
 
+### If a node fails to start
+
+`rmw_agnocast` stops at startup if either prerequisite is missing. It never switches to another RMW.
+
+**`Agnocast heap hook is not initialized`** means ROS initialization failed before the node could start. Check the launch environment in the terminal or service that starts the node. Setting `AGNOCAST_HOOK` alone does not load the library. With the path from step 3, run
+
+```bash
+test -r "$AGNOCAST_HOOK"
+export LD_PRELOAD="$AGNOCAST_HOOK"
+```
+
+Restart the process. If the loader says the library `cannot be preloaded`, check that the path exists inside the process's container or host. An uncaught C++ `RCLError` can end in `SIGABRT`. Python reports the error at `rclpy.init()`.
+
+**`Failed to open /dev/agnocast: Device not found`** means the hook loaded but could not open the device. The process exits before ROS can raise an exception. Check the device on the host first, then inside the container if applicable.
+
+```bash
+ls -l /dev/agnocast
+test -r /dev/agnocast
+test -w /dev/agnocast
+```
+
+If the host device is missing, follow step 3 to install the matching module and run `sudo modprobe agnocast` on the host. If only the container lacks the device, recreate it with `--device=/dev/agnocast` for Docker. For `Permission denied`, check read and write access as the account running the node.
+
+If both prerequisites are missing, fix the hook first. The device error appears on the next launch.
+
 ### Optional read-only access to shared Buffer fields
 
 Keep default subscription options if you need ordinary vector access.
