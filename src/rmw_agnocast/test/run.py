@@ -1,0 +1,121 @@
+"""Run one isolated RMW scenario. Only the probes need the heap hook."""
+
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def run(probe, case, library_dir):
+    hook = os.environ.get("AGNOCAST_HOOK")
+    if not hook:
+        print("Set AGNOCAST_HOOK to the absolute path of libagnocast_heaphook.so")
+        return 77
+    if not Path(hook).is_absolute() or not Path(hook).is_file():
+        raise ValueError(f"Invalid AGNOCAST_HOOK: {hook}")
+    if not os.access("/dev/agnocast", os.R_OK | os.W_OK):
+        raise RuntimeError("Tests require access to /dev/agnocast")
+
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("AGNOCAST_RMW_", "RMW_AGNOCAST_", "CHECK_", "FAIL_ALLOC"))}
+    env.update(RMW_IMPLEMENTATION="rmw_agnocast", LD_PRELOAD=hook,
+               ROS_DISABLE_LOANED_MESSAGES="1",
+               LD_LIBRARY_PATH=os.pathsep.join(filter(None, [library_dir, env.get("LD_LIBRARY_PATH")])))
+    name = f"/contract_{os.getpid()}"
+    children = []
+
+    def start(*args, **overrides):
+        child = subprocess.Popen([probe, *args], env={**env, **overrides})
+        children.append(child)
+        return child
+
+    def check(child):
+        status = child.wait(timeout=35)
+        if status:
+            raise subprocess.CalledProcessError(status, child.args)
+
+    def marker(path):
+        deadline = time.monotonic() + 18
+        while not Path(path).exists():
+            for child in children:
+                if child.poll() is not None:
+                    raise RuntimeError(f"{child.args} exited {child.returncode} before {path}")
+            if time.monotonic() >= deadline:
+                raise TimeoutError(path)
+            time.sleep(0.01)
+
+    try:
+        if case.startswith("topic_"):
+            if case == "topic_loan":
+                env.update(CHECK_NATIVE_LOAN="1", ROS_DISABLE_LOANED_MESSAGES="0")
+            elif case == "topic_batch":
+                env["CHECK_BATCH"] = "1"
+            if case == "topic_domain":
+                other = (int(env.get("ROS_DOMAIN_ID", "0")) + 1) % 101
+                isolated = start("isolated", name, ROS_DOMAIN_ID=str(other))
+                marker("listening")
+            reader = start("reader", name)
+            check(start("writer", name))
+            check(reader)
+            if case == "topic_domain":
+                check(isolated)
+        elif case == "concurrent_clients":
+            server = start("server", name)
+            first = start("first", name)
+            check(start("second", name))
+            check(first)
+            server.send_signal(signal.SIGINT)
+            check(server)
+        elif case == "lease":
+            server = start("server")
+            client = start("client")
+            marker("stop-ready")
+            server.send_signal(signal.SIGSTOP)
+            marker("expired")
+            server.send_signal(signal.SIGCONT)
+            marker("kill-ready")
+            server.kill()
+            if server.wait(timeout=3) != -signal.SIGKILL:
+                raise RuntimeError("Server exited before the crash test")
+            check(client)
+        elif case == "rosout":
+            writer = start("writer", os.getcwd())
+            marker("published")
+            check(start("reader", os.getcwd()))
+            check(writer)
+        elif case in ("topics", "best_available"):
+            check(start(case))
+        elif case == "cloud_lifetime":
+            env.update(AGNOCAST_RMW_HOST_VIEW="1", AGNOCAST_RMW_HOST_LOAN="1",
+                       ROS_DISABLE_LOANED_MESSAGES="0")
+            check(start(name))
+        elif case in ("graph_api", "deadline"):
+            check(start(name))
+        elif case.startswith("poll_"):
+            env["AGNOCAST_RMW_POLL_TOPIC"] = name
+            if case != "poll_default":
+                env["AGNOCAST_RMW_REUSE_WAIT_FD"] = "1" if case == "poll_reuse" else "drain"
+            check(start())
+        elif case.startswith(("direct_", "background_")):
+            if case.startswith("direct_"):
+                env["AGNOCAST_RMW_POLL_TOPIC"] = "/failure"
+            if case.endswith("_bad_alloc"):
+                env["FAIL_ALLOC"] = "1"
+            check(start())
+        else:
+            raise ValueError(case)
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+    return 0
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as directory:
+        os.chdir(directory)
+        sys.exit(run(*sys.argv[1:]))
