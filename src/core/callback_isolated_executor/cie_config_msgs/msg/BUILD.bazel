@@ -1,0 +1,13 @@
+load("@rosidl_default_generators//:defs.bzl", "ros_message")
+
+package(default_visibility = ["//visibility:public"])
+
+ros_message(
+    name = "CallbackGroupInfo",
+    src = "CallbackGroupInfo.msg",
+)
+
+ros_message(
+    name = "NonRosThreadInfo",
+    src = "NonRosThreadInfo.msg",
+)

@@ -586,6 +586,12 @@ local_path_override(
 )
 
 # Core source modules.
+bazel_dep(name = "cie_config_msgs")
+local_path_override(
+    module_name = "cie_config_msgs",
+    path = "src/core/callback_isolated_executor/cie_config_msgs",
+)
+
 bazel_dep(name = "agnocast_cie_config_msgs")
 local_path_override(
     module_name = "agnocast_cie_config_msgs",

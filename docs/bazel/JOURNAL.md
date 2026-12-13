@@ -39177,3 +39177,13 @@ the hook and IPC tests above passed again. From src/rmw_agnocast_gateway
 inside the middleware subtree, `python3 -m unittest discover -s test` passed
 four gateway unit tests. Network forwarding and the standalone CIE executable
 still need Bazel integration and behavior checks.
+
+## Phase 9.24.2 — Standalone CIE configuration messages (2026-12-13)
+
+The standalone executor and configurator share the CallbackGroupInfo and
+NonRosThreadInfo messages. Declare both with ros_message, pass their two
+targets to default_generators, and add the package to the root interface
+collection. The package has no other message dependencies or behavioral tests.
+On linux-x86_64 the C++ shared type support, Python bindings, and complete
+ament_package targets built for @cie_config_msgs. The executor launch test
+uses CallbackGroupInfo to observe the worker thread assigned to each group.

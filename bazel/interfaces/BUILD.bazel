@@ -14,6 +14,7 @@ ros_interface_set(
         ),
         ros_interface_package("@autoware_adapi_version_msgs//:cc", "@autoware_adapi_version_msgs//:cc_shared"),
         ros_interface_package("@agnocast_cie_config_msgs//:cc", "@agnocast_cie_config_msgs//:cc_shared"),
+        ros_interface_package("@cie_config_msgs//:cc", "@cie_config_msgs//:cc_shared"),
         ros_interface_package("@autoware_common_msgs//:cc", "@autoware_common_msgs//:cc_shared"),
         ros_interface_package("@autoware_control_msgs//:cc", "@autoware_control_msgs//:cc_shared"),
         ros_interface_package("@autoware_control_performance_analysis//:cc", "@autoware_control_performance_analysis//:cc_shared"),
