@@ -31,7 +31,7 @@ int acquire(const GatewayCommand & cmd, bool & automatic)
 {
   std::vector<char *> env;
   for (const auto & entry : cmd.environment) env.push_back(const_cast<char *>(entry.c_str()));
-  char capability[] = "AGNOCAST_GATEWAY_RECOVERY_LEASE=1";
+  char capability[] = "RMW_AGNOCAST_GATEWAY_RECOVERY_LEASE=1";
   env.push_back(capability);
   env.push_back(nullptr);
   int lease[2];
@@ -129,7 +129,7 @@ bool rmw_agnocast::join_gateway(Context & context, size_t domain)
     GatewayCommand cmd{program.string(), config, std::to_string(domain), {}};
     for (auto p = environ; *p; ++p)
       if (std::string_view(*p).find("LD_PRELOAD=") != 0 &&
-          std::string_view(*p).find("AGNOCAST_GATEWAY_RECOVERY_LEASE=") != 0)
+          std::string_view(*p).find("RMW_AGNOCAST_GATEWAY_RECOVERY_LEASE=") != 0)
         cmd.environment.emplace_back(*p);
     bool automatic = false;
     context.gateway_lease = acquire(cmd, automatic);

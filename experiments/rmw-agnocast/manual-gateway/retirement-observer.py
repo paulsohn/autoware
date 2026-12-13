@@ -32,7 +32,7 @@ while not Path(stop).exists():
             gid = bytes(info.endpoint_gid).hex()
             identities[gid] = info.node_name
             if side == "host" and gid not in seen:
-                pid = int(info.node_name.removeprefix("manual_gateway_destination_"))
+                pid = int(info.node_name.removeprefix("rmw_agnocast_gateway_destination_"))
                 seen.add(gid)
                 try:
                     fd = os.pidfd_open(pid)

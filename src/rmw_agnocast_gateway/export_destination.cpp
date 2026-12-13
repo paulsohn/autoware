@@ -40,7 +40,7 @@ int run(int argc, char ** argv)
   const bool lazy = std::string(argv[5]) == "lazy";
   rclcpp::init(0, nullptr);
   auto node =
-    std::make_shared<rclcpp::Node>("manual_gateway_destination_" + std::to_string(getpid()));
+    std::make_shared<rclcpp::Node>("rmw_agnocast_gateway_destination_" + std::to_string(getpid()));
   rclcpp::QoS qos(std::stoul(argv[3]));
   if (std::string(argv[4]) == "best_effort") qos.best_effort();
   auto pub = node->create_generic_publisher(topic, type, qos);
@@ -72,7 +72,7 @@ int run(int argc, char ** argv)
   };
   auto timer = node->create_wall_timer(50ms, demand);
   executor.add_node(node);
-  const char * fd = std::getenv("AGNOCAST_ENDPOINT_READY_FD");
+  const char * fd = std::getenv("RMW_AGNOCAST_ENDPOINT_READY_FD");
   if (!fd) throw std::runtime_error("missing gateway readiness descriptor");
   int ready = std::stoi(fd);
   if (write(ready, "+", 1) != 1) return 2;

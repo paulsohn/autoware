@@ -1,30 +1,14 @@
-"""Public route-file formats and conversion to validated CLI arguments."""
-import sys
+"""Convert a gateway deployment into validated per-route CLI arguments."""
 
 
-def route_arguments(config):
-    """Translate the public file schema into the same validated route as a manual launch."""
-    if isinstance(config, list) and all(isinstance(word, str) for word in config):
-        print("Deprecated gateway argument array; migrate to a JSON route object", file=sys.stderr)
-        return config
-    if not isinstance(config, dict):
-        raise ValueError("expected a JSON route object")
-    required = ("direction", "type", "source", "destination", "heaphook", "network_rmw")
-    unknown = config.keys() - {*required, "always_on", "qos"}
-    if unknown:
-        raise ValueError(f"unknown route fields: {', '.join(sorted(unknown))}")
-    for key in required:
-        if not isinstance(config.get(key), str) or not config[key] or config[key].startswith("-"):
-            raise ValueError(f"{key} requires a nonempty route value")
-    words = [config[key] for key in ("direction", "type", "source", "destination")]
-    words.append("--heaphook=" + config["heaphook"])
-    words.append("--network-rmw=" + config["network_rmw"])
-    always_on = config.get("always_on", False)
-    if not isinstance(always_on, bool):
-        raise ValueError("always_on requires a boolean")
-    if always_on:
-        words.append("--always-on")
-    qos = config.get("qos", {})
+def _route_value(key, value):
+    if not isinstance(value, str) or not value or value.startswith("-"):
+        raise ValueError(f"{key} requires a nonempty route value")
+    return value
+
+
+def _qos_arguments(qos):
+    words = []
     if not isinstance(qos, dict) or qos.keys() - {"depth", "input_reliability", "output_reliability"}:
         raise ValueError("qos accepts depth, input_reliability and output_reliability")
     for key, value in qos.items():
@@ -38,21 +22,19 @@ def route_arguments(config):
 
 
 def configured_routes(config):
-    if not isinstance(config, dict) or not ({"exports", "imports", "dynamic_discovery"} & config.keys()):
-        return [route_arguments(config)]
+    """Accept only the deployment schema, including for a single fixed topic."""
+    if not isinstance(config, dict):
+        raise ValueError("expected a JSON deployment object with dynamic_discovery")
     if type(config.get("dynamic_discovery")) is not bool:
         raise ValueError("dynamic_discovery requires an explicit true or false")
     unknown = config.keys() - {"dynamic_discovery", "discovery_namespace", "exports", "imports", "network_rmw", "heaphook", "qos"}
     if unknown:
         raise ValueError(f"unknown deployment fields: {sorted(unknown)}")
-    defaults = {k: config[k] for k in ("network_rmw", "heaphook") if k in config}
+    network = _route_value("network_rmw", config.get("network_rmw"))
+    hook = _route_value("heaphook", config.get("heaphook"))
     base_qos = config.get("qos", {})
-    if not isinstance(base_qos, dict):
-        raise ValueError("deployment qos must be an object")
-    if config["dynamic_discovery"]:
-        # Validate discovery defaults even when no fixed routes were supplied.
-        route_arguments(dict(defaults, direction="export", source="/probe", destination="/probe",
-                             type="?", qos=base_qos))
+    # Discovery-only deployments have no fixed route to validate the defaults.
+    _qos_arguments(base_qos)
     namespace = config.get("discovery_namespace", "/")
     if not isinstance(namespace, str) or not namespace.startswith("/") or "//" in namespace:
         raise ValueError("discovery_namespace must be an absolute ROS namespace")
@@ -70,13 +52,19 @@ def configured_routes(config):
             qos = entry.get("qos", {})
             if not isinstance(qos, dict):
                 raise ValueError("route qos must be an object")
-            local = entry["topic"]
-            network = entry.get(remap_key, local)
-            source, destination = (local, network) if direction == "export" else (network, local)
-            routes.append(route_arguments(dict(defaults, direction=direction,
-                source=source, destination=destination,
-                type=entry.get("type","?"), always_on=entry.get("always_on",False),
-                qos={**base_qos, **qos})))
+            local = _route_value("topic", entry["topic"])
+            remote = _route_value(remap_key, entry.get(remap_key, local))
+            source, destination = (local, remote) if direction == "export" else (remote, local)
+            msg_type = _route_value("type", entry.get("type", "?"))
+            words = [direction, msg_type, source, destination,
+                     "--heaphook=" + hook, "--network-rmw=" + network]
+            always_on = entry.get("always_on", False)
+            if not isinstance(always_on, bool):
+                raise ValueError("always_on requires a boolean")
+            if always_on:
+                words.append("--always-on")
+            words.extend(_qos_arguments({**base_qos, **qos}))
+            routes.append(words)
     if not routes and not config["dynamic_discovery"]:
         raise ValueError("configure at least one export or import")
     return routes

@@ -37,7 +37,7 @@ int main(int argc, char ** argv)
   const bool lazy = std::string(argv[5]) == "lazy";
   rclcpp::init(0, nullptr);
   auto node =
-    std::make_shared<rclcpp::Node>("manual_gateway_destination_" + std::to_string(getpid()));
+    std::make_shared<rclcpp::Node>("rmw_agnocast_gateway_destination_" + std::to_string(getpid()));
   rclcpp::QoS qos(std::stoul(argv[3]));
   if (std::string(argv[4]) == "best_effort") qos.best_effort();
   auto pub = node->create_generic_publisher(topic, type, qos);
@@ -60,7 +60,7 @@ int main(int argc, char ** argv)
     std::cout << "destination demand=" << value << " topic=" << topic << std::endl;
   };
   auto timer = lazy ? node->create_wall_timer(50ms, demand) : nullptr;
-  int ready = std::stoi(std::getenv("AGNOCAST_ENDPOINT_READY_FD"));
+  int ready = std::stoi(std::getenv("RMW_AGNOCAST_ENDPOINT_READY_FD"));
   if (write(ready, "+", 1) != 1) return 2;
   close(ready);
   std::cout << "cpp destination ready type=" << type << std::endl;

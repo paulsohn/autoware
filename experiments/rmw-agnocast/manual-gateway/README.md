@@ -92,7 +92,7 @@ One file describes the topics a participating context should bridge. Set `RMW_AG
 
 Provide `type` when a destination must be advertised before a source publisher starts. Otherwise the source worker checks publisher endpoint types and activates once it sees exactly one distinct type. A missing or ambiguous type leaves that route pending; other routes can run and application initialization can finish. Discovery binds the type for the current owner lifetime. Install the interfaces on both workers. Volatile traffic sent before activation can be lost.
 
-Set `network_rmw` and `heaphook` once for the group. The network selection is required. An optional top-level `qos` object supplies defaults such as `{"depth":20,"input_reliability":"best_effort","output_reliability":"reliable"}`. A route's `qos` object overrides individual fields. An export can set `always_on` to keep its subscription armed without network readers. The earlier single-route object and legacy argument-array files remain readable.
+Set `network_rmw` and `heaphook` once for the group. The network selection is required. An optional top-level `qos` object supplies defaults such as `{"depth":20,"input_reliability":"best_effort","output_reliability":"reliable"}`. A route's `qos` object overrides individual fields. An export can set `always_on` to keep its subscription armed without network readers. Use the same deployment object for a single topic, with one entry under `exports` or `imports`.
 
 For an operator-managed group use the same file:
 
@@ -104,7 +104,7 @@ One supervisor owns the complete group and starts two worker processes per route
 
 ### Discover a peer Agnocast application
 
-Set `dynamic_discovery` explicitly in each grouped JSON file. Use the JSON boolean `false` to run only the listed routes. Use `true` on both native islands to add same-name routes when a native publisher and a compatible native subscriber appear. The option takes effect when starting the gateway. Existing grouped files need the new field. Legacy single-route files and positional commands remain static.
+Set `dynamic_discovery` explicitly in each grouped JSON file. Use the JSON boolean `false` to run only the listed routes. Use `true` on both native islands to add same-name routes when a native publisher and a compatible native subscriber appear. The option takes effect when starting the gateway. Positional commands always configure a single static route.
 
 For example, use the following discovery-only file on both sides after setting the absolute hook path for each host. Select the same network RMW and domain and a reachable network interface or Zenoh router.
 

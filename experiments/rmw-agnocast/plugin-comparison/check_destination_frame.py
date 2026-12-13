@@ -17,7 +17,7 @@ for name, frame, expected in (
     with local, peer:
         process = subprocess.Popen([worker, "sensor_msgs/msg/LaserScan", "/frame_check", "10",
                                     "reliable", "always"], stdin=peer, pass_fds=(w,),
-                                   env=dict(os.environ, AGNOCAST_ENDPOINT_READY_FD=str(w),
+                                   env=dict(os.environ, RMW_AGNOCAST_ENDPOINT_READY_FD=str(w),
                                             RMW_IMPLEMENTATION="rmw_cyclonedds_cpp"))
         os.close(w)
         try:

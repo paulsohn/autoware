@@ -41,7 +41,7 @@ def snapshot(node, prefix):
                              (DiscoveryEndpoint.SUBSCRIPTION, node.get_subscriptions_info_by_topic)):
             for info in lookup(topic):
                 qos = info.qos_profile
-                if (info.node_name.startswith(("manual_gateway_", "gateway_discovery_"))
+                if (info.node_name.startswith(("rmw_agnocast_gateway_", "gateway_discovery_"))
                         or qos.durability != DurabilityPolicy.VOLATILE
                         or qos.reliability not in (ReliabilityPolicy.RELIABLE, ReliabilityPolicy.BEST_EFFORT)):
                     continue

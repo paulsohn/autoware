@@ -32,7 +32,7 @@ if role:
     (out/(role+"-ready")).touch()
     wait_for((out/("send-"+role)).exists)
     wait_for(pub.get_subscription_count)
-    fault = out.name in ("crash","manual-stop","legacy")
+    fault = out.name in ("crash","manual-stop")
     if fault:
         start=float((out/"epoch").read_text()) + (.025 if role=="b" else 0)
     for n in range(120 if fault else 20):
@@ -53,9 +53,11 @@ from std_msgs.msg import String
 gateway = os.environ["TEST_GATEWAY_EXECUTABLE"]
 hook = os.environ["TEST_HEAPHOOK"]
 route = ["export","std_msgs/msg/String","/ownership/input","/ownership/output","--network-rmw","rmw_cyclonedds_cpp","--heaphook",hook]
-config_object=dict(network_rmw="rmw_cyclonedds_cpp",direction="export",type="std_msgs/msg/String",source="/ownership/input",destination="/ownership/output",heaphook=hook)
+config_object = dict(
+    dynamic_discovery=False, network_rmw="rmw_cyclonedds_cpp", heaphook=hook,
+    exports=[dict(topic="/ownership/input", remap_to="/ownership/output", type="std_msgs/msg/String")])
 out.mkdir()
-(out/"route.json").write_text(json.dumps(route if os.getenv("TEST_OWNER_CRASH")=="legacy" else config_object))
+(out/"route.json").write_text(json.dumps(config_object))
 rclpy.init()
 node = rclpy.create_node("cyclone_witness")
 received = []
@@ -148,10 +150,10 @@ for mode in ((fault_mode,) if fault_mode else ("auto","manual")):
             os.close(owner_fd)
             def owners():
                 return [int(i) for k in apps for i in re.findall(r"owner pid=(\d+)",(case/(k+".log")).read_text())]
-            if mode in ("legacy","manual-stop"):
+            if mode == "manual-stop":
                 spin_until(lambda:all((case/("published-"+k)).exists() for k in labels))
                 spin_until(lambda:sub.get_publisher_count()==0)
-                assert len(owners())==(1 if mode=="legacy" else 0)
+                assert not owners()
                 assert not any(int(m.split("-")[1])>=100 for m in received)
                 print(f"{mode} both publishers completed; no replacement; delivered={len(received)}/240",flush=True)
                 continue

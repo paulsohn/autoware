@@ -91,15 +91,17 @@ for backend in ("cyclonedds","zenoh"):
             case.mkdir()
             args=json.loads((examples/(backend+".json")).read_text())
             entry=args[direction+"s"][0]
-            entry["type"]="sensor_msgs/msg/"+kind if kind=="PointCloud2" else "std_msgs/msg/String"
+            msg_type = "sensor_msgs/msg/"+kind if kind=="PointCloud2" else "std_msgs/msg/String"
             if direction=="import":
                 source, destination = entry["remap_from"], entry["topic"]
             else:
                 source, destination = entry["topic"], entry["remap_to"]
             args["heaphook"]=os.environ["TEST_HEAPHOOK"]
-            (case/"witness.json").write_text(json.dumps(dict(type=entry["type"],source=source,destination=destination)))
+            (case/"witness.json").write_text(json.dumps(dict(type=msg_type,source=source,destination=destination)))
             if inferred:
-                del entry["type"]
+                entry.pop("type", None)
+            else:
+                entry["type"] = msg_type
             config=case/"route.json"
             config.write_text(json.dumps(args))
             network=args["network_rmw"]
@@ -120,6 +122,14 @@ for backend in ("cyclonedds","zenoh"):
                 assert str(exe).encode() in argv and b"--automatic-group" in argv, argv
                 other=endpoint(remote,peer)
                 assert other.wait(timeout=20)==0
+                # Check isolation on the live gateway endpoint, not the application or network peer.
+                worker = "source" if direction == "export" else "destination"
+                pattern = rf"ready role={worker} rmw=rmw_agnocast type={re.escape(msg_type)} pid=(\d+)"
+                match = re.search(pattern, (case/(local+".log")).read_text())
+                assert match, pattern
+                maps = Path(f"/proc/{match[1]}/maps").read_text()
+                assert "librmw_agnocast.so" in maps
+                assert "libddsc.so" not in maps and "librmw_cyclonedds_cpp.so" not in maps
                 if direction=="export":
                     wait(lambda:"source idle" in (case/(local+".log")).read_text())
                 (case/"finish").touch()
