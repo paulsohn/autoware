@@ -14,10 +14,20 @@ namespace endpoints __attribute__((visibility("hidden")))
 struct Reader;
 using Loan = agnocast::ipc_shared_ptr<const void>;
 
-/// Open the resolved writer route and keep its native resources alive with the publisher.
-std::shared_ptr<agnocast::TypeErasedPublisher> open_publisher(
-  const rmw_node_t & owner, const std::string & route, const std::string & type,
-  const rclcpp::QoS & qos);
+/// Own one native publisher for the lifetime of its RMW writer.
+class TransportWriter
+{
+  // Members are destroyed in reverse order. The publisher borrows this node.
+  std::shared_ptr<agnocast::Node> node_;
+
+public:
+  agnocast::TypeErasedPublisher publisher;
+
+  /// Register the resolved writer route on a private native node.
+  TransportWriter(
+    const rmw_node_t & owner, const std::string & route, const std::string & type,
+    const rclcpp::QoS & qos);
+};
 
 /// Manage native subscriptions independently of the RMW queue and ROS callback policy.
 class TransportReader

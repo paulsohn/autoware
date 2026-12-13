@@ -105,7 +105,7 @@ struct QueuedSample
 };
 struct Writer : Endpoint
 {
-  std::shared_ptr<agnocast::TypeErasedPublisher> native;
+  TransportWriter transport;
   rmw_gid_t gid{};
   std::mutex send_mutex;
   uint64_t sequence{};

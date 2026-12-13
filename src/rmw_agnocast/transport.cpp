@@ -21,23 +21,6 @@ std::shared_ptr<agnocast::Node> make_node(const rmw_node_t & owner)
   return std::make_shared<agnocast::Node>(owner.name, owner.namespace_, options);
 }
 
-struct PublisherRegistration
-{
-  std::shared_ptr<agnocast::Node> node;
-  agnocast::TypeErasedPublisher publisher;
-
-  /// Construct the node first so it outlives the publisher, even on partial initialization.
-  PublisherRegistration(
-    const rmw_node_t & owner, const std::string & route, const std::string & type,
-    const rclcpp::QoS & qos)
-  : node(make_node(owner)),
-    publisher(
-      node.get(), route, type, qos, {},
-      agnocast::PublisherRole::AgnocastOnly)
-  {
-  }
-};
-
 class PollSubscription : public agnocast::Subscription<void>
 {
 public:
@@ -92,13 +75,12 @@ void PollExecutor::acquire()
 
 }  // namespace
 
-std::shared_ptr<agnocast::TypeErasedPublisher> open_publisher(
+TransportWriter::TransportWriter(
   const rmw_node_t & owner, const std::string & route, const std::string & type,
   const rclcpp::QoS & qos)
+: node_(make_node(owner)),
+  publisher(node_.get(), route, type, qos, {}, agnocast::PublisherRole::AgnocastOnly)
 {
-  auto registration = std::make_shared<PublisherRegistration>(owner, route, type, qos);
-  // Alias the publisher so its node stays alive without another control block.
-  return {registration, &registration->publisher};
 }
 
 struct TransportReader::Registrations

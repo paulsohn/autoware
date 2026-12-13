@@ -195,11 +195,12 @@ bool Writer::owns_payload(const std::vector<uint8_t> & bytes, const void * loan)
 agnocast::ipc_shared_ptr<void> Writer::borrow()
 {
   auto loan =
-    native->borrow_loaned_message(std::max(members->size_of_, wire_size()) + sizeof(SampleHeader));
+    transport.publisher.borrow_loaned_message(
+      std::max(members->size_of_, wire_size()) + sizeof(SampleHeader));
   try {
     members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
   } catch (...) {
-    native->cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
     throw;
   }
   return loan;
@@ -207,11 +208,11 @@ agnocast::ipc_shared_ptr<void> Writer::borrow()
 
 void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
 {
-  auto loan = native->borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+  auto loan = transport.publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
   try {
     new (loan.get()) std::vector<uint8_t>(bytes.buffer, bytes.buffer + bytes.buffer_length);
   } catch (...) {
-    native->cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
     throw;
   }
   send(std::move(loan));
@@ -221,14 +222,15 @@ void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
 template<class Message>
 static void send_cloud(Writer & writer, const Message & cloud)
 {
-  auto loan = writer.native->borrow_loaned_message(writer.wire_size() + sizeof(SampleHeader));
+  auto loan =
+    writer.transport.publisher.borrow_loaned_message(writer.wire_size() + sizeof(SampleHeader));
   HostCloud * wire = nullptr;
   try {
     wire = new (loan.get()) HostCloud(cloud);
     if (const char * path = std::getenv("AGNOCAST_VIEW_ADDRESS_FILE"))
       std::ofstream(path) << reinterpret_cast<uintptr_t>(wire->bytes.data());
   } catch (...) {
-    writer.native->cancel_message(std::move(loan), [wire](void * p) {
+    writer.transport.publisher.cancel_message(std::move(loan), [wire](void * p) {
       if (wire) wire->~HostCloud();
       ::operator delete(p);
     });
@@ -262,7 +264,7 @@ void Writer::destroy(void * p)
 
 void Writer::cancel(agnocast::ipc_shared_ptr<void> && loan)
 {
-  native->cancel_message(std::move(loan), [this](void * p) {
+  transport.publisher.cancel_message(std::move(loan), [this](void * p) {
     members->fini_function(p);
     ::operator delete(p);
   });
@@ -282,7 +284,7 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
     if (duration < INT64_MAX - now) header.expiry = now + duration;
   }
   std::memcpy(static_cast<char *>(loan.get()) + wire_size(), &header, sizeof(header));
-  native->publish(std::move(loan), [this](void * p) { destroy(p); });
+  transport.publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
   if (deadline) deadline->sample();
 }
 
@@ -299,11 +301,11 @@ Writer::Writer(
   const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
   const rmw_qos_profile_t & q, const rmw_publisher_options_t & options, bool rpc)
 : Endpoint(owner, ts, name, q, rpc),
-  native(open_publisher(
+  transport(
     *owner,
     route + (qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE ? "/r" : "/b") +
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
-    type, ros_qos()))
+    type, ros_qos())
 {
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))

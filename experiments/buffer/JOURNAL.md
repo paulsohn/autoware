@@ -8808,3 +8808,24 @@ The 108,911 points matched a different allowed sensor ordering (CRC
 An unchanged retry matched the reference and is used in the table.
 Keep this separate from the timing conclusion. No native class duplication
 or allocator override was retained.
+
+#### Final writer ownership
+
+Writer owns TransportWriter by value. Its publisher is a direct member
+and is destroyed before the private node returned by the existing
+factory. Remove the aliasing shared pointer and its separately allocated
+registration. Keep native construction in the transport files because
+the IPC prototype uses a node name in place of the native node pointer.
+Reader registrations still have a separate lifetime for retained views.
+
+Repeat the Release build and stripped checks above on the final package.
+All 97 RMW entry points matched production. The topic, cloud, loan,
+RPC, QoS and six direct polling cases passed. Dynamic loading delivered
+78 raw and 59 expected cropped clouds with 63.5 ms shutdown. The eight
+gateway cases delivered 20/20 each. Repeat the forward coarse paired
+C++ road case with default allocator settings and no instrumentation.
+All 285 frame signatures matched production, including 855 synchronizer
+views without input copies and successful MCAP readback. Readable
+median/p95 was 2.863/5.965 ms, copied 3.029/6.439 ms. This single run
+checks functionality. Its container peak reached the 1900 MiB cap and
+does not establish memory headroom or a change in default latency.
