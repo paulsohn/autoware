@@ -32,7 +32,7 @@ void increment_borrowed_publisher_num()
 void decrement_borrowed_publisher_num()
 {
   if (borrowed_publisher_num == 0) {
-    RCLCPP_ERROR(
+    RCUTILS_LOG_ERROR_NAMED(
       logger,
       "The number of publish() called exceeds the number of borrow_loaned_message() called.");
     close(agnocast_fd);
@@ -42,14 +42,14 @@ void decrement_borrowed_publisher_num()
 }
 
 TypeErasedPublisher::TypeErasedPublisher(
-  const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos)
+  const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos)
 : topic_name_(topic)
 {
   ioctl_add_publisher_args args{};
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   args.node_name = {node_name.c_str(), node_name.size()};
   args.qos_depth = ipc_depth(qos);
-  args.qos_is_transient_local = qos.durability() == rclcpp::DurabilityPolicy::TransientLocal;
+  args.qos_is_transient_local = qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL;
   if (ioctl(agnocast_fd, AGNOCAST_ADD_PUBLISHER_CMD, &args) < 0) {
     throw std::system_error(errno, std::generic_category(), "register IPC publisher");
   }
@@ -62,7 +62,7 @@ TypeErasedPublisher::~TypeErasedPublisher()
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   args.publisher_id = id_;
   if (ioctl(agnocast_fd, AGNOCAST_REMOVE_PUBLISHER_CMD, &args) < 0) {
-    RCLCPP_ERROR(logger, "remove IPC publisher: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "remove IPC publisher: %s", strerror(errno));
   }
 }
 
@@ -74,7 +74,7 @@ ioctl_publish_msg_args TypeErasedPublisher::publish_core(uint64_t msg_virtual_ad
   publish_msg_args.msg_virtual_address = msg_virtual_address;
 
   if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD, &publish_msg_args) < 0) {
-    RCLCPP_ERROR(logger, "AGNOCAST_PUBLISH_MSG_CMD failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_PUBLISH_MSG_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }
@@ -89,7 +89,7 @@ uint32_t TypeErasedPublisher::get_subscription_count() const
   union ioctl_get_subscriber_num_args args = {};
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   if (ioctl(agnocast_fd, AGNOCAST_GET_SUBSCRIBER_NUM_CMD, &args) < 0) {
-    RCLCPP_ERROR(logger, "AGNOCAST_GET_SUBSCRIBER_NUM_CMD failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_SUBSCRIBER_NUM_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }

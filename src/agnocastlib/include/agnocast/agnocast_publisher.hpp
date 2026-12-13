@@ -13,7 +13,7 @@ class TypeErasedPublisher final
 public:
   /// Register a resolved topic and its owning ROS node.
   TypeErasedPublisher(
-    const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos);
+    const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos);
   ~TypeErasedPublisher();
   TypeErasedPublisher(const TypeErasedPublisher &) = delete;
   TypeErasedPublisher & operator=(const TypeErasedPublisher &) = delete;
@@ -28,7 +28,7 @@ public:
   void cancel_message(ipc_shared_ptr<void> && message, Deleter && deleter)
   {
     if (!message || !message.matches_topic(topic_name_)) {
-      RCLCPP_ERROR(logger, "Invalid message to cancel.");
+      RCUTILS_LOG_ERROR_NAMED(logger, "Invalid message to cancel.");
       close(agnocast_fd);
       exit(EXIT_FAILURE);
     }
@@ -49,7 +49,7 @@ public:
   void publish(ipc_shared_ptr<void> && message, Deleter && deleter)
   {
     if (!message || !message.matches_topic(topic_name_)) {
-      RCLCPP_ERROR(logger, "Invalid message to publish.");
+      RCUTILS_LOG_ERROR_NAMED(logger, "Invalid message to publish.");
       close(agnocast_fd);
       exit(EXIT_FAILURE);
     }

@@ -8,7 +8,7 @@
 namespace agnocast
 {
 IpcSubscription::IpcSubscription(
-  const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos,
+  const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos,
   bool ignore_local)
 : topic_name_(topic)
 {
@@ -16,8 +16,8 @@ IpcSubscription::IpcSubscription(
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   args.node_name = {node_name.c_str(), node_name.size()};
   args.qos_depth = ipc_depth(qos);
-  args.qos_is_transient_local = qos.durability() == rclcpp::DurabilityPolicy::TransientLocal;
-  args.qos_is_reliable = qos.reliability() == rclcpp::ReliabilityPolicy::Reliable;
+  args.qos_is_transient_local = qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL;
+  args.qos_is_reliable = qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE;
   args.ignore_local_publications = ignore_local;
 
   // A late joiner must probe retained history even if the publisher stays idle.
@@ -40,7 +40,7 @@ IpcSubscription::~IpcSubscription()
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   args.subscriber_id = id_;
   if (ioctl(agnocast_fd, AGNOCAST_REMOVE_SUBSCRIBER_CMD, &args) < 0) {
-    RCLCPP_ERROR(logger, "remove IPC subscription: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "remove IPC subscription: %s", strerror(errno));
   }
   close(notify_eventfd_);
 }
@@ -50,7 +50,7 @@ uint32_t IpcSubscription::get_publisher_count() const
   ioctl_get_publisher_num_args args{};
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   if (ioctl(agnocast_fd, AGNOCAST_GET_PUBLISHER_NUM_CMD, &args) < 0) {
-    RCLCPP_ERROR(logger, "AGNOCAST_GET_PUBLISHER_NUM_CMD failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_PUBLISHER_NUM_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }

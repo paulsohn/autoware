@@ -48,7 +48,7 @@ void * map_area(
   int shm_fd = shm_open(shm_name.c_str(), oflag, shm_mode);
   if (shm_fd == -1) {
     const int open_errno = errno;
-    RCLCPP_ERROR(
+    RCUTILS_LOG_ERROR_NAMED(
       logger, "shm_open failed: %s (pool=%s operation=%s caller_pid=%d)", strerror(open_errno),
       shm_name.c_str(), writable ? "create" : "open", static_cast<int>(getpid()));
     close(agnocast_fd);
@@ -73,7 +73,7 @@ void * map_area(
 
   if (writable) {
     if (ftruncate(shm_fd, static_cast<off_t>(shm_size)) == -1) {
-      RCLCPP_ERROR(logger, "ftruncate failed: %s", strerror(errno));
+      RCUTILS_LOG_ERROR_NAMED(logger, "ftruncate failed: %s", strerror(errno));
       cleanup_shm_fd();
       close(agnocast_fd);
       return nullptr;
@@ -81,7 +81,7 @@ void * map_area(
 
     const int new_shm_mode = 0444;
     if (fchmod(shm_fd, new_shm_mode) == -1) {
-      RCLCPP_ERROR(logger, "fchmod failed: %s", strerror(errno));
+      RCUTILS_LOG_ERROR_NAMED(logger, "fchmod failed: %s", strerror(errno));
       cleanup_shm_fd();
       close(agnocast_fd);
       return nullptr;
@@ -94,7 +94,7 @@ void * map_area(
     0);
 
   if (ret == MAP_FAILED) {
-    RCLCPP_ERROR(logger, "mmap failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "mmap failed: %s", strerror(errno));
     cleanup_shm_fd();
     close(agnocast_fd);
     return nullptr;
@@ -123,7 +123,7 @@ void map_read_only_area(const pid_t pid, const uint64_t shm_addr, const uint64_t
   union ioctl_add_process_args add_process_args = {};
   add_process_args.role = PROCESS_ROLE_UNLINK_DAEMON;
   if (ioctl(agnocast_fd, AGNOCAST_ADD_PROCESS_CMD, &add_process_args) < 0) {
-    RCLCPP_ERROR(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }
@@ -140,7 +140,7 @@ void map_read_only_area(const pid_t pid, const uint64_t shm_addr, const uint64_t
     struct ioctl_get_exit_process_args get_exit_process_args = {};
     do {
       if (ioctl(agnocast_fd, AGNOCAST_GET_EXIT_PROCESS_CMD, &get_exit_process_args) < 0) {
-        RCLCPP_ERROR(logger, "AGNOCAST_GET_EXIT_PROCESS_CMD failed: %s", strerror(errno));
+        RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_EXIT_PROCESS_CMD failed: %s", strerror(errno));
         close(agnocast_fd);
         exit(EXIT_FAILURE);
       }
@@ -251,12 +251,12 @@ bool is_version_consistent(
     parse_semver(static_cast<const char *>(&kmod_version.ret_version[0]), &kmod_ver);
 
   if (!parse_lib_result || !parse_heaphook_result || !parse_kmod_result) {
-    RCLCPP_ERROR(logger, "Failed to parse one or more version strings");
+    RCUTILS_LOG_ERROR_NAMED(logger, "Failed to parse one or more version strings");
     return false;
   }
 
   if (!compare_to_patch_version(&lib_ver, &heaphook_ver)) {
-    RCLCPP_ERROR(
+    RCUTILS_LOG_ERROR_NAMED(
       logger,
       "Agnocast Heaphook and Agnocastlib versions must match exactly: Major, Minor, and Patch "
       "versions must all be identical. (agnocast-heaphook(%d.%d.%d), agnocast(%d.%d.%d))",
@@ -266,7 +266,7 @@ bool is_version_consistent(
   }
 
   if (!compare_to_minor_version(&lib_ver, &kmod_ver)) {
-    RCLCPP_ERROR(
+    RCUTILS_LOG_ERROR_NAMED(
       logger,
       "Agnocast Kernel Module and Agnocastlib must be compatible: Major and Minor versions must "
       "match. (agnocast-kmod(%d.%d.%d), agnocast(%d.%d.%d))",
@@ -281,7 +281,7 @@ bool is_version_consistent(
 static void spawn_unlink_daemon()
 {
   auto fail = [](const char * err_fmt) {
-    RCLCPP_ERROR(logger, err_fmt, strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, err_fmt, strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   };
@@ -355,23 +355,23 @@ extern "C" initialize_agnocast_result initialize_agnocast(
   const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len)
 {
   if (agnocast_fd >= 0) {
-    RCLCPP_ERROR(logger, "Agnocast is already open");
+    RCUTILS_LOG_ERROR_NAMED(logger, "Agnocast is already open");
     exit(EXIT_FAILURE);
   }
 
   agnocast_fd = open("/dev/agnocast", O_RDWR);
   if (agnocast_fd < 0) {
     if (errno == ENOENT) {
-      RCLCPP_ERROR(logger, "%s", AGNOCAST_DEVICE_NOT_FOUND_MSG);
+      RCUTILS_LOG_ERROR_NAMED(logger, "%s", AGNOCAST_DEVICE_NOT_FOUND_MSG);
     } else {
-      RCLCPP_ERROR(logger, "Failed to open /dev/agnocast: %s", strerror(errno));
+      RCUTILS_LOG_ERROR_NAMED(logger, "Failed to open /dev/agnocast: %s", strerror(errno));
     }
     exit(EXIT_FAILURE);
   }
 
   struct ioctl_get_version_args get_version_args = {};
   if (ioctl(agnocast_fd, AGNOCAST_GET_VERSION_CMD, &get_version_args) < 0) {
-    RCLCPP_ERROR(logger, "AGNOCAST_GET_VERSION_CMD failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_VERSION_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }
@@ -384,7 +384,7 @@ extern "C" initialize_agnocast_result initialize_agnocast(
   // add_process_args is a union, so ADD_PROCESS overwrites domain_id with its ret_* fields.
   const uint32_t domain_id = get_ros_domain_id();
   if (domain_id == AGNOCAST_DOMAIN_ID_NONE) {
-    RCLCPP_ERROR(logger, "ROS_DOMAIN_ID=%u is reserved by Agnocast", domain_id);
+    RCUTILS_LOG_ERROR_NAMED(logger, "ROS_DOMAIN_ID=%u is reserved by Agnocast", domain_id);
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }
@@ -393,7 +393,7 @@ extern "C" initialize_agnocast_result initialize_agnocast(
   add_process_args.role = PROCESS_ROLE_APPLICATION;
   add_process_args.domain_id = domain_id;
   if (ioctl(agnocast_fd, AGNOCAST_ADD_PROCESS_CMD, &add_process_args) < 0) {
-    RCLCPP_ERROR(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
+    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }

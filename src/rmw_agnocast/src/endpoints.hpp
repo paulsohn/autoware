@@ -5,7 +5,6 @@
 #include "transport.hpp"
 
 #include <agnocast/agnocast_publisher.hpp>
-#include <rclcpp/qos.hpp>
 #include <rosidl_buffer/buffer.hpp>
 #include <rcpputils/shared_library.hpp>
 
@@ -81,7 +80,7 @@ struct Endpoint
   /// Stop deadline tracking and detach callbacks before releasing endpoint state.
   ~Endpoint();
   /// Translate the endpoint QoS into the history settings used by the native route.
-  rclcpp::QoS ros_qos(bool reader = false) const;
+  rmw_qos_profile_t transport_qos(bool reader = false) const;
 };
 struct SampleHeader
 {

@@ -5,7 +5,6 @@ find_package(agnocast_buffer REQUIRED)
 find_package(agnocastlib REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(fastcdr REQUIRED)
-find_package(rclcpp REQUIRED)
 find_package(rcpputils REQUIRED)
 find_package(rcutils REQUIRED)
 find_package(rmw REQUIRED)
@@ -28,6 +27,7 @@ add_library(${PROJECT_NAME} SHARED
   src/serialization.cpp
   src/unsupported.cpp
 )
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_17)
 # Some ROS targets export every generated typesupport library. Only retain
 # direct dependencies that resolve symbols in this shared object.
 target_link_options(${PROJECT_NAME} PRIVATE "LINKER:--as-needed")
@@ -36,7 +36,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   agnocastlib::agnocast
   ament_index_cpp::ament_index_cpp
   fastcdr
-  rclcpp::rclcpp
   rcpputils::rcpputils
   rcutils::rcutils
   rmw::rmw

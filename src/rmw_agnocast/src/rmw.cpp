@@ -1,4 +1,5 @@
 #include "endpoints.hpp"
+#include "serialized_message.hpp"
 
 #include <agnocast_buffer/agnocast_buffer.hpp>
 
@@ -344,8 +345,8 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
   auto & w = *static_cast<Writer *>(p->data);
   try {
     if (w.cdr_wire) {
-      rclcpp::SerializedMessage scratch;
-      auto & bytes = scratch.get_rcl_serialized_message();
+      SerializedMessage scratch;
+      auto & bytes = scratch.data;
       std::vector<const Buffer *> fields;
       std::optional<LocalMessage> metadata;
       if (!w.library) {
@@ -361,8 +362,8 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
     auto loan = w.borrow();
     try {
       if (w.library) {
-        rclcpp::SerializedMessage scratch;
-        auto & bytes = scratch.get_rcl_serialized_message();
+        SerializedMessage scratch;
+        auto & bytes = scratch.data;
         auto ret = rmw_serialize(msg, w.application_ts, &bytes);
         if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, w.native_ts, loan.get());
         if (ret != RMW_RET_OK) {
@@ -408,8 +409,8 @@ static rmw_ret_t take_locked(
       if (loan) return RMW_RET_UNSUPPORTED;
       rmw_ret_t ret;
       if (r.library) {
-        rclcpp::SerializedMessage scratch;
-        auto & bytes = scratch.get_rcl_serialized_message();
+        SerializedMessage scratch;
+        auto & bytes = scratch.data;
         ret = serialize_frame(r, sample, &bytes);
         if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, r.application_ts, msg);
       } else {
@@ -418,8 +419,8 @@ static rmw_ret_t take_locked(
       if (ret != RMW_RET_OK) return ret;
     } else if (r.library) {
       if (loan) return RMW_RET_UNSUPPORTED;
-      rclcpp::SerializedMessage scratch;
-      auto & bytes = scratch.get_rcl_serialized_message();
+      SerializedMessage scratch;
+      auto & bytes = scratch.data;
       auto ret = rmw_serialize(sample.get(), r.native_ts, &bytes);
       if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, r.application_ts, msg);
       if (ret != RMW_RET_OK) return ret;

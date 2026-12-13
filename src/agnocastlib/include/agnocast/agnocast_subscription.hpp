@@ -14,7 +14,7 @@ public:
 
   /// Attach one event descriptor to a resolved topic.
   IpcSubscription(
-    const std::string & node_name, const std::string & topic, const rclcpp::QoS & qos,
+    const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos,
     bool ignore_local);
   ~IpcSubscription();
   IpcSubscription(const IpcSubscription &) = delete;
