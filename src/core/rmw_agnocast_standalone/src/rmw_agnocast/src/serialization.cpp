@@ -11,8 +11,12 @@ namespace
 /// Look up the generated CDR callbacks for the supplied message type.
 const message_type_support_callbacks_t * codec(const rosidl_message_type_support_t * ts)
 {
-  auto support = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_cpp");
-  if (!support) {
+  // A generated C dispatch table may advertise both codecs. Its message still
+  // has the C layout, including rosidl_runtime_c strings and sequences.
+  const bool c_message = std::strcmp(ts->typesupport_identifier, "rosidl_typesupport_c") == 0;
+  auto support = get_message_typesupport_handle(
+    ts, c_message ? "rosidl_typesupport_fastrtps_c" : "rosidl_typesupport_fastrtps_cpp");
+  if (!support && !c_message) {
     rmw_reset_error();
     support = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_c");
   }
