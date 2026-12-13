@@ -2,6 +2,8 @@
 
 #include "agnocast/agnocast_smart_pointer.hpp"
 
+#include <system_error>
+
 namespace agnocast
 {
 /// Enter shared allocation mode on this thread until the loan is resolved.
@@ -60,7 +62,15 @@ public:
 
     decrement_borrowed_publisher_num();
 
-    const auto publish_msg_args = publish_core(msg_virtual_address);
+    ioctl_publish_msg_args publish_msg_args{};
+    try {
+      publish_msg_args = publish_core(msg_virtual_address);
+    } catch (const std::system_error &) {
+      // Only pre-insertion rejections can safely return the payload to the pool.
+      deleter(reinterpret_cast<void *>(msg_virtual_address));
+      message.reset();
+      throw;
+    }
 
     for (uint32_t i = 0; i < publish_msg_args.ret_released_num; i++) {
       void * release_ptr = reinterpret_cast<void *>(publish_msg_args.ret_released_addrs[i]);
@@ -73,6 +83,7 @@ public:
 private:
   /// Submit a shared address and return the kernel reclamation list.
   ioctl_publish_msg_args publish_core(uint64_t msg_virtual_address);
+  bool keep_all_;
   std::string topic_name_;
   topic_local_id_t id_;
 };

@@ -1081,9 +1081,76 @@ static int release_msgs_to_meet_depth(
   return 0;
 }
 
-int agnocast_ioctl_publish_msg(
+// Whether `sub_info` may be handed `en`: 1 when it may, 0 when the entry has to be skipped,
+// -ENODATA when the entry's publisher is no longer in the topic.
+// Caller holds global_htables_rwsem (read), which keeps pub_info and proc_info alive, and
+// wrapper->topic->rwsem (read), which keeps `en` alive.
+static int is_entry_deliverable(
+  const struct topic_wrapper * wrapper, const struct subscriber_info * sub_info,
+  const struct entry_node * en)
+{
+  const struct publisher_info * pub_info = find_publisher_info(wrapper, en->publisher_id);
+  if (!pub_info) {
+    dev_warn(
+      agnocast_device,
+      "Unreachable: corresponding publisher(id=%d) not found for entry(id=%lld) in "
+      "topic(topic_name=%s). (%s)\n",
+      en->publisher_id, en->entry_id, wrapper->key, __func__);
+    return -ENODATA;
+  }
+
+  const struct process_info * proc_info = agnocast_find_process_info(pub_info->pid);
+  if (!proc_info || proc_info->exited) {
+    return 0;
+  }
+
+  if (sub_info->ignore_local_publications && (sub_info->pid == pub_info->pid)) {
+    return 0;
+  }
+
+  return domain_delivery_allowed(
+    wrapper->topic, pub_info->domain_id, pub_info->is_bridge, sub_info->domain_id,
+    sub_info->is_bridge);
+}
+
+// Prototype: protect the native receive cursor, not application-level processing.
+// Called under the topic write lock so no reader or publisher can race admission.
+static int check_history_space(
+  const struct topic_wrapper * wrapper, const struct publisher_info * pub)
+{
+  if (!pub->qos_depth) return -EINVAL;
+  if (pub->qos_is_transient_local && pub->entries_num >= pub->qos_depth) return -ENOSPC;
+
+  struct subscriber_info * sub;
+  int bucket;
+  hash_for_each(wrapper->topic->sub_info_htable, bucket, sub, node)
+  {
+    if (!sub->qos_is_reliable || (sub->ignore_local_publications && sub->pid == pub->pid))
+      continue;
+    if (!domain_delivery_allowed(
+          wrapper->topic, pub->domain_id, pub->is_bridge, sub->domain_id, sub->is_bridge))
+      continue;
+
+    // A reader shares its depth across writers. A volatile writer also needs
+    // room in its own history before it can evict an older entry.
+    uint32_t unread = 0;
+    uint32_t from_writer = 0;
+    for (struct rb_node * node = rb_last(&wrapper->topic->entries); node; node = rb_prev(node)) {
+      const struct entry_node * entry = container_of(node, struct entry_node, node);
+      if (entry->entry_id <= sub->latest_received_entry_id) break;
+      int deliverable = is_entry_deliverable(wrapper, sub, entry);
+      if (deliverable < 0) return deliverable;
+      if (!deliverable) continue;
+      if (++unread >= sub->qos_depth) return -EAGAIN;
+      if (entry->publisher_id == pub->id && ++from_writer >= pub->qos_depth) return -EAGAIN;
+    }
+  }
+  return 0;
+}
+
+static int publish_entry(
   const char * topic_name, const struct ipc_namespace * ipc_ns, const topic_local_id_t publisher_id,
-  const uint64_t msg_virtual_address, union ioctl_publish_msg_args * ioctl_ret)
+  const uint64_t msg_virtual_address, union ioctl_publish_msg_args * ioctl_ret, bool keep_all)
 {
   int ret = 0;
 
@@ -1127,6 +1194,11 @@ int agnocast_ioctl_publish_msg(
     goto unlock_all;
   }
 
+  if (keep_all) {
+    ret = check_history_space(wrapper, pub_info);
+    if (ret) goto unlock_all;
+  }
+
   ret = insert_message_entry(wrapper, pub_info, msg_virtual_address, ioctl_ret);
   if (ret < 0) {
     goto unlock_all;
@@ -1156,36 +1228,11 @@ unlock_only_global:
   return ret;
 }
 
-// Whether `sub_info` may be handed `en`: 1 when it may, 0 when the entry has to be skipped,
-// -ENODATA when the entry's publisher is no longer in the topic.
-// Caller holds global_htables_rwsem (read), which keeps pub_info and proc_info alive, and
-// wrapper->topic->rwsem (read), which keeps `en` alive.
-static int is_entry_deliverable(
-  const struct topic_wrapper * wrapper, const struct subscriber_info * sub_info,
-  const struct entry_node * en)
+int agnocast_ioctl_publish_msg(
+  const char * topic_name, const struct ipc_namespace * ipc_ns, const topic_local_id_t publisher_id,
+  const uint64_t msg_virtual_address, union ioctl_publish_msg_args * ioctl_ret)
 {
-  const struct publisher_info * pub_info = find_publisher_info(wrapper, en->publisher_id);
-  if (!pub_info) {
-    dev_warn(
-      agnocast_device,
-      "Unreachable: corresponding publisher(id=%d) not found for entry(id=%lld) in "
-      "topic(topic_name=%s). (%s)\n",
-      en->publisher_id, en->entry_id, wrapper->key, __func__);
-    return -ENODATA;
-  }
-
-  const struct process_info * proc_info = agnocast_find_process_info(pub_info->pid);
-  if (!proc_info || proc_info->exited) {
-    return 0;
-  }
-
-  if (sub_info->ignore_local_publications && (sub_info->pid == pub_info->pid)) {
-    return 0;
-  }
-
-  return domain_delivery_allowed(
-    wrapper->topic, pub_info->domain_id, pub_info->is_bridge, sub_info->domain_id,
-    sub_info->is_bridge);
+  return publish_entry(topic_name, ipc_ns, publisher_id, msg_virtual_address, ioctl_ret, false);
 }
 
 static int receive_msg_core(
@@ -3144,7 +3191,7 @@ static long receive_msg_cmd(union ioctl_receive_msg_args __user * arg)
   return ret;
 }
 
-static long publish_msg_cmd(union ioctl_publish_msg_args __user * arg)
+static long publish_msg_cmd(union ioctl_publish_msg_args __user * arg, bool keep_all)
 {
   int ret = 0;
   const struct ipc_namespace * ipc_ns = current->nsproxy->ipc_ns;
@@ -3156,9 +3203,9 @@ static long publish_msg_cmd(union ioctl_publish_msg_args __user * arg)
   ret = copy_name_from_user(topic_name_buf, sizeof(topic_name_buf), &publish_msg_args.topic_name);
   if (ret) return ret;
 
-  ret = agnocast_ioctl_publish_msg(
+  ret = publish_entry(
     topic_name_buf, ipc_ns, publish_msg_args.publisher_id, publish_msg_args.msg_virtual_address,
-    &publish_msg_args);
+    &publish_msg_args, keep_all);
 
   // NOTE: the entry is already inserted and every subscriber eventfd already signalled, so
   // -EFAULT here means the publication happened and only its results failed to reach the
@@ -3766,7 +3813,9 @@ long agnocast_ioctl(struct file * file, unsigned int cmd, unsigned long arg)
     case AGNOCAST_RECEIVE_MSG_CMD:
       return receive_msg_cmd((union ioctl_receive_msg_args __user *)arg);
     case AGNOCAST_PUBLISH_MSG_CMD:
-      return publish_msg_cmd((union ioctl_publish_msg_args __user *)arg);
+      return publish_msg_cmd((union ioctl_publish_msg_args __user *)arg, false);
+    case AGNOCAST_TRY_KEEP_ALL_CMD:
+      return publish_msg_cmd((union ioctl_publish_msg_args __user *)arg, true);
     case AGNOCAST_TAKE_MSG_CMD:
       return take_msg_cmd((union ioctl_take_msg_args __user *)arg);
     case AGNOCAST_GET_SUBSCRIBER_NUM_CMD:

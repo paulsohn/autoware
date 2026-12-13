@@ -43,7 +43,7 @@ void decrement_borrowed_publisher_num()
 
 TypeErasedPublisher::TypeErasedPublisher(
   const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos)
-: topic_name_(topic)
+: keep_all_(qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL), topic_name_(topic)
 {
   ioctl_add_publisher_args args{};
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
@@ -73,7 +73,12 @@ ioctl_publish_msg_args TypeErasedPublisher::publish_core(uint64_t msg_virtual_ad
   publish_msg_args.publisher_id = id_;
   publish_msg_args.msg_virtual_address = msg_virtual_address;
 
-  if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD, &publish_msg_args) < 0) {
+  const auto command = keep_all_ ? AGNOCAST_TRY_KEEP_ALL_CMD : AGNOCAST_PUBLISH_MSG_CMD;
+  if (ioctl(agnocast_fd, command, &publish_msg_args) < 0) {
+    const int error = errno;
+    if (keep_all_ && (error == EAGAIN || error == ENOSPC || error == EINVAL || error == ENOTTY)) {
+      throw std::system_error(error, std::generic_category(), "admit IPC history entry");
+    }
     RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_PUBLISH_MSG_CMD failed: %s", strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
