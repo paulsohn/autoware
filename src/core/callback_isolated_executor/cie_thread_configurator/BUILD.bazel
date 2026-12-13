@@ -1,0 +1,94 @@
+load("@rosdistro//ament:defs.bzl", "ament_index", "register_ament_files")
+load("@rosdistro//cc:defs.bzl", "collect_transitive_dynamic_deps")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "thread_configurator_library",
+    srcs = ["src/util.cpp"],
+    hdrs = ["include/cie_thread_configurator/cie_thread_configurator.hpp"],
+    strip_include_prefix = "include",
+    deps = ["@cie_config_msgs//:cc", "@rclcpp//:rclcpp_library"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "runtime_dynamic_deps",
+    dynamic_deps = ["@cie_config_msgs//:cc_shared", "@rclcpp//:rclcpp"],
+)
+
+cc_shared_library(
+    name = "thread_configurator",
+    shared_lib_name = "libthread_configurator.so",
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":thread_configurator_library"],
+)
+
+cc_library(
+    name = "thread_configurator_node_core",
+    srcs = ["src/thread_configurator_node.cpp"],
+    hdrs = [
+        "include/cie_thread_configurator/sched_deadline.hpp",
+        "include/cie_thread_configurator/thread_configurator_node.hpp",
+    ],
+    strip_include_prefix = "include",
+    deps = [":thread_configurator_library", "@yaml-cpp"],
+)
+
+cc_library(
+    name = "prerun_node_core",
+    srcs = ["src/prerun_node.cpp"],
+    hdrs = ["include/cie_thread_configurator/prerun_node.hpp"],
+    strip_include_prefix = "include",
+    deps = [":thread_configurator_library", "@yaml-cpp"],
+)
+
+[cc_binary(
+    name = node,
+    srcs = ["src/" + node + "_main.cpp"],
+    dynamic_deps = [":thread_configurator", ":runtime_dynamic_deps"],
+    deps = [":" + node + "_core"],
+) for node in ["thread_configurator_node", "prerun_node"]]
+
+register_ament_files(
+    name = "executables",
+    files = [":thread_configurator_node", ":prerun_node"],
+    prefix = "lib/cie_thread_configurator",
+    strip_prefix = "*",
+)
+
+ament_index(
+    package_xml = "package.xml",
+    data = glob(["launch/*"]) + [":executables"],
+    libraries = [":thread_configurator"],
+    deps = ["@cie_config_msgs//:ament_index"],
+)
+
+collect_transitive_dynamic_deps(
+    name = "test_dynamic_deps",
+    dynamic_deps = [
+        ":thread_configurator",
+        ":runtime_dynamic_deps",
+        "@std_msgs//:cc_shared",
+        "@std_srvs//:cc_shared",
+    ],
+)
+
+cc_test(
+    name = "test_util",
+    srcs = ["test/test_util.cpp"],
+    dynamic_deps = [":test_dynamic_deps"],
+    deps = [
+        ":thread_configurator_library",
+        "@googletest//:gtest_main",
+        "@std_msgs//:cc",
+        "@std_srvs//:cc",
+    ],
+)
+
+cc_test(
+    name = "test_thread_configurator_node",
+    srcs = ["test/test_thread_configurator_node.cpp"],
+    dynamic_deps = [":thread_configurator", ":runtime_dynamic_deps"],
+    deps = [":thread_configurator_node_core", "@googletest//:gtest_main"],
+)

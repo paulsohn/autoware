@@ -39187,3 +39187,36 @@ collection. The package has no other message dependencies or behavioral tests.
 On linux-x86_64 the C++ shared type support, Python bindings, and complete
 ament_package targets built for @cie_config_msgs. The executor launch test
 uses CallbackGroupInfo to observe the worker thread assigned to each group.
+
+## Phase 9.24.2 — Standalone CIE thread configurator
+
+Build the utility library as a shared library against rclcpp and cie_config_msgs.
+Link both the configurator and prerun nodes to it and register their executables
+under lib/cie_thread_configurator. Expose the launch files through the package
+index. Build the two original GTest executables unchanged apart from adapting
+the service QoS argument type for Lyrical.
+
+On native linux-x86_64, both test_util (nine callback-group identification
+cases) and test_thread_configurator_node (twelve YAML cases) passed with Cyclone
+DDS and with the standalone Agnocast RMW. To reproduce the Agnocast check with
+the matching kernel module loaded and accessible, run:
+
+```sh
+bazel test --config=runtime --config=linux-x86_64 --config=standalone-rmw \
+  --strategy=TestRunner=local --noincompatible_bazel_test_exec_run_under \
+  --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw \
+  --test_env=ROS_DOMAIN_ID=72 \
+  @cie_thread_configurator//:test_util \
+  @cie_thread_configurator//:test_thread_configurator_node
+```
+
+Build the wrapper in the target configuration so the preload library matches the
+selected Agnocast transport. For rules_python launch tests pass `--python` to the
+wrapper. Preloading in the shell bootstrap registered the same PID again after
+exec and failed with EINVAL. Installing the hook on entry to the final Python
+interpreter allowed the observer and C++ child to start.
+
+The executor's separate pubsub launch test passed on Cyclone DDS. On Agnocast
+the C++ child reached construction of its reliable, transient-local KEEP_ALL
+publisher for callback-group announcements. The native RMW rejected that writer
+history. The configurator unit tests do not exercise late-join replay.

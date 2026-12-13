@@ -1,4 +1,5 @@
 load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
 _PROBES = ["api", "buffer", "buffer_ipc", "deadline", "poll", "qos_contract", "reader_failure", "rosout", "service", "topic"]
 _INPUTS = [
@@ -31,4 +32,15 @@ py_test(
         "@rmw_agnocast_standalone//:runtime",
     ],
     tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+)
+
+sh_binary(
+    name = "with_standalone_rmw",
+    srcs = ["with_standalone_rmw.sh"],
+    data = [
+        "agnocast_preload_python.py",
+        "@agnocast_heaphook",
+        "@bazel_tools//tools/bash/runfiles",
+        "@rmw_agnocast_standalone//:runtime",
+    ],
 )
