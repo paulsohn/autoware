@@ -1,6 +1,5 @@
 #include "endpoints.hpp"
 
-#include <agnocast/agnocast_executor.hpp>
 #include <rclcpp/typesupport_helpers.hpp>
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
 
@@ -31,23 +30,6 @@ bool has_buffer(const MessageMembers & m)
   return false;
 }
 
-// Per subscription, across all reliability/durability routes. Keep the oldest unread loans.
-constexpr size_t keep_all_sample_limit = 256;
-
-/// Read the monotonic clock in nanoseconds for local expiry checks.
-int64_t monotonic_ns()
-{
-  return std::chrono::duration_cast<std::chrono::nanoseconds>(
-           std::chrono::steady_clock::now().time_since_epoch())
-    .count();
-}
-/// Read the system clock in nanoseconds for ROS message timestamps.
-int64_t system_ns()
-{
-  return std::chrono::duration_cast<std::chrono::nanoseconds>(
-           std::chrono::system_clock::now().time_since_epoch())
-    .count();
-}
 }  // namespace
 
 void resolve_defaults(rmw_qos_profile_t & qos)
@@ -161,11 +143,6 @@ Endpoint::Endpoint(
             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
   if (cdr_wire) route += "/cdr_v1";
   if (host_cloud) route += "/cpu_cloud_v1";
-  static std::once_flag once;
-  std::call_once(once, [] { agnocast::init(0, nullptr); });
-  rclcpp::NodeOptions options;
-  options.use_global_arguments(false).start_parameter_services(false).use_clock_thread(false);
-  node = std::make_shared<agnocast::Node>(owner->name, owner->namespace_, options);
 }
 
 Endpoint::~Endpoint()
@@ -218,11 +195,12 @@ bool Writer::owns_payload(const std::vector<uint8_t> & bytes, const void * loan)
 agnocast::ipc_shared_ptr<void> Writer::borrow()
 {
   auto loan =
-    native.borrow_loaned_message(std::max(members->size_of_, wire_size()) + sizeof(SampleHeader));
+    transport.publisher.borrow_loaned_message(
+      std::max(members->size_of_, wire_size()) + sizeof(SampleHeader));
   try {
     members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
   } catch (...) {
-    native.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
     throw;
   }
   return loan;
@@ -230,11 +208,11 @@ agnocast::ipc_shared_ptr<void> Writer::borrow()
 
 void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
 {
-  auto loan = native.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+  auto loan = transport.publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
   try {
     new (loan.get()) std::vector<uint8_t>(bytes.buffer, bytes.buffer + bytes.buffer_length);
   } catch (...) {
-    native.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+    transport.publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
     throw;
   }
   send(std::move(loan));
@@ -244,14 +222,15 @@ void Writer::publish_bytes(const rmw_serialized_message_t & bytes)
 template<class Message>
 static void send_cloud(Writer & writer, const Message & cloud)
 {
-  auto loan = writer.native.borrow_loaned_message(writer.wire_size() + sizeof(SampleHeader));
+  auto loan =
+    writer.transport.publisher.borrow_loaned_message(writer.wire_size() + sizeof(SampleHeader));
   HostCloud * wire = nullptr;
   try {
     wire = new (loan.get()) HostCloud(cloud);
     if (const char * path = std::getenv("AGNOCAST_VIEW_ADDRESS_FILE"))
       std::ofstream(path) << reinterpret_cast<uintptr_t>(wire->bytes.data());
   } catch (...) {
-    writer.native.cancel_message(std::move(loan), [wire](void * p) {
+    writer.transport.publisher.cancel_message(std::move(loan), [wire](void * p) {
       if (wire) wire->~HostCloud();
       ::operator delete(p);
     });
@@ -285,7 +264,7 @@ void Writer::destroy(void * p)
 
 void Writer::cancel(agnocast::ipc_shared_ptr<void> && loan)
 {
-  native.cancel_message(std::move(loan), [this](void * p) {
+  transport.publisher.cancel_message(std::move(loan), [this](void * p) {
     members->fini_function(p);
     ::operator delete(p);
   });
@@ -305,7 +284,7 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
     if (duration < INT64_MAX - now) header.expiry = now + duration;
   }
   std::memcpy(static_cast<char *>(loan.get()) + wire_size(), &header, sizeof(header));
-  native.publish(std::move(loan), [this](void * p) { destroy(p); });
+  transport.publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
   if (deadline) deadline->sample();
 }
 
@@ -322,11 +301,11 @@ Writer::Writer(
   const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
   const rmw_qos_profile_t & q, const rmw_publisher_options_t & options, bool rpc)
 : Endpoint(owner, ts, name, q, rpc),
-  native(
-    node.get(),
+  transport(
+    *owner,
     route + (qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE ? "/r" : "/b") +
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
-    type, ros_qos(), {}, agnocast::PublisherRole::AgnocastOnly)
+    type, ros_qos())
 {
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
@@ -337,205 +316,4 @@ Writer::Writer(
   handle = {id, this, topic.c_str(), options, (!library && typed_wire()) || cloud_loans};
 }
 
-void PollExecutor::acquire_ready(const std::pair<uint32_t, agnocast::CallbackInfo> & registration)
-{
-  const auto & [id, info] = registration;
-  eventfd_t count;
-  while (eventfd_read(info.notify_eventfd, &count) < 0) {
-    if (errno == EINTR) continue;
-    if (errno == EAGAIN) return;  // A concurrent take already drained this notification.
-    throw std::runtime_error("cannot read ready Agnocast route");
-  }
-  agnocast::receive_and_execute_message(
-    id, my_pid_, info, ready_agnocast_executables_mutex_, ready_agnocast_executables_);
-  // A kernel receive may schedule a continuation for a coalesced burst.
-  agnocast::AgnocastExecutable next;
-  while (get_next_ready_agnocast_executable(next)) execute_agnocast_executable(next);
-}
-
-void PollExecutor::prepare()
-{
-  add_callback_groups_from_nodes_associated_to_executor();
-  epoll_manager_->prepare_epoll(
-    [this](const auto & group) { return is_callback_group_associated(group); });
-}
-
-void PollExecutor::acquire()
-{
-  agnocast::AgnocastExecutable executable;
-  if (get_next_agnocast_executable(executable, 0)) {
-    do {
-      execute_agnocast_executable(executable);
-    } while (get_next_ready_agnocast_executable(executable));
-  }
-}
-
-Reader::Reader(
-  const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
-  const rmw_qos_profile_t & q, const rmw_subscription_options_t & options, bool rpc)
-: Endpoint(owner, ts, name, q, rpc), context(state(owner->context))
-{
-  configure_deadline(false);
-  if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
-    admission_loss =
-      std::shared_ptr<Event>(new Event{context, topic, type, false, qos, RMW_EVENT_MESSAGE_LOST});
-    events.emplace(RMW_EVENT_MESSAGE_LOST, admission_loss);
-  }
-  const std::string backends =
-    options.acceptable_buffer_backends ? options.acceptable_buffer_backends : "";
-  host_view = host_cloud && !library && std::getenv("AGNOCAST_RMW_HOST_VIEW") &&
-              (backends == "any" ||
-               ("," + backends + ",").find(",agnocast_host_view,") != std::string::npos);
-  if (
-    !typed_wire() && options.content_filter_options &&
-    options.content_filter_options->filter_expression &&
-    *options.content_filter_options->filter_expression)
-    throw std::runtime_error("cloud filters unsupported");
-  if (options.content_filter_options) filter = Filter(*members, *options.content_filter_options);
-  auto attach = [&](const std::string & suffix) {
-    agnocast::SubscriptionOptions opt;
-    opt.ignore_local_publications = options.ignore_local_publications;
-    routes.push_back(
-      std::make_shared<PollSubscription>(
-        node.get(), route + suffix, type, ros_qos(true),
-        [this](Loan sample) {
-          bool rejected = false;
-          {
-            std::lock_guard lock(context->mutex);
-            SampleHeader header;
-            std::memcpy(
-              &header, static_cast<const char *>(sample.get()) + wire_size(), sizeof(header));
-            if (header.offered_deadline > deadline_period) return;
-            if (header.expiry && monotonic_ns() >= header.expiry) return;
-            if (filter.matches && !filter.matches(sample.get())) return;
-            if (deadline) deadline->sample();
-            if (admission_loss && ready() && pending.size() >= keep_all_sample_limit) {
-              ++admission_loss->added;
-              ++admission_loss->total;
-              admission_loss->pending = true;
-              rejected = true;
-            } else {
-              if (!admission_loss && pending.size() == qos.depth) pending.pop_front();
-              pending.push_back({std::move(sample), header, system_ns(), ++sequence});
-            }
-          }
-          if (direct && !rejected && !deadline) {
-            // A wait set watching a direct reader always polls its native descriptors.
-            // Other pollers may need the queued sample after this worker drains the route.
-            std::lock_guard lock(context->signals_mutex);
-            for (int fd : context->signals) {
-              while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
-              }
-            }
-          } else {
-            context->notify();
-          }
-          if (rejected) {
-            std::lock_guard lock(admission_loss->callback_mutex);
-            if (admission_loss->callback)
-              admission_loss->callback(admission_loss->data, 1);
-            else
-              ++admission_loss->unreported;
-            return;
-          }
-          std::lock_guard callback_lock(callback_mutex);
-          if (callback)
-            callback(callback_data, 1);
-          else
-            ++unreported;
-        },
-        opt, agnocast::SubscriptionRole::AgnocastOnly));
-  };
-  auto attach_durabilities = [&](const std::string & reliability) {
-    attach(reliability + "/t");
-    if (qos.durability == RMW_QOS_POLICY_DURABILITY_VOLATILE) attach(reliability + "/v");
-  };
-  attach_durabilities("/r");
-  if (qos.reliability == RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT) attach_durabilities("/b");
-  handle.implementation_identifier = id;
-  handle.data = this;
-  handle.topic_name = topic.c_str();
-  handle.options = options;
-  handle.can_loan_messages = !library && typed_wire();
-  handle.is_cft_enabled = bool(filter.matches);
-  handle.is_cft_supported = typed_wire();
-  if (!rpc) lease.announce(owner, 'S', topic, type, ts->get_type_hash_func(ts), &qos);
-  executor.add_node(node);
-  const char * selected = std::getenv("AGNOCAST_RMW_POLL_TOPIC");
-  direct = !rpc && selected && topic == selected;
-  if (direct) {
-    executor.prepare();
-    const char * exact_route = std::getenv("AGNOCAST_RMW_READY_ROUTE");
-    if (exact_route && std::string_view(exact_route) == "1") {
-      // Each registration belongs to this reader's private native node. Its callback only
-      // admits a loan to the RMW queue. ROS callback-group dispatch stays with rclcpp.
-      std::lock_guard lock(agnocast::id2_callback_info_mtx);
-      for (const auto & route : routes) {
-        const auto & registry = agnocast::id2_callback_info;
-        auto it = std::find_if(registry.begin(), registry.end(), [&](const auto & entry) {
-          return entry.second.notify_eventfd == route->fd();
-        });
-        if (it == registry.end()) throw std::runtime_error("missing Agnocast route registration");
-        ready_routes.push_back(*it);
-      }
-    }
-  } else
-    thread = std::thread([this] { executor.spin(); });
-}
-
-void Reader::acquire()
-{
-  std::lock_guard lock(acquire_mutex);
-  executor.acquire();
-}
-
-void Reader::before_take()
-{
-  if (!direct) return;
-  {
-    std::lock_guard lock(context->mutex);
-    if (ready()) return;
-  }
-  acquire();
-}
-
-bool Reader::ready()
-{
-  while (!pending.empty() && pending.front().header.expiry &&
-         monotonic_ns() >= pending.front().header.expiry)
-    pending.pop_front();
-  return !pending.empty();
-}
-
-Reader::~Reader()
-{
-  executor.cancel();
-  if (thread.joinable()) thread.join();
-}
 }  // namespace standalone::endpoints
-
-using namespace standalone::endpoints;
-
-void standalone::append_routes(void * sub, std::vector<pollfd> & descriptors)
-{
-  auto & reader = *static_cast<Reader *>(sub);
-  if (reader.direct)
-    for (auto & route : reader.routes) descriptors.push_back({route->fd(), POLLIN, 0});
-}
-void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
-{
-  auto & reader = *static_cast<Reader *>(sub);
-  for (size_t i = 0; i < count; ++i) {
-    if (!(descriptors[i].revents & POLLIN)) continue;
-    std::lock_guard lock(reader.acquire_mutex);
-    if (reader.ready_routes.empty()) {
-      reader.executor.acquire();
-      return;
-    }
-    reader.executor.acquire_ready(reader.ready_routes[i]);
-  }
-}
-bool standalone::ready(void * sub)
-{
-  return static_cast<Reader *>(sub)->ready();
-}

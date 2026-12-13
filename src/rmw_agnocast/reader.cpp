@@ -1,0 +1,136 @@
+#include "endpoints.hpp"
+
+namespace standalone::endpoints
+{
+Reader::Reader(
+  const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
+  const rmw_qos_profile_t & q, const rmw_subscription_options_t & options, bool rpc)
+: Endpoint(owner, ts, name, q, rpc), context(state(owner->context)), transport(*owner)
+{
+  configure_deadline(false);
+  if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
+    admission_loss =
+      std::shared_ptr<Event>(new Event{context, topic, type, false, qos, RMW_EVENT_MESSAGE_LOST});
+    events.emplace(RMW_EVENT_MESSAGE_LOST, admission_loss);
+  }
+  const std::string backends =
+    options.acceptable_buffer_backends ? options.acceptable_buffer_backends : "";
+  host_view = host_cloud && !library && std::getenv("AGNOCAST_RMW_HOST_VIEW") &&
+              (backends == "any" ||
+               ("," + backends + ",").find(",agnocast_host_view,") != std::string::npos);
+  if (
+    !typed_wire() && options.content_filter_options &&
+    options.content_filter_options->filter_expression &&
+    *options.content_filter_options->filter_expression)
+    throw std::runtime_error("cloud filters unsupported");
+  if (options.content_filter_options) filter = Filter(*members, *options.content_filter_options);
+  auto attach = [&](const std::string & suffix) {
+    transport.attach(*this, route + suffix, options.ignore_local_publications);
+  };
+  auto attach_durabilities = [&](const std::string & reliability) {
+    attach(reliability + "/t");
+    if (qos.durability == RMW_QOS_POLICY_DURABILITY_VOLATILE) attach(reliability + "/v");
+  };
+  attach_durabilities("/r");
+  if (qos.reliability == RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT) attach_durabilities("/b");
+  handle.implementation_identifier = id;
+  handle.data = this;
+  handle.topic_name = topic.c_str();
+  handle.options = options;
+  handle.can_loan_messages = !library && typed_wire();
+  handle.is_cft_enabled = bool(filter.matches);
+  handle.is_cft_supported = typed_wire();
+  if (!rpc) lease.announce(owner, 'S', topic, type, ts->get_type_hash_func(ts), &qos);
+  const char * selected = std::getenv("AGNOCAST_RMW_POLL_TOPIC");
+  direct = !rpc && selected && topic == selected;
+  transport.start(direct);
+}
+
+void Reader::admit(Loan sample)
+{
+  bool rejected = false;
+  {
+    std::lock_guard lock(context->mutex);
+    SampleHeader header;
+    std::memcpy(
+      &header, static_cast<const char *>(sample.get()) + wire_size(), sizeof(header));
+    if (header.offered_deadline > deadline_period) return;
+    if (header.expiry && monotonic_ns() >= header.expiry) return;
+    if (filter.matches && !filter.matches(sample.get())) return;
+    if (deadline) deadline->sample();
+    if (admission_loss && ready() && pending.size() >= keep_all_sample_limit) {
+      ++admission_loss->added;
+      ++admission_loss->total;
+      admission_loss->pending = true;
+      rejected = true;
+    } else {
+      if (!admission_loss && pending.size() == qos.depth) pending.pop_front();
+      pending.push_back({std::move(sample), header, system_ns(), ++sequence});
+    }
+  }
+  if (direct && !rejected && !deadline) {
+    // A wait set watching a direct reader always polls its native descriptors.
+    // Other pollers may need the queued sample after this worker drains the route.
+    std::lock_guard lock(context->signals_mutex);
+    for (int fd : context->signals) {
+      while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+      }
+    }
+  } else {
+    context->notify();
+  }
+  if (rejected) {
+    std::lock_guard lock(admission_loss->callback_mutex);
+    if (admission_loss->callback)
+      admission_loss->callback(admission_loss->data, 1);
+    else
+      ++admission_loss->unreported;
+    return;
+  }
+  std::lock_guard callback_lock(callback_mutex);
+  if (callback)
+    callback(callback_data, 1);
+  else
+    ++unreported;
+}
+
+void Reader::before_take()
+{
+  if (!direct) return;
+  {
+    std::lock_guard lock(context->mutex);
+    if (ready()) return;
+  }
+  transport.acquire();
+}
+
+bool Reader::ready()
+{
+  while (!pending.empty() && pending.front().header.expiry &&
+         monotonic_ns() >= pending.front().header.expiry)
+    pending.pop_front();
+  return !pending.empty();
+}
+
+Reader::~Reader()
+{
+  transport.stop();
+}
+}  // namespace standalone::endpoints
+
+using namespace standalone::endpoints;
+
+void standalone::append_routes(void * sub, std::vector<pollfd> & descriptors)
+{
+  auto & reader = *static_cast<Reader *>(sub);
+  if (reader.direct) reader.transport.append_routes(descriptors);
+}
+void standalone::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
+{
+  auto & reader = *static_cast<Reader *>(sub);
+  reader.transport.acquire_ready(descriptors, count);
+}
+bool standalone::ready(void * sub)
+{
+  return static_cast<Reader *>(sub)->ready();
+}

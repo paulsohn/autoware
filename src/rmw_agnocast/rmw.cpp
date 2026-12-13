@@ -334,8 +334,7 @@ static rmw_ret_t take_locked(
       auto & wire = *static_cast<const HostCloud *>(sample.get());
       wire.restore_metadata(cloud);
       if (r.host_view) {
-        auto owner =
-          std::make_shared<Reader::ViewOwner>(Reader::ViewOwner{r.node, r.routes, sample});
+        auto owner = r.transport.retain(sample);
         // The Buffer exposes just the bytes. Its owner keeps the loan and its native routes alive.
         std::shared_ptr<const std::vector<uint8_t>> bytes(owner, &wire.bytes);
         cloud.data =
@@ -606,7 +605,7 @@ rmw_ret_t rmw_publisher_count_matched_subscriptions(const rmw_publisher_t * p, s
   if (!count) return RMW_RET_INVALID_ARGUMENT;
   auto & w = *static_cast<Writer *>(p->data);
   if (!w.internal) return count_compatible(w.owner_node, w.topic, w.type, w.qos, true, count);
-  *count = w.native.get_subscription_count();
+  *count = w.transport.publisher.get_subscription_count();
   return RMW_RET_OK;
 }
 /// Retrieve the number of matched publishers to a subscription.
@@ -617,7 +616,7 @@ rmw_ret_t rmw_subscription_count_matched_publishers(const rmw_subscription_t * s
   *count = 0;
   auto & r = *static_cast<Reader *>(s->data);
   if (!r.internal) return count_compatible(r.owner_node, r.topic, r.type, r.qos, false, count);
-  for (auto & route : r.routes) *count += route->get_publisher_count();
+  *count = r.transport.publisher_count();
   return RMW_RET_OK;
 }
 
