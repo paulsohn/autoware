@@ -662,7 +662,7 @@ rmw_ret_t rmw_publisher_count_matched_subscriptions(const rmw_publisher_t * p, s
   if (!count) return RMW_RET_INVALID_ARGUMENT;
   auto & w = *static_cast<Writer *>(p->data);
   if (!w.internal) return count_compatible(w.owner_node, w.topic, w.type, w.qos, true, count);
-  *count = w.transport.publisher.get_subscription_count();
+  *count = w.publisher.get_subscription_count();
   return RMW_RET_OK;
 }
 /// Retrieve the number of matched publishers to a subscription.

@@ -4,6 +4,7 @@
 #include "graph.hpp"
 #include "transport.hpp"
 
+#include <agnocast/agnocast_publisher.hpp>
 #include <rclcpp/qos.hpp>
 #include <rosidl_buffer/buffer.hpp>
 #include <rcpputils/shared_library.hpp>
@@ -111,7 +112,7 @@ struct QueuedSample
 };
 struct Writer : Endpoint
 {
-  TransportWriter transport;
+  agnocast::TypeErasedPublisher publisher;
   rmw_gid_t gid{};
   std::mutex send_mutex;
   uint64_t sequence{};
