@@ -39244,3 +39244,16 @@ announcements from at least two distinct callback threads, five strictly
 increasing echo messages and successful process shutdown. This exercises the
 executor and announcement payload, but does not measure the largest replayable
 history or qualify the sensing chain.
+
+## Phase 9.24.2 — Gateway discovery interfaces
+
+Use the discovery package from the selected standalone middleware subtree.
+Declare DiscoveryEndpoint with an explicit dependency on rosgraph_msgs/TypeHash,
+then declare IslandSnapshot with a dependency on DiscoveryEndpoint. Generate the
+language bindings and ament package from these two message targets and register
+their public C++ targets in the root interface collection. The gateway can then
+import the Python snapshot type without inspecting a host ROS installation.
+
+On linux-x86_64 the package's cc_shared, py and ament_package targets all built.
+This interface-only package has no original test suite. Network forwarding
+needs its own runtime check with both middleware domains.

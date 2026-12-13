@@ -1,0 +1,15 @@
+load("@rosidl_default_generators//:defs.bzl", "ros_message")
+
+package(default_visibility = ["//visibility:public"])
+
+ros_message(
+    name = "DiscoveryEndpoint",
+    src = "DiscoveryEndpoint.msg",
+    deps = ["@rosgraph_msgs//msg:TypeHash"],
+)
+
+ros_message(
+    name = "IslandSnapshot",
+    src = "IslandSnapshot.msg",
+    deps = [":DiscoveryEndpoint"],
+)

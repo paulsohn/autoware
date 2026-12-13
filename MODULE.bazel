@@ -634,6 +634,12 @@ local_path_override(
     path = "src/core/rmw_agnocast_standalone/src/agnocast_buffer",
 )
 
+bazel_dep(name = "rmw_agnocast_discovery_msgs")
+local_path_override(
+    module_name = "rmw_agnocast_discovery_msgs",
+    path = "src/core/rmw_agnocast_standalone/src/rmw_agnocast_discovery_msgs",
+)
+
 bazel_dep(name = "rmw_agnocast_standalone")
 local_path_override(
     module_name = "rmw_agnocast_standalone",

@@ -1,0 +1,4 @@
+module(name = "rmw_agnocast_discovery_msgs", version = "0.1.0")
+
+bazel_dep(name = "rosidl_default_generators", version = "0.0.0")
+bazel_dep(name = "rosgraph_msgs", version = "0.0.0")
