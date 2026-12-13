@@ -208,5 +208,3 @@ User-facing documentation (setup, migration guide, API reference, ros2 CLI) is o
 - [Clang-tidy Suppressions](./docs/clang_tidy_suppression.md)
 - [agnocast::Node and rclcpp::Node interface comparison](./docs/agnocast_node_interface_comparison.md)
 - [Agnocast-ROS 2 Bridge Internal Design](./docs/agnocast_ros2_bridge.md)
-- [Message Filters Design Document](./docs/message_filters_design_document.md)
-- [ApproximateTime Algorithm](./docs/approximate_time_algorithm.md)

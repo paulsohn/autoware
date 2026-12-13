@@ -17,16 +17,9 @@ done
 
 # Check for apt-installed ROS agnocast packages
 ros_pkg_names=(
-  agnocast
   agnocast-cie-config-msgs
   agnocast-cie-thread-configurator
-  agnocast-components
-  agnocast-e2e-test
-  agnocast-ioctl-wrapper
   agnocastlib
-  agnocast-sample-application
-  agnocast-sample-interfaces
-  ros2agnocast
 )
 for pkg_name in "${ros_pkg_names[@]}"; do
   apt_pkg="ros-${ROS_DISTRO}-${pkg_name}"
