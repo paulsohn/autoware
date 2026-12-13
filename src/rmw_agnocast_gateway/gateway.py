@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One manually owned, directed ROS topic route between two process-local RMWs."""
+"""Forward ROS topics between rmw_agnocast and a network RMW using manual or automatic startup."""
 from gateway_config import configured_routes
 
 import argparse
@@ -58,11 +58,11 @@ def run_endpoint(args, role):
     reliability = args.input_reliability if rx else args.output_reliability
     qos = QoSProfile(depth=args.depth, reliability=ReliabilityPolicy[reliability.upper()])
     rclpy.init(args=[])
-    node = rclpy.create_node(f"manual_gateway_{role}_{os.getpid()}")
+    node = rclpy.create_node(f"rmw_agnocast_gateway_{role}_{os.getpid()}")
     expected = os.environ["RMW_IMPLEMENTATION"]
-    assert get_rmw_implementation_identifier() == expected
-    if expected == NATIVE and "libddsc.so" in Path("/proc/self/maps").read_text():
-        raise RuntimeError("native endpoint loaded Cyclone")
+    actual = get_rmw_implementation_identifier()
+    if actual != expected:
+        raise RuntimeError(f"expected {expected} for {role}, got {actual}")
     count = byte_count = 0
     cpu_start = time.process_time()
     sub = None
@@ -160,7 +160,7 @@ def run_endpoint(args, role):
             print(f"destination demand={int(active)} topic={topic}", flush=True)
 
     def signal_ready():
-        fd = int(os.environ.pop("AGNOCAST_ENDPOINT_READY_FD"))
+        fd = int(os.environ.pop("RMW_AGNOCAST_ENDPOINT_READY_FD"))
         os.write(fd,b"+")
         os.close(fd)
 
@@ -307,7 +307,7 @@ def join(address, words):
                         creds = client.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12)
                         if struct.unpack("3i",creds)[1] != os.getuid():
                             raise PermissionError("gateway owner belongs to another user")
-                        request = b"R" if os.getenv("AGNOCAST_GATEWAY_RECOVERY_LEASE") == "1" else b"+"
+                        request = b"R" if os.getenv("RMW_AGNOCAST_GATEWAY_RECOVERY_LEASE") == "1" else b"+"
                         socket.send_fds(client,[request],[0])
                         client.settimeout(8)
                         ack = client.recv(1)
@@ -392,7 +392,7 @@ def supervise(routes, address, automatic, discovery=None):
                 for role, rmw, end in zip(("source", "destination"), stacks, pair):
                     env = dict(os.environ, RMW_IMPLEMENTATION=rmw)
                     env.pop("RMW_AGNOCAST_GATEWAY_CONFIG",None)
-                    env["AGNOCAST_ENDPOINT_READY_FD"] = str(ready_write)
+                    env["RMW_AGNOCAST_ENDPOINT_READY_FD"] = str(ready_write)
                     hooks = [h for h in env.get("LD_PRELOAD", "").replace(":", " ").split()
                              if "agnocast_heaphook" not in h]
                     if rmw == NATIVE:
@@ -481,7 +481,7 @@ if __name__ == "__main__":
         try:
             deployment = json.loads(Path(config).read_text())
             entries = configured_routes(deployment)
-            if isinstance(deployment, dict) and deployment.get("dynamic_discovery"):
+            if deployment["dynamic_discovery"]:
                 discovery = {k: deployment[k] for k in ("heaphook","network_rmw","qos","discovery_namespace") if k in deployment}
                 discovery["fixed"] = sorted({name for entry in entries for name in entry[2:4]})
                 if discovery["network_rmw"] not in (CYCLONE, ZENOH):
