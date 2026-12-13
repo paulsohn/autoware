@@ -9653,3 +9653,126 @@ passed. Killing the automatic owner produced one replacement and resumed
 delivery after 526.3 ms. The receiver saw 220/240 in order without
 duplicates. Recovery does not replay outage traffic. The tests used one
 laptop and private Docker IPC. Minimum host MemAvailable was 15570 MiB.
+
+### Stage C — remove client library links from the IPC and RMW libraries
+
+The trimmed transport needed only QoS fields and a logger. Pass a resolved
+rmw_qos_profile_t and use rcutils named logging. The RMW now owns temporary
+serialized buffers with rmw_serialized_message_init/fini. For C clients,
+look up the generated C++ library in the interface package's ament prefix
+and retain it on the endpoint while its ROSIDL callbacks are in use.
+This relies on the Lyrical package/module/type naming and Linux lib layout.
+Build both libraries together because the publisher and subscription
+constructor signatures changed. The C++ client loan patch remains necessary
+for retained subscription loans. The gateway's C++ worker still uses rclcpp.
+
+For a fresh Lyrical production check, use the experiment toolchain (Clang
+21, GCC 15 headers, one job), the matching device and released hook.
+The equivalent checkout build from the experiment root is
+
+```bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+colcon build --paths src/agnocast_buffer src/core/agnocast/src/agnocastlib src/rmw_agnocast --executor sequential --build-base build/stage-c/obj --install-base build/stage-c/install --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_rclcpp=TRUE -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,defs
+source build/stage-c/install/local_setup.bash
+ldd build/stage-c/install/agnocastlib/lib/libagnocast.so
+ldd build/stage-c/install/rmw_agnocast/lib/librmw_agnocast.so
+```
+
+The run used matching staged sources in build/early/generic/stage-c.
+Neither dependency tree contained librclcpp or librcl. A Python String
+roundtrip checked both library paths and the absence of librclcpp.so
+in /proc/self/maps. Configured separate test prefixes with BUILD_TESTING
+on, normal package discovery and the patched rclcpp overlay. The driver
+IPC test and all 21 RMW contract cases passed. Repeated the mixed
+MarkerArray test including serialized input, the eight startup checks
+and the eight gateway network cases from the previous entries. All
+passed and each network case delivered 20/20. Minimum host MemAvailable
+was 15725 MiB. No full Universe replay or multi-host run.
+
+The upstream Agnocast library still exposes rclcpp::QoS and native ROS
+node and executor APIs. A reusable lower-level transport would require
+a separate upstream design preserving those APIs.
+
+### Stage C production decision — hold after Universe regression
+
+Compared the pushed A/B baseline (98204b797, standalone 0670fcd) with
+the uncommitted Stage C Release libraries. Verified the staged sources
+against both revisions. Reused the option B comparison adapters, standalone
+CIE, recorded inputs, 285 triples, normal QoS and the same Universe binaries.
+Select each pair of RMW and transport prefixes in LD_LIBRARY_PATH before
+preloading the hook. Check the mapped paths for both libraries in the
+driver and workers. Keep the option B adapter selection independent of
+the library prefix. Use road/check.py with 285 after each launch,
+including MCAP readback. The scratch drivers in build/early/generic/stage-c
+were adopt-fine.sh and adopt-cpu.sh. Run serially, with layout for A/B
+and stage-c for the candidate. Fine order was A/B then C, C then A/B,
+C then A/B. CPU order was C then A/B and A/B then C.
+
+All six fine-grid runs recorded 285 clouds and 825 reference paths.
+Each synchronizer used 855 views. The three baseline runs and first C
+run matched per-frame width, detection and track counts. C runs two
+and three each returned 284 cluster and tracker results. The missing
+one-based frames were 269 and 265. Track counts also differed from the
+baseline on 9 and 12 subsequent frames, respectively. Exclude both
+failed runs from latency comparisons. The next cloud callback ran before
+the previous cluster result arrived in both cases. The cluster input
+uses KeepLast(1), but the traces do not prove where it lost a sample.
+
+All four coarse CPU runs used 855 copies and matched all frame signatures.
+In run order within each implementation, baseline vs C readable medians
+were 4.14/4.15 vs 5.38/5.59 ms, copy completion medians 4.58/4.36 vs
+5.49/5.72 ms, tracker p95 38.86/39.43 vs 46.35/47.42 ms and total CPU
+12.05/12.32 vs 12.94/13.27 s. Minimum host MemAvailable was 15499 MiB.
+The laptop was under other load and CPU temperatures reached 96.5 C.
+These comparisons do not isolate a dependency change as the cause.
+
+Keep A/B in production. Next isolate the transport and RMW changes
+with an ABI-compatible intermediate build, check a baseline-versus-
+baseline control and trace cluster input publish, take and completion
+under comparable CPU conditions before reconsidering promotion.
+
+### Stage C production decision after cooldown
+
+Adopt the paired transport and RMW change for the same-host pilot.
+The previously observed slowdown and missed cluster outputs did not
+repeat under the conditions below. Retain the two earlier failed runs
+as unresolved evidence for sustained load. Cooling was not isolated
+from background load, so the experiment cannot establish causation.
+
+Reused the identical Release binaries, library path checks, three-LiDAR
+input, standalone CIE and unmodified QoS from the preceding comparison.
+The scratch runner build/early/generic/stage-c/cool/run.py called the
+same adopt-cpu.sh and adopt-fine.sh scripts. For reproduction, use A
+for the A/B baseline and C for Stage C. Run CPU A A C, fine A C C A,
+then CPU C A. The first CPU A is a control. Wait at least 15 seconds
+between runs and check k10temp Tctl each second for at most 50 seconds,
+targeting 86 C or lower before starting. All repeats met this target
+at 15 seconds. Start temperatures were 75.25–84 C. Minimum host
+MemAvailable was 16323 MiB.
+
+Sample host CPU busy time from /proc/stat, Docker cgroup cpu.stat,
+Tctl, MemAvailable and mean scaling_cur_freq across logical CPUs at
+one-second intervals. Between first and last send, run averages ranged
+from 83.05 to 90.32 C and 2.90 to 3.56 GHz with an estimated 0.68–1.05
+other busy cores. Sampled Tctl peaked at 92.63 C in those intervals.
+These host readings cannot identify the clock of a particular callback.
+
+Every replay passed MCAP and live coverage with 285 clouds, 285 cluster
+and tracker results and 825 reference paths. Within each workload all
+timestamps after shift removal, cloud widths, detection and track counts
+matched. Fine runs had 855 input views, CPU runs 855 copies. No retries.
+The initial two identical CPU baselines differed by 22% in readable
+median. The table gives individual runs in order within each arm.
+Latency is in milliseconds and CPU time in seconds.
+
+| Input and arm | Readable median | Copy done median | Tracker p95 | CPU |
+| --- | --- | --- | --- | --- |
+| CPU A control | 5.42 | 5.54 | 33.27 | 11.19 |
+| CPU A | 4.42 / 5.31 | 4.57 / 5.47 | 30.62 / 33.52 | 10.87 / 11.38 |
+| CPU C | 5.01 / 3.72 | 5.21 / 4.16 | 31.36 / 32.43 | 10.98 / 11.23 |
+| Fine A | 2.60 / 2.55 | 2.73 / 2.68 | 78.92 / 79.61 | 19.31 / 19.16 |
+| Fine C | 2.63 / 2.61 | 2.74 / 2.71 | 80.10 / 79.51 | 19.24 / 18.96 |
+
+Rebuild both libraries together because the C++ transport constructors
+changed. Keep the patched client overlay for shared loan retention.

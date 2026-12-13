@@ -40,7 +40,7 @@ TransportReader::~TransportReader() = default;
 void TransportReader::attach(const std::string & route, bool ignore_local)
 {
   registrations_->routes.push_back(std::make_unique<agnocast::IpcSubscription>(
-    node_name(*reader_.owner_node), route, reader_.ros_qos(true), ignore_local));
+    node_name(*reader_.owner_node), route, reader_.transport_qos(true), ignore_local));
 }
 
 void TransportReader::start(bool direct)

@@ -1,17 +1,18 @@
 #pragma once
 
 #include "agnocast/agnocast_ioctl.hpp"
-#include "rclcpp/rclcpp.hpp"
+#include <rcutils/logging_macros.h>
+#include <rmw/types.h>
 
 #include <mutex>
 #include <string>
 
 namespace agnocast
 {
-extern rclcpp::Logger logger;
+inline constexpr char logger[] = "Agnocast";
 
 /// Reject depths that would be truncated by the kernel ABI.
-uint32_t ipc_depth(const rclcpp::QoS & qos);
+uint32_t ipc_depth(const rmw_qos_profile_t & qos);
 
 extern int agnocast_fd;
 extern std::mutex mmap_mtx;

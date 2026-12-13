@@ -2,6 +2,7 @@
 #include "agnocast/agnocast_subscription.hpp"
 
 #include <poll.h>
+#include <rmw/qos_profiles.h>
 
 #include <stdexcept>
 
@@ -15,7 +16,9 @@ int main()
   }
   const std::string topic = "/ipc_test_" + std::to_string(getpid());
   constexpr uint32_t count = MAX_RECEIVE_NUM + 3;
-  const auto qos = rclcpp::QoS(count).reliable().transient_local();
+  auto qos = rmw_qos_profile_default;
+  qos.depth = count;
+  qos.durability = RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL;
   TypeErasedPublisher writer("/writer", topic, qos);
   auto release = [](void * ptr) { ::operator delete(ptr); };
   auto cancelled = writer.borrow_loaned_message(sizeof(uint32_t));

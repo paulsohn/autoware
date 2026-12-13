@@ -1,3 +1,4 @@
+find_package(rclcpp REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(geometry_msgs REQUIRED)
 find_package(rcl_interfaces REQUIRED)

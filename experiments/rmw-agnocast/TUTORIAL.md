@@ -73,7 +73,9 @@ ros2 pkg prefix agnocast_buffer
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect four packages finished and all four prefixes under build/migration-guide/install. Check ldd for missing libraries. The native library has no dependency on librmw_cyclonedds_cpp or libddsc.
+Expect four packages finished and all four prefixes under build/migration-guide/install. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
+
+Keep the patched `rclcpp` overlay for C++ applications. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
 
 Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 

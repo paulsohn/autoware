@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.18)
 project(agnocastlib)
 
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)
+find_package(rcutils REQUIRED)
+find_package(rmw REQUIRED)
 find_library(LTTNG_UST lttng-ust REQUIRED)
 ament_package_xml()
 set(PACKAGE_VERSION "${agnocastlib_VERSION}")
@@ -18,7 +19,7 @@ target_compile_features(agnocast PUBLIC cxx_std_17)
 target_include_directories(agnocast
   PRIVATE "${CMAKE_CURRENT_BINARY_DIR}"
   PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>" "$<INSTALL_INTERFACE:include>")
-target_link_libraries(agnocast PUBLIC rclcpp::rclcpp PRIVATE ${LTTNG_UST})
+target_link_libraries(agnocast PUBLIC rcutils::rcutils rmw::rmw PRIVATE ${LTTNG_UST})
 
 if(BUILD_TESTING)
   enable_testing()
@@ -30,6 +31,6 @@ endif()
 
 install(TARGETS agnocast EXPORT export_agnocastlib LIBRARY DESTINATION lib)
 install(DIRECTORY include/ DESTINATION include FILES_MATCHING PATTERN "*.hpp")
-ament_export_dependencies(rclcpp)
+ament_export_dependencies(rcutils rmw)
 ament_export_targets(export_agnocastlib HAS_LIBRARY_TARGET)
 ament_package()

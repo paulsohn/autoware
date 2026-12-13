@@ -1,7 +1,6 @@
 #include "endpoints.hpp"
 #include "graph.hpp"
-
-#include <rclcpp/serialized_message.hpp>
+#include "serialized_message.hpp"
 
 #include <std_msgs/msg/string.hpp>
 
@@ -196,8 +195,8 @@ rmw_ret_t send(
   const void * msg)
 {
   try {
-    rclcpp::SerializedMessage bytes;
-    auto & data = bytes.get_rcl_serialized_message();
+    SerializedMessage bytes;
+    auto & data = bytes.data;
     auto ret = rmw_serialize(msg, ts, &data);
     if (ret != RMW_RET_OK) return ret;
     Header header{id, wall_ns()};

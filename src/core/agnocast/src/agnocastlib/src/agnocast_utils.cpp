@@ -7,14 +7,12 @@
 
 namespace agnocast
 {
-rclcpp::Logger logger = rclcpp::get_logger("Agnocast");
-
-uint32_t ipc_depth(const rclcpp::QoS & qos)
+uint32_t ipc_depth(const rmw_qos_profile_t & qos)
 {
-  if (!qos.depth() || qos.depth() > std::numeric_limits<uint32_t>::max()) {
+  if (!qos.depth || qos.depth > std::numeric_limits<uint32_t>::max()) {
     throw std::invalid_argument("IPC history depth out of range");
   }
-  return static_cast<uint32_t>(qos.depth());
+  return static_cast<uint32_t>(qos.depth);
 }
 
 uint32_t get_ros_domain_id()

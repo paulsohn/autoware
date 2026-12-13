@@ -1,6 +1,7 @@
 #include "endpoints.hpp"
 
-#include <rclcpp/typesupport_helpers.hpp>
+#include <ament_index_cpp/get_package_prefix.hpp>
+#include <rcpputils/find_library.hpp>
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
 
 #include <rcutils/sha256.h>
@@ -8,12 +9,42 @@
 #include <sys/random.h>
 
 #include <algorithm>
+#include <filesystem>
 
 namespace rmw_agnocast::endpoints
 {
 namespace
 {
 using namespace rosidl_typesupport_introspection_cpp;
+
+/// Resolve the generated C++ layout for C clients. The endpoint must keep the library
+/// loaded while it uses the returned handle and its introspection callbacks.
+const rosidl_message_type_support_t * load_cpp_support(
+  const std::string & type, std::shared_ptr<rcpputils::SharedLibrary> & library)
+{
+  const auto first = type.find('/');
+  const auto last = type.rfind('/');
+  if (!first || first == last || last == first + 1 || last + 1 == type.size() ||
+      type.find('/', first + 1) != last)
+    throw std::invalid_argument("expected a generated package/module/type name");
+
+  const auto package = type.substr(0, first);
+  std::filesystem::path prefix;
+  ament_index_cpp::get_package_prefix(package, prefix);
+  const auto path = rcpputils::path_for_library(
+    (prefix / "lib").string(), package + "__rosidl_typesupport_cpp");
+  if (path.empty()) throw std::runtime_error("missing C++ type support for " + type);
+  library = std::make_shared<rcpputils::SharedLibrary>(path);
+
+  // ROSIDL joins the package, module and type with double underscores in the C symbol.
+  const auto symbol = "rosidl_typesupport_cpp__get_message_type_support_handle__" + package +
+    "__" + type.substr(first + 1, last - first - 1) + "__" + type.substr(last + 1);
+  using GetHandle = const rosidl_message_type_support_t * (*)();
+  auto get_handle = reinterpret_cast<GetHandle>(library->get_symbol(symbol));
+  const auto * handle = get_handle();
+  if (!handle) throw std::runtime_error("missing C++ type support handle for " + type);
+  return handle;
+}
 
 /// Inspect message fields recursively for a ROS buffer.
 bool has_buffer(const MessageMembers & m)
@@ -97,11 +128,9 @@ Endpoint::Endpoint(
     if (!c || !ts->get_type_description_func)
       throw std::runtime_error("missing generated type support");
     const auto * desc = ts->get_type_description_func(ts);
-    if (!desc) throw std::runtime_error("no message description");
-    const auto type_name = desc->type_description.type_name.data;
-    library = rclcpp::get_typesupport_library(type_name, "rosidl_typesupport_cpp");
-    native_ts =
-      rclcpp::get_message_typesupport_handle(type_name, "rosidl_typesupport_cpp", *library);
+    if (!desc || !desc->type_description.type_name.data)
+      throw std::runtime_error("no message description");
+    native_ts = load_cpp_support(desc->type_description.type_name.data, library);
     intro = get_message_typesupport_handle(native_ts, "rosidl_typesupport_introspection_cpp");
     if (!intro) throw std::runtime_error("canonical C++ introspection unavailable");
   }
@@ -148,7 +177,7 @@ Endpoint::~Endpoint()
   }
 }
 
-rclcpp::QoS Endpoint::ros_qos(bool reader) const
+rmw_qos_profile_t Endpoint::transport_qos(bool reader) const
 {
   auto native = qos;
   if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
@@ -160,7 +189,7 @@ rclcpp::QoS Endpoint::ros_qos(bool reader) const
   native.liveliness_lease_duration = {};  // Native automatic liveliness has no lease timer.
   native.deadline = {};
   native.lifespan = {};  // The RMW enforces publisher lifespan at receive and take.
-  return rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(native), native);
+  return native;
 }
 
 agnocast::ipc_shared_ptr<void> Writer::borrow()
@@ -243,7 +272,7 @@ Writer::Writer(
     node_name(*owner),
     route + (qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE ? "/r" : "/b") +
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
-    ros_qos())
+    transport_qos())
 {
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
