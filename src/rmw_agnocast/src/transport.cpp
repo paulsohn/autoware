@@ -43,9 +43,8 @@ void TransportReader::attach(const std::string & route, bool ignore_local)
     node_name(*reader_.owner_node), route, reader_.transport_qos(true), ignore_local));
 }
 
-void TransportReader::start(bool direct)
+void TransportReader::start()
 {
-  if (direct) return;
   worker_->stop_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
   if (worker_->stop_fd < 0)
     throw std::system_error(errno, std::generic_category(), "create IPC stop descriptor");

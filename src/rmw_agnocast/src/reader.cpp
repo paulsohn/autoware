@@ -47,7 +47,7 @@ Reader::Reader(
   if (!rpc) lease.announce(owner, 'S', topic, type, ts->get_type_hash_func(ts), &qos);
   const char * selected = std::getenv("AGNOCAST_RMW_POLL_TOPIC");
   direct = !rpc && selected && topic == selected;
-  transport.start(direct);
+  if (!direct) transport.start();
 }
 
 void Reader::admit(Loan sample)

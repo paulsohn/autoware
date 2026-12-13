@@ -35,6 +35,10 @@ its own server. The deadline test counts C++ allocations inside its own
 executable. The reader failure probe uses private reader state to inject
 exceptions without adding fault switches to the middleware.
 
+The `poll_default` test checks direct reception, descriptor lifetime and
+mixed wakeups. The `poll_events` test hands a queued message to an event
+executor, then moves the same subscription to a single-threaded executor.
+
 The Buffer tests require sensor_msgs and visualization_msgs. Run them
 alone by adding `-R '^buffer_'` to the CTest arguments. Use
 `--repeat until-fail:10` to repeat each case in a fresh process.

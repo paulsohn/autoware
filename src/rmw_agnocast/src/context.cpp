@@ -280,16 +280,8 @@ struct WaitSignal
 struct LocalWaitSet : rmw_wait_set_t
 {
   WaitSignal signal;
-  bool reuse = false;
-  bool drain = false;
-  /// Associate the wait set with its context and select the eventfd reuse policy.
-  explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx}
-  {
-    if (auto value = std::getenv("AGNOCAST_RMW_REUSE_WAIT_FD")) {
-      drain = std::string_view(value) == "drain";
-      reuse = drain || std::string_view(value) == "1";
-    }
-  }
+  /// Lazily attach one eventfd on the first wait that includes a direct reader.
+  explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx} {}
 };
 }  // namespace
 
@@ -350,13 +342,13 @@ rmw_ret_t rmw_wait(
     if (!starts.empty()) {
       descriptors.push_back({-1, POLLIN, 0});
       auto & local = *static_cast<LocalWaitSet *>(set);
-      WaitSignal transient{*s};
-      int fd = (local.reuse ? local.signal : transient).attach();
+      int fd = local.signal.attach();
       if (fd < 0) {
         RMW_SET_ERROR_MSG("wait eventfd failed");
         return RMW_RET_ERROR;
       }
-      if (local.drain) {
+      // A zero-timeout poll already consumes stale notifications without retrying.
+      if (!timeout || timeout->sec || timeout->nsec) {
         // Notifications are hints. Recheck every readiness predicate under the context lock
         // before blocking, including state changes represented by a token removed here.
         eventfd_t previous;
