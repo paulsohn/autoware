@@ -1,23 +1,26 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_package(geometry_msgs REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 find_package(std_srvs REQUIRED)
 
 function(contract name)
   add_executable(${name}_check ${name}_check.cpp)
-  target_link_libraries(${name}_check PRIVATE rclcpp::rclcpp ${std_msgs_TARGETS} ${ARGN})
+  target_link_libraries(${name}_check PRIVATE rclcpp::rclcpp ${ARGN})
 endfunction()
 
-contract(api)
-contract(cloud ${sensor_msgs_TARGETS})
+contract(api std_msgs::std_msgs__rosidl_typesupport_cpp)
+contract(cloud sensor_msgs::sensor_msgs__rosidl_typesupport_cpp)
 target_include_directories(cloud_check PRIVATE "${PROJECT_SOURCE_DIR}")
-contract(deadline ${geometry_msgs_TARGETS})
-contract(poll ${std_srvs_TARGETS})
-contract(qos_contract ${std_srvs_TARGETS})
-contract(reader_failure ${agnocastlib_TARGETS} ${sensor_msgs_TARGETS} ${rosidl_typesupport_introspection_cpp_TARGETS})
+contract(deadline std_msgs::std_msgs__rosidl_typesupport_cpp geometry_msgs::geometry_msgs__rosidl_typesupport_cpp)
+contract(poll std_msgs::std_msgs__rosidl_typesupport_cpp std_srvs::std_srvs__rosidl_typesupport_cpp)
+contract(qos_contract std_msgs::std_msgs__rosidl_typesupport_cpp std_srvs::std_srvs__rosidl_typesupport_cpp)
+contract(reader_failure std_msgs::std_msgs__rosidl_typesupport_cpp agnocastlib::agnocast
+  sensor_msgs::sensor_msgs__rosidl_generator_cpp
+  rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
 target_include_directories(reader_failure_check PRIVATE "${PROJECT_SOURCE_DIR}")
-contract(rosout ${rcl_interfaces_TARGETS})
-contract(service ${std_srvs_TARGETS})
-contract(topic)
+contract(rosout rcl_interfaces::rcl_interfaces__rosidl_typesupport_cpp)
+contract(service std_srvs::std_srvs__rosidl_typesupport_cpp)
+contract(topic std_msgs::std_msgs__rosidl_typesupport_cpp)
 
 function(scenario name probe)
   add_test(NAME ${name} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/run.py"
