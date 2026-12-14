@@ -40,7 +40,7 @@ std::map<std::string, std::string> get_hardware_info();
 template <class F, class... Args>
 std::thread spawn_non_ros2_thread(const char *thread_name, F &&f,
                                   Args &&...args) {
-  std::thread t([thread_name, func = std::forward<F>(f),
+  std::thread t([thread_name = std::string(thread_name), func = std::forward<F>(f),
                  captured_args =
                      std::make_tuple(std::forward<Args>(args)...)]() mutable {
     // Create a unique rclcpp context in case `rclcpp::init()` is not called
@@ -75,21 +75,22 @@ std::thread spawn_non_ros2_thread(const char *thread_name, F &&f,
       message->thread_id = tid;
       message->thread_name = thread_name;
       publisher->publish(*message);
-      const bool all_acked =
-          publisher->wait_for_all_acked(std::chrono::milliseconds(500));
-      if (!all_acked) {
-        RCLCPP_WARN(
-            node->get_logger(),
-            "Timed out waiting for NonRosThreadInfo acknowledgment (thread "
-            "'%s').",
-            thread_name);
+      try {
+        if (!publisher->wait_for_all_acked(std::chrono::milliseconds(500))) {
+          RCLCPP_WARN(node->get_logger(),
+                      "Timed out waiting for NonRosThreadInfo acknowledgment (thread '%s').",
+                      thread_name.c_str());
+        }
+      } catch (const rclcpp::exceptions::RCLError & error) {
+        // A middleware can deliver the announcement without a per-reader acknowledgment API.
+        if (error.ret != RCL_RET_UNSUPPORTED) throw;
       }
     } else {
       RCLCPP_WARN(node->get_logger(),
                   "No subscriber for NonRosThreadInfo (thread '%s'). "
                   "Please run thread_configurator_node if you want to "
                   "configure thread scheduling.",
-                  thread_name);
+                  thread_name.c_str());
     }
 
     context->shutdown("cie_thread_client finished.");

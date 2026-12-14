@@ -39481,3 +39481,18 @@ native device and the C++ or Python runner from the testing guide. The
 constructor fixture checks successful initialization, constructor failure,
 timer dispatch, cleanup and the selected executor. The launch fixture checks
 process and container selection on both RMWs.
+
+### Phase 9.24.2 — Standalone CIE worker announcements
+
+For managed non-ROS threads, keep the thread name alive until the worker
+publishes it. Copy it into the worker closure before returning to the caller.
+The standalone transport publishes the announcement but returns
+RMW_RET_UNSUPPORTED for per-reader acknowledgment of reliable delivery.
+rclcpp translates this into an RCLError. Handle only RCL_RET_UNSUPPORTED at
+the optional acknowledgment step; a different error still propagates.
+
+On native x86_64 run the original cie_thread_configurator test_util and
+test_thread_configurator_node, together with cuda_blackboard's
+test_start_worker_thread. All three passed. Before this correction the worker
+terminated the process after publication. The receiving test checks the
+resolved node/topic name and a positive thread ID on the public CIE topic.
