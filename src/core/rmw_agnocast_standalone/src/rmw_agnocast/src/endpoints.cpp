@@ -248,9 +248,45 @@ agnocast::ipc_shared_ptr<void> Writer::borrow()
   return loan;
 }
 
+void BufferLoan::reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, size_t available)
+{
+  if (!requested || requested > available || !buffer.empty() || buffer.capacity()) return;
+  // Only the vector allocation enters the shared pool. The application may
+  // fill the message or return it on an entirely different thread.
+  struct PoolScope
+  {
+    PoolScope() { agnocast::increment_borrowed_publisher_num(); }
+    ~PoolScope() { agnocast::decrement_borrowed_publisher_num(); }
+  };
+  try {
+    PoolScope scope;
+    buffer.reserve(requested);
+  } catch (const std::bad_alloc &) {
+    return;  // Speculative reservation failed. Ordinary copying is still valid.
+  }
+  if (buffer.capacity() > available ||
+      !agnocast::is_in_local_mempool(buffer.data(), buffer.capacity())) {
+    std::vector<uint8_t>().swap(static_cast<std::vector<uint8_t> &>(buffer));
+    return;
+  }
+  address = reinterpret_cast<uintptr_t>(buffer.data());
+  capacity = buffer.capacity();
+}
+
+bool BufferLoan::can_transfer(rosidl::Buffer<uint8_t> & buffer) const
+{
+  // A retained frame owns the vector capacity for its whole lifetime. Copy
+  // after a steep size drop to keep that capacity within twice the payload.
+  auto * cpu = dynamic_cast<rosidl::CpuBufferImpl<uint8_t> *>(buffer.get_impl());
+  return address && cpu && cpu->get_storage().size() >= (capacity + 1) / 2 &&
+    cpu->get_storage().capacity() == capacity &&
+    reinterpret_cast<uintptr_t>(cpu->get_storage().data()) == address;
+}
+
 void Writer::publish_bytes(
   const rmw_serialized_message_t & bytes,
-  const std::vector<const rosidl::Buffer<uint8_t> *> & fields)
+  const std::vector<const rosidl::Buffer<uint8_t> *> & fields,
+  rosidl::Buffer<uint8_t> * transferable)
 {
   auto loan = publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
   auto * frame = new (loan.get()) BufferFrame;
@@ -258,7 +294,14 @@ void Writer::publish_bytes(
     frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
     // Allocate every payload inside the active publisher pool.
     frame->payloads.reserve(fields.size());
-    for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
+    for (const auto * field : fields) {
+      if (field == transferable) {
+        auto & storage = static_cast<std::vector<uint8_t> &>(*transferable);
+        frame->payloads.push_back(std::move(storage));
+      } else {
+        frame->payloads.push_back(field->to_vector());
+      }
+    }
   } catch (...) {
     publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
     throw;
@@ -326,7 +369,17 @@ Writer::Writer(
     throw std::runtime_error("native publisher ID unavailable");
   gid.implementation_identifier = id;
   if (!rpc) lease.announce(owner, 'P', topic, type, ts->get_type_hash_func(ts), &qos, &gid);
-  handle = {id, this, topic.c_str(), options, !library && typed_wire()};
+  if (!internal && cdr_wire && !library) {
+    for (size_t i = 0; i < members->member_count_; ++i) {
+      const auto & field = members->members_[i];
+      if (field.is_rosidl_buffer_ &&
+          field.type_id_ == rosidl_typesupport_introspection_cpp::ROS_TYPE_UINT8) {
+        buffer_offset = field.offset_;
+        break;
+      }
+    }
+  }
+  handle = {id, this, topic.c_str(), options, !library && (typed_wire() || buffer_offset)};
 }
 
 }  // namespace rmw_agnocast::endpoints

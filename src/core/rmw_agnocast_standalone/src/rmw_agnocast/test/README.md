@@ -43,7 +43,11 @@ The Buffer tests require sensor_msgs and visualization_msgs. Run them
 alone by adding `-R '^buffer_'` to the CTest arguments. Use
 `--repeat until-fail:10` to repeat each case in a fresh process.
 
-- `buffer_roundtrip` checks independent CPU copies of clouds and images.
+- `buffer_roundtrip` checks CPU copies, warm vector transfer, resizing,
+  swapped loans, concurrent publication, cancellation and history rejection.
+- `buffer_loan_ipc` checks warm image addresses in a second process and
+  keeps a view alive through history eviction and publisher exit.
+- `buffer_loan_disabled` repeats delivery with rclcpp's local allocator.
 - `buffer_ipc` checks nested fields, explicit and wildcard subscriptions,
   CPU and serialized readers, forwarding and reuse of the destination.
 - `buffer_pressure` injects a failed second payload conversion after
