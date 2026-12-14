@@ -5,6 +5,7 @@
 #include <rmw/types.h>
 
 #include <mutex>
+#include <cstddef>
 #include <string>
 
 namespace agnocast
@@ -21,6 +22,13 @@ extern std::mutex mmap_mtx;
 uint32_t get_ros_domain_id();
 /// Return the domain actually registered, even if the environment has since changed.
 uint32_t get_registered_domain_id() noexcept;
+/// @brief Check whether a nonempty byte range lies entirely in this process's writable pool.
+/// @param data First byte of the range. The memory is never dereferenced.
+/// @param bytes Number of bytes to check.
+/// @return False for null, empty or inherited ranges and before local registration.
+/// @note This only checks the mapping. It cannot establish allocation lifetime or ownership.
+bool is_in_local_mempool(const void * data, std::size_t bytes) noexcept;
+
 /// Identify the pool created by the given publisher process.
 std::string create_shm_name(pid_t pid);
 /// Map a newly discovered pool while holding mmap_mtx across receive and mapping.

@@ -22,6 +22,9 @@ int main()
   TypeErasedPublisher writer("/writer", topic, qos);
   auto release = [](void * ptr) { ::operator delete(ptr); };
   auto cancelled = writer.borrow_loaned_message(sizeof(uint32_t));
+  if (!is_in_local_mempool(cancelled.get(), sizeof(uint32_t)) ||
+      is_in_local_mempool(&writer, 1) || is_in_local_mempool(cancelled.get(), SIZE_MAX) ||
+      is_in_local_mempool(cancelled.get(), 0)) return 10;
   auto alias = cancelled;
   writer.cancel_message(std::move(cancelled), release);
   if (alias) return 1;
