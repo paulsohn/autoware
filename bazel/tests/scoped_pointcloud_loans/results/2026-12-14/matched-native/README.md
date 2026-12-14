@@ -146,3 +146,7 @@ alternating these two trees and setting `CROP_WRITER_TRACE` to a fresh absolute
 filename for each group. Check the publisher's mapped RMW against the selected
 file. Join the 60 chronological timestamp rows by frame and verify that the five
 intervals sum to the RCL call duration on every traced frame.
+
+The [metadata and codec experiment](metadata.md) separates metadata construction
+from CDR serialization and tests selecting the input writer's generated type
+support at construction.

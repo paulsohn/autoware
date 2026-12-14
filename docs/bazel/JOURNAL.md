@@ -39763,3 +39763,15 @@ publish time. The largest input publish interval preceded the first writer
 timestamp (39.65 µs median). A follow-up can separate metadata preparation
 and serialization there. The native latency gate remains open.
 [Probe, control and per-frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/README.md#cost-of-copying-the-512-kib-input-into-the-writer-pool).
+
+Separate the metadata steps on the same 512 KiB input. The RMW extracted
+197 bytes of CDR metadata. In a nested probe, resolving generated callbacks
+took 25.52 µs median within a 33.83 µs serialization call. Resolve the
+C++ type-support handle once on the input writer in a disposable build:
+lookup fell from 23.93 to 0.73 µs and input publication from 101.80 to
+71.81 µs in a paired diagnostic comparison. Test the switch without probes
+in all six orderings with native and ordinary standalone. All 1,080 gate
+frames passed; cached standalone reached 1.671× native median and 1.752× p95.
+This isolates a writer cost, while the overall latency target remains open.
+No production middleware policy was selected.
+[Probe and replay details, frame records and caveats](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/metadata.md).

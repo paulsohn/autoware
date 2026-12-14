@@ -1,0 +1,53 @@
+--- a/src/rmw.cpp
++++ b/src/rmw.cpp
+@@ -7,2 +7,6 @@
+ #include <optional>
++#include <array>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
+ 
+@@ -346,2 +350,10 @@
+     if (w.cdr_wire) {
++      const char * trace = std::getenv("CROP_METADATA_TRACE");
++      bool record = trace && std::strcmp(p->topic_name, "/input") == 0;
++      auto clock_ns = [] {
++        return std::chrono::duration_cast<std::chrono::nanoseconds>(
++          std::chrono::system_clock::now().time_since_epoch()).count();
++      };
++      std::array<long long, 8> row{};
++      if (record) row[0] = clock_ns();
+       SerializedMessage scratch;
+@@ -351,3 +363,5 @@
+       if (!w.library) {
++        if (record) row[1] = clock_ns();
+         metadata.emplace(*w.members);
++        if (record) row[2] = clock_ns();
+         copy_message(*w.members, msg, metadata->get(), &fields);
+@@ -355,5 +369,26 @@
+       }
++      if (record) row[3] = clock_ns();
+       auto ret = rmw_serialize(msg, w.application_ts, &bytes);
+       if (ret != RMW_RET_OK) return ret;
++      if (record) row[4] = clock_ns();
+       w.publish_bytes(bytes, fields);
++      if (record) {
++        row[5] = clock_ns();
++        row[6] = bytes.buffer_length;
++        row[7] = fields.size() == 1 ? fields[0]->size() : 0;
++        static thread_local std::array<decltype(row), 60> rows;
++        static thread_local size_t count = 0;
++        if (count < rows.size()) {
++          rows[count++] = row;
++          if (count == rows.size()) {
++            FILE * stream = std::fopen(trace, "wx");
++            if (!stream) std::abort();
++            for (const auto & r : rows) {
++              std::fprintf(stream, "%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld\n",
++                r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]);
++            }
++            if (std::fclose(stream)) std::abort();
++          }
++        }
++      }
+       return RMW_RET_OK;

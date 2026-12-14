@@ -1,0 +1,11 @@
+--- a/src/endpoints.cpp
++++ b/src/endpoints.cpp
+@@ -323,2 +323,8 @@
+ {
++  // Fixture-only switch for the C++ PointCloud2 input writer.
++  if (std::getenv("CROP_CACHE_INPUT_CODEC") && !rpc && cdr_wire && !library && topic == "/input") {
++    auto resolved = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_cpp");
++    if (!resolved) throw std::runtime_error("input writer codec unavailable");
++    application_ts = resolved;
++  }
+   configure_deadline(true);
