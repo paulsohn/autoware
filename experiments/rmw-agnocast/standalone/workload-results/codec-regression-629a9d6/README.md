@@ -107,7 +107,7 @@ inputs, including file I/O. CPU is cgroup seconds over replay, peak is
 cgroup memory. Each row represents one launch. A single run per grid
 cannot settle a small regression.
 
-## Decision
+## Initial decision for 629a9d6
 
 Keep publication on hold. All six corrected Agnocast and RMW runs passed
 live, tracking and bag checks (1,710 groups). Each entry below is
@@ -144,3 +144,126 @@ Cyclone DDS coarse launches from performance ranking. Their CSV rows
 retain available timings with checked=0 and no recorded count. The
 Cyclone DDS fine run and both Zenoh runs passed. No cross-host claim
 follows from these local controls.
+
+## Publication candidate follow-up
+
+Retain eager selection when the application and native C++ type support
+are the same handle. Leave separate C and C++ handles on ordinary
+dispatch. A C publisher sends plain CDR. A C reader can consume that
+without a C++ codec, while reading separate C++ payloads may require
+both. This keeps the C++ optimization in the sensor path without new
+mutable state or a runtime setting. C applications still load the C++
+introspection library. They pay for codec dispatch when serializing or
+deserializing, including repeated mixed-language conversions.
+
+### Rechecking the signals
+
+[Reversed and candidate road runs](followup-road.csv) use the same
+fixtures, input, timeouts, component checks and MCAP validation as above.
+Reverse the original order within each grid. Then compare the actual
+C++-only build (cpp) to a, with cpp first on coarse and last on fine.
+
+The original 23% b/a coarse tracker median increase shrank to 2.4%
+(27.42 vs 26.77 ms) in reverse order. Coarse copy p95 changed direction
+(6.89 vs 7.02 ms). The repeated fine tracker results were 54.69/79.80
+vs 54.49/78.61 ms. A large consistent slowdown is unlikely from these
+runs. The native handoff still had the lowest copy median in both grids
+and both orders. Preserve the first coarse tail miss in the record.
+
+[Single-binary controls](policies.csv) used a temporary constructor
+switch in endpoints.cpp on top of 629a9d6. Recompile just that translation
+unit with its colcon Release flags and relink. Keep the same shared
+object loaded throughout. Use off for ordinary dispatch, on for both
+handles, app for the application handle and cpp for matching handles only.
+Use fresh processes. Repeat the following four orders twice.
+
+```text
+off on app cpp
+on cpp off app
+cpp app on off
+app off cpp on
+```
+
+| Median first use in ms | off | on | app | cpp |
+| --- | ---: | ---: | ---: | ---: |
+| Create endpoints | 2.17 | 3.39 | 2.60 | 2.10 |
+| Delivery | 1.04 | 0.35 | 0.35 | 0.88 |
+| Entire cycle | 3.45 | 3.95 | 3.26 | 3.17 |
+
+Both-codec creation was slower in all eight pairs. App alone retains
+fast first delivery but still shifts work into creation. Prefer cpp for
+predictable setup of endpoints that may never exchange a message.
+
+For services and fixed-copy Image, compare off and on over 12 pairs
+(AB, BA, BA, AB repeated three times). The previous service slowdown
+reversed at both sizes. RPC endpoints bypass the Buffer branch. Fixed
+delivery p95 increased in 6/12 pairs with a median ratio of 0.978.
+Delivery median increased in 8/12 pairs (1.107×), so keep the median
+under observation too.
+
+### Actual build
+
+Replace the switch with the matching-handle condition. Rebuild and
+bind the resulting library only at b's prefix. Verify the file contents
+with cmp. The candidate passed IPC, all 25 RMW CTests, 10 repeats each
+of buffer_roundtrip and buffer_c_typesupport, long topics and the idle
+reader check. The earlier Python shutdown race remains open.
+
+[Six pairs](candidate.csv) in AB, BA, BA, AB, AB, BA order compared a
+and cpp. First creation was 2.19 vs 2.02 ms, and total first use was
+3.54 vs 3.04 ms. Fixed-copy delivery p95 fell in 4/6 pairs. Mixed
+512 KiB p95 rose in 5/6. Repeat with 12 further pairs in AB, BA, BA,
+AB order three times. Send only 512 KiB images through mixed.py,
+use 510 iterations with the first data byte set to i modulo 256,
+and discard ten warm-ups. Follow each relay with the fixed-copy
+test, 60 images including ten warm-ups.
+
+Reproduce the CSVs from the scratch root's qualification directory
+using `python3 qualify.py .`, `python3 qualify.py cpp-only --candidate`
+and `python3 qualify.py cpp-only/extended --extended`. File suffix b
+in the last two directories identifies the candidate bind mount.
+First-use rows contain one sample. Other probe rows use nearest-rank
+p95 on each trial. Road runs use linear percentiles as before.
+
+### Recommendation
+
+Use standalone branch `candidate/cpp-buffer-codecs` at a11471d for
+community evaluation. Keep the published baseline unchanged until review.
+The experiment used the same source as that commit. No runtime switch
+ships in the candidate. Compare against 8dd5131 when evaluating the
+whole change and against 629a9d6 when evaluating the C endpoint policy.
+
+All ten follow-up road launches passed (2,850 groups). The two actual
+candidate launches account for 570. Times below are median/p95 in ms
+from publication. Native rows are the two fresh reference runs. The
+candidate has only one launch per grid. This comparison cannot establish
+a universal bound or a repeatable speedup.
+
+| Grid | Build | View | Copy | Tracker | CPU seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Coarse | Native 1 | 3.25/5.11 | 3.39/5.41 | 28.86/41.28 | 13.73 |
+| Coarse | Native 2 | 3.30/5.81 | 3.43/6.29 | 30.57/42.85 | 13.91 |
+| Coarse | a | 3.66/6.00 | 3.78/7.38 | 28.51/38.54 | 13.03 |
+| Coarse | cpp | 3.47/5.64 | 3.60/6.40 | 25.43/36.85 | 12.78 |
+| Fine | Native 1 | 2.62/4.49 | 2.76/5.02 | 56.04/78.88 | 20.15 |
+| Fine | Native 2 | 2.76/5.10 | 2.93/5.37 | 55.86/78.35 | 20.12 |
+| Fine | a | 2.87/5.01 | 3.02/5.89 | 54.68/77.66 | 19.83 |
+| Fine | cpp | 3.06/5.26 | 3.22/5.85 | 54.64/77.14 | 19.96 |
+
+In the [extended pairs](extended.csv), fixed-copy delivery median/p95
+ratios were 0.942/0.944. Mixed 512 KiB p95 increased in 9/12 pairs
+(median ratio 1.094). In a [same-binary replay](relay.csv) of the
+extended relay alone with off and cpp, p95 increased in 8/16 pairs
+(median ratio 0.987). Run `python3 qualify.py relay --relay` for this
+last check. A policy-specific penalty was inconclusive. Keep mixed
+tails visible in future full-build comparisons.
+
+Gateway units, eight network cases, four grouped-route cases and
+ownership checks passed. Forced owner loss delivered 220 of 240 with
+replacement after 525 ms. The first Cyclone DDS cold race timed out
+after 18 seconds waiting for an observable election in the second
+shared case. The combined suite stopped before the Zenoh race. Running
+each network independently passed six cases apiece with unchanged
+timeouts. The failure remains unexplained. Include this and the earlier
+Python shutdown race in the evaluation limits. No two-host testing or
+production-readiness claim is implied.
