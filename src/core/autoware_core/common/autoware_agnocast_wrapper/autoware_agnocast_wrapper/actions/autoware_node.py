@@ -131,14 +131,14 @@ class AutowareNode(Action):
 
     @staticmethod
     def _registration(package: str, executable: str):
-        """Return the component class and whether it was built with ENABLE_AGNOCAST=1."""
+        """Return the plugin and its legacy transport flag. None denotes process-wide RMW selection."""
         resource = f"{package}__{executable}"
         try:
             content, _ = get_resource(PLUGIN_RESOURCE, resource)
         except LookupError:
             return None, False
         plugin, _, built_with_agnocast = content.strip().partition(";")
-        return plugin, built_with_agnocast == "1"
+        return plugin, None if built_with_agnocast == "rmw" else built_with_agnocast == "1"
 
     @staticmethod
     def _configured_heaphook(context: LaunchContext) -> str:
@@ -293,34 +293,35 @@ class AutowareNode(Action):
             for key, value in (process_kwargs.pop("additional_env", None) or {}).items()
         }
 
-        given = env.pop("LD_PRELOAD", None)
-        if given is not None:
-            given = perform_substitutions(context, normalize_to_list_of_substitutions(given))
-        base = os.environ.get("LD_PRELOAD", "") if given is None else given
+        if built_with_agnocast is not None:
+            given = env.pop("LD_PRELOAD", None)
+            if given is not None:
+                given = perform_substitutions(context, normalize_to_list_of_substitutions(given))
+            base = os.environ.get("LD_PRELOAD", "") if given is None else given
 
-        if use_agnocast:
-            heaphook = self._heaphook_path(context, given, label)
-            transport_env = {
-                "ENABLE_AGNOCAST": "1",
-                "LD_PRELOAD": self._ld_preload(heaphook, base, label),
-            }
-        else:
-            if plugin is None and enabled:
-                get_logger(__name__).warning(
-                    f"'{executable}' of {package} registers no {PLUGIN_RESOURCE} resource, so "
-                    f"'{label}' runs on rclcpp although Agnocast is enabled; register it with "
-                    "autoware_agnocast_wrapper_register_node()"
+            if use_agnocast:
+                heaphook = self._heaphook_path(context, given, label)
+                transport_env = {
+                    "ENABLE_AGNOCAST": "1",
+                    "LD_PRELOAD": self._ld_preload(heaphook, base, label),
+                }
+            else:
+                if plugin is None and enabled:
+                    get_logger(__name__).warning(
+                        f"'{executable}' of {package} registers no {PLUGIN_RESOURCE} resource, so "
+                        f"'{label}' runs on rclcpp although Agnocast is enabled; register it with "
+                        "autoware_agnocast_wrapper_register_node()"
+                    )
+                # Set whatever the node inherits, so it cannot start Agnocast on its own.
+                transport_env = {"ENABLE_AGNOCAST": "0"}
+                kept = self._without_heaphook(
+                    self._configured_heaphook(context), base, given is not None, label
                 )
-            # Set whatever the node inherits, so it cannot start Agnocast on its own.
-            transport_env = {"ENABLE_AGNOCAST": "0"}
-            kept = self._without_heaphook(
-                self._configured_heaphook(context), base, given is not None, label
-            )
-            if given is not None or kept != base:
-                transport_env["LD_PRELOAD"] = kept
+                if given is not None or kept != base:
+                    transport_env["LD_PRELOAD"] = kept
 
-        # The launch file's own <env> comes first, so the transport the action settled on wins.
-        env.update(transport_env)
+            # The launch file's own <env> comes first, so the transport the action settled on wins.
+            env.update(transport_env)
 
         return [
             Node(

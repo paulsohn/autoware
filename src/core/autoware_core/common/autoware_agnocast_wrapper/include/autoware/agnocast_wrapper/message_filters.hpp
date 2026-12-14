@@ -465,25 +465,29 @@ namespace message_filters
 ///        underlying rclcpp::Node. Inherited upstream members (connectInput, registerCallback, ...)
 ///        are non-portable — they do not exist on the Agnocast-build Subscriber.
 template <class M>
-class Subscriber : public ::message_filters::Subscriber<M, rclcpp::Node>
+class Subscriber : public ::message_filters::Subscriber<M>
 {
 public:
-  using Base = ::message_filters::Subscriber<M, rclcpp::Node>;
+  using Base = ::message_filters::Subscriber<M>;
 
   Subscriber() = default;
 
   Subscriber(
     autoware::agnocast_wrapper::Node * node, const std::string & topic,
     const rmw_qos_profile_t qos = rmw_qos_profile_default)
-  : Base(node->get_rclcpp_node().get(), topic, qos)
   {
+    subscribe(node, topic, qos);
   }
 
   void subscribe(
     autoware::agnocast_wrapper::Node * node, const std::string & topic,
     const rmw_qos_profile_t qos = rmw_qos_profile_default)
   {
+#if RCLCPP_VERSION_MAJOR >= 32
+    Base::subscribe(node->get_rclcpp_node().get(), topic, detail::to_qos(qos));
+#else
     Base::subscribe(node->get_rclcpp_node().get(), topic, qos);
+#endif
   }
 };
 

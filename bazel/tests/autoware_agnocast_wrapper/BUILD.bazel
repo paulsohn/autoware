@@ -57,7 +57,7 @@ py_test(
         "$(rootpath :throw_node)",
         "$(rootpath :spinning_node)",
         "$(rootpath :components)",
-        "$(rootpath //bazel/agnocast:with_heaphook)",
+        "$(rootpath //bazel/tests/standalone_rmw:with_standalone_rmw)",
         "$(rootpath :ros_single_node)",
     ],
     data = [
@@ -66,8 +66,7 @@ py_test(
         ":spinning_node",
         ":throw_node",
         ":wrapper_node",
-        "//bazel/agnocast:with_heaphook",
-        "@agnocast_heaphook",
+        "//bazel/tests/standalone_rmw:with_standalone_rmw",
         ":ros_single_node",
     ],
     env = {
@@ -80,5 +79,16 @@ py_test(
         "no-remote",
         "no-sandbox",
         "requires-agnocast-kmod",
+    ],
+)
+
+py_test(
+    name = "rmw_launch_test",
+    srcs = ["test_rmw_launch.py"],
+    main = "test_rmw_launch.py",
+    deps = [
+        "@autoware_agnocast_wrapper//:python",
+        "@launch",
+        "@launch_ros",
     ],
 )

@@ -39461,3 +39461,23 @@ Launch xacro with `env -u LD_PRELOAD`, preserving the robot_state_publisher
 environment and dynamic model and calibration arguments. The relocated
 standalone Core product published the expected sensor-kit description and
 passed the full behavior and shutdown checks from freshly built archives.
+
+### Phase 9.24.2 — ROS node wrappers with standalone middleware selection
+
+Compile the wrapper's rclcpp path. On Lyrical the message filter takes a
+message type and an rclcpp QoS object. Adapt the wrapper's incoming RMW
+profile at the boundary. Generate the ordinary component factory main and a
+`;rmw` registration. Read the selected RMW after rclcpp initialization and
+choose standalone CIE or the configured ROS executor. The launch action can
+load either registration into a component container. Preserve the factory
+library until the node is destroyed, including a constructor that calls
+shutdown before spin.
+
+With runtime/linux-x86_64, run the module's unit_tests (31 C++ cases) and
+launch_tests (66 original Python cases), plus the root wrapper package's
+constructor_shutdown_test and rmw_launch_test. These pass on standalone
+Agnocast and explicit Cyclone. For the standalone original tests use the
+native device and the C++ or Python runner from the testing guide. The
+constructor fixture checks successful initialization, constructor failure,
+timer dispatch, cleanup and the selected executor. The launch fixture checks
+process and container selection on both RMWs.

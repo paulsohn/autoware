@@ -3,7 +3,7 @@ module(
     version = "1.10.0",
 )
 
-bazel_dep(name = "agnocastlib", version = "0.0.0")
+bazel_dep(name = "callback_isolated_executor", version = "0.0.0")
 bazel_dep(name = "autoware_utils_rclcpp", version = "1.11.0-3.rcr.2")
 bazel_dep(name = "diagnostic_updater", version = "0.0.0")
 bazel_dep(name = "geometry_msgs", version = "0.0.0")
@@ -22,6 +22,5 @@ bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "launch", version = "0.0.0")
 bazel_dep(name = "launch_ros", version = "0.0.0")
 bazel_dep(name = "launch_xml", version = "0.0.0")
-bazel_dep(name = "agnocast_heaphook", version = "0.0.0")
 bazel_dep(name = "class_loader", version = "0.0.0")
 bazel_dep(name = "rclcpp_components", version = "0.0.0")
