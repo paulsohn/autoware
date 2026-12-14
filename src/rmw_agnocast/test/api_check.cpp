@@ -8,12 +8,36 @@
 
 #include <atomic>
 #include <iostream>
+#include <vector>
 using namespace std::chrono_literals;
 using Msg = std_msgs::msg::String;
+// Simulate a missing codec and record every lookup. Trying the other
+// language would reinterpret the caller's message with a different ABI.
+bool check_dispatch(const char * identifier, const char * expected)
+{
+  std::vector<std::string> requests;
+  rosidl_message_type_support_t handle{};
+  handle.typesupport_identifier = identifier;
+  handle.data = &requests;
+  handle.func = [](const rosidl_message_type_support_t * ts, const char * codec)
+    -> const rosidl_message_type_support_t * {
+    static_cast<std::vector<std::string> *>(const_cast<void *>(ts->data))->emplace_back(codec);
+    return nullptr;
+  };
+  rclcpp::SerializedMessage bytes;
+  Msg message;
+  const auto result = rmw_serialize(&message, &handle, &bytes.get_rcl_serialized_message());
+  rmw_reset_error();
+  return result == RMW_RET_UNSUPPORTED && requests == std::vector<std::string>{expected};
+}
+
 int main(int argc, char ** argv)
 {
   if (argc != 2) return 2;
   rclcpp::init(argc, argv);
+  if (!check_dispatch("rosidl_typesupport_c", "rosidl_typesupport_fastrtps_c") ||
+      !check_dispatch("rosidl_typesupport_cpp", "rosidl_typesupport_fastrtps_cpp"))
+    return 20;
   auto node = std::make_shared<rclcpp::Node>("api_checks");
   bool match = false, incompatible = false, other_type = false;
   rclcpp::PublisherOptions opts;
