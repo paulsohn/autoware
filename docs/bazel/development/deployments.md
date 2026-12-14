@@ -367,11 +367,10 @@ Build the application and its separate verification companion with the bundled
 Python bootstrap configuration:
 
 ```sh
-bazel build --config=expensive --config=runtime --config=cyclonedds \
+bazel build --config=expensive --config=runtime --config=standalone-rmw \
   //bazel/deployments:core_bundle //bazel/tests:core_bundle_tests
-bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
-  --test_output=errors //bazel/tests:core_system_headless_launch_test \
-  //bazel/tests:core_bundle_structure_test
+bazel test --config=expensive --config=runtime --config=standalone-rmw --local_test_jobs=1 \
+  --test_output=errors //bazel/tests:core_bundle_structure_test
 ```
 
 The application archive contains the headless original core launch, sample
@@ -430,10 +429,14 @@ backend/display stack is outside this headless product's support.
 Extract at any directory and invoke its run executable from another working
 directory without map arguments. The launch resolves the bundled map through
 its ament index. The launcher establishes its own runtime paths
-and fixes the headless sample product to Cyclone DDS with Agnocast disabled.
+and selects the middleware chosen at build time. The standalone RMW bundle
+includes its heap hook and needs a host with the matching loaded Agnocast
+driver and accessible `/dev/agnocast`. Allow enough per-user inotify instances
+for simultaneous graph queries by the product nodes and verification peer.
+See the [native capacity check](../JOURNAL.md#phase-9244--native-headless-core-qualification-in-progress). Select `--config=cyclonedds` when
+building both archives for the DDS variant.
 Supply writable HOME/ROS_LOG_DIR state separately from the read-only application.
-This product does not contain RViz, GPU execution, a simulator or an Agnocast
-kernel/runtime setup.
+This headless product runs on CPU.
 
 Extract core_bundle_tests.tar.gz separately to run runtime/verify with the
 application's absolute run path as its first argument. Set TEST_TMPDIR to an

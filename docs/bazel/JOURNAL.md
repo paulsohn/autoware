@@ -39632,6 +39632,13 @@ scenario enabled, and the long-topic regression passed independently. These
 results cover native x86_64. The wider application fixture migration remains
 a checkpoint pending verification of the remaining package tests.
 
+After the executor startup and height-fitter fixes, the rebuilt application and
+verification archives passed `//bazel/tests:core_bundle_structure_test`. Extracting
+the two archives separately and invoking `runtime/verify` reproduced the host
+capacity failure after reboot: only 26 inotify instances were available under
+the limit of 128 and multiple nodes reported “cannot watch local graph”.
+The final native behavior and shutdown rerun requires restored capacity.
+
 ### Phase 9.24.4 — Index the interfaces used by API and EKF launch observers
 
 Run `//bazel/tests:core_api_launch_test` and `//bazel/tests:ekf_localizer_launch_test`
