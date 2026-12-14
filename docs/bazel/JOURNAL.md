@@ -39903,3 +39903,23 @@ runner. It publishes to one of two 232-byte names differing only in their
 last byte and checks the other subscriber stays isolated. All 24 native
 standalone RMW scenarios, pub/sub, gateway routes and the Python long-topic
 test passed uncached. The latency measurements above are from `6f6cd10`.
+
+### Phase 9.24.4 — Measure endpoint codec selection with ordinary receivers
+
+On standalone `8dd5131`, repeat the matched native crop comparison with
+portable publisher loans. Use the same experimental RMW binary for the
+four combinations of worker or direct-polling receivers and endpoint codec
+selection on or off. Include stock and native controls. Rotate all six
+conditions through six fresh rounds. Then repeat with crop callback entry
+and pre-publication timestamps. The
+[protocol and frame records](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/worker-codecs.md)
+give the switches, module override, warm-up exclusion and interval checks.
+
+All 4,320 frames passed. With ordinary workers, caching on both edges
+reduced uninstrumented pooled median/p95 from 565.0/831.3 to 502.4/710.3 µs.
+Median improved in all six paired rounds. With caching the median was
+1.256× native with workers and 1.207× with polling. Both exceeded 1.20×.
+In the timestamped run caching improved both communication hops in every
+worker pair. The residual worker medians were about 63 µs above native on
+each hop. Prioritize language-correct endpoint codec selection in the RMW;
+the experiment does not establish a need to change crop processing.
