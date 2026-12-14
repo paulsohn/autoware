@@ -13,7 +13,7 @@ Use the sections relevant to the target you are changing. These are development 
 
 ## Middleware configurations
 
-Cyclone DDS is the default development middleware. No custom Cyclone DDS XML is
+Standalone rmw_agnocast is the default product middleware. Select Cyclone DDS for routine development with `--config=cyclonedds`. No custom Cyclone DDS XML is
 needed for local loopback communication. Add network configuration only for a
 topology that demonstrates the need.
 
@@ -31,32 +31,14 @@ Do not let a Fast DDS-only workaround determine the primary Cyclone DDS path.
 
 ## Agnocast runtime tests
 
-Agnocast support is compiled into supported wrappers unconditionally.
-`--config=no-agnocast` selects their RCLCPP backend at runtime. Verify the
-complete wrapper C++ suite with both runtime selections:
-
-```bash
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel test --config=no-agnocast --nocache_test_results \
-  @autoware_agnocast_wrapper//...
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel test --strategy=TestRunner=local \
-  --run_under=//bazel/agnocast:with_heaphook \
-  --test_env=ENABLE_AGNOCAST=1 --nocache_test_results \
-  @autoware_agnocast_wrapper//:unit_tests
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel test @autoware_agnocast_wrapper//:launch_tests
-```
-
-The enabled command builds the heap hook and preloads it from declared
-runfiles using repository mapping. The component owns its Cargo setup in
-`@agnocast_heaphook`; run allocator unit tests separately with
-`bazel test @agnocast_heaphook//:unit_tests`, without production preload.
-The enabled command requires a compatible Agnocast kernel module already loaded
-and an accessible `/dev/agnocast`. Use local TestRunner execution because Agnocast
-shares PID-named objects in the host `/dev/shm`; reused sandbox PIDs can collide.
-Compile actions remain sandboxed. Check the GTest log for all 37 C++ cases and the pytest log for all 66
-launch-action cases passing with no skips. Do not preload Python test drivers. Run Fast DDS variants only after approval at a major milestone.
+Use the native host driver and the matched heap hook for standalone RMW tests.
+Set the test's ROS domain before starting its process. Use
+`--config=standalone-rmw --strategy=TestRunner=local --noincompatible_bazel_test_exec_run_under`
+and `--run_under=//bazel/tests/standalone_rmw:with_standalone_rmw` for a
+C++ test. For a rules_python entrypoint, append ` --python` inside the quoted
+`--run_under` value. The runner preloads the allocator into the final
+interpreter. Tests that own child runners supply their own startup environment.
+Use `//bazel/tests/standalone_rmw:gateway_routes` to check network routing.
 
 ## Expensive targets
 
@@ -86,7 +68,7 @@ acceptance whenever that module's behavior or runtime closure is affected.
 For example, when simulator distribution behavior needs verification:
 
 ```sh
-bazel test --config=expensive --config=runtime --config=no-agnocast \
+bazel test --config=expensive --config=runtime --config=cyclonedds \
   --local_test_jobs=1 --test_output=errors \
   //bazel/tests:planning_simulator_native_runtime_test
 ```
@@ -95,7 +77,7 @@ For an export-label change with unchanged assembly rules and payloads, analyze
 the export without producing another large archive:
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast --nobuild \
+bazel build --config=expensive --config=runtime --config=cyclonedds --nobuild \
   //bazel/deployments:planning_simulator_oci
 ```
 
@@ -197,7 +179,7 @@ For a non-sharded local test, Bazel can export its standard launcher so build
 and runtime execution have separate process lifetimes:
 
 ```bash
-bazel --batch run --config=runtime --config=no-agnocast \
+bazel --batch run --config=runtime --config=cyclonedds \
   --script_path=/tmp/yolox-cache-test.sh //bazel/tests:yolox_runtime_cache_test
 ```
 
@@ -293,4 +275,4 @@ ROS executable name registered under lib/autoware_test_node. Its index owns
 that executable registration; avoid an executable-to-same-index data edge.
 Use `//bazel/tests:autoware_test_node_launch_test` for standalone/component
 checks and `//bazel/tests:autoware_testing_original_smoke_test` for the original
-generic smoke helper, both with `--config=no-agnocast`.
+generic smoke helper, both with `--config=cyclonedds`.

@@ -19,7 +19,7 @@ Use the sections relevant to the target you are changing. These are development 
 ## Native simulator distribution
 
 Build //bazel/deployments:planning_simulator_bundle with --config=expensive
---config=runtime --config=no-agnocast. Extract its tar.gz at the desired installation prefix and
+--config=runtime --config=cyclonedds. Extract its tar.gz at the desired installation prefix and
 execute run_simulator from any working directory. It selects its own bundled
 interpreter, libraries and indexed resources; no source checkout, Bazel command,
 ROS setup script, Python installation or HOME model directory is a runtime input.
@@ -47,7 +47,7 @@ requires another tested discovery profile.
 Build the selected LiDAR/CPU Universe product as an executable native tree:
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast \
+bazel build --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments:modular_replay_bundle
 mkdir -p /tmp/autoware-modular
 tar -xzf bazel-bin/bazel/deployments/modular_replay_bundle.tar.gz \
@@ -72,7 +72,7 @@ run independently of its tests and source checkout. Validate the relocated
 software and all original functional replay assertions with:
 
 ```sh
-bazel test --config=expensive --config=runtime --config=no-agnocast \
+bazel test --config=expensive --config=runtime --config=cyclonedds \
   --nocache_test_results --test_output=errors \
   //bazel/tests/universe_distribution:native_test
 ```
@@ -95,7 +95,7 @@ Public assets must also export readable data at their provider boundary; see
 Build/load the OCI image and use its software-owned entrypoint:
 
 ```sh
-bazel run --config=expensive --config=runtime --config=no-agnocast \
+bazel run --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments:modular_replay_load
 docker run --rm --network=host --read-only --device=nvidia.com/gpu=all \
   --tmpfs /tmp:rw,exec,nosuid,nodev autoware-modular-replay:bazel
@@ -119,16 +119,16 @@ modular-replay/a and modular-replay/b, differ only in release metadata. They are
 not bootable OS updates. Use the existing pinned OSTree tool provider for import,
 verification and checkout; activate a checkout through one atomic active symlink.
 
-Run the affected gates sequentially with runtime, no-agnocast and expensive:
+Run the affected gates sequentially with runtime, cyclonedds and expensive:
 
 ```sh
-bazel test --config=expensive --config=runtime --config=no-agnocast \
+bazel test --config=expensive --config=runtime --config=cyclonedds \
   --nocache_test_results --test_output=errors \
   //bazel/tests/universe_distribution:payload_test
-bazel test --config=expensive --config=runtime --config=no-agnocast \
+bazel test --config=expensive --config=runtime --config=cyclonedds \
   --nocache_test_results --test_output=errors \
   //bazel/tests/universe_distribution:oci_test
-bazel test --config=expensive --config=runtime --config=no-agnocast \
+bazel test --config=expensive --config=runtime --config=cyclonedds \
   --nocache_test_results --test_output=errors \
   //bazel/tests/universe_distribution:ostree_test
 ```
@@ -188,7 +188,7 @@ declared runtime closure, the existing all_interfaces selection and the selected
 RCR ROS CLI extensions:
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast \
+bazel build --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments:planning_simulator_debug_bundle
 mkdir -p /tmp/autoware-debug
 tar -xzf bazel-bin/bazel/deployments/planning_simulator_debug_bundle.tar.gz \
@@ -205,7 +205,7 @@ For the modular replay product, use
 install.bash in the same way; the CLI uses the modular product's declared closure
 and indexed replay map. Validate that environment with
 //bazel/tests/runtime_debug:modular_bundle_test, using the same runtime,
-no-agnocast and expensive configurations. Both distributions include the
+cyclonedds and expensive configurations. Both distributions include the
 root-selected interface bindings and CLI extensions; their component sets remain
 owned by their respective products.
 
@@ -260,10 +260,10 @@ instances of the same template before executing their fixed launch profiles.
 Run the focused gates when changing this environment or its packaged closure:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast \
+bazel test --config=runtime --config=cyclonedds \
   //third_party/runtime:runtime_python_test \
   //bazel/tests/runtime_debug:launchers_test
-bazel test --config=expensive --config=runtime --config=no-agnocast \
+bazel test --config=expensive --config=runtime --config=cyclonedds \
   --test_output=errors //bazel/tests/runtime_debug:bundle_test
 ```
 
@@ -282,9 +282,9 @@ running as UID/GID 1000 with SIGINT for orderly shutdown. Build the OCI layout
 or load the same manifest into the local Docker daemon:
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast \
+bazel build --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments:planning_simulator_oci //bazel/deployments:planning_simulator_docker_archive
-bazel run --config=expensive --config=runtime --config=no-agnocast //bazel/deployments:planning_simulator_load
+bazel run --config=expensive --config=runtime --config=cyclonedds //bazel/deployments:planning_simulator_load
 docker run --rm --name autoware-planning-simulator --pull=never \
   --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   --tmpfs /tmp:rw,exec,nosuid,nodev \
@@ -304,7 +304,7 @@ use the native RViz instructions above for graphical lane driving.
 For image changes, run the uncached local Docker gate:
 
 ```sh
-bazel test --config=expensive --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --test_output=errors //bazel/tests:planning_simulator_oci_runtime_test
 ```
 
@@ -350,7 +350,7 @@ also provide an RViz runtime index. Map bundles contain lanelet2_map.osm,
 map_projector_info.yaml and pointcloud_map.pcd (plus metadata for multi-file maps).
 Validate aggregate startup, configuration, map/model publications, velocity relay,
 API service and clean shutdown with
-`bazel test --config=no-agnocast //bazel/tests:core_system_headless_launch_test`.
+`bazel test --config=cyclonedds //bazel/tests:core_system_headless_launch_test`.
 This gate does not assert a full driving scenario.
 
 ## Native core distribution
@@ -367,9 +367,9 @@ Build the application and its separate verification companion with the bundled
 Python bootstrap configuration:
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast \
+bazel build --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments:core_bundle //bazel/tests:core_bundle_tests
-bazel test --config=expensive --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --test_output=errors //bazel/tests:core_system_headless_launch_test \
   //bazel/tests:core_bundle_structure_test
 ```
@@ -457,10 +457,10 @@ Ubuntu 24.04 x86_64, CPU/Cyclone DDS, with Agnocast disabled. For cross-built
 artifacts, see [AArch64 default product artifacts](#aarch64-default-product-artifacts).
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast \
+bazel build --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments:core_oci //bazel/deployments:core_docker_archive
-bazel run --config=expensive --config=runtime --config=no-agnocast //bazel/deployments:core_load
-bazel test --config=expensive --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel run --config=expensive --config=runtime --config=cyclonedds //bazel/deployments:core_load
+bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --test_output=errors //bazel/tests:core_image_structure_test \
   //bazel/tests:core_image_payload_test //bazel/tests:core_image_runtime_test
 ```
@@ -501,7 +501,7 @@ has a separate qualification boundary described below.
 Use the same core_bundle, core_oci and ostree:core_repository targets under
 //bazel/deployments, or their modular_replay counterparts. Add
 --config=linux-aarch64 --config=jetpack-7.2.1 to the existing
-runtime/no-agnocast/expensive build configuration. Build these costly artifacts
+runtime/cyclonedds/expensive build configuration. Build these costly artifacts
 sequentially. Explicit linux-x86_64 retains the native product selection.
 
 The target platform selects application binaries and the matching child of the
@@ -528,8 +528,8 @@ with nonzero status; recover by explicitly restarting the product. Ordinary
 shutdown stops the core and its nodes before the prerequisite.
 
 ```sh
-bazel run --config=expensive --config=runtime --config=no-agnocast //bazel/deployments:core_s6_load
-bazel test --config=expensive --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel run --config=expensive --config=runtime --config=cyclonedds //bazel/deployments:core_s6_load
+bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --test_output=errors //bazel/tests:core_s6_structure_test \
   //bazel/tests:core_s6_runtime_test
 docker run --rm --pull=never --network=none --read-only --cap-drop=ALL \
@@ -569,8 +569,8 @@ does not cancel the service's failure policy. PartOf propagates requested
 product stops to both services.
 
 ```sh
-bazel run --config=expensive --config=runtime --config=no-agnocast //bazel/deployments:core_systemd_load
-bazel test --config=expensive --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel run --config=expensive --config=runtime --config=cyclonedds //bazel/deployments:core_systemd_load
+bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --test_output=errors //bazel/tests:core_systemd_structure_test \
   //bazel/tests:core_systemd_runtime_test
 docker run --rm --pull=never --network=none --read-only --cgroupns=private -t \
@@ -610,9 +610,9 @@ inputs. This is application delivery on the supported OS; systemd, its units
 and the prerequisite stay in that OS/harness and are outside the update tree.
 
 ```sh
-bazel build --config=expensive --config=runtime --config=no-agnocast \
+bazel build --config=expensive --config=runtime --config=cyclonedds \
   //bazel/deployments/ostree:core_repository
-bazel test --config=expensive --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=expensive --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --nocache_test_results --test_output=errors //bazel/tests:core_ostree_runtime_test
 ```
 

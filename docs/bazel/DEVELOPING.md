@@ -29,9 +29,9 @@ Run from the repository root. Replace these labels with your component's
 existing targets:
 
 ```sh
-bazel build --config=no-agnocast @your_package//:library
-bazel test --config=no-agnocast --test_output=errors @your_package//...
-bazel run --config=no-agnocast @your_package//:node -- --ros-args
+bazel build --config=cyclonedds @your_package//:library
+bazel test --config=cyclonedds --test_output=errors @your_package//...
+bazel run --config=cyclonedds @your_package//:node -- --ros-args
 ```
 
 If your caller environment contains ROS or Python setup, use a clean shell or
@@ -55,8 +55,8 @@ and linking, not working node behavior.
 
 | Selection | Use |
 | --- | --- |
-| Default | Cyclone DDS; supported wrappers select Agnocast at runtime. |
-| `--config=no-agnocast` | Select the RCLCPP runtime path. Agnocast support remains compiled in. |
+| Default | Standalone rmw_agnocast for native products. See [runtime prerequisites](development/testing.md#agnocast-runtime-tests). |
+| `--config=cyclonedds` | Select Cyclone DDS for ordinary ROS development. |
 | `--config=runtime` | Use the bundled-Python bootstrap for native distributions and their checks. |
 | `--config=linux-x86_64` | Select the explicit x86 CPU/ABI platform, independently of the host-derived default. |
 | `--config=linux-aarch64` | Cross-build the qualified CPU targets; retain ordinary ARM binaries and separate native/cross output paths. |
@@ -115,7 +115,7 @@ formatting unchanged outside the affected block.
 For a message change, update its package's interface declarations/dependencies
 and test generated consumers. The root `all_interfaces` collection follows
 registered providers; it does not discover undeclared files. Follow
-[interface declarations](development/build-rules.md#interface-declarations-and-bridge-plugins)
+[interface declarations](development/build-rules.md#interface-declarations)
 and the [package editing example](development/build-rules.md#editing-interface-packages).
 
 ## Verification and commits

@@ -248,7 +248,7 @@ only when your current target demonstrates the need.
   [evidence: map relocation](JOURNAL.md#2026-11-21-deployment-asset-boundary-and-map-provider-relocation);
   [logical asset dependencies and colcon](JOURNAL.md#2026-11-21-general-map-asset-identity-and-colcon-resource-installation).
   [Evidence: root-owned interface consumers](JOURNAL.md#2026-11-15-build-root-owned-typed-agnocast-plugins-from-the-interface-graph).
-  [Canonical interface identity](development/build-rules.md#interface-declarations-and-bridge-plugins);
+  [Canonical interface identity](development/build-rules.md#interface-declarations);
   [mixed-package product selection](development/build-rules.md#editing-interface-packages);
   [same-list Python/index projection](JOURNAL.md#2026-11-23-phase-76--python-view-of-the-selected-interface-collection);
   [standalone registry test placement](development/build-rules.md#source-and-package-layout);
@@ -4267,6 +4267,14 @@ the middleware subtree. Same-host communication uses the RMW directly.
 | 9.24.2 | Migrate direct node/executor and wrapper consumers onto ROS APIs, beginning with a sensing chain. Verify original module suites, payloads and shutdown. |
 | 9.24.3 | Select standalone middleware in product launchers, shell and deployment entrypoints. Qualify hook startup and remove the old wrapper toggle and bridge composition after migrating their consumers. |
 | 9.24.4 | Qualify CLI, services, actions, recording, headless Core, sensing and packaged execution. Compare the new Buffer pipeline with the recorded 9.23 workload. Cross-build and native device checks have separate evidence. |
+
+The native sensing gate has exercised managed TF on both RMWs and the
+standalone point-cloud suite, including long ROS topic names and repeated
+component teardown. For the headless Core gate, budget inotify instances for
+the 30 expected nodes, the observer and other processes owned by the host
+user. The [native qualification journal](JOURNAL.md#phase-9244--native-headless-core-qualification-in-progress)
+records the capacity probe and successful behavior and shutdown checks against
+the extracted native bundle.
 
 <a id="phase-10-frozen-cache"></a>
 

@@ -40,7 +40,7 @@ headers for the osqp/ include namespace. Do not combine both ABIs in one process
 without a separate compatibility design and validation. ProxQP uses the pinned
 ProxSuite provider. Run each solver's full module suite after dependency changes;
 for smoother runtime changes run both velocity_smoother backend tests under
-//bazel/agnocast:with_runtime, with --config=no-agnocast for the RCLCPP target.
+//bazel/tests/standalone_rmw:with_standalone_rmw, with --config=cyclonedds for the RCLCPP target.
 The enabled target requires the kernel module/device and built heap hook. See
 [the solver/smoother experiment](../JOURNAL.md#2026-11-17-phase-525--osqp-interface)
 for input rationale, complete commands and coverage limits.
@@ -74,7 +74,7 @@ Add a package/XML pair to bazel/tests/rviz_plugins/BUILD.bazel when registering 
 plugin. Its <package>_factories_test parses that original XML and constructs,
 destroys and unloads every exported Display/Panel/Tool/ViewController class.
 Run it with
---config=runtime --config=no-agnocast --local_test_jobs=1 --test_output=errors.
+--config=runtime --config=cyclonedds --local_test_jobs=1 --test_output=errors.
 DISPLAY and XAUTHORITY must identify an accessible X11 session: some original
 constructors query X11 directly even with Qt's offscreen platform. Factory
 success does not replace the product's real rendering and interaction check.
@@ -161,9 +161,9 @@ original wrapper assertion while supplying mode-aware initialization.
 config/launch. Run its complete //... suite with
 //bazel/tests:trajectory_gate_transport_test for source changes, unknown-source
 invalidation, latched status and input timeout diagnostics. These three root
-companions also run with --run_under=//bazel/agnocast:with_heaphook and
---test_env=ENABLE_AGNOCAST=1 after the runtime prerequisites are prepared. Use
---config=no-agnocast for their RCLCPP gate; Fast DDS remains approval-only.
+companions also run with --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw
+after the runtime prerequisites are prepared. Use
+--config=cyclonedds for their RCLCPP gate; Fast DDS remains approval-only.
 
 ## Standalone stopping and fallback planners
 
@@ -185,16 +185,16 @@ factories, candidate identity, obstacle stopping and recovery. Its package index
 owns the internally loaded optimizer and core-planning resource dependencies.
 Original algorithm tests alone do not exercise the full node pipeline.
 
-Use --config=runtime --config=no-agnocast and Cyclone DDS for those complete
+Use --config=runtime --config=cyclonedds and Cyclone DDS for those complete
 package/companion gates. Qualify either planner's :transport_test again on native
-Agnocast with --config=runtime --run_under=//bazel/agnocast:with_heaphook and
---test_env=ENABLE_AGNOCAST=1 after preparing its runtime prerequisites. These
+Agnocast with --config=runtime --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw
+after preparing its runtime prerequisites. These
 focused gates do not require simulator or deployment exports.
 
 ## Collision checkers and control operators
 
 After changes, run the affected package's complete @module//... targets with
---config=runtime --config=no-agnocast and Cyclone DDS, plus its root companion:
+--config=runtime --config=cyclonedds and Cyclone DDS, plus its root companion:
 
 | Package | Companion |
 | --- | --- |
@@ -212,7 +212,7 @@ stop service and retained state feedback. Stop-mode checks cover route eligibili
 continuous stopped duration and feedback expiry.
 
 For command-gate changes, also run its :gate_runtime_test with --config=runtime
---test_env=ENABLE_AGNOCAST=1 after preparing /dev/agnocast. Its fixture applies the
+after preparing /dev/agnocast. Its fixture applies the
 declared heaphook only to the native child; do not add --run_under to this Python
 driver. Both executor profiles preserve the node's ROS endpoints. Focused package
 checks do not require simulator or deployment exports.
@@ -239,7 +239,7 @@ thresholds qualify software behavior; use vehicle-qualified settings on hardware
 ## ByteTrack image tracking
 
 Run @autoware_bytetrack//... and //bazel/tests/autoware_bytetrack:all with
---config=runtime --config=no-agnocast and Cyclone DDS after tracker/visualizer
+--config=runtime --config=cyclonedds and Cyclone DDS after tracker/visualizer
 changes. The root core gate checks identity, low-score association, loss,
 expiry and classification evidence; its live companion runs both raw and
 compressed input through the indexed executables and verifies annotated images
@@ -253,7 +253,7 @@ require TensorRT/GPU execution.
 Run the complete module and its root companions with working GPU access:
 
 ```sh
-bazel test --keep_going --config=runtime --config=no-agnocast \
+bazel test --keep_going --config=runtime --config=cyclonedds \
   --local_test_jobs=1 --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
   --test_output=errors @autoware_calibration_status_classifier//... \
   //bazel/tests/autoware_calibration_status_classifier:all
@@ -279,7 +279,7 @@ model package, build with --symlink-install and source the install environment.
 Run the complete package and its root companions with Cyclone DDS and GPU access:
 
 ```sh
-bazel test --keep_going --config=runtime --config=no-agnocast \
+bazel test --keep_going --config=runtime --config=cyclonedds \
   --local_test_jobs=1 --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
   --test_output=errors @autoware_traffic_light_classifier//... \
   //bazel/tests/autoware_traffic_light_classifier:all
@@ -319,7 +319,7 @@ available. Run its actual graphical companion with an authenticated X11 DISPLAY
 and XAUTHORITY; avoid another open window named inference image:
 
 ```bash
-bazel test --config=runtime --config=no-agnocast --config=opencv-gui \
+bazel test --config=runtime --config=cyclonedds --config=opencv-gui \
   //bazel/tests/autoware_traffic_light_classifier:debug_gui_test
 ```
 
@@ -345,7 +345,7 @@ rendering.
 
 Run @autoware_traffic_light_fine_detector//... with
 //bazel/tests/autoware_traffic_light_fine_detector:all using --config=runtime,
---config=no-agnocast and Cyclone DDS. The complete gate retains six geometry
+--config=cyclonedds and Cyclone DDS. The complete gate retains six geometry
 cases and executes the original XML with real FP16 GPU inference in exact and
 approximate synchronization modes. Expected IDs without a matched detection
 remain zero-sized ROIs; they must not silently disappear. Recognition accuracy
@@ -374,10 +374,10 @@ model and the car/pedestrian batch-six classifiers with explicit FP16 settings.
 Prepare engines before activation, then run the same selected profile:
 
 ```sh
-bazel run --config=runtime --config=no-agnocast \
+bazel run --config=runtime --config=cyclonedds \
   //bazel/runtime:traffic_light_recognition -- \
   --cache-dir /tmp/traffic-light-cache --prepare-only
-bazel run --config=runtime --config=no-agnocast \
+bazel run --config=runtime --config=cyclonedds \
   //bazel/runtime:traffic_light_recognition -- --cache-dir /tmp/traffic-light-cache
 ```
 
@@ -395,7 +395,7 @@ image, camera info, vector map and TF before expecting recognition output.
 Validate all module targets and its root companion with Cyclone DDS:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_output=errors \
   @autoware_traffic_light_pipeline//... \
   //bazel/tests/autoware_traffic_light_pipeline:all \
@@ -456,7 +456,7 @@ all three models; it is not a production cache manager.
 
 For changes to the module, run all module targets and
 //bazel/tests/autoware_lidar_apollo_instance_segmentation:all with
---config=runtime --config=no-agnocast and Cyclone DDS, plus
+--config=runtime --config=cyclonedds and Cyclone DDS, plus
 //bazel/tests:apollo_model_resources_test and //bazel/tests:apollo_launch_paths_test.
 The original package has no functional C++ suite; the added CPU cases cover
 feature layouts/reset and deterministic postprocessing. GPU cases run each real
@@ -477,7 +477,7 @@ chooses precision, GPU/SDK/cache identity and temporal/TF configuration.
 The full gate is @autoware_lidar_centerpoint//... plus
 //bazel/tests/autoware_lidar_centerpoint:all and
 //bazel/tests:centerpoint_model_resources_test with --config=runtime
---config=no-agnocast and Cyclone DDS. The package-local rules retain all three
+--config=cyclonedds and Cyclone DDS. The package-local rules retain all three
 enabled original suites. Three old GPU drivers remain disabled in original CMake
 and use stale APIs; they are not passing evidence. The root kernel companion
 checks current sweep/voxel/features/scatter/postprocess APIs on a real GPU.
@@ -497,7 +497,7 @@ runtime engine generation. Keep precision/profile/cache policy product-owned.
 
 Run every module target plus //bazel/tests/autoware_lidar_frnet:all and
 //bazel/tests:frnet_model_resources_test with --config=runtime
---config=no-agnocast and Cyclone DDS. Original CMake has no functional suite;
+--config=cyclonedds and Cyclone DDS. Original CMake has no functional suite;
 root companions cover four layouts/conversion policy, parameter errors,
 ego projection/cropping, known postprocessing and both actual FP16 sensor models.
 The three runtime cases include original-default lookup and cold/warm XML
@@ -517,7 +517,7 @@ uses the TensorRT SDK/ABI runtime launcher.
 
 Run all module targets plus //bazel/tests/autoware_lidar_transfusion:all and
 //bazel/tests:transfusion_model_resources_test with --config=runtime
---config=no-agnocast and Cyclone DDS. Keep both enabled original suites; three
+--config=cyclonedds and Cyclone DDS. Keep both enabled original suites; three
 legacy GPU drivers remain inactive in original CMake and are not passing
 evidence. Current root device cases cover sweep, padded shuffle, voxel features
 and proposal decoding. Preserve the shuffle's valid-source bound and full

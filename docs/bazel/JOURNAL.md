@@ -39567,3 +39567,67 @@ with `/sys/module/agnocast/srcversion`. Both reported `34573590EB9B33A337CB03B`.
 Module version was 2.4.1 and vermagic matched 7.0.0-44-generic.
 The host kernel disables KUnit and GCOV, so driver-internal KUnit tests were
 outside this check.
+
+### Phase 9.24.4 — Native headless Core qualification (in progress)
+
+The existing headless launch test checks 30 named nodes, then uses its own ROS
+peer to exercise map, planning, control and API behavior and clean shutdown.
+Before running it, check graph capacity on the same host and user as the
+launcher. Each standalone RMW node opens one inotify instance to notify its
+graph guard. Its first graph query can open another instance to invalidate
+cached inventory. The limit is shared with other processes belonging to the
+user.
+
+A native rclpy probe created nodes with distinct short names, called
+`get_node_names_and_namespaces()` on each, retained the nodes, then destroyed
+them in reverse order. At `fs.inotify.max_user_instances=128` with 28 instances
+free, 14 graph-querying nodes started. The fifteenth failed during node creation
+with “cannot watch local graph”. This is a concurrent-node capacity limit,
+independent of the corrected concatenator teardown. Recheck capacity before
+qualifying the full deployment; one successful publisher/listener pair does
+not establish this prerequisite.
+
+At `fs.inotify.max_user_instances=256`, the same probe registered all 31
+nodes and completed the graph query on each. The relocated headless test then
+reached all 30 product nodes and both component containers. Its observer must
+own the ament index for every message it uses, including Autoware messages:
+having the Python bindings and C++ typesupport files alone did not register
+`autoware_map_msgs` for a receiver of the latched vector map.
+
+The allocator registers a process at startup. Passing its preload through the
+test observer into the product's shell launcher, or through the ROS launch
+process into the xacro command's shell and interpreter, caused a second
+registration for the same PID and an `AGNOCAST_ADD_PROCESS_CMD` error. Start
+the independently packaged launcher with its own environment and run the URDF
+generator without that preload. Both the behavior and shutdown tests passed
+in an extracted diagnostic copy after these changes and the observer index
+correction. Rebuilding both archives and extracting them into separate fresh
+directories also passed both cases without editing either tree (standalone
+revision 9bc83d11a with the bounded route-name fix).
+
+Two smaller runtime checks used the same standalone middleware on native x86_64.
+Run the original rclpy action client, graph and server suites as separate
+processes, as their registry test targets do. All 23 client, three graph and
+26 server cases passed. A combined pytest process left a client-suite action
+visible to the next suite; the original graph test expects a fresh process.
+An explicit create/destroy probe independently observed the action disappear
+from the graph.
+
+With the CLI and SQLite storage plugin in the ament prefix, start the C++ String
+talker, run `ros2 topic echo /bazel_smoke std_msgs/msg/String --once --no-daemon` and record
+the topic with `ros2 bag record -s sqlite3 --max-cache-size 0 --topics /bazel_smoke`.
+The native preflight read four distinct, increasing sequence numbers from the
+persisted CDR payloads after SIGINT and found finalized metadata. Calling
+`/bazel_smoke_talker/get_parameters` with the CLI and requesting `use_sim_time`
+returned a Boolean value of false. The recorder
+also needs RUNFILES_DIR for the registry type-support resolver; the ament index
+alone let it discover the topic but did not resolve its message library. The
+declared regression target is `//bazel/tests/ros2cli:standalone_recording`.
+
+After selecting standalone revision `25fd3abea`, rebuild the Core bundle and
+its verification bundle, extract each into a fresh directory, and run the
+packaged headless launch test. Both the behavior and shutdown cases passed.
+The standalone middleware contract runner also passed with the bounded-history
+scenario enabled, and the long-topic regression passed independently. These
+results cover native x86_64. The wider application fixture migration remains
+a checkpoint pending verification of the remaining package tests.

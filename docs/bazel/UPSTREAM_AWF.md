@@ -2204,6 +2204,22 @@ older distributions are not locally qualified.
 Local source correction: e7221ecc.
 [Reproduction](JOURNAL.md#2026-11-23-phase-94--cpu-point-cloud-preprocessor).
 
+## Concatenator collectors keep their parent node alive
+
+- [ ] Associate with an upstream issue or PR for the ownership cycle. The
+  local 0.53.2 characterization fixture identifies the cycle in its teardown
+  comment. Upstream fix association remains open.
+
+In autoware_pointcloud_preprocessor, the node owns its cloud collectors and
+each collector holds a shared pointer to the node. Removing the component from
+an executor can therefore retain subscriptions and ROS graph resources. On
+native x86_64 with Lyrical, the original characterization executable eventually
+failed to create a new ROS node during repeated load and teardown. The
+collector can keep a weak pointer and acquire the parent for the duration of
+a callback. With the independent IPC route-length correction, all 56 original
+cases passed on standalone Agnocast and Cyclone DDS. Local ownership fix
+`a36327dda`. [Reproduction](JOURNAL.md#phase-9242--release-the-concatenators-node-on-teardown).
+
 ## Concatenation tests assume an unspecified sensor-cloud row order
 
 - [x] Associated with merged

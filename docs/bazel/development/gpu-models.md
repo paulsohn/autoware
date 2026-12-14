@@ -51,7 +51,7 @@ assuming the original shim's -fno-lto effect is still satisfied.
 Compile CUDA test sources with cuda_library and retain static-initializer test
 registration with alwayslink. Keep the original test main in a cc_test and
 link gtest without a second main. Run the complete module gate with
-`bazel test --config=no-agnocast --nocache_test_results --test_output=errors @autoware_cuda_utils//...`.
+`bazel test --config=cyclonedds --nocache_test_results --test_output=errors @autoware_cuda_utils//...`.
 The GPU test runs locally with device access (no-remote/no-sandbox/requires-gpu).
 The host provides the compatible NVIDIA driver/device, not a build toolkit.
 Check its XML for all 17 cases and zero skips/errors/failures; a missing-device
@@ -94,12 +94,12 @@ their checkout. Keep the captured action arguments unchanged; see the
 not exist. Run no concurrent Bazel invocation that changes the execution tree.
 
 ```sh
-bazel build --config=runtime --config=no-agnocast //third_party/cuda:rdc_test_kernels
+bazel build --config=runtime --config=cyclonedds //third_party/cuda:rdc_test_kernels
 cuda_execroot="$(bazel info execution_root)"
-bazel aquery --config=runtime --config=no-agnocast \
+bazel aquery --config=runtime --config=cyclonedds \
   --output=jsonproto --include_artifacts=false \
   'mnemonic("Cuda.*", //third_party/cuda:rdc_test_kernels)' > /tmp/cuda-rdc-actions.json
-bazel run --config=runtime --config=no-agnocast //third_party/cuda:check_relocation -- \
+bazel run --config=runtime --config=cyclonedds //third_party/cuda:check_relocation -- \
   --actions=/tmp/cuda-rdc-actions.json --execroot="$cuda_execroot" \
   --output=/tmp/cuda-rdc-relocation
 ```
@@ -121,10 +121,10 @@ policy in product configuration.
 
 For a preprocessing change, run the complete original suite and
 //bazel/tests/autoware_cuda_pointcloud_preprocessor:all with --config=runtime
---config=no-agnocast and Cyclone DDS. The five XML profiles check filtering,
+--config=cyclonedds and Cyclone DDS. The five XML profiles check filtering,
 parameter updates, headers and child-process shutdown; a launch parent's zero
 exit code alone does not prove clean node exit. Run the transport_test target
-with ENABLE_AGNOCAST=1 and --run_under=//bazel/agnocast:with_heaphook when changing
+with --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw when changing
 its wrapper/CUDA transport path. Prepare /dev/agnocast first. Its wrapper-aware
 PointCloud2 peer matches the existing compatible Agnocast output; a native-only
 CUDA-blackboard subscriber is not an Agnocast message peer.
@@ -207,7 +207,7 @@ tool needing that SDK/ABI runtime environment. It forwards command-line argument
 and exit status without assuming GTest XML is present. Declare model/provider
 resources in the product's data; dependency helpers must not select Autoware models.
 
-Run `bazel test --config=no-agnocast --nocache_test_results --test_output=errors @autoware_tensorrt_common//...` on a provisioned GPU host.
+Run `bazel test --config=cyclonedds --nocache_test_results --test_output=errors @autoware_tensorrt_common//...` on a provisioned GPU host.
 Check XML for all 13 cases with no skips. The separate CUDA-utils regression
 remains all 17 cases. Root SDK selection, GPU code generation and driver
 prerequisites follow the preceding CUDA convention. Ordinary applications need
@@ -272,7 +272,7 @@ coordinate parallel builders. Validate changes with the full original common sui
 runtime-cache gate on a real GPU:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --nocache_test_results --test_output=errors \
   @autoware_tensorrt_common//... //bazel/tests:tensorrt_runtime_cache_test
 ```
@@ -306,7 +306,7 @@ Run the complete enabled consumer gate sequentially; routine resource limits
 remain in user.bazelrc:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --@autoware_diffusion_planner//:enable_onnxruntime=true --test_output=errors \
   @onnxruntime//... @autoware_diffusion_planner//... \
   //bazel/tests/autoware_diffusion_planner/... \
@@ -406,7 +406,7 @@ model provider. Create a writable output directory and use a qualified cache key
 
 ```sh
 mkdir -p /tmp/yolox-engine-cache
-bazel run --config=runtime --config=no-agnocast //bazel/runtime:yolox_prepare -- \
+bazel run --config=runtime --config=cyclonedds //bazel/runtime:yolox_prepare -- \
   --model-package autoware_tensorrt_yolox_models \
   --model yolox_s_car_ped_tl_detector_960_960_batch_1.onnx \
   --engine /tmp/yolox-engine-cache/traffic-light-trt10.16-sm120-fp16.engine \
@@ -481,8 +481,8 @@ the rest of the application. It does not search a host GCC installation. Run
 the complete package and added interop gates sequentially on a supported GPU:
 
 ```sh
-bazel test --config=no-agnocast --nocache_test_results --test_output=errors @spconv//... @autoware_tensorrt_plugins//...
-bazel test --config=no-agnocast --nocache_test_results --test_output=errors //bazel/tests:tensorrt_plugins_test
+bazel test --config=cyclonedds --nocache_test_results --test_output=errors @spconv//... @autoware_tensorrt_plugins//...
+bazel test --config=cyclonedds --nocache_test_results --test_output=errors //bazel/tests:tensorrt_plugins_test
 ```
 
 The original suite has eighteen cases; the added suite has two, covering all
@@ -551,7 +551,7 @@ contains the classifier and GPU preprocessing libraries. CPU preprocessing uses
 the pinned LLVM OpenMP archive. Supply model paths as declared runtime inputs,
 with writable engine-cache copies for tests.
 
-Run //bazel/tests:tensorrt_classifier_test with --config=no-agnocast on a supported
+Run //bazel/tests:tensorrt_classifier_test with --config=cyclonedds on a supported
 GPU. All five cases must pass; the fixture generator beside the test reproduces
 the tiny checked-in ONNX model. doInference currently always selects CPU
 preprocessing, including with cuda=true; direct CUDA preprocessing is a separate
@@ -571,8 +571,8 @@ indexed plugin resources, composed by the YOLOX package index.
 Run the whole original suite on a supported GPU with materialized model data:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 --test_output=errors @autoware_tensorrt_yolox//... //bazel/tests:yolox_detector_test //bazel/tests:yolox_node_test
-bazel test --config=runtime --config=no-agnocast --test_output=errors //bazel/tests:yolox_fixture_adapter_test
+bazel test --config=runtime --config=cyclonedds --local_test_jobs=1 --test_output=errors @autoware_tensorrt_yolox//... //bazel/tests:yolox_detector_test //bazel/tests:yolox_node_test
+bazel test --config=runtime --config=cyclonedds --test_output=errors //bazel/tests:yolox_fixture_adapter_test
 ```
 
 Expect ten label cases, three detector cases and one ROS-node case with zero
@@ -604,7 +604,7 @@ and reuse unchanged matching graphical results.
 
 The negotiated library and examples use native rclcpp and need no GPU. Run all
 library cases with @negotiated//... and all original example launch/standalone
-contracts with //bazel/tests:negotiated_examples_tests, using --config=no-agnocast
+contracts with //bazel/tests:negotiated_examples_tests, using --config=cyclonedds
 and serialized tests. The example module owns its executable/ament records;
 added behavior adapters remain under bazel/tests/negotiated_examples/.
 
@@ -617,17 +617,16 @@ components in the same process see the same GPU buffer registry.
 Run the complete module and added payload/component checks sequentially:
 
 ```sh
-bazel test --config=no-agnocast --local_test_jobs=1 --nocache_test_results \
+bazel test --config=cyclonedds --local_test_jobs=1 --nocache_test_results \
   --test_output=errors @cuda_blackboard//:unit_tests \
   //bazel/tests:cuda_blackboard_payload_test //bazel/tests:cuda_blackboard_component_test
 bazel test --local_test_jobs=1 --nocache_test_results --test_output=errors \
-  --run_under=//bazel/agnocast:with_heaphook --test_env=AGNOCAST_BRIDGE_MODE=off \
-  @cuda_blackboard//:agnocast_tests //bazel/tests:cuda_blackboard_payload_test
+  --run_under=//bazel/tests/standalone_rmw:with_standalone_rmw \
+  @cuda_blackboard//:unit_tests //bazel/tests:cuda_blackboard_payload_test
 ```
 
-The worker-announcement unit case explicitly sets ENABLE_AGNOCAST=1. Enabled
-transport needs the loaded compatible module/device and heap hook; these direct
-transport tests disable the bridge, so they do not establish bridge behavior.
+The standalone worker advertises its name and native thread ID on the CIE
+configuration topic. The native test needs the matching device and heap hook.
 Do not apply the heap-hook runner to targets without its declared runtime data.
 Check XML for all eight original cases, three enabled repeats, three added
 payload cases per backend and two component cases, without skips. The component

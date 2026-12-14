@@ -4,7 +4,7 @@
 
 Use the sections relevant to the target you are changing. These are development procedures for targets with Bazel support.
 
-- [Interface declarations and bridge plugins](#interface-declarations-and-bridge-plugins)
+- [Interface declarations](#interface-declarations)
 - [Build-support languages](#build-support-languages)
 - [Source and package layout](#source-and-package-layout)
 - [Dependency conventions](#dependency-conventions)
@@ -25,7 +25,7 @@ Use the sections relevant to the target you are changing. These are development 
 - [C++ runtime policy](#c-runtime-policy)
 - [Python entrypoints and indexed resources](#python-entrypoints-and-indexed-resources)
 
-## Interface declarations and bridge plugins
+## Interface declarations
 
 BUILD declarations define the interfaces supported by Bazel. Register an
 interface and its dependencies explicitly when a consumer needs it. Undeclared
@@ -61,18 +61,7 @@ must still be declared explicitly. No labels are guessed from interface names.
 `//bazel/interfaces:all_interfaces` exposes the metadata closure, merged
 `CcInfo`, shared-library provider and runtime files. A compiled consumer can
 use that target in both `deps` and `dynamic_deps`; a metadata-only consumer can
-read `RosInterfaceSetInfo`. Agnocast declares only `interface_set` on its plugin
-macro and supplies its own Agnocast/RCLCPP dependencies internally. Package
-registration belongs only in the central selection, not the plugin BUILD file.
-The collection has no Agnocast dependency. The plugin rule iterates the interface
-provider during analysis and uses native `expand_template` actions to produce
-typed C++ factories under that target's output directory, then compiles and
-links `libagnocast_bridge_plugins.so` in the same graph. It reuses the upstream
-C++ templates and helpers without invoking the ROS verb, a Python renderer,
-or a generated CMake package. On Lyrical, each service also gets a pub/sub
-plugin for its synthesized `<Service>_Event` message, using the service header.
-It accepts message and service interfaces; action bridges are unsupported.
-Interface discovery does not use `AMENT_PREFIX_PATH`.
+read `RosInterfaceSetInfo`. Interface discovery uses the declared providers.
 
 Python/introspection consumers use `//bazel/interfaces:all_interfaces_python`.
 The same package entries supply generated Python bindings and resource indexes;
@@ -82,49 +71,6 @@ nonstandard providers, as for grid_map. These are package-wide providers even
 when metadata roots select fewer types. Declared interface dependencies forward
 their indexes transitively, so nested message definitions remain discoverable.
 This optional projection does not add Python dependencies to C++ consumers.
-
-Test the plugin library with the kernel module available:
-
-```bash
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel test --strategy=TestRunner=local \
-  --run_under=//bazel/agnocast:with_runtime --nocache_test_results \
-  //bazel/agnocast:bridge_plugins_test
-```
-
-After approval, add `--config=fastdds` for a major-milestone compatibility gate.
-The test uses the production BridgeLoader to select the declared
-shared library and checks payloads in
-both directions for standard/local messages, a service, and its event message.
-Publisher peers run in separate processes because bridge subscriptions ignore local
-publications. Add returned bridge callback groups to the mixed executor
-explicitly; the factories create them with automatic registration disabled.
-Run the complete template naming checks with
-`bazel test //bazel/agnocast:template_tests`.
-Run `bazel test @agnocastlib//... --local_test_jobs=1` without a global
-preload. The five mocked unit groups and mocked executor integration stay
-unpreloaded; kernel integration groups use their own component-owned heap-hook
-launchers, and allocator integration supplies its mock before the hook.
-Inspect explicit upstream skips in the test XML instead of treating a green
-target as coverage for unsupported behavior.
-
-The root runtime index composes the plugin library, heap hook, discovery agent,
-configurator and component resources. Keep these payloads in test/application
-`data`, not a `--run_under` tool's data, to preserve target RMW selection.
-`with_runtime` sets resource and library paths before final-process startup;
-Python launch tests use `launch_suite.py` to apply preload only after Python's
-bootstrap. Use explicit nonempty `export_name` values on root ament indexes.
-Component modules register executable aliases under `lib/<package>` using
-`register_ament_files`, so launch and automatic agent startup find them.
-
-Run all seven functional launch targets, the communication matrices and service
-arrangements with the same runtime wrapper and `--local_test_jobs=1`. The
-matrix targets are `//bazel/agnocast:matrix_1to1` (128 QoS/order/transport
-configurations) and `//bazel/agnocast:matrix_2to2` (three modes × eight process
-layouts); `//bazel/agnocast:launch_services` covers nine arrangements. Matrix
-logs, immutable configuration copies and per-case JUnit reports are retained
-under each target's `test.outputs` directory. They do not edit source YAML or
-invoke the upstream colcon shell runners.
 
 ## Build-support languages
 
@@ -371,15 +317,13 @@ To add a message or service to a supported package:
    and `default_generators.dependencies` as appropriate.
 4. Build the package's generated targets and affected consumers. If its `:cc`
    target is already a collector root, the new interface appears in
-   `//bazel/interfaces:all_interfaces` through that dependency path. Build
-   `//bazel/agnocast:plugins` to instantiate the expanded plugin set.
+   `//bazel/interfaces:all_interfaces` through that dependency path.
 
 For example:
 
 ```bash
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel build @your_package//... //bazel/interfaces:all_interfaces \
-  //bazel/agnocast:plugins
+  bazel build @your_package//... //bazel/interfaces:all_interfaces
 ```
 
 Mixed packages containing nodes and interfaces work the same way. When the
@@ -429,7 +373,7 @@ load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
 interface_serialization_test(package = "your_package")
 ```
 
-Run `bazel test --config=runtime --config=no-agnocast
+Run `bazel test --config=runtime --config=cyclonedds
 //bazel/tests/your_package:all` alongside affected native consumers. The helper
 round-trips the generated public message types and service Request/Response/Event
 types through native CDR support. Preserve package-specific payload tests too;
@@ -518,7 +462,7 @@ the GNSS suites run against the real grid without skipping height conversion:
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
   bazel test --nocache_test_results @autoware_geography_utils//...
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel test --config=no-agnocast --nocache_test_results @autoware_gnss_poser//...
+  bazel test --config=cyclonedds --nocache_test_results @autoware_gnss_poser//...
 ```
 
 Ordinary RCLCPP component behavior tests need no Agnocast preload or bridge.
@@ -566,8 +510,7 @@ to dlopen as well as their generated Python modules. Declare the package
 ament_index in the consuming Python program's data and its integration test
 data. Check that their runfiles expose the exercised shared
 libraries. Set the test's `LD_LIBRARY_PATH` to `lib`; `--run_env` settings
-alone do not configure a native py_test environment. Native ROS-only nodes do
-not interpret ENABLE_AGNOCAST as a backend switch.
+alone do not configure a native py_test environment.
 
 When a launch starts an RCR component container, declare its executable-bearing
 runtime provider. For the selected RCR, @rclcpp_components//:ament_package
@@ -577,27 +520,12 @@ the runtime provider in its resource closure, so consumers need no host ROS.
 
 ## Switchable standalone nodes
 
-Tests of wrapper endpoints must dispatch callbacks with the selected backend's
-executor. Agnocast dispatches in spin(), not inherited RCLCPP spin_some(). For
-bounded tests, spin asynchronously, cancel and join before inspecting received
-data or destroying endpoints, and synchronize callback-written state.
-
-
-For a wrapper-derived node using AgnocastOnlyCallbackIsolatedExecutor and a
-SingleThreadedExecutor fallback, load `autoware_agnocast_node` from
-`@autoware_agnocast_wrapper//:defs.bzl`. Supply the shared component, plugin class,
-package name and executable name. The ROS fallback defaults to SingleThreadedExecutor;
-set `ros2_executor = "MultiThreadedExecutor"` when the component needs callbacks
-in separate groups to progress during a blocking service operation. Match the
-component's existing executor contract. Add its `<name>_components` and `<name>_plugin`
-records to the package's ament_index; register the executable under lib/<package>
-with register_ament_files. For a component deriving from rclcpp::Node, set
-`agnocast_only = False` to select CallbackIsolatedAgnocastExecutor and its
-get_node_base_interface contract; do not cast it to wrapper::Node. Other
-executor pairs need explicit support before use. Set
-`agnocast_executor = "single_threaded"` for AgnocastOnlySingleThreadedExecutor
-(or SingleThreadedAgnocastExecutor with `agnocast_only = False`); the default
-remains `"callback_isolated"`.
+Register ROS component factories with `autoware_agnocast_node` from
+`@autoware_agnocast_wrapper//:defs.bzl`. Pass the shared component, class and
+package name. The generated executable creates an ordinary rclcpp node.
+Standalone Agnocast uses the configured executor, including standalone CIE
+for callback isolation. Explicit DDS profiles use the declared ROS executor.
+Register the component record and executable in the owning package index.
 
 For a component requiring an SDK-aware native launcher, pass its binary factory
 as `binary_rule`, for example `binary_rule = tensorrt_cc_binary`. The factory
@@ -614,21 +542,9 @@ changing this lifecycle, together with the wrapper's complete original suites.
 Keep added behavior sources and fixtures under bazel/tests/<package>/. Root
 targets select product runtime dependencies; package BUILD files expose original
 upstream suites without introducing component-to-root labels.
-Run ordinary RCLCPP fixture suites with --config=no-agnocast. Standalone
-behavior targets explicitly select and verify their native child's backend:
-
-```bash
-env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel test --nocache_test_results --test_output=errors \
-  --local_test_jobs=1 --strategy=TestRunner=local \
-  --run_under=//bazel/agnocast:with_runtime \
-  //bazel/tests:vehicle_velocity_converter_agnocast_test
-```
-
-The enabled child needs /dev/agnocast, the declared heap hook and root bridge
-runtime; the Python peer stays unpreloaded. The matching `_rclcpp_test` target
-selects the RCLCPP backend. Check unittest logs for case totals; the acceleration
-targets each run two cases while Bazel's fallback XML records one invocation.
+Use the [middleware test procedure](testing.md#agnocast-runtime-tests) for
+standalone behavior targets and run the same targets with
+`--config=cyclonedds` for the compatibility check.
 
 ## Embedded Python and plotting tests
 
@@ -661,7 +577,7 @@ second scoped_interpreter. Python-owned submodels must be released before
 interpreter shutdown. Run its root integration fixture with the same launcher:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --nocache_test_results \
+bazel test --config=runtime --config=cyclonedds --nocache_test_results \
   --run_under=//bazel/tests:with_python \
   //bazel/tests/autoware_learning_based_vehicle_model:embedding_test
 ```
@@ -684,7 +600,7 @@ Run each package's complete Python suite, for example
 `bazel test @autoware_agnocast_wrapper//:launch_tests`. Check the pytest summary
 in test.log for case totals; the current RCR pytest launcher leaves Bazel a
 single fallback XML case for the invocation. Package resource metadata does
-not replace a Python provider dependency such as `@agnocast_cie_config_msgs//:py`.
+not replace a Python provider dependency such as `@cie_config_msgs//:py`.
 For recording/schema consumers, also include each selected package's
 `:ament_index` in runtime data. Local `rosidl_ament_package` declarations depend
 on their own generator's `:ament_index` to retain generated IDL and resource
@@ -771,7 +687,7 @@ shutdown. For behavior planners, loading uses the fully-qualified plugin class;
 unloading uses the module name (stop_line). Run
 //bazel/tests:behavior_velocity_planner_standard_runtime_test and
 //bazel/tests:behavior_velocity_planner_experimental_runtime_test with
---config=no-agnocast after changing their plugin assembly.
+--config=cyclonedds after changing their plugin assembly.
 When a native component uses the broad `@autoware_utils` facade, include
 `@autoware_utils//:runtime_dynamic_deps` in its dynamic-dependency aggregate.
 Header-facing dependencies can still pull static SDK objects into a DSO;
@@ -841,7 +757,7 @@ synchronized fusion operate on CPU maps; the point-cloud mapper requires CUDA.
 Keep USE_CUDA consistent when consuming the public costmap headers.
 
 Build the module index, run its package-local C++ tests and the companions under
-//bazel/tests/occupancy_grid/... with --config=runtime --config=no-agnocast.
+//bazel/tests/occupancy_grid/... with --config=runtime --config=cyclonedds.
 GPU checks require the NVIDIA runtime. Run transport_test again with Agnocast
 enabled, its kernel device available and libagnocast_heaphook.so preloaded.
 Keep the existing launch_test as the CPU converter/laser-scan regression gate.
@@ -849,7 +765,7 @@ Keep the existing launch_test as the CPU converter/laser-scan regression gate.
 
 For the motion planner, the configured fully-qualified class name is also its
 module name: use it for both load and unload. Run
-//bazel/tests:motion_velocity_planner_runtime_test with --config=no-agnocast
+//bazel/tests:motion_velocity_planner_runtime_test with --config=cyclonedds
 after changing its obstacle-stop plugin assembly. Declare the real plugin index
 on node tests that request it, alongside any intentionally unavailable plugin
 names used to check error handling.
@@ -919,7 +835,7 @@ vehicle/model parameter inputs at launch boundaries. Run the original XML
 through launch_test, checking configuration/remaps and clean exits. Core planning
 uses //bazel/tests:core_planning_launch_test; core control uses
 //bazel/tests:core_control_launch_test and
-//bazel/tests:core_control_gate_launch_test, all with --config=no-agnocast.
+//bazel/tests:core_control_gate_launch_test, all with --config=cyclonedds.
 
 Before ending a composed launch test, poll each container's
 composition_interfaces/srv/ListNodes service for the complete selected set.
@@ -945,7 +861,7 @@ index composes the robot-state-publisher runtime provider and the xacro index,
 which publishes `bin/xacro` for the original launch command substitution.
 Do not rely on a host-installed xacro. The sample and AWSIM description checks
 are `//bazel/tests:vehicle_description_sample_launch_test` and
-`//bazel/tests:vehicle_description_awsim_launch_test` with `--config=no-agnocast`.
+`//bazel/tests:vehicle_description_awsim_launch_test` with `--config=cyclonedds`.
 
 Graphical consumers also exercise the platform driver's native ABI closure.
 The declared graphics runtime pins GLVND/X11 and its GNU libgcc dependency,
@@ -980,7 +896,7 @@ selected product's indexes/resources; it does not discover undeclared sources
 or validate directory completeness. Run the generic helper's complete suite:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast \
+bazel test --config=runtime --config=cyclonedds \
   //third_party/runtime:runtime_python_test
 ```
 
@@ -1155,7 +1071,7 @@ paths, and forward shared paths to every actual consumer in a launcher.
 For calibration changes, run the complete package and both root companions:
 
 ```sh
-bazel test --keep_going --config=runtime --config=no-agnocast \
+bazel test --keep_going --config=runtime --config=cyclonedds \
   --local_test_jobs=1 --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
   --test_output=errors @autoware_accel_brake_map_calibrator//... \
   //bazel/tests/autoware_accel_brake_map_calibrator:all

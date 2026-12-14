@@ -64,7 +64,7 @@ Export CARLA_HOST, CARLA_PORT and CARLA_SERVER_ARTIFACT for that installation, t
 request the live gate explicitly:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --test_output=errors //bazel/tests/autoware_carla_interface_v2:server_test
 ```
 
@@ -114,7 +114,7 @@ still does not establish computed localization or full driving.
 The map/sensor resource gate is independent of the external server:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --test_output=errors \
+bazel test --config=runtime --config=cyclonedds --test_output=errors \
   //bazel/tests/autoware_carla_interface_v2:resources_test
 ```
 
@@ -130,7 +130,7 @@ Reserve the qualified server described above, then export CARLA_HOST,
 CARLA_PORT and CARLA_SERVER_ARTIFACT. Run the bounded driving test explicitly:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --test_output=errors //bazel/tests/autoware_carla_interface_v2:product_test
 ```
 
@@ -159,7 +159,7 @@ Use the same reserved fixture and exported endpoint/artifact variables. Run the
 fault sequence with the positive driving control and native interface suite:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --local_test_jobs=1 --test_output=errors \
   //bazel/tests/autoware_carla_interface_v2:failure_test \
   //bazel/tests/autoware_carla_interface_v2:product_test \
@@ -193,7 +193,7 @@ executables and launch/parameter resources through package-owned ament indexes.
 Run each module's complete original suite and its root launch gate together:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --local_test_jobs=1 \
+bazel test --config=runtime --config=cyclonedds --local_test_jobs=1 \
   --nocache_test_results --test_output=errors \
   @autoware_simple_planning_simulator//... \
   @autoware_dummy_perception_publisher//... @autoware_vehicle_door_simulator//... \
@@ -218,7 +218,7 @@ no host ROS environment needs to be sourced. Build first:
 
 ```sh
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
-  bazel build --config=runtime --config=no-agnocast \
+  bazel build --config=runtime --config=cyclonedds \
   //bazel/runtime:planning_simulator
 ```
 
@@ -228,7 +228,7 @@ Then launch the original RViz window, keeping waiting messages in a log:
 env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" \
   DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
   XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" ROS_DOMAIN_ID=108 \
-  bazel run --config=runtime --config=no-agnocast \
+  bazel run --config=runtime --config=cyclonedds \
   //bazel/runtime:planning_simulator -- rviz:=true \
   > "${TMPDIR:-/tmp}/autoware-planning-simulator.log" 2>&1
 ```
@@ -305,7 +305,7 @@ Python interface bindings; Python imports alone do not supply native typesupport
 Regenerate the input inventory with the declared inspector:
 
 ```sh
-bazel run --config=runtime --config=no-agnocast --config=expensive \
+bazel run --config=runtime --config=cyclonedds --config=expensive \
   //bazel/tests/modular_replay:inspect_bag > /tmp/replay-inventory.json
 diff -u bazel/tests/modular_replay/inventory.json /tmp/replay-inventory.json
 ```
@@ -316,7 +316,7 @@ suites use their original fixtures; the root companion additionally runs three
 production nodes with live acquisition disabled.
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --local_test_jobs=1 --test_output=errors \
   //bazel/tests/modular_replay:map_test \
   //bazel/tests/modular_replay:inputs_test \
@@ -357,7 +357,7 @@ overrides and declare the selected runtime indexes together with the launchers.
 Run the affected stage gates with the ordinary GNU/Cyclone ROS profile:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --local_test_jobs=1 --test_output=errors \
   //bazel/tests/modular_replay:sensing_test \
   //bazel/tests/modular_replay:perception_test \
@@ -373,7 +373,7 @@ diagnostics, late-trace freshness and clean shutdown. Run the full gate only whe
 its composed behavior is affected:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --test_output=errors //bazel/tests/modular_replay:modular_test
 ```
 
@@ -382,7 +382,7 @@ launcher, including its declared arguments, runfiles and test setup. Batch mode
 exits the builder before the generated launcher runs:
 
 ```sh
-bazel --batch run --config=runtime --config=no-agnocast --config=expensive \
+bazel --batch run --config=runtime --config=cyclonedds --config=expensive \
   --script_path=/tmp/autoware-modular-replay-gate \
   //bazel/tests/modular_replay:modular_test
 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_DISTRO=lyrical \
@@ -436,9 +436,9 @@ as well as observer delivery when diagnosing missing frames.
 Validate the collector, then run five fresh trials sequentially:
 
 ```sh
-bazel test --config=runtime --config=no-agnocast \
+bazel test --config=runtime --config=cyclonedds \
   //bazel/tests/modular_replay:load_metrics_test
-bazel test --config=runtime --config=no-agnocast --config=expensive \
+bazel test --config=runtime --config=cyclonedds --config=expensive \
   --local_test_jobs=1 --runs_per_test=5 --runs_per_test_detects_flakes=false \
   --test_output=errors //bazel/tests/modular_replay:load_test
 ```
@@ -448,7 +448,7 @@ load.json marks functional completion only after the complete trace and clean
 shutdown. Summarize the five reports with their median and range:
 
 ```sh
-bazel run --config=runtime --config=no-agnocast --config=expensive \
+bazel run --config=runtime --config=cyclonedds --config=expensive \
   //bazel/tests/modular_replay:load_report -- \
   "$PWD"/bazel-testlogs/bazel/tests/modular_replay/load_test/run_*/test.outputs/load.json
 ```
