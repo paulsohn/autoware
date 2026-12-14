@@ -39809,3 +39809,13 @@ all six orders. Verify loaded libraries and all 1,080 frames. Shared input
 reduced pooled median/p95 from 0.674/1.030 ms to 0.644/0.937 ms, still
 1.581×/1.319× native. Only the temporary crop implementation selected the
 backend. [Procedure and frames](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md#receive-only-check-with-the-ordinary-middleware).
+
+Vary writer ownership independently by enabling the temporary transfer probe
+only in the input publisher, only in the crop, in both, or in neither.
+Hold shared crop input, codec selection and receiver polling constant across
+these arms. The input-only writer met the pooled native-relative median/p95
+gate in six balanced rounds (1.195×/0.929×) and four fresh confirmation
+rounds (1.159×/0.864×). Adding crop output transfer lowered pooled median
+but increased p95 in all ten rounds. All 3,120 frames verified. Prioritize
+the input publisher for this workload and retain ordinary crop output while
+investigating its tail. [Protocol and frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/writer-edges.md).

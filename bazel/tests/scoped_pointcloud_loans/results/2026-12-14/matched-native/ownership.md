@@ -142,3 +142,6 @@ All 1,080 frames verified. Accepting shared input reduced pooled median
 by 30.5 µs and p95 by 93.2 µs. The shared-input path measured 1.581× native
 median and 1.319× native p95. This isolates the application’s receive-side
 choice with the existing Buffer transport. [Frame records](receive-only.csv).
+
+The [per-writer comparison](writer-edges.md) tests the input and crop output
+publishers independently with the same shared readers.
