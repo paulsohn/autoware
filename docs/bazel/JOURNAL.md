@@ -39696,3 +39696,15 @@ old 1.20× engineering reference. Record the performance gap separately from
 functional qualification. The runs use different software revisions and
 dates; they cannot isolate transport or executor overhead.
 [Raw frames, resource records and comparison](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/README.md).
+
+### Phase 9.24.4 — Isolate crop input access and delivery
+
+Use a temporary module override and rotate three modes in the same standalone
+crop executable. First keep ordinary CPU delivery and cache the input size and
+pointer before scanning points. Then request the Agnocast backend and scan the
+pinned view using the same pointer loop. Keep the writers and executor selection
+fixed. Across 18 fresh three-process groups, all 1,080 frames verified.
+Pooled median latency fell from 0.902 to 0.638 to 0.599 ms. The larger measured
+effect comes from changing the input scan. The remaining writer and scheduling
+costs have no separate timing in this experiment.
+[Replay procedure, test-only diff and raw measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/crop-input/README.md).

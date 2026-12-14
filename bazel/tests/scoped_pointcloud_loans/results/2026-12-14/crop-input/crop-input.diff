@@ -1,0 +1,106 @@
+Experiment only: autoware_pointcloud_preprocessor at 995c89095.
+Isolate ordinary ROS Buffer input access from Agnocast receive materialization
+in the three-process crop benchmark. Apply only to a temporary module copy.
+Verification: 18 groups / 1,080 checked frames. No upstream patch proposed.
+
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -2,0 +3 @@
++bazel_dep(name = "agnocast_buffer")
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -286,0 +287 @@
++        "@agnocast_buffer",
+--- a/src/filter.cpp
++++ b/src/filter.cpp
+@@ -188,0 +189,4 @@
++    rclcpp::SubscriptionOptions options;
++    if (filter_name == "CropBoxFilter" && std::getenv("BENCH_CROP_VIEW")) {
++      options.acceptable_buffer_backends = "agnocast";
++    }
+@@ -190 +194 @@
+-      "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb);
++      "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb, options);
+--- a/src/crop_box_filter/crop_box_filter_node.cpp
++++ b/src/crop_box_filter/crop_box_filter_node.cpp
+@@ -51,0 +52,2 @@
++#include <agnocast_buffer/agnocast_buffer.hpp>
++#include <cstdlib>
+@@ -70,0 +73,2 @@
++  RCLCPP_INFO(get_logger(), "Crop input probe: %s", std::getenv("BENCH_CROP_VIEW") ? "view" :
++    (std::getenv("BENCH_CROP_CPU_PTR") ? "cpu" : "stock"));
+@@ -149,11 +153,32 @@
+-  for (size_t global_offset = 0; global_offset + input->point_step <= input->data.size();
+-       global_offset += input->point_step) {
+-    Eigen::Vector4f point;
+-    std::memcpy(&point[0], &input->data[global_offset + x_offset], sizeof(float));
+-    std::memcpy(&point[1], &input->data[global_offset + y_offset], sizeof(float));
+-    std::memcpy(&point[2], &input->data[global_offset + z_offset], sizeof(float));
+-    point[3] = 1;
+-
+-    if (!std::isfinite(point[0]) || !std::isfinite(point[1]) || !std::isfinite(point[2])) {
+-      skipped_count++;
+-      continue;
++  const auto scan = [&](const auto & bytes, auto size) {
++    for (size_t global_offset = 0; global_offset + input->point_step <= size();
++         global_offset += input->point_step) {
++      Eigen::Vector4f point;
++      std::memcpy(&point[0], &bytes[global_offset + x_offset], sizeof(float));
++      std::memcpy(&point[1], &bytes[global_offset + y_offset], sizeof(float));
++      std::memcpy(&point[2], &bytes[global_offset + z_offset], sizeof(float));
++      point[3] = 1;
++
++      if (!std::isfinite(point[0]) || !std::isfinite(point[1]) || !std::isfinite(point[2])) {
++        skipped_count++;
++        continue;
++      }
++
++      if (transform_info.need_transform) {
++        point = transform_info.eigen_transform * point;
++      }
++
++      bool point_is_inside = point[2] > param_.min_z && point[2] < param_.max_z &&
++                             point[1] > param_.min_y && point[1] < param_.max_y &&
++                             point[0] > param_.min_x && point[0] < param_.max_x;
++      if ((!param_.negative && point_is_inside) || (param_.negative && !point_is_inside)) {
++        memcpy(&output.data[output_size], &bytes[global_offset], input->point_step);
++
++        if (transform_info.need_transform) {
++          std::memcpy(&output.data[output_size + x_offset], &point[0], sizeof(float));
++          std::memcpy(&output.data[output_size + y_offset], &point[1], sizeof(float));
++          std::memcpy(&output.data[output_size + z_offset], &point[2], sizeof(float));
++        }
++
++        output_size += input->point_step;
++      }
+@@ -161,19 +186,11 @@
+-
+-    if (transform_info.need_transform) {
+-      point = transform_info.eigen_transform * point;
+-    }
+-
+-    bool point_is_inside = point[2] > param_.min_z && point[2] < param_.max_z &&
+-                           point[1] > param_.min_y && point[1] < param_.max_y &&
+-                           point[0] > param_.min_x && point[0] < param_.max_x;
+-    if ((!param_.negative && point_is_inside) || (param_.negative && !point_is_inside)) {
+-      memcpy(&output.data[output_size], &input->data[global_offset], input->point_step);
+-
+-      if (transform_info.need_transform) {
+-        std::memcpy(&output.data[output_size + x_offset], &point[0], sizeof(float));
+-        std::memcpy(&output.data[output_size + y_offset], &point[1], sizeof(float));
+-        std::memcpy(&output.data[output_size + z_offset], &point[2], sizeof(float));
+-      }
+-
+-      output_size += input->point_step;
+-    }
++  };
++  if (std::getenv("BENCH_CROP_VIEW")) {
++    const auto owner = agnocast_buffer::try_share(input->data);
++    if (!owner) throw std::runtime_error("crop input did not receive a shared view");
++    const auto size = owner->size();
++    scan(owner->data(), [&] { return size; });
++  } else if (std::getenv("BENCH_CROP_CPU_PTR")) {
++    const auto size = input->data.size();
++    scan(input->data.data(), [&] { return size; });
++  } else {
++    scan(input->data, [&] { return input->data.size(); });

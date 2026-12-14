@@ -33,3 +33,6 @@ implementations on December 10. The standalone runs used a later production
 build and were not interleaved with those controls. These measurements
 describe the complete pipelines. Attributing the latency difference to a
 specific middleware or executor operation would require a matched experiment.
+
+A [same-binary crop input comparison](crop-input/README.md) isolates the effect
+of Buffer access in the crop loop and the incremental effect of shared delivery.

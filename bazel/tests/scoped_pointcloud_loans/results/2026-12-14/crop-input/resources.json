@@ -1,0 +1,164 @@
+[
+  {
+    "mode": "stock",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.588318,
+    "child_system_s": 0.24908,
+    "largest_child_maxrss_kib": 187144,
+    "round": 1
+  },
+  {
+    "mode": "cpu",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.555512,
+    "child_system_s": 0.20885099999999998,
+    "largest_child_maxrss_kib": 189176,
+    "round": 1
+  },
+  {
+    "mode": "view",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.572851,
+    "child_system_s": 0.193222,
+    "largest_child_maxrss_kib": 189316,
+    "round": 1
+  },
+  {
+    "mode": "stock",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.540814,
+    "child_system_s": 0.220383,
+    "largest_child_maxrss_kib": 187712,
+    "round": 2
+  },
+  {
+    "mode": "cpu",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.545612,
+    "child_system_s": 0.20652099999999998,
+    "largest_child_maxrss_kib": 188264,
+    "round": 2
+  },
+  {
+    "mode": "view",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.55469,
+    "child_system_s": 0.196962,
+    "largest_child_maxrss_kib": 189224,
+    "round": 2
+  },
+  {
+    "mode": "stock",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.561921,
+    "child_system_s": 0.220322,
+    "largest_child_maxrss_kib": 187460,
+    "round": 3
+  },
+  {
+    "mode": "cpu",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.555952,
+    "child_system_s": 0.219852,
+    "largest_child_maxrss_kib": 188680,
+    "round": 3
+  },
+  {
+    "mode": "view",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.5691809999999999,
+    "child_system_s": 0.219966,
+    "largest_child_maxrss_kib": 188228,
+    "round": 3
+  },
+  {
+    "mode": "stock",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.5591309999999999,
+    "child_system_s": 0.180927,
+    "largest_child_maxrss_kib": 188056,
+    "round": 4
+  },
+  {
+    "mode": "cpu",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.556201,
+    "child_system_s": 0.21007399999999998,
+    "largest_child_maxrss_kib": 189040,
+    "round": 4
+  },
+  {
+    "mode": "view",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.5525129999999999,
+    "child_system_s": 0.19394799999999998,
+    "largest_child_maxrss_kib": 189712,
+    "round": 4
+  },
+  {
+    "mode": "stock",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.5650109999999999,
+    "child_system_s": 0.226878,
+    "largest_child_maxrss_kib": 187128,
+    "round": 5
+  },
+  {
+    "mode": "cpu",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.553978,
+    "child_system_s": 0.198381,
+    "largest_child_maxrss_kib": 188844,
+    "round": 5
+  },
+  {
+    "mode": "view",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.509165,
+    "child_system_s": 0.226234,
+    "largest_child_maxrss_kib": 189432,
+    "round": 5
+  },
+  {
+    "mode": "stock",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.5457,
+    "child_system_s": 0.201242,
+    "largest_child_maxrss_kib": 187980,
+    "round": 6
+  },
+  {
+    "mode": "cpu",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.540644,
+    "child_system_s": 0.19819399999999998,
+    "largest_child_maxrss_kib": 187972,
+    "round": 6
+  },
+  {
+    "mode": "view",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.5546909999999999,
+    "child_system_s": 0.206977,
+    "largest_child_maxrss_kib": 188536,
+    "round": 6
+  }
+]
