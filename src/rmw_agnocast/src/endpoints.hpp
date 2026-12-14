@@ -13,6 +13,7 @@
 #include <deque>
 #include <exception>
 #include <map>
+#include <optional>
 
 namespace rmw_agnocast
 {
@@ -117,6 +118,34 @@ struct QueuedSample
     return out;
   }
 };
+/// Temporary generated C++ object for the metadata codec and C/serialized readers.
+class LocalMessage
+{
+  const MessageMembers & members_;
+  std::unique_ptr<unsigned char[]> bytes_;
+
+public:
+  explicit LocalMessage(const MessageMembers & members)
+  : members_(members), bytes_(new unsigned char[members.size_of_])
+  {
+    members_.init_function(bytes_.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
+  }
+  ~LocalMessage() { members_.fini_function(bytes_.get()); }
+  void * get() const { return bytes_.get(); }
+};
+
+struct BufferLoan
+{
+  explicit BufferLoan(const MessageMembers & members) : message(members) {}
+  LocalMessage message;
+  /// Try a bounded shared allocation without changing the generated field length.
+  void reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, size_t available);
+  /// Check that the original pool allocation survived resizing or backend replacement.
+  bool can_transfer(rosidl::Buffer<uint8_t> & buffer) const;
+  uintptr_t address{};
+  size_t capacity{};
+};
+
 struct Writer : Endpoint
 {
   agnocast::TypeErasedPublisher publisher;
@@ -128,12 +157,26 @@ struct Writer : Endpoint
   // The RMW caller receives a raw pointer. Keep its owning handle until publish or return.
   std::map<void *, agnocast::ipc_shared_ptr<void>> borrowed;
 
+  // Bound speculative pool reservations across outstanding application loans.
+  static constexpr size_t reservation_budget = 8 * 1024 * 1024;
+  std::optional<size_t> buffer_offset;
+  size_t next_capacity{};
+  size_t reserved_bytes{};  // Includes extracted loans until publish or cancellation completes.
+  std::map<void *, std::unique_ptr<BufferLoan>> buffer_loans;
+  /// Locate the direct byte field selected by C++ introspection.
+  rosidl::Buffer<uint8_t> & loan_buffer(void * msg) const
+  {
+    return *reinterpret_cast<rosidl::Buffer<uint8_t> *>(
+      static_cast<char *>(msg) + *buffer_offset);
+  }
+
   /// Allocate and initialize a native loan suitable for the writer's message representation.
   agnocast::ipc_shared_ptr<void> borrow();
   /// Publish serialized message bytes in a native shared-memory loan.
   void publish_bytes(
     const rmw_serialized_message_t & bytes,
-    const std::vector<const rosidl::Buffer<uint8_t> *> & fields = {});
+    const std::vector<const rosidl::Buffer<uint8_t> *> & fields = {},
+    rosidl::Buffer<uint8_t> * transferable = nullptr);
   /// Destroy the message according to its wire representation and release its storage.
   void destroy(void * p);
   /// Return an unpublished loan and destroy its application-side contents.

@@ -48,6 +48,13 @@ def run(probe, case, library_dir):
             time.sleep(0.01)
 
     try:
+        if case in ("buffer_loan_ipc", "buffer_loan_disabled"):
+            disabled = case == "buffer_loan_disabled"
+            reader = start(name, "copy_reader" if disabled else "reader")
+            check(start(name, "writer", ROS_DISABLE_LOANED_MESSAGES="1" if disabled else "0"))
+            Path("writer-exited").touch()
+            check(reader)
+            return 0
         if case == "buffer_pressure":
             reader = start("pressure_reader", name)
             check(start("pressure_writer", name))
@@ -105,6 +112,7 @@ def run(probe, case, library_dir):
         elif case in ("graph_api", "deadline", "buffer_roundtrip"):
             if case == "buffer_roundtrip":
                 env["ROS_DISABLE_LOANED_MESSAGES"] = "0"
+                env["RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT"] = "1"
             check(start(name))
         elif case.startswith("poll_"):
             env["AGNOCAST_RMW_POLL_TOPIC"] = name
