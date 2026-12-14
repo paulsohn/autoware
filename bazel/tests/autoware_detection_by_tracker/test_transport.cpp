@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "detection_by_tracker_node.hpp"
 
-#include <agnocast/agnocast_callback_isolated_executor.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <tf2/utils.hpp>
 
@@ -123,18 +122,10 @@ void check_detection(int mode)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_TRUE(rclcpp::ok());
-    agnocast::CallbackIsolatedAgnocastExecutor executor;
-    executor.add_node(node);
-    executor.add_node(peer);
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node);
-    executor.add_node(peer);
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  executor.add_node(peer);
+  exchange(executor);
   ASSERT_EQ(result.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   const auto output = result.get();
   EXPECT_EQ(output.header, input.header);

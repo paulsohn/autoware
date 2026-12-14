@@ -62,7 +62,7 @@ launch_test(
     src = "test/test_external_velocity_limit_selector_node_launch.py",
     timeout = "short",
     data = [":ament_index"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "82"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "82"},
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],
     deps = [

@@ -10,7 +10,7 @@ load("@pip_ros//:requirements.bzl", "requirement")
             "@rclcpp_components//:ament_package",
             "@std_msgs//:ament_index",
         ],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "107", "MONITOR_MODE": mode},
+        env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "107", "MONITOR_MODE": mode},
         precompile = "disabled",
         tags = ["no-remote", "no-sandbox"],
         deps = [

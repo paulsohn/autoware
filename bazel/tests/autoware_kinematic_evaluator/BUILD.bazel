@@ -9,7 +9,6 @@ cc_test(
         "@ament_index_cpp//:ament_index_cpp",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "136",
     },

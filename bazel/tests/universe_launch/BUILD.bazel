@@ -39,7 +39,6 @@ _TEST_DEPS = [
         src = "test_launch.py",
         data = _RUNTIME_DATA,
         env = {
-            "ENABLE_AGNOCAST": "0",
             "LD_LIBRARY_PATH": "lib",
             "ROS_DOMAIN_ID": "106",
             "UNIVERSE_LAUNCH_MODE": mode,
@@ -62,7 +61,6 @@ launch_test(
         "//bazel/tests/planning_simulator_resources:scenario.yaml",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "110",
         "UNIVERSE_LAUNCH_MODE": "full",

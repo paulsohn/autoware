@@ -24,9 +24,7 @@ del sys.argv[1:3]
 
 class CropBoxRuntime(unittest.TestCase):
     def test_cloud_and_instrumentation(self):
-        environment = dict(os.environ, ROS_DOMAIN_ID="84")
-        environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node("crop_box_runtime_peer")
         clouds, polygons, times = [], [], []

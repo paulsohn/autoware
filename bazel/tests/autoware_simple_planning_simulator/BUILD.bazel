@@ -9,7 +9,6 @@ launch_test(
         "@autoware_simple_planning_simulator//:ament_index",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "88",
         "LD_LIBRARY_PATH": "lib",
     },

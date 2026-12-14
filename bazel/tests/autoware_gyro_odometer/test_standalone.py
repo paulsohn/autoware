@@ -15,6 +15,7 @@ from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 from geometry_msgs.msg import TwistStamped, TwistWithCovarianceStamped
 from sensor_msgs.msg import Imu
 import rclpy
+from rclpy.utilities import get_rmw_implementation_identifier
 
 EXECUTABLE, PARAMETERS = [str(Path(p).resolve()) for p in sys.argv[1:3]]
 del sys.argv[1:3]
@@ -23,14 +24,6 @@ del sys.argv[1:3]
 class GyroOdometerRuntime(unittest.TestCase):
     def test_standalone_fusion(self):
         environment = dict(os.environ)
-        enabled = environment["AUTOWARE_TEST_AGNOCAST"] == "1"
-        environment["ENABLE_AGNOCAST"] = "1" if enabled else "0"
-        environment["ROS_DOMAIN_ID"] = "79"
-        if enabled:
-            environment["LD_PRELOAD"] = environment["AGNOCAST_TEST_HEAPHOOK"]
-        else:
-            environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
         rclpy.init()
         node = rclpy.create_node("gyro_runtime_peer")
         outputs = {name: [] for name in ["twist_raw", "twist", "twist_with_covariance_raw", "twist_with_covariance"]}
@@ -115,8 +108,7 @@ class GyroOdometerRuntime(unittest.TestCase):
                 log.seek(0)
                 output_log = log.read()
                 self.assertEqual(process.returncode, 0, output_log)
-                mode = "agnocast" if enabled else "rclcpp"
-                self.assertIn(f"Starting node with {mode} mode", output_log)
+                self.assertIn(f"Starting node with RMW {get_rmw_implementation_identifier()}", output_log)
         finally:
             for subscription in subscriptions:
                 node.destroy_subscription(subscription)

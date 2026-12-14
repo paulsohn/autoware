@@ -44,7 +44,6 @@ py_test(
         "@rclcpp_components//:ament_package",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "104",
     },
@@ -73,7 +72,7 @@ cc_test(
         "@autoware_image_projection_based_fusion//:pointpainting_lib",
         "@autoware_image_projection_based_fusion//:pointpainting_dynamic_deps",
     ],
-    env = {"ENABLE_AGNOCAST": "0"},
+    env = {},
     deps = [
         "@autoware_image_projection_based_fusion//:pointpainting_library",
         "@googletest//:gtest",

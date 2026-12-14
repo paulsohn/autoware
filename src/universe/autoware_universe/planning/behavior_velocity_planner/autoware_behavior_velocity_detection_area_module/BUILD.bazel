@@ -99,7 +99,7 @@ cc_test(
         "@autoware_velocity_smoother//:ament_index",
     ],
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "76"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "76"},
     deps = [
         ":autoware_behavior_velocity_detection_area_module",
         "@autoware_behavior_velocity_planner//:test_utils",

@@ -22,9 +22,7 @@ del sys.argv[1:3]
 
 class ClusterRuntime(unittest.TestCase):
     def test_two_clusters(self):
-        os.environ["ROS_DOMAIN_ID"] = "89" if "voxel" in EXECUTABLE else "90"
         environment = dict(os.environ)
-        environment.pop("LD_PRELOAD", None)
         rclpy.init()
         node = rclpy.create_node("cluster_runtime_peer")
         objects, debug = [], []

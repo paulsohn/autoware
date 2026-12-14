@@ -17,7 +17,7 @@ py_test(
     args = ["$(rootpath :launch_probe)", "$(rootpath @autoware_perception_launch//:launch/obstacle_segmentation/ground_segmentation_ml.launch.xml)", "$(rootpath @autoware_perception_launch//:package.xml)"],
     deps = ["@ament_index_python", "@autoware_internal_debug_msgs//:py", "@autoware_perception_msgs//:py", "@rclpy", "@sensor_msgs//:py", "@launch", "@launch_ros", "@launch_xml", requirement("pyyaml")],
     data = [":launch_probe", "@autoware_ptv3//:ament_index", "@autoware_perception_launch//:launch/obstacle_segmentation/ground_segmentation_ml.launch.xml", "@autoware_perception_launch//:package.xml"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "101"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "101"},
     tags = ["no-sandbox", "no-remote", "requires-gpu"],
     precompile = "disabled",
     timeout = "long",

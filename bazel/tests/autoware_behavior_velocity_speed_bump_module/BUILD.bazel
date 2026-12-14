@@ -7,7 +7,7 @@ cc_test(
     dynamic_deps = [
         "@autoware_behavior_velocity_speed_bump_module//:runtime_dynamic_deps",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
     deps = [
         "@autoware_behavior_velocity_speed_bump_module",
         "@googletest//:gtest_main",
@@ -30,7 +30,7 @@ py_test(
         "@autoware_test_utils//:ament_index",
         "@autoware_velocity_smoother//:ament_index",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
     main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],
@@ -60,7 +60,7 @@ py_test(
         "@autoware_test_utils//:ament_index",
         "@autoware_velocity_smoother//:ament_index",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
     main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],

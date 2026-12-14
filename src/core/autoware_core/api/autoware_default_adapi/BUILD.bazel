@@ -136,7 +136,7 @@ cc_test(
         "test/test_conversion.cpp",
     ],
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0"},
+    env = {},
     deps = [
         ":autoware_default_adapi",
         "@geometry_msgs//:cc",

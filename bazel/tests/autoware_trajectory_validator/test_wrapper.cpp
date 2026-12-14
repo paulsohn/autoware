@@ -112,18 +112,10 @@ void check_wrapper(bool shadow)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    run(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    run(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  run(executor);
 }
 TEST(TrajectoryValidator, ActiveFilterAndPublishedReport)
 {

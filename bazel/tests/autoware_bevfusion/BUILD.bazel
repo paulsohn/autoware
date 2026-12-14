@@ -38,7 +38,6 @@ py_test(
         "@autoware_bevfusion//:ament_index",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "106",
     },

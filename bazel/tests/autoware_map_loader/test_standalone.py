@@ -40,14 +40,7 @@ DATA ascii
 
 class MapRuntime(unittest.TestCase):
     def test_map_and_service(self):
-        environment = dict(os.environ, ROS_DOMAIN_ID="93")
-        enabled = environment["AUTOWARE_TEST_AGNOCAST"] == "1"
-        environment["ENABLE_AGNOCAST"] = "1" if enabled else "0"
-        if enabled:
-            environment["LD_PRELOAD"] = environment["AGNOCAST_TEST_HEAPHOOK"]
-        else:
-            environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node("map_loader_runtime_peer")
         maps, metadata = [], []

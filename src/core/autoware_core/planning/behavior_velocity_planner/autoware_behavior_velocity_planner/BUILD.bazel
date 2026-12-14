@@ -184,7 +184,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "69",
         "LD_LIBRARY_PATH": "lib",
     },
@@ -213,7 +212,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "69",
         "LD_LIBRARY_PATH": "lib",
     },

@@ -36,7 +36,6 @@ py_test(
         "@autoware_carla_interface//:multi_camera_combiner",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "147",
     },
@@ -54,7 +53,6 @@ launch_test(
     src = "test_nodes.launch.py",
     data = ["@autoware_carla_interface//:ament_index"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "148",
     },

@@ -77,7 +77,7 @@ cc_test(
         ":ament_index",
     ],
     dynamic_deps = [":test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "93"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "93"},
     deps = [
         ":autoware_pid_longitudinal_controller",
         "@ament_index_cpp//:ament_index_cpp_library",

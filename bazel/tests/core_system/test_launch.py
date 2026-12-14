@@ -38,7 +38,9 @@ def generate_test_description():
     assert ET.parse(source).find("arg[@name='launch_rviz']").get('default') == 'true'
     launcher = os.environ.get('CORE_SYSTEM_BUNDLE_LAUNCHER')
     service_launcher = os.environ.get('CORE_SYSTEM_SERVICE_LAUNCHER', launcher)
-    system = ExecuteProcess(cmd=[service_launcher], output='screen') if launcher else (
+    # The independently packaged entrypoint initializes its own allocator.
+    product_env = {key: value for key, value in os.environ.items() if key != 'LD_PRELOAD'}
+    system = ExecuteProcess(cmd=[service_launcher], output='screen', env=product_env) if launcher else (
         IncludeLaunchDescription(AnyLaunchDescriptionSource(str(source)), launch_arguments={
             'vehicle_model': 'autoware_sample_vehicle',
             'sensor_model': 'autoware_sample_sensor_kit', 'launch_rviz': 'false',

@@ -1,6 +1,5 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
 #include <autoware/agnocast_wrapper/node.hpp>
 #include <class_loader/class_loader.hpp>
 #include <rclcpp_components/node_factory.hpp>
@@ -144,17 +143,10 @@ TEST_P(AdapiForwarding, SelectionSuppressionBufferingAndRecovery)
     executor.cancel();
     thread.join();
   };
-  if (wrapper::use_agnocast()) {
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    run(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    run(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  run(executor);
 }
 INSTANTIATE_TEST_SUITE_P(Ecus, AdapiForwarding, ::testing::Bool());
 int main(int argc, char ** argv)

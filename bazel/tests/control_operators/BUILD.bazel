@@ -30,13 +30,11 @@ py_test(
     main = "test_gate.py",
     args = [
         "$(rootpath @autoware_control_command_gate//:control_command_gate_node)",
-        "$(rootpath @agnocast_heaphook)",
     ],
     data = [
         "@autoware_control_command_gate//:ament_index",
         "@autoware_control_command_gate//:control_command_gate_node",
         "@autoware_test_utils//:ament_index",
-        "@agnocast_heaphook",
     ],
     deps = [
         "@ament_index_python",

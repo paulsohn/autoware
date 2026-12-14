@@ -1,7 +1,6 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
 
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
 #include <autoware/agnocast_wrapper/runtime.hpp>
 #include <autoware/point_types/types.hpp>
 #include <scan_ground_filter/node.hpp>
@@ -87,18 +86,10 @@ TEST_P(GroundFilterTransport, RemovesFlatGroundAndPreservesObstaclePayload)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(filter->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(filter->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(filter->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  exchange(executor);
   ASSERT_EQ(result.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   auto output = result.get();
   EXPECT_EQ(output.header, input.header);

@@ -85,5 +85,5 @@ cc_test(
     srcs = ["test/test_uniform_random.cpp"],
     deps = [":autoware_map_tf_generator", "@googletest//:gtest_main"],
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
 )

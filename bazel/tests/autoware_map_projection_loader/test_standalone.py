@@ -21,14 +21,7 @@ del sys.argv[1:3]
 
 class ProjectionRuntime(unittest.TestCase):
     def test_projection(self):
-        environment = dict(os.environ, ROS_DOMAIN_ID="92")
-        enabled = environment["AUTOWARE_TEST_AGNOCAST"] == "1"
-        environment["ENABLE_AGNOCAST"] = "1" if enabled else "0"
-        if enabled:
-            environment["LD_PRELOAD"] = environment["AGNOCAST_TEST_HEAPHOOK"]
-        else:
-            environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node("projection_runtime_peer")
         messages = []

@@ -11,7 +11,7 @@ load("@rules_python//python:defs.bzl", "py_test")
             "@autoware_map_loader//:ament_index",
             "@autoware_map_asset//:ament_index",
         ],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "105"},
+        env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "105"},
         precompile = "disabled",
         tags = ["no-remote", "no-sandbox"],
         deps = ["@ament_index_python", "@autoware_map_msgs//:py", "@rclpy", "@sensor_msgs//:py", "@tf2_msgs//:py"],

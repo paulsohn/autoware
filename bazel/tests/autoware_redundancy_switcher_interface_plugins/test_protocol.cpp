@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "uds_types.hpp"
 
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
 #include <autoware/agnocast_wrapper/node.hpp>
 #include <nlohmann/json.hpp>
 #include <pluginlib/class_loader.hpp>
@@ -204,15 +203,9 @@ TEST(RedundancyProtocol, CborRequestsStatusTimeoutAndRecovery)
     executor.cancel();
     thread.join();
   };
-  if (wrapper::use_agnocast()) {
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    run(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    run(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  run(executor);
   // Finish the receiver while its node and socket directory are still alive.
   plugin.reset();
 }

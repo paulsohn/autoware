@@ -104,18 +104,10 @@ TEST(TrajectoryAdapter, WrapperResultAndLatencyPublication)
     }
     e.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor e;
-    e.add_node(node->get_agnocast_node());
-    e.add_node(peer->get_agnocast_node());
-    run(e);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor e;
-    e.add_node(node->get_rclcpp_node());
-    e.add_node(peer->get_rclcpp_node());
-    run(e);
-  }
+  rclcpp::executors::SingleThreadedExecutor e;
+  e.add_node(node->get_rclcpp_node());
+  e.add_node(peer->get_rclcpp_node());
+  run(e);
   ASSERT_EQ(output.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   const auto msg = output.get();
   EXPECT_GE(msg.data, .19);

@@ -24,9 +24,7 @@ VEHICLE_PARAMETERS = str(Path("share/autoware_test_utils/config/test_vehicle_inf
 
 class GroundRuntime(unittest.TestCase):
     def test_downsampled_cloud(self):
-        environment = dict(os.environ, ROS_DOMAIN_ID="88")
-        environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node("ground_runtime_peer")
         clouds, times = [], []

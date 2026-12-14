@@ -8,7 +8,6 @@ cc_test(
         "@autoware_scenario_simulator_v2_adapter//:runtime_dynamic_deps",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "138",
     },
@@ -30,7 +29,6 @@ cc_test(
         "@autoware_scenario_simulator_v2_adapter//:runtime_dynamic_deps",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "146",
     },

@@ -11,7 +11,7 @@ load("//bazel/tests/ros_interfaces:defs.bzl", "interface_serialization_test")
         data = ["@" + package + "//:ament_index", "@autoware_test_utils//:ament_index"] + (
             ["@autoware_raw_vehicle_cmd_converter//:ament_index"] if package == "autoware_external_cmd_converter" else []
         ),
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "96"},
+        env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "96"},
         precompile = "disabled",
         tags = ["no-remote", "no-sandbox"],
         deps = ["@ament_index_python", "@rcl_interfaces//:py", "@rclpy"] + (

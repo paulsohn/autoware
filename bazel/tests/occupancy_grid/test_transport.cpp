@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "pointcloud_based_occupancy_grid_map_node.hpp"
 
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>
 
 #include <sensor_msgs/point_cloud2_iterator.hpp>
@@ -71,18 +70,10 @@ TEST(PointcloudOccupancy, PublishesGpuMapThroughSelectedTransport)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  exchange(executor);
   ASSERT_EQ(result.wait_for(0s), std::future_status::ready);
   const auto map = result.get();
   EXPECT_EQ(map.header, input.header);

@@ -13,5 +13,5 @@ cc_test(
     ],
     deps = ["@autoware_behavior_path_planner//:test_utils", "@googletest//:gtest"],
     dynamic_deps = ["@autoware_behavior_path_planner//:test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "ROS_DOMAIN_ID": "74", "LD_LIBRARY_PATH": "lib"},
+    env = {"ROS_DOMAIN_ID": "74", "LD_LIBRARY_PATH": "lib"},
 )

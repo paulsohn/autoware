@@ -40,7 +40,6 @@ py_test(
         "@autoware_tensorrt_bevdet//:ament_index",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
         "ROS_DOMAIN_ID": "108",

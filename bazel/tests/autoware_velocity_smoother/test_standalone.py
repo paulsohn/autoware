@@ -23,14 +23,10 @@ import rclpy
 from rclpy.qos import DurabilityPolicy, QoSProfile
 
 EXECUTABLE = str(Path(sys.argv.pop(1)).resolve())
-EXPECTED_ENABLED = sys.argv.pop(1)
-ENABLED = EXPECTED_ENABLED == '1'
 
 
 class SmootherRuntime(unittest.TestCase):
     def exercise(self, algorithm):
-        self.assertEqual(os.environ.get('ENABLE_AGNOCAST'), EXPECTED_ENABLED)
-        os.environ['ROS_DOMAIN_ID'] = '68'
         rclpy.init()
         node = rclpy.create_node('velocity_smoother_peer')
         namespace = f'/bazel_smoother_{os.getpid()}_{algorithm.lower()}'
@@ -64,11 +60,6 @@ class SmootherRuntime(unittest.TestCase):
                 args += ['--params-file', str(share / 'config' / name)]
         args += ['-p', 'algorithm_type:=' + algorithm, '-p', 'publish_debug_trajs:=false']
         env = dict(os.environ)
-        env.pop('LD_PRELOAD', None)
-        if ENABLED:
-            hook = env['AGNOCAST_TEST_HEAPHOOK']
-            self.assertTrue(Path(hook).is_file())
-            env['LD_PRELOAD'] = hook
         try:
             with tempfile.TemporaryFile(mode='w+') as log:
                 process = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -96,7 +87,8 @@ class SmootherRuntime(unittest.TestCase):
                          mode_pub.get_subscription_count() > 0 and
                          node.count_publishers(prefix + '/output/trajectory') > 0)
                     maps = Path('/proc', str(process.pid), 'maps').read_text()
-                    self.assertEqual('libagnocast_heaphook.so' in maps, ENABLED)
+                    self.assertEqual('libagnocast_heaphook.so' in maps,
+                                     os.environ.get('RMW_IMPLEMENTATION') == 'rmw_agnocast')
                     self.assertNotIn('libosqp.so', maps)
                     trajectory = Trajectory()
                     trajectory.header.frame_id = 'map'

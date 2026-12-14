@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "low_intensity_cluster_filter_node.hpp"
 
-#include <agnocast/agnocast_callback_isolated_executor.hpp>
 #include <autoware/point_types/types.hpp>
 #include <point_cloud_msg_wrapper/point_cloud_msg_wrapper.hpp>
 
@@ -72,18 +71,10 @@ TEST(RaindropTransport, FiltersOnlyLowConfidenceLowIntensityTargetsInsideRange)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_TRUE(rclcpp::ok());
-    agnocast::CallbackIsolatedAgnocastExecutor executor;
-    executor.add_node(node);
-    executor.add_node(peer);
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node);
-    executor.add_node(peer);
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  executor.add_node(peer);
+  exchange(executor);
   ASSERT_EQ(result.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   const auto output = result.get();
   EXPECT_EQ(output.header, input.header);

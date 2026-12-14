@@ -48,12 +48,7 @@ def cloud(step, offset, frame):
 
 class NdtRuntime(unittest.TestCase):
     def test_initial_alignment(self):
-        os.environ['ROS_DOMAIN_ID'] = '98'
-        environment = dict(os.environ, ENABLE_AGNOCAST=os.environ['AUTOWARE_TEST_AGNOCAST'])
-        if environment['ENABLE_AGNOCAST'] == '1':
-            environment['LD_PRELOAD'] = environment['AGNOCAST_TEST_HEAPHOOK']
-        else:
-            environment.pop('LD_PRELOAD', None)
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node('ndt_runtime_peer')
         requests = []

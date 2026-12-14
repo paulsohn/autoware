@@ -8,7 +8,6 @@
 #include "label_based_euclidean_cluster_node.hpp"
 #endif
 
-#include <agnocast/agnocast_callback_isolated_executor.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <autoware/agnocast_wrapper/autoware_agnocast_wrapper.hpp>
 #include <autoware/point_types/memory.hpp>
@@ -111,31 +110,15 @@ TEST(ClusterTransport, SeparatesNonemptyClustersAndPreservesHeader)
     executor.cancel();
   };
 #if CLUSTER_KIND == 2
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  exchange(executor);
 #else
-  if (wrapper::use_agnocast()) {
-    EXPECT_TRUE(rclcpp::ok());
-    agnocast::CallbackIsolatedAgnocastExecutor executor;
-    executor.add_node(node);
-    executor.add_node(peer);
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node);
-    executor.add_node(peer);
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  executor.add_node(peer);
+  exchange(executor);
 #endif
   ASSERT_EQ(result.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   const auto output = result.get();

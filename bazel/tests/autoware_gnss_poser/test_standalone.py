@@ -17,6 +17,7 @@ from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 from sensor_msgs.msg import NavSatFix, NavSatStatus
 from rclpy.qos import DurabilityPolicy, QoSProfile
 import rclpy
+from rclpy.utilities import get_rmw_implementation_identifier
 
 EXECUTABLE, PARAMETERS, GEOID = [str(Path(p).resolve()) for p in sys.argv[1:4]]
 del sys.argv[1:4]
@@ -25,15 +26,7 @@ del sys.argv[1:4]
 class GnssRuntime(unittest.TestCase):
     def test_standalone_projection(self):
         environment = dict(os.environ)
-        enabled = environment["AUTOWARE_TEST_AGNOCAST"] == "1"
-        environment["ENABLE_AGNOCAST"] = "1" if enabled else "0"
-        environment["ROS_DOMAIN_ID"] = "83"
         environment["GEOGRAPHICLIB_GEOID_PATH"] = str(Path(GEOID).parent)
-        if enabled:
-            environment["LD_PRELOAD"] = environment["AGNOCAST_TEST_HEAPHOOK"]
-        else:
-            environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
         rclpy.init()
         node = rclpy.create_node("gnss_runtime_peer")
         received, covariances, flags = [], [], []
@@ -100,8 +93,7 @@ class GnssRuntime(unittest.TestCase):
                 log.seek(0)
                 output_log = log.read()
                 self.assertEqual(process.returncode, 0, output_log)
-                mode = "agnocast" if enabled else "rclcpp"
-                self.assertIn(f"Starting node with {mode} mode", output_log)
+                self.assertIn(f"Starting node with RMW {get_rmw_implementation_identifier()}", output_log)
         finally:
             for subscription in subscriptions:
                 node.destroy_subscription(subscription)

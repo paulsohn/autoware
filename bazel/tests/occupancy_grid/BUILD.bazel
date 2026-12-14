@@ -9,7 +9,6 @@ launch_test(
         "@autoware_probabilistic_occupancy_grid_map//:ament_index",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "100",
         "LD_LIBRARY_PATH": "lib",
     },
@@ -38,7 +37,6 @@ launch_test(
     src = "@autoware_probabilistic_occupancy_grid_map//:test/test_pointcloud_based_method.py",
     data = ["@autoware_probabilistic_occupancy_grid_map//:ament_index"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "101",
         "LD_LIBRARY_PATH": "lib",
     },
@@ -69,7 +67,6 @@ launch_test(
     src = "@autoware_probabilistic_occupancy_grid_map//:test/test_synchronized_grid_map_fusion_node.py",
     data = ["@autoware_probabilistic_occupancy_grid_map//:ament_index"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "102",
         "LD_LIBRARY_PATH": "lib",
     },
@@ -125,7 +122,6 @@ cc_test(
     ],
     env = {
         "ROS_DOMAIN_ID": "104",
-        "AGNOCAST_BRIDGE_MODE": "off",
     },
     tags = [
         "no-remote",

@@ -22,7 +22,7 @@ TEST(TrajectoryRanker, LoadsEveryIndexedMetric)
 TEST(TrajectoryRanker, WrapperScoringMetadataAndParameterUpdates)
 {
   auto node = std::make_shared<wrapper::Node>("ranker");
-  if (wrapper::use_agnocast()) EXPECT_FALSE(rclcpp::ok());
+  EXPECT_TRUE(rclcpp::ok());
   autoware::vehicle_info_utils::VehicleInfo vehicle;
   vehicle.wheel_base_m = 2.5;
   EXPECT_THROW(

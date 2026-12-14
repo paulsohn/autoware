@@ -13,7 +13,7 @@ cc_test(
     data = ["@autoware_behavior_path_sampling_planner_module//:ament_index", "@autoware_behavior_path_planner//:ament_index", "@autoware_behavior_path_planner_common//:ament_index", "@autoware_route_handler//:ament_index", "@autoware_test_utils//:ament_index"],
     deps = ["@autoware_behavior_path_planner//:test_utils", "@googletest//:gtest"],
     dynamic_deps = [":test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "ROS_DOMAIN_ID": "74", "LD_LIBRARY_PATH": "lib"},
+    env = {"ROS_DOMAIN_ID": "74", "LD_LIBRARY_PATH": "lib"},
 )
 
 cc_test(
@@ -23,5 +23,5 @@ cc_test(
     data = ["@autoware_behavior_path_sampling_planner_module//:ament_index", "@autoware_behavior_path_planner//:ament_index", "@autoware_behavior_path_planner_common//:ament_index", "@autoware_route_handler//:ament_index", "@autoware_test_utils//:ament_index"],
     deps = ["@autoware_behavior_path_sampling_planner_module", "@autoware_test_utils", "@googletest//:gtest"],
     dynamic_deps = [":test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "ROS_DOMAIN_ID": "74", "LD_LIBRARY_PATH": "lib"},
+    env = {"ROS_DOMAIN_ID": "74", "LD_LIBRARY_PATH": "lib"},
 )

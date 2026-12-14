@@ -21,10 +21,10 @@ from tier4_external_api_msgs.srv import SetEmergency
 from tier4_system_msgs.msg import CommandFilterStatus, CommandSourceStatus
 from tier4_system_msgs.srv import ChangeCommandFilter, ChangeCommandSource, SelectCommandSource
 import rclpy
+from rclpy.utilities import get_rmw_implementation_identifier
 from rclpy.qos import QoSProfile, DurabilityPolicy
 
 EXECUTABLE = str(Path(sys.argv.pop(1)).resolve())
-HEAPHOOK = str(Path(sys.argv.pop(1)).resolve())
 PREFIX = '/control_command_gate'
 
 
@@ -82,13 +82,7 @@ class CommandGate(unittest.TestCase):
             args += ['--params-file', str(Path(get_package_share_directory(package)) / 'config' / config)]
         try:
             with tempfile.TemporaryFile(mode='w+') as log:
-                environment = dict(os.environ)
-                enabled = environment.get('ENABLE_AGNOCAST') == '1'
-                if enabled:
-                    environment['LD_PRELOAD'] = HEAPHOOK
-                else:
-                    environment.pop('LD_PRELOAD', None)
-                process = subprocess.Popen(args, env=environment, stdout=log, stderr=subprocess.STDOUT)
+                process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
 
                 def output():
                     return os.pread(log.fileno(), os.fstat(log.fileno()).st_size, 0).decode(errors='replace')
@@ -161,7 +155,7 @@ class CommandGate(unittest.TestCase):
                         process.wait()
                         self.fail('Command gate shutdown timed out: ' + output())
                     self.assertEqual(process.returncode, 0, output())
-                    self.assertIn('Starting node with ' + ('agnocast' if enabled else 'rclcpp') + ' mode', output())
+                    self.assertIn(f"Starting node with RMW {get_rmw_implementation_identifier()}", output())
         finally:
             peer.destroy_node()
             rclpy.shutdown()

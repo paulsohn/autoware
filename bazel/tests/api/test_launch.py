@@ -32,7 +32,6 @@ def generate_test_description():
     source = str(Path(get_package_share_directory('autoware_core_api')) /
                  'launch/autoware_core_api.launch.xml')
     return launch.LaunchDescription([
-        SetLaunchConfiguration('agnocast_heaphook_path', os.environ.get('AGNOCAST_TEST_HEAPHOOK', '')),
         # Vector-map mode starts without a pointcloud-loader parameter service.
         SetLaunchConfiguration('rviz_initial_pose_auto_fix_target', 'vector_map'),
         IncludeLaunchDescription(AnyLaunchDescriptionSource(source)),
@@ -148,9 +147,9 @@ class TestTransactions(unittest.TestCase):
                              [4.0, 4.0, 0.01, 0.01, 0.01, 1.0])
             self.assertTrue(all(v == 0.0 for i, v in enumerate(covariance)
                                 if i not in [0, 7, 14, 21, 28, 35]))
-            enabled = os.environ['ENABLE_AGNOCAST'] == '1'
+            enabled = os.environ.get('RMW_IMPLEMENTATION') == 'rmw_agnocast'
             processes = proc_info.processes()
-            self.assertEqual(len(processes), 5 if enabled else 3)
+            self.assertEqual(len(processes), 3)
             for process in processes:
                 maps = Path('/proc', str(process.process_details['pid']), 'maps').read_text()
                 self.assertEqual('libagnocast_heaphook.so' in maps, enabled)

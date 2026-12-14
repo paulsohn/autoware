@@ -35,7 +35,6 @@ class ComponentContainer(unittest.TestCase):
         try:
             with indexed_models() as (work, weights, plugins, env):
                 env['LD_LIBRARY_PATH'] = str(library_directory)
-                env.pop('LD_PRELOAD', None)
                 for backend in ('ort_cpu', 'ort_cuda', 'ort_tensorrt'):
                     with self.subTest(backend=backend):
                         name = 'diffusion_' + backend + '_container'

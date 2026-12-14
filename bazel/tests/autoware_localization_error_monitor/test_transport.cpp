@@ -62,18 +62,10 @@ void check_ellipse(double radius, uint8_t level)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor e;
-    e.add_node(node->get_agnocast_node());
-    e.add_node(peer->get_agnocast_node());
-    exchange(e);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor e;
-    e.add_node(node->get_rclcpp_node());
-    e.add_node(peer->get_rclcpp_node());
-    exchange(e);
-  }
+  rclcpp::executors::SingleThreadedExecutor e;
+  e.add_node(node->get_rclcpp_node());
+  e.add_node(peer->get_rclcpp_node());
+  exchange(e);
   ASSERT_EQ(m.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   ASSERT_EQ(d.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   auto output = m.get();

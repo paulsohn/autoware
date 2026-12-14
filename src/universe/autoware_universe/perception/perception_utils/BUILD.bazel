@@ -91,7 +91,7 @@ cc_test(
         ":perception_utils",
         ":runtime_dynamic_deps",
     ],
-    env = {"ENABLE_AGNOCAST": "0"},
+    env = {},
     deps = [
         ":perception_utils_library",
         "@googletest//:gtest_main",
@@ -108,7 +108,7 @@ cc_test(
         ":perception_utils",
         ":runtime_dynamic_deps",
     ],
-    env = {"ENABLE_AGNOCAST": "0"},
+    env = {},
     deps = [
         ":perception_utils_library",
         "@googletest//:gtest_main",
@@ -125,7 +125,7 @@ cc_test(
         ":perception_utils",
         ":runtime_dynamic_deps",
     ],
-    env = {"ENABLE_AGNOCAST": "0"},
+    env = {},
     deps = [
         ":perception_utils_library",
         "@googletest//:gtest",

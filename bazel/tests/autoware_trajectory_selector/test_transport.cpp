@@ -119,18 +119,10 @@ TEST(TrajectorySelector, ValidatesRanksAdaptsAndPublishesWithRealPlugins)
     }
     e.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor e;
-    e.add_node(node->get_agnocast_node());
-    e.add_node(peer->get_agnocast_node());
-    run(e);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor e;
-    e.add_node(node->get_rclcpp_node());
-    e.add_node(peer->get_rclcpp_node());
-    run(e);
-  }
+  rclcpp::executors::SingleThreadedExecutor e;
+  e.add_node(node->get_rclcpp_node());
+  e.add_node(peer->get_rclcpp_node());
+  run(e);
 }
 int main(int argc, char ** argv)
 {

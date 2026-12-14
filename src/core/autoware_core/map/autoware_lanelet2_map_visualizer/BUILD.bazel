@@ -74,7 +74,7 @@ ament_index(
         name = name,
         srcs = ["test/" + name + ".cpp"],
         dynamic_deps = [":runtime_dynamic_deps"],
-        env = {"ENABLE_AGNOCAST": "0"},
+        env = {},
         deps = [
             ":autoware_lanelet2_map_visualizer_library",
             "@googletest//:gtest",

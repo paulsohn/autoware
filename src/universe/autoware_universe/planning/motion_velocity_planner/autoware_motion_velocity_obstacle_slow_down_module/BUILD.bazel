@@ -85,6 +85,6 @@ cc_test(
     srcs = glob(["test/**/*.cpp"]),
     data = [":ament_index", "@autoware_test_utils//:ament_index"],
     dynamic_deps = [":test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "84"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "84"},
     deps = [":autoware_motion_velocity_obstacle_slow_down_module", "@ament_index_cpp//:ament_index_cpp_library", "@autoware_test_utils", "@googletest//:gtest_main"],
 )

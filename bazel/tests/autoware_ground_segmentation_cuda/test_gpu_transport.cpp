@@ -1,8 +1,7 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
-#include <agnocast/agnocast_callback_isolated_executor.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>
-#include <autoware/agnocast_wrapper/subscription.hpp>
+#include <rclcpp/rclcpp.hpp>
 #include <autoware/cuda_scan_ground_segmentation/cuda_scan_ground_segmentation_filter_node.hpp>
 #include <autoware/point_types/memory.hpp>
 #include <cuda_blackboard/cuda_adaptation.hpp>
@@ -18,7 +17,6 @@
 #include <thread>
 #include <vector>
 
-namespace wrapper = autoware::agnocast_wrapper;
 namespace ground = autoware::cuda_ground_segmentation;
 using Cloud = sensor_msgs::msg::PointCloud2;
 using Point = ground::PointTypeStruct;
@@ -211,12 +209,12 @@ TEST(GroundCuda, ExchangesCloudsThroughSelectedBackend)
       received.set_value(clouds);
     }
   };
-  auto ground_sub = wrapper::create_subscription<Cloud>(
-    peer.get(), "/ground_cuda_gate/ground", rclcpp::SensorDataQoS(),
-    [&](const AUTOWARE_MESSAGE_CONST_SHARED_PTR(Cloud) & msg) { collect(true, *msg); }, {});
-  auto obstacle_sub = wrapper::create_subscription<Cloud>(
-    peer.get(), "/ground_cuda_gate/obstacles", rclcpp::SensorDataQoS(),
-    [&](const AUTOWARE_MESSAGE_CONST_SHARED_PTR(Cloud) & msg) { collect(false, *msg); }, {});
+  auto ground_sub = peer->create_subscription<Cloud>(
+    "/ground_cuda_gate/ground", rclcpp::SensorDataQoS(),
+    [&](const Cloud::ConstSharedPtr & msg) { collect(true, *msg); });
+  auto obstacle_sub = peer->create_subscription<Cloud>(
+    "/ground_cuda_gate/obstacles", rclcpp::SensorDataQoS(),
+    [&](const Cloud::ConstSharedPtr & msg) { collect(false, *msg); });
   const auto input = input_cloud();
   auto exchange = [&](auto & executor) {
     executor.add_node(node);
@@ -230,13 +228,8 @@ TEST(GroundCuda, ExchangesCloudsThroughSelectedBackend)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    agnocast::CallbackIsolatedAgnocastExecutor executor;
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  exchange(executor);
   ASSERT_EQ(future.wait_for(0s), std::future_status::ready);
   check_mixed(future.get(), input);
 }
@@ -244,8 +237,8 @@ TEST(GroundCuda, ExchangesCloudsThroughSelectedBackend)
 int main(int argc, char ** argv)
 {
   testing::InitGoogleTest(&argc, argv);
-  wrapper::init(argc, argv, false);
+  rclcpp::init(argc, argv);
   const auto result = RUN_ALL_TESTS();
-  wrapper::shutdown();
+  rclcpp::shutdown();
   return result;
 }

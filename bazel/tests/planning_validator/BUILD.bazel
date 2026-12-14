@@ -14,7 +14,7 @@ _CHECKERS = ["latency_checker", "trajectory_checker", "intersection_collision_ch
             "@autoware_planning_validator_" + module + "//:ament_index"
             for module in (_CHECKERS if profile == "selected" else ([] if profile in ["base", "invalid"] else [profile]))
         ],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "91"},
+        env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "91"},
         precompile = "disabled",
         tags = ["no-remote", "no-sandbox"],
         deps = ["@ament_index_python", "@rcl_interfaces//:py", "@rclpy"],

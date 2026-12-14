@@ -8,7 +8,7 @@ cc_test(
     deps = ["@autoware_ground_segmentation_cuda//:node_library", "@ament_index_cpp//:ament_index_cpp_library", "@googletest//:gtest"],
     dynamic_deps = ["@autoware_ground_segmentation_cuda//:cuda_ground_segmentation", "@autoware_ground_segmentation_cuda//:cuda_ground_segmentation_lib", "@autoware_ground_segmentation_cuda//:runtime_dynamic_deps"],
     data = ["@autoware_ground_segmentation_cuda//:ament_index", "@agnocast_heaphook"],
-    env = {"ROS_DOMAIN_ID": "102", "AGNOCAST_BRIDGE_MODE": "off"},
+    env = {"ROS_DOMAIN_ID": "102"},
     tags = ["no-remote", "no-sandbox", "requires-gpu"],
 )
 
@@ -27,7 +27,7 @@ py_test(
     args = ["$(rootpath :launch_probe)"],
     deps = ["@ament_index_python", "@rclpy", "@sensor_msgs//:py"],
     data = [":launch_probe", "@autoware_ground_segmentation_cuda//:ament_index"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "103"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "103"},
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox", "requires-gpu"],
     timeout = "moderate",

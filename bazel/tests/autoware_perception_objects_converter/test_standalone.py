@@ -19,9 +19,7 @@ EXECUTABLE = str(Path(sys.argv.pop(1)).resolve())
 
 class ConverterRuntime(unittest.TestCase):
     def test_object_conversion(self):
-        os.environ["ROS_DOMAIN_ID"] = "91"
         environment = dict(os.environ)
-        environment.pop("LD_PRELOAD", None)
         rclpy.init()
         node = rclpy.create_node("converter_runtime_peer")
         outputs = []

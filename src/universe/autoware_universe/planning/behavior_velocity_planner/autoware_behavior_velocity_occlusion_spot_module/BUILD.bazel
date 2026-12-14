@@ -70,7 +70,7 @@ cc_test(
     timeout = "long",
     srcs = glob(["test/src/*.cpp", "test/src/*.hpp"]),
     dynamic_deps = [":runtime_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
     deps = [
         ":autoware_behavior_velocity_occlusion_spot_module",
         "@googletest//:gtest_main",

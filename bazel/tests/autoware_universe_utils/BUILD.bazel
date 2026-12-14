@@ -6,7 +6,6 @@ py_test(
     srcs = ["test_examples.py"],
     data = ["@autoware_universe_utils//:ament_index"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "105",
     },

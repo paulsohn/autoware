@@ -139,7 +139,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "67",
     },
     deps = [
@@ -164,7 +163,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "67",
     },
     deps = [
@@ -188,7 +186,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "67",
     },
     deps = [
@@ -212,7 +209,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "67",
     },
     deps = [
@@ -236,7 +232,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "67",
     },
     deps = [
@@ -260,7 +255,6 @@ cc_test(
     ],
     dynamic_deps = [":test_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "67",
     },
     deps = [

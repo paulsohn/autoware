@@ -10,7 +10,7 @@ import unittest
 from ament_index_python.packages import get_package_share_directory
 from autoware_adapi_version_msgs.srv import InterfaceVersion
 import launch
-from launch.actions import IncludeLaunchDescription, SetLaunchConfiguration
+from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import AnyLaunchDescriptionSource
 import launch_testing
 import launch_testing.actions
@@ -25,7 +25,6 @@ def generate_test_description():
     source = str(Path(get_package_share_directory('autoware_default_adapi')) /
                  'launch/test_default_adapi.launch.xml')
     return launch.LaunchDescription([
-        SetLaunchConfiguration('agnocast_heaphook_path', os.environ.get('AGNOCAST_TEST_HEAPHOOK', '')),
         IncludeLaunchDescription(AnyLaunchDescriptionSource(source), launch_arguments={
             'vehicle_model': 'autoware_sample_vehicle', 'use_sim_time': 'true',
         }.items()),
@@ -57,9 +56,9 @@ class TestApiLoader(unittest.TestCase):
             client = node.create_client(InterfaceVersion, '/api/interface/version')
             version = call(client, InterfaceVersion.Request())
             self.assertEqual((version.major, version.minor, version.patch), (1, 9, 1))
-            enabled = os.environ['ENABLE_AGNOCAST'] == '1'
+            enabled = os.environ.get('RMW_IMPLEMENTATION') == 'rmw_agnocast'
             processes = proc_info.processes()
-            self.assertEqual(len(processes), 3 if enabled else 1)
+            self.assertEqual(len(processes), 1)
             for process in processes:
                 maps = Path('/proc', str(process.process_details['pid']), 'maps').read_text()
                 self.assertEqual('libagnocast_heaphook.so' in maps, enabled)

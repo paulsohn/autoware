@@ -9,7 +9,7 @@ launch_test(
         "@autoware_default_adapi_universe//:ament_index",
         "@sample_vehicle_description//:ament_index",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "ROS_DOMAIN_ID": "102", "LD_LIBRARY_PATH": "lib"},
+    env = {"ROS_DOMAIN_ID": "102", "LD_LIBRARY_PATH": "lib"},
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],
     deps = [
@@ -34,7 +34,7 @@ py_test(
         "@autoware_default_adapi_universe//:ament_index",
         "@sample_vehicle_description//:ament_index",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "ROS_DOMAIN_ID": "103", "LD_LIBRARY_PATH": "lib"},
+    env = {"ROS_DOMAIN_ID": "103", "LD_LIBRARY_PATH": "lib"},
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],
     deps = [

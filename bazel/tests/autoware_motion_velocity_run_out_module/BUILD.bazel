@@ -5,7 +5,7 @@ py_test(
     main = "//bazel/tests/motion_velocity_planner:test_runtime.py",
     args = ["$(rootpath @autoware_motion_velocity_planner//:autoware_motion_velocity_planner_node)", "run_out"],
     data = ["@autoware_motion_velocity_planner//:autoware_motion_velocity_planner_node", "@autoware_motion_velocity_planner//:ament_index", "@autoware_motion_velocity_run_out_module//:ament_index"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],
     deps = ["@ament_index_python", "@autoware_internal_planning_msgs//:py", "@rcl_interfaces//:py", "@rclpy"],

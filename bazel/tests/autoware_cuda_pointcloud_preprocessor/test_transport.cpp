@@ -1,6 +1,5 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
-#include <agnocast/agnocast_callback_isolated_executor.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <autoware/agnocast_wrapper/subscription.hpp>
 #include <autoware/cuda_pointcloud_preprocessor/cuda_pointcloud_preprocessor_node.hpp>
@@ -67,20 +66,19 @@ TEST(CudaPreprocessorTransport, ProcessesPointsThroughSelectedBackend)
       options);
   auto peer = std::make_shared<rclcpp::Node>(
     "cuda_transport_peer", rclcpp::NodeOptions().use_intra_process_comms(true));
-  auto publisher = wrapper::create_publisher<sensor_msgs::msg::PointCloud2>(
-    peer.get(), "/cuda_transport/input", rclcpp::SensorDataQoS());
+  auto publisher = peer->create_publisher<sensor_msgs::msg::PointCloud2>(
+    "/cuda_transport/input", rclcpp::SensorDataQoS());
   auto twist = peer->create_publisher<geometry_msgs::msg::TwistWithCovarianceStamped>(
     "/cuda_transport/twist", 10);
   std::promise<sensor_msgs::msg::PointCloud2> received;
   auto future = received.get_future();
   std::atomic<bool> delivered{false};
   using Cloud = sensor_msgs::msg::PointCloud2;
-  auto subscription = wrapper::create_subscription<Cloud>(
-    peer.get(), "/cuda_transport/output", rclcpp::SensorDataQoS(),
-    [&](const AUTOWARE_MESSAGE_CONST_SHARED_PTR(Cloud) & message) {
+  auto subscription = peer->create_subscription<Cloud>(
+    "/cuda_transport/output", rclcpp::SensorDataQoS(),
+    [&](const Cloud::ConstSharedPtr & message) {
       if (!delivered.exchange(true)) received.set_value(*message);
-    },
-    agnocast::SubscriptionOptions{});
+    });
   const auto input = input_cloud();
   geometry_msgs::msg::TwistWithCovarianceStamped velocity;
   velocity.header = input.header;
@@ -97,13 +95,8 @@ TEST(CudaPreprocessorTransport, ProcessesPointsThroughSelectedBackend)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    agnocast::CallbackIsolatedAgnocastExecutor executor;
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  exchange(executor);
   ASSERT_EQ(future.wait_for(0s), std::future_status::ready);
   const auto output = future.get();
   EXPECT_EQ(output.header, input.header);

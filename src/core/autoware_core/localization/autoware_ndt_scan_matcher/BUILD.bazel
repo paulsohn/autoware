@@ -167,7 +167,6 @@ ament_index(
             "@rcl_yaml_param_parser//:rcl_yaml_param_parser",
         ],
         env = {
-            "ENABLE_AGNOCAST": "0",
             "ROS_DOMAIN_ID": "96",
             "OMP_NUM_THREADS": "1",
         },

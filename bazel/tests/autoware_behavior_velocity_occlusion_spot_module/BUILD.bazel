@@ -17,7 +17,7 @@ load("@rules_python//python:defs.bzl", "py_test")
             "@autoware_test_utils//:ament_index",
             "@autoware_velocity_smoother//:ament_index",
         ] + ["@autoware_behavior_velocity_" + scene + "_module//:ament_index" for scene in companions],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+        env = {"LD_LIBRARY_PATH": "lib"},
         main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
         precompile = "disabled",
         tags = ["no-remote", "no-sandbox"],

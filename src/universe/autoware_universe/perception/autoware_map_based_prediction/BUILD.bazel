@@ -97,7 +97,7 @@ cc_test(
         ":ament_index",
     ],
     dynamic_deps = [":test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "95"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "95"},
     deps = [
         ":autoware_map_based_prediction",
         "@ament_index_cpp//:ament_index_cpp_library",

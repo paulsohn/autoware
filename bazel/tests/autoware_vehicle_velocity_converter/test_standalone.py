@@ -15,6 +15,7 @@ import unittest
 from autoware_vehicle_msgs.msg import VelocityReport
 from geometry_msgs.msg import TwistWithCovarianceStamped
 import rclpy
+from rclpy.utilities import get_rmw_implementation_identifier
 
 EXECUTABLE, PARAMETERS = [str(Path(p).resolve()) for p in sys.argv[1:3]]
 del sys.argv[1:3]
@@ -23,14 +24,6 @@ del sys.argv[1:3]
 class ConverterRuntime(unittest.TestCase):
     def test_standalone_conversion(self):
         environment = dict(os.environ)
-        enabled = environment["AUTOWARE_TEST_AGNOCAST"] == "1"
-        environment["ENABLE_AGNOCAST"] = "1" if enabled else "0"
-        environment["ROS_DOMAIN_ID"] = "76"
-        if enabled:
-            environment["LD_PRELOAD"] = environment["AGNOCAST_TEST_HEAPHOOK"]
-        else:
-            environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
         rclpy.init()
         node = rclpy.create_node("converter_runtime_peer")
         received = []
@@ -79,8 +72,7 @@ class ConverterRuntime(unittest.TestCase):
                 log.seek(0)
                 output_log = log.read()
                 self.assertEqual(process.returncode, 0, output_log)
-                mode = "agnocast" if enabled else "rclcpp"
-                self.assertIn(f"Starting node with {mode} mode", output_log)
+                self.assertIn(f"Starting node with RMW {get_rmw_implementation_identifier()}", output_log)
         finally:
             node.destroy_subscription(subscription)
             node.destroy_node()

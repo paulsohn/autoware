@@ -142,7 +142,7 @@ ament_index(
         deps = [":library", "@googletest//:" + gtest],
         dynamic_deps = [":cuda_pointcloud_preprocessor_lib", ":runtime_dynamic_deps"],
         tags = ["no-remote", "no-sandbox", "requires-gpu"],
-        env = {"ENABLE_AGNOCAST": "0"},
+        env = {},
     )
     for name, source, gtest in [
         ("test_cuda_combine_cloud_handler", "test/cuda_concatenate_data/test_cuda_combine_cloud_handler.cpp", "gtest"),

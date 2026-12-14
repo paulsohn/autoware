@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #ifndef BAZEL_TESTS_SYSTEM_SAFETY_RUNTIME_HPP_
 #define BAZEL_TESTS_SYSTEM_SAFETY_RUNTIME_HPP_
-#include <agnocast/node/agnocast_only_callback_isolated_executor.hpp>
 #include <autoware/agnocast_wrapper/node.hpp>
 
 #include <chrono>
@@ -38,15 +37,9 @@ void run_nodes(const std::vector<std::shared_ptr<wrapper::Node>> & nodes, Body b
     executor.cancel();
     spin.join();
   };
-  if (wrapper::use_agnocast()) {
-    agnocast::AgnocastOnlyCallbackIsolatedExecutor executor;
-    for (const auto & node : nodes) executor.add_node(node->get_agnocast_node());
-    run(executor);
-  } else {
-    rclcpp::executors::MultiThreadedExecutor executor(rclcpp::ExecutorOptions(), 4);
-    for (const auto & node : nodes) executor.add_node(node->get_rclcpp_node());
-    run(executor);
-  }
+  rclcpp::executors::MultiThreadedExecutor executor(rclcpp::ExecutorOptions(), 4);
+  for (const auto & node : nodes) executor.add_node(node->get_rclcpp_node());
+  run(executor);
 }
 }  // namespace bazel_system_tests
 #endif

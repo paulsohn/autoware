@@ -1,7 +1,6 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
 
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
 #include <autoware/agnocast_wrapper/runtime.hpp>
 #include <autoware/point_types/types.hpp>
 #include <autoware/pointcloud_preprocessor/crop_box_filter/crop_box_filter_node.hpp>
@@ -113,13 +112,7 @@ TEST_P(CropBoxTransport, PreservesAcceptedPointFieldsAndTimestamp)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(filter->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    exchange(executor);
-  } else {
+  {
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(filter->get_rclcpp_node());
     executor.add_node(peer->get_rclcpp_node());

@@ -21,9 +21,7 @@ EXECUTABLE = str(Path(sys.argv.pop(1)).resolve())
 
 class SnapshotRuntime(unittest.TestCase):
     def test_snapshot(self):
-        os.environ["ROS_DOMAIN_ID"] = "87"
         environment = dict(os.environ, LD_LIBRARY_PATH=str(Path("lib").absolute()))
-        environment.pop("LD_PRELOAD", None)
         rclpy.init()
         node = rclpy.create_node("snapshot_runtime_peer")
         publisher = node.create_publisher(Odometry, "/localization/kinematic_state", 10)

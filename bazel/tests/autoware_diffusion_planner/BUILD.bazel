@@ -28,7 +28,6 @@ py_test(
     data = ["@autoware_diffusion_planner//:ament_index"],
     env = {
         "LD_LIBRARY_PATH": "lib",
-        "ENABLE_AGNOCAST": "0",
     },
     main = "test_entrypoint.py",
     precompile = "disabled",
@@ -134,7 +133,6 @@ py_test(
         "@rclcpp_components//:ament_package",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "118",
     },

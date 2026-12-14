@@ -91,7 +91,6 @@ ament_index(
         srcs = ["test/" + name + ".cpp"],
         dynamic_deps = [":runtime_dynamic_deps"],
         env = {
-            "ENABLE_AGNOCAST": "0",
             "ROS_DOMAIN_ID": "101",
         },
         deps = [

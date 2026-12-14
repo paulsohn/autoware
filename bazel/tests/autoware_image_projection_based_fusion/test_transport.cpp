@@ -95,18 +95,10 @@ TEST(FusionTransport, CameraAssociationThroughSelectedBackend)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  exchange(executor);
   ASSERT_EQ(future.wait_for(0s), std::future_status::ready);
   const auto output = future.get();
   EXPECT_EQ(output.header, input.header);

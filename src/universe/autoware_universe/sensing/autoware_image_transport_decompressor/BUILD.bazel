@@ -98,7 +98,6 @@ cc_test(
         ":runtime_dynamic_deps",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "73",
     },
     deps = [
@@ -116,7 +115,6 @@ cc_test(
         ":runtime_dynamic_deps",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "73",
     },
     deps = [

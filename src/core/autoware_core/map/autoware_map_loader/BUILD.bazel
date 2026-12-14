@@ -131,7 +131,7 @@ ament_index(
             ":runtime_dynamic_deps",
             "@ament_index_cpp//:ament_index_cpp",
         ],
-        env = {"ENABLE_AGNOCAST": "0"},
+        env = {},
         includes = ["include"],
         deps = [
             ":autoware_map_loader",

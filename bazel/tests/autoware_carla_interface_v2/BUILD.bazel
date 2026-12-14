@@ -16,7 +16,6 @@ _OFFLINE_TESTS = [
 ]
 
 _ENV = {
-    "ENABLE_AGNOCAST": "0",
     "LD_LIBRARY_PATH": "lib",
     "ROS_DISTRO": "lyrical",
     "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",

@@ -37,7 +37,6 @@ _SCENES = [
             )
         ],
         env = {
-            "ENABLE_AGNOCAST": "0",
             "LD_LIBRARY_PATH": "lib",
         },
         main = "test_runtime.py",

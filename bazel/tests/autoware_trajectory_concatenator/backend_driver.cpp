@@ -7,7 +7,7 @@ int main(int argc, char ** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);
   autoware::agnocast_wrapper::init(argc, argv, true);
-  if (autoware::agnocast_wrapper::use_agnocast()) EXPECT_FALSE(rclcpp::ok());
+  EXPECT_TRUE(rclcpp::ok());
   int result = RUN_ALL_TESTS();
   autoware::agnocast_wrapper::shutdown();
   return result;

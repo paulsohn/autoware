@@ -7,7 +7,7 @@ load("@rules_python//python:defs.bzl", "py_test")
         main = "test_runtime.py",
         args = [package, executable, config],
         data = ["@" + package + "//:ament_index"],
-        env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "101"},
+        env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "101"},
         precompile = "disabled",
         tags = ["no-remote", "no-sandbox"],
         deps = [

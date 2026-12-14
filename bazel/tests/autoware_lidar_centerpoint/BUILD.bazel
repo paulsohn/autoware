@@ -36,7 +36,7 @@ py_test(
     args = ["$(rootpath :launch_probe)"],
     deps = ["@ament_index_python", "@autoware_internal_debug_msgs//:py", "@autoware_perception_msgs//:py", "@rclpy", "@sensor_msgs//:py", requirement("pyyaml")],
     data = [":launch_probe", "@autoware_lidar_centerpoint//:ament_index"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "98"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "98"},
     tags = ["no-sandbox", "no-remote", "requires-gpu"],
     precompile = "disabled",
     timeout = "long",

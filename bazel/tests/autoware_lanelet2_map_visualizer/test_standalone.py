@@ -23,13 +23,7 @@ del sys.argv[1:4]
 
 class VisualizerRuntime(unittest.TestCase):
     def test_markers_and_late_subscriber(self):
-        os.environ['ROS_DOMAIN_ID'] = '95'
         environment = dict(os.environ)
-        environment['ENABLE_AGNOCAST'] = environment['AUTOWARE_TEST_AGNOCAST']
-        if environment['ENABLE_AGNOCAST'] == '1':
-            environment['LD_PRELOAD'] = environment['AGNOCAST_TEST_HEAPHOOK']
-        else:
-            environment.pop('LD_PRELOAD', None)
         rclpy.init()
         node = rclpy.create_node('map_visualizer_runtime_peer')
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)

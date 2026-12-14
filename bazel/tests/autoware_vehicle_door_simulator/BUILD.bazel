@@ -6,7 +6,6 @@ launch_test(
     src = "test_launch.py",
     data = ["@autoware_vehicle_door_simulator//:ament_index"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "89",
         "LD_LIBRARY_PATH": "lib",
     },

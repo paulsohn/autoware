@@ -82,18 +82,10 @@ TEST(MapVisualizerTransport, OnlyObservedBulbsProduceColoredSpheres)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    exchange(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    exchange(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  exchange(executor);
   ASSERT_EQ(result.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   const auto markers = result.get();
   ASSERT_EQ(markers.markers.size(), 2U);

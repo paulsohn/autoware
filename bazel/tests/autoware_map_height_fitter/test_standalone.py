@@ -26,14 +26,7 @@ del sys.argv[1:3]
 
 class HeightFitterRuntime(unittest.TestCase):
     def test_fitted_service(self):
-        environment = dict(os.environ, ROS_DOMAIN_ID="94")
-        enabled = environment["AUTOWARE_TEST_AGNOCAST"] == "1"
-        environment["ENABLE_AGNOCAST"] = "1" if enabled else "0"
-        if enabled:
-            environment["LD_PRELOAD"] = environment["AGNOCAST_TEST_HEAPHOOK"]
-        else:
-            environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node("height_map_peer")
         node.declare_parameter("enable_partial_load", PARTIAL)

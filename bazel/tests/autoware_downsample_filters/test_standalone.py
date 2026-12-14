@@ -25,9 +25,7 @@ del sys.argv[1:4]
 
 class DownsampleRuntime(unittest.TestCase):
     def test_downsampled_cloud(self):
-        environment = dict(os.environ, ROS_DOMAIN_ID="85" if MODE == "voxel" else "86")
-        environment.pop("LD_PRELOAD", None)
-        os.environ["ROS_DOMAIN_ID"] = environment["ROS_DOMAIN_ID"]
+        environment = dict(os.environ)
         rclpy.init()
         node = rclpy.create_node("downsample_runtime_peer")
         clouds, times = [], []

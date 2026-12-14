@@ -123,18 +123,10 @@ TEST(PathDistance, TimerPublishesMappedRemainingDistance)
     }
     executor.cancel();
   };
-  if (wrapper::use_agnocast()) {
-    EXPECT_FALSE(rclcpp::ok());
-    agnocast::AgnocastOnlySingleThreadedExecutor e;
-    e.add_node(node->get_agnocast_node());
-    e.add_node(peer->get_agnocast_node());
-    exchange(e);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor e;
-    e.add_node(node->get_rclcpp_node());
-    e.add_node(peer->get_rclcpp_node());
-    exchange(e);
-  }
+  rclcpp::executors::SingleThreadedExecutor e;
+  e.add_node(node->get_rclcpp_node());
+  e.add_node(peer->get_rclcpp_node());
+  exchange(e);
   ASSERT_EQ(result.wait_for(std::chrono::milliseconds(0)), std::future_status::ready);
   auto output = result.get();
   EXPECT_NEAR(output.data, 25., 1e-6);

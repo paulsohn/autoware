@@ -24,7 +24,6 @@ collect_transitive_dynamic_deps(
         dynamic_deps = [":runtime_dynamic_deps"],
         env = {
             "AMENT_PREFIX_PATH": ".",
-            "ENABLE_AGNOCAST": "0",
             "LD_LIBRARY_PATH": "lib",
             "QT_QPA_PLATFORM": "xcb" if package == "tier4_camera_view_rviz_plugin" else "offscreen",
             "ROS_DOMAIN_ID": "109",
@@ -137,7 +136,6 @@ qt_cc_library(
         dynamic_deps = [":interaction_dynamic_deps"],
         env = {
             "AMENT_PREFIX_PATH": ".",
-            "ENABLE_AGNOCAST": "0",
             "LD_LIBRARY_PATH": "lib",
             "QT_QPA_PLATFORM": "xcb",
             "ROS_DOMAIN_ID": "149",

@@ -1,6 +1,5 @@
 // Copyright 2026 Taeseung Sohn
 // SPDX-License-Identifier: Apache-2.0
-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <autoware/agnocast_wrapper/node.hpp>
 #include <class_loader/class_loader.hpp>
@@ -85,17 +84,10 @@ TEST(RedundancyInterface, IndexedAdapterLatchedUnitsAndServices)
     executor.cancel();
     thread.join();
   };
-  if (wrapper::use_agnocast()) {
-    agnocast::AgnocastOnlySingleThreadedExecutor executor;
-    executor.add_node(node->get_agnocast_node());
-    executor.add_node(peer->get_agnocast_node());
-    run(executor);
-  } else {
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node->get_rclcpp_node());
-    executor.add_node(peer->get_rclcpp_node());
-    run(executor);
-  }
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_rclcpp_node());
+  executor.add_node(peer->get_rclcpp_node());
+  run(executor);
 }
 int main(int argc, char ** argv)
 {

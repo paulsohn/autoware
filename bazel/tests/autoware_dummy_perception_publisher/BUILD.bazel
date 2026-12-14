@@ -6,7 +6,6 @@ launch_test(
     src = "test_launch.py",
     data = ["@autoware_dummy_perception_publisher//:ament_index"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "ROS_DOMAIN_ID": "90",
         "LD_LIBRARY_PATH": "lib",
     },

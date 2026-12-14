@@ -96,6 +96,6 @@ cc_test(
     srcs = glob(["test/**/*.cpp"]),
     data = [":ament_index", "@autoware_test_utils//:ament_index", "@autoware_route_handler//:ament_index", "@autoware_lanelet2_utils//:ament_index", "@autoware_vehicle_info_utils//:ament_index"],
     dynamic_deps = [":test_dynamic_deps"],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "87"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "87"},
     deps = [":autoware_freespace_planner", "@autoware_planning_test_manager", "@autoware_test_utils", "@ament_index_cpp//:ament_index_cpp_library", "@googletest//:gtest_main"],
 )

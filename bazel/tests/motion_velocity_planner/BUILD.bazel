@@ -27,7 +27,7 @@ py_test(
         "@autoware_motion_velocity_planner//:autoware_motion_velocity_planner_node",
         "@autoware_motion_velocity_planner//:ament_index",
     ] + ["@autoware_motion_velocity_" + module + "_module//:ament_index" for module in _SELECTED],
-    env = {"ENABLE_AGNOCAST": "0", "LD_LIBRARY_PATH": "lib"},
+    env = {"LD_LIBRARY_PATH": "lib"},
     precompile = "disabled",
     tags = ["no-remote", "no-sandbox"],
     deps = ["@ament_index_python", "@autoware_internal_planning_msgs//:py", "@rcl_interfaces//:py", "@rclpy"],

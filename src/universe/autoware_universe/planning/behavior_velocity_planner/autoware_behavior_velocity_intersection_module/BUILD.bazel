@@ -149,7 +149,6 @@ cc_test(
     ],
     dynamic_deps = [":runtime_dynamic_deps"],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "76",
     },

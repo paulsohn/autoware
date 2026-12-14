@@ -33,10 +33,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TEST_TMPDIR']) as temporary:
     peer = runfiles.Create().Rlocation('_main/bazel/tests/autoware_traffic_light_pipeline/check_product')
     if not peer:
         raise RuntimeError('Declared ROS product probe is missing')
-    ros_environment = dict(os.environ)
-    ros_environment.pop('LD_PRELOAD', None)
     print('Cold preparation and unchanged warm engines verified.', flush=True)
-    subprocess.run([peer, program, temporary, report['model_root']], env=ros_environment, check=True)
+    subprocess.run([peer, program, temporary, report['model_root']], check=True)
     env = dict(os.environ, TL_PIPELINE_TEST_DATA_DIR=report['model_root'])
     result = subprocess.run(sys.argv[1:], env=env)
     if result.returncode:

@@ -19,7 +19,6 @@ load("@rules_python//python:defs.bzl", "py_test")
             "@autoware_velocity_smoother//:ament_index",
         ],
         env = {
-            "ENABLE_AGNOCAST": "0",
             "LD_LIBRARY_PATH": "lib",
         },
         main = "//bazel/tests/behavior_velocity_planner:test_runtime.py",
@@ -50,7 +49,6 @@ py_test(
         "@autoware_behavior_velocity_crosswalk_module//:scripts/time_to_collision_plotter.py",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "167",
         "MPLBACKEND": "Agg",
