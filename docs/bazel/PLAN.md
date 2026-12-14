@@ -4248,12 +4248,13 @@ pipeline. Selecting a wrapper default requires separate workload evidence.
 
 ## Phase 9.24 — Standalone Agnocast middleware (in progress)
 
-Use standalone revision `9bc83d11ad5eb4ded1aa37abfe529651745407a7`
+Use standalone revision `25fd3abead38f7a8b8ee7e96d9d4c663d8ebbaee`
 at the native application boundary. ROS nodes use rcl/rclcpp executors over
 rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
 together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
 `--config=fastdds` as explicit DDS choices alongside the Agnocast default.
-Only the Agnocast middleware needs the heap hook and kernel device.
+The same subtree supplies the 2.4.1 heap hook and kernel module. Bazel builds
+the hook, and the host supplies the matching loaded driver and device.
 Use the standalone callback_isolated_executor repository for components requiring
 callback isolation. The recorded three-LiDAR comparison used its revision
 `06713baf54be962afe041b2b256671310489fd32`. For selected topics crossing

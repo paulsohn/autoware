@@ -607,7 +607,7 @@ local_path_override(
 bazel_dep(name = "agnocast_heaphook")
 local_path_override(
     module_name = "agnocast_heaphook",
-    path = "src/core/agnocast_host/agnocast_heaphook",
+    path = "src/core/rmw_agnocast_standalone/agnocast_heaphook",
 )
 
 bazel_dep(name = "agnocast_transport")

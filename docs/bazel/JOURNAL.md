@@ -39545,3 +39545,25 @@ now depends directly on the production crop executable. Run
 //bazel/tests/scoped_pointcloud_loans:standalone_crop_case with the expensive
 profile and a fresh CSV filename. All 60 frames verified with zero drops on
 the updated middleware.
+
+### Phase 9.24 — Source the allocator and kernel driver from the middleware subtree
+
+Squash-merge standalone revision `25fd3abead38f7a8b8ee7e96d9d4c663d8ebbaee`
+at `src/core/rmw_agnocast_standalone`. Its top-level `agnocast_heaphook` and
+`agnocast_kmod` directories supply the same 2.4.1 sources as the former host
+snapshot (verified by directory comparison). Move the allocator's BUILD,
+MODULE, Cargo.lock and test helper alongside Cargo.toml and point the root
+local override there. Consumers keep the public `@agnocast_heaphook` labels.
+Remove the duplicate host snapshot. The kernel driver remains host-provisioned.
+
+On native x86_64 with the runtime profile, run `@agnocast_heaphook//:unit_tests`,
+`@agnocast_transport//:ipc_test` and `//bazel/tests/standalone_rmw:contracts`
+with a local TestRunner and a visible /dev/agnocast. All three passed uncached.
+To check the driver without installing it, copy agnocast_kmod to a temporary
+directory, enter it and run `make` against the running kernel headers. The
+first link reported a missing agnocast_main.o; retrying in the same directory
+compiled that object and linked agnocast.ko. Compare `modinfo -F srcversion ./agnocast.ko`
+with `/sys/module/agnocast/srcversion`. Both reported `34573590EB9B33A337CB03B`.
+Module version was 2.4.1 and vermagic matched 7.0.0-44-generic.
+The host kernel disables KUnit and GCOV, so driver-internal KUnit tests were
+outside this check.
