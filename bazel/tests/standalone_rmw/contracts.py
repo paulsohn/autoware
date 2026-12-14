@@ -8,7 +8,7 @@ import sys
 
 SCENARIOS = {
     "api": ["graph_api"],
-    "buffer": ["buffer_roundtrip"],
+    "buffer": ["buffer_roundtrip", "buffer_loan_ipc", "buffer_loan_disabled"],
     "buffer_ipc": ["buffer_ipc", "buffer_pressure"],
     "deadline": ["deadline"],
     "poll": ["poll_default", "poll_events"],

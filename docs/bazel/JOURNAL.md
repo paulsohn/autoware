@@ -39841,3 +39841,54 @@ Both configurations delivered all 60 frames. Both producers logged that
 rclcpp selected its local allocator. This verifies portable fallback for
 this dynamic message. The [proposed middleware loan](PLAN.md#proposed-experiment--portable-publisher-loans-for-byte-buffers)
 still needs allocation provenance and zero-copy verification.
+
+### Phase 9.24.4 — Qualify portable byte Buffer publisher loans
+
+The initial prototype implemented the portable producer path in the C++ RMW using introspection to
+select the first direct byte Buffer. A loan owns a local generated message.
+After a successful loaned publication, remember its Buffer size. On a future
+borrow, reserve that many bytes in the Agnocast pool within a thread-local
+allocation scope. Limit outstanding speculative reservations to 8 MiB per
+writer. Record the reserved address and capacity. During loaned publication
+move a matching CPU vector into the shared frame; serialize the other
+metadata through the existing codec. Copy payloads for cold loans, growth,
+non-CPU backends and ordinary const publications. Destruction and return
+release unsent application loans.
+
+Use the native standalone RMW contracts, including `buffer_roundtrip` with
+`ROS_DISABLE_LOANED_MESSAGES=0`. Publish and take retained views, checking
+pointer identity on warm loans and distinct storage on growth. Exercise
+overlapping loans (including two 5 MiB requests against the 8 MiB budget),
+cross-thread publish and return, empty payloads,
+non-CPU replacement, rejected publication and publisher teardown.
+The native pub/sub, gateway routes and long-topic gates passed; the Python
+long-topic probe uses the documented preload wrapper. The exact same input
+producer component sent 60 verified clouds through Agnocast and another
+60 through Cyclone DDS loopback, where rclcpp used its local allocator.
+
+All 2,160 frames passed in the six-arm timing comparison. Ordinary receiver
+workers and the portable loan reached 1.456×/1.146× native median/p95.
+With direct polling and the temporary codec-selection build, the same loan
+reached 1.108×/0.860× and met both limits in six of six rounds.
+[Settings, controls, reproduction and raw frames](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/portable-writer.md).
+
+Adopt the paired upstream changes `1c28e9c` (transport pool-range check) and
+`6f6cd10` (publisher loans). Carry forward `07f81a930` for C typesupport
+dispatch and `0c2483e10` for long route names. Without the C dispatch fix,
+the upstream graph contract crashes while publishing rosout. Register
+`buffer_loan_ipc` and `buffer_loan_disabled` alongside `buffer_roundtrip`
+in the Bazel runner to match upstream CTest coverage. The updated RMW checks
+the entire allocation range and copies after a size drop below half the
+reserved capacity. The native x86-64 transport IPC, all 23 middleware
+scenarios, pub/sub, gateway routes and the preloaded Python long-topic
+test passed with the repository-selected modules and fresh test results.
+
+Repeat the six-mode matched comparison with the adopted transport and RMW.
+All 2,160 frames passed. With receiver workers, enabling producer loans
+reduced the pooled median from 0.639 to 0.584 ms and p95 from 0.923 to
+0.804 ms. Relative to native, the loan reached 1.466× median and 1.199×
+p95. With direct polling and experimental codec caching it reached
+1.311×/1.130× and passed both thresholds in two of six rounds. The portable
+producer separately delivered 60 verified frames on each middleware.
+Default median latency remains above the 1.20× target.
+[Adopted revision results and frames](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/portable-writer.md#adopted-upstream-publisher-loans).

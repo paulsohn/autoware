@@ -104,6 +104,7 @@ _PROBE_MESSAGES = {
             "@" + msg + "//:cc" for msg in messages
         ] + {
             "reader_failure": [":test_headers"],
+            "buffer": ["@agnocast_buffer"],
             "buffer_ipc": ["@agnocast_buffer", "@agnocast_transport//:agnocast_library"],
         }.get(probe, []),
     )

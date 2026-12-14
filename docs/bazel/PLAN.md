@@ -4248,7 +4248,7 @@ pipeline. Selecting a wrapper default requires separate workload evidence.
 
 ## Phase 9.24 — Standalone Agnocast middleware (in progress)
 
-Use standalone revision `25fd3abead38f7a8b8ee7e96d9d4c663d8ebbaee`
+Use standalone revision `6f6cd10716abdc509cafd645523df1c3210e277f`
 at the native application boundary. ROS nodes use rcl/rclcpp executors over
 rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
 together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
@@ -4278,10 +4278,13 @@ the extracted native bundle.
 
 The [point-cloud ownership experiment](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md)
 met the pooled 1.20× native median and p95 reference twice with an experimental
-writer ownership transfer and direct receiver polling. Keep production adoption
-separate until the middleware exposes a qualified publisher ownership API.
+writer ownership transfer and direct receiver polling. The pinned middleware now
+supports the portable publisher API. Evaluate default receiver latency separately
+from the temporary codec-selection and direct-polling experiments.
 
-### Proposed experiment — portable publisher loans for byte Buffers
+<a id="proposed-experiment--portable-publisher-loans-for-byte-buffers"></a>
+
+### Portable publisher loans for byte Buffers
 
 Use the standard `rclcpp::Publisher` loan API in the input producer. The
 producer borrows a message, fills its ordinary `data` field and publishes
@@ -4290,19 +4293,20 @@ the loan. Keep the crop output on ordinary publication. The
 qualifies this choice with experimental ownership hooks. The portable
 producer's fallback behavior has a separate [functional check](JOURNAL.md#portable-cloud-producer).
 
-Propose the following first implementation in `rmw_agnocast`:
+The first implementation in `rmw_agnocast` has the following scope:
 
 1. Support publisher loans for introspected C++ messages with a top-level
-   byte Buffer. Track a publisher-local application message separately from
-   its transport `BufferFrame`. Returning a loan releases the local message
+   byte Buffer. Select the first such field for shared allocation. Track a
+   publisher-local application message separately from its transport `BufferFrame`. Returning a loan releases the local message
    without sending. Existing typed loans and ordinary const publication
    retain their current semantics.
 2. Keep the Buffer CPU-writable. In the pinned Lyrical implementation,
    `Buffer::resize()` resizes a CPU vector directly. Installing the
    read-only Agnocast backend cannot redirect this allocation. For a bounded
    first experiment, learn the field size on the first publish, then reserve
-   that capacity in the publisher pool on subsequent borrows. Bound the
-   reservation per writer and per outstanding loan. Enter the heap-hook
+   that capacity in the publisher pool on subsequent borrows. Cap speculative
+   reservations at 8 MiB total across each writer’s outstanding application
+   loans. Larger samples use the copy path. Enter the heap-hook
    allocation scope only around the reserve, so unrelated allocations and
    cross-thread returns remain independent of the borrower's thread.
 3. Serialize metadata and transfer the vector only on explicit loaned
@@ -4317,7 +4321,7 @@ Propose the following first implementation in `rmw_agnocast`:
    identity on the transfer path, fallback copies on growth, and readable
    data while a subscriber retains an older frame. Run the middleware suite.
    Repeat the native latency comparison with the portable producer and verify
-   its identical binary on Cyclone DDS.
+   its identical binary on Cyclone DDS. The [native comparison and portability results](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/portable-writer.md) record the tested settings.
 
 ### Deferred task — Agnocast driver for a pinned OS image
 
