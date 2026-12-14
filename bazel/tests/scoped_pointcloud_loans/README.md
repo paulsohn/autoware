@@ -15,3 +15,5 @@ order. The CSV contains frame number and latency in nanoseconds. The adjacent
 JSON records group CPU usage, peak child RSS and drops. Exclude the first ten
 frames for steady-state latency. The [earlier measurements](results/2026-12-10/README.md)
 use the same crop workload with three retired implementations.
+
+[Standalone RMW results and comparison](results/2026-12-14/README.md).

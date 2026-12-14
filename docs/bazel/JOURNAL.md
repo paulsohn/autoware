@@ -39673,3 +39673,16 @@ libraries for std_msgs. Their runfiles already contain the libraries. Set
 passed on rerun. The five other targets in the nine-target Cyclone comparison
 passed on the first run (Core API launch, wrapper unit and launch suites, and
 the two original height-fitter tests).
+
+### Phase 9.24.4 — Compare the production Buffer crop with the Phase 9.23 workload
+
+Use the [standalone fixture](../../bazel/tests/scoped_pointcloud_loans/README.md)
+on the native driver host. Repeat its command six times with fresh output
+paths. Check frame IDs 0–59 in every CSV and the child exits before pooling
+frames 10–59. The sink verified shared Buffer ownership, content and order for
+all 360 frames. Standalone median/p95 latency was 0.883/1.096 ms, against
+0.391/0.697 ms for the historical native control. Both ratios exceeded the
+old 1.20× engineering reference. Record the performance gap separately from
+functional qualification. The runs use different software revisions and
+dates; they cannot isolate transport or executor overhead.
+[Raw frames, resource records and comparison](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/README.md).
