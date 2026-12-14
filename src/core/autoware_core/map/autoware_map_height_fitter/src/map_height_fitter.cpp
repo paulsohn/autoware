@@ -77,6 +77,8 @@ MapHeightFitter::Impl::Impl(autoware::agnocast_wrapper::Node * node)
 {
   fit_target_ = node->declare_parameter<std::string>("map_height_fitter.target");
   if (fit_target_ == "pointcloud_map") {
+    // The callback-isolated executor discovers callback groups when spin starts.
+    group_ = node_->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
     const auto callback =
       [this](const std::shared_future<std::vector<rclcpp::Parameter>> & future) {
         bool partial_load = false;
@@ -87,7 +89,6 @@ MapHeightFitter::Impl::Impl(autoware::agnocast_wrapper::Node * node)
         }
 
         if (partial_load) {
-          group_ = node_->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
           cli_pcd_map_ = node_->create_client<autoware_map_msgs::srv::GetPartialPointCloudMap>(
             "~/partial_map_load", AUTOWARE_DEFAULT_SERVICES_QOS_PROFILE(), group_);
         } else {

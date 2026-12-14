@@ -39640,3 +39640,15 @@ message classes, but endpoint creation failed at RMW lookup for
 `autoware_adapi_v1_msgs` and `nav_msgs`, respectively. Add the ament indexes
 of their directly consumed message and service packages to each test's data.
 Both launch tests passed in the native batch.
+
+### Phase 9.24.4 — Deliver partial-map replies under callback isolation
+
+Run the whole- and partial-map `map_height_fitter_*_standalone_test` fixtures
+with the standalone Python runner. The partial case timed out after entering
+the fit service. The node created its reply callback group in an asynchronous
+parameter callback, after CIE had enumerated the node's groups at spin startup.
+Create the mutually exclusive group in the point-cloud constructor path and
+keep the partial client conditional on the parameter reply. The whole-cloud
+and partial-service probes both returned the expected 5 m fitted height.
+The original `test_map_height_fitter_fit` and `test_map_height_fitter_kernel`
+targets passed with the native C++ runner.
