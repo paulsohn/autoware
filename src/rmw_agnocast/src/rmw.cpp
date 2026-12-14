@@ -96,22 +96,6 @@ void copy_message(
     }
   }
 }
-/// Temporary generated C++ object for the metadata codec and C/serialized readers.
-class LocalMessage
-{
-  const MessageMembers & members_;
-  std::unique_ptr<unsigned char[]> bytes_;
-
-public:
-  explicit LocalMessage(const MessageMembers & members)
-  : members_(members), bytes_(new unsigned char[members.size_of_])
-  {
-    members_.init_function(bytes_.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
-  }
-  ~LocalMessage() { members_.fini_function(bytes_.get()); }
-  void * get() const { return bytes_.get(); }
-};
-
 /// Traverse the restored sequence lengths in the same order as copy_message.
 template<typename Visit>
 void visit_buffers(const MessageMembers & members, void * msg, const Visit & visit)
@@ -336,6 +320,24 @@ rmw_ret_t rmw_destroy_subscription(rmw_node_t * node, rmw_subscription_t * subsc
 {
   return destroy_endpoint<Reader>(node, subscription);
 }
+/// Encode metadata separately and move only an explicitly surrendered pool vector.
+static rmw_ret_t publish_buffer_frame(Writer & w, const void * msg, Buffer * transferable)
+{
+  SerializedMessage scratch;
+  auto & bytes = scratch.data;
+  std::vector<const Buffer *> fields;
+  std::optional<LocalMessage> metadata;
+  if (!w.library) {
+    metadata.emplace(*w.members);
+    copy_message(*w.members, msg, metadata->get(), &fields);
+    msg = metadata->get();
+  }
+  auto ret = rmw_serialize(msg, w.application_ts, &bytes);
+  if (ret != RMW_RET_OK) return ret;
+  w.publish_bytes(bytes, fields, transferable);
+  return RMW_RET_OK;
+}
+
 /// Publish an application message using the endpoint’s native wire representation.
 rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher_allocation_t *)
 {
@@ -344,19 +346,7 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
   auto & w = *static_cast<Writer *>(p->data);
   try {
     if (w.cdr_wire) {
-      SerializedMessage scratch;
-      auto & bytes = scratch.data;
-      std::vector<const Buffer *> fields;
-      std::optional<LocalMessage> metadata;
-      if (!w.library) {
-        metadata.emplace(*w.members);
-        copy_message(*w.members, msg, metadata->get(), &fields);
-        msg = metadata->get();
-      }
-      auto ret = rmw_serialize(msg, w.application_ts, &bytes);
-      if (ret != RMW_RET_OK) return ret;
-      w.publish_bytes(bytes, fields);
-      return RMW_RET_OK;
+      return publish_buffer_frame(w, msg, nullptr);
     }
     auto loan = w.borrow();
     try {
@@ -573,6 +563,16 @@ rmw_ret_t rmw_borrow_loaned_message(
   if (!p->can_loan_messages) return RMW_RET_UNSUPPORTED;
   std::lock_guard lock(w.mutex);
   try {
+    if (w.buffer_offset) {
+      auto loan = std::make_unique<BufferLoan>(*w.members);
+      auto * ptr = loan->message.get();
+      auto & buffer = w.loan_buffer(ptr);
+      loan->reserve(buffer, w.next_capacity, Writer::reservation_budget - w.reserved_bytes);
+      auto entry = w.buffer_loans.emplace(ptr, std::move(loan));
+      w.reserved_bytes += entry.first->second->capacity;
+      *msg = ptr;
+      return RMW_RET_OK;
+    }
     auto loan = w.borrow();
     void * ptr = loan.get();
     try {
@@ -595,7 +595,40 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
   if (!p->can_loan_messages) return RMW_RET_UNSUPPORTED;
   if (!msg) return RMW_RET_INVALID_ARGUMENT;
   auto & w = *static_cast<Writer *>(p->data);
-  std::lock_guard lock(w.mutex);
+  std::unique_lock lock(w.mutex);
+  if (w.buffer_offset) {
+    auto entry = w.buffer_loans.extract(msg);
+    if (!entry) return RMW_RET_INVALID_ARGUMENT;
+    lock.unlock();
+    // Backend conversions and destruction can call application code. Keep the
+    // reservation charged, but release the map lock before invoking either.
+    auto & loan = entry.mapped();
+    const auto capacity = loan->capacity;
+    size_t size{};
+    rmw_ret_t ret = RMW_RET_OK;
+    if (publish) {
+      try {
+        auto & buffer = w.loan_buffer(msg);
+        size = buffer.size();
+        ret = publish_buffer_frame(w, msg, loan->can_transfer(buffer) ? &buffer : nullptr);
+      } catch (const std::bad_alloc & e) {
+        RMW_SET_ERROR_MSG(e.what());
+        ret = RMW_RET_BAD_ALLOC;
+      } catch (const std::exception & e) {
+        RMW_SET_ERROR_MSG(e.what());
+        ret = RMW_RET_ERROR;
+      } catch (...) {
+        RMW_SET_ERROR_MSG("Buffer publication failed");
+        ret = RMW_RET_ERROR;
+      }
+    }
+    loan.reset();
+    lock.lock();
+    w.reserved_bytes -= capacity;
+    if (publish && ret == RMW_RET_OK)
+      w.next_capacity = size <= Writer::reservation_budget ? size : 0;
+    return ret;
+  }
   auto it = w.borrowed.find(msg);
   if (it == w.borrowed.end()) return RMW_RET_INVALID_ARGUMENT;
   // Publishing transfers ownership even when admission fails.
