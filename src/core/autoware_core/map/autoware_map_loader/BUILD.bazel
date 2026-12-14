@@ -90,6 +90,7 @@ copy_file(
 py_binary(
     name = "map_hash_generator",
     srcs = [":map_hash_generator.py"],
+    data = ["@tier4_external_api_msgs//:ament_index"],
     main = ":map_hash_generator.py",
     deps = ["@rclpy", "@tier4_external_api_msgs//:py"],
 )

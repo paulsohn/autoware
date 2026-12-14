@@ -39970,3 +39970,20 @@ command with `env -u LD_PRELOAD`. Keep the node environment, existing path
 quoting, and model and calibration arguments. The standalone replay advanced
 through vehicle startup. `//bazel/tests/tier4_vehicle_launch:description_test`
 also expanded the actual robot description from plain and spaced paths.
+
+### Phase 9.24.5 — Register the map hash node's message package
+
+With the Python map hash node preloaded at its final interpreter, its first
+publisher failed with `package 'tier4_external_api_msgs' not found`. The
+runfiles contained the generated Python bindings and C++ typesupport library.
+The standalone RMW resolves the latter by package prefix for this Python
+publisher, so declare the interface package's `:ament_index` as runtime data
+of `@autoware_map_loader//:map_hash_generator`. Check for the marker under
+`share/ament_index/resource_index/packages` in the assembled replay runfiles.
+
+Launch the indexed node with the replay map on the standalone RMW and send
+SIGINT to the launch parent. The node initialized and exited cleanly. Under
+the runtime and Cyclone configurations all 17 map-loader targets passed:
+12 source tests, two launch tests, two standalone checks and the installed
+map hash and XML service test. The vehicle description and load metric
+targets passed in the same invocation (19 of 19 targets executed).
