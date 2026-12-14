@@ -34,6 +34,7 @@ endfunction()
 
 scenario(graph_api api)
 scenario(buffer_roundtrip buffer)
+scenario(buffer_c_typesupport buffer)
 scenario(buffer_loan_ipc buffer)
 scenario(buffer_loan_disabled buffer)
 scenario(buffer_ipc buffer_ipc)
