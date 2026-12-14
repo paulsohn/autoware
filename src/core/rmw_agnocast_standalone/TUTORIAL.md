@@ -66,7 +66,7 @@ Use a fresh install prefix. This IPC-only agnocastlib shares a library name with
 
 ## 3. Use the released hook and kernel module
 
-Use the upstream **2.4.1** runtime for native processes. Install the matching released kernel module and heap hook on the host. The repository supplies their userspace consumer. Use the agnocastlib built in step 2 alongside rmw_agnocast; it exposes the registered process domain to the middleware.
+Use the upstream **2.4.1** runtime for native processes. Install the matching released kernel module and heap hook on the host. The repository includes the matching sources in `agnocast_kmod/` and `agnocast_heaphook/`. Building the colcon overlay leaves both host components untouched. Use the agnocastlib built in step 2 alongside rmw_agnocast; it exposes the registered process domain to the middleware.
 
 On the **native host**, check what is already available:
 
