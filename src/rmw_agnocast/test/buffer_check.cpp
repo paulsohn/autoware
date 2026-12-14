@@ -1,5 +1,6 @@
 #include <agnocast_buffer/agnocast_buffer.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <rmw/publisher_options.h>
 #include <sensor_msgs/msg/image.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 
@@ -7,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <string_view>
 #include <thread>
 
 using namespace std::chrono_literals;
@@ -216,17 +218,78 @@ bool check_ipc(rclcpp::Node & node, const std::string & topic, const std::string
          saved && saved->front() == 2 && saved->back() == 2;
 }
 
+// A missing codec must leave the endpoint usable for a later retry. A
+// successful lookup at construction should serve all subsequent publications.
+bool check_codec_lookup(rclcpp::Node & node, const std::string & topic, bool available)
+{
+  using Image = sensor_msgs::msg::Image;
+  struct Dispatch
+  {
+    const rosidl_message_type_support_t * original;
+    mutable unsigned lookups{};
+    bool available;
+  };
+  Dispatch dispatch{rosidl_typesupport_cpp::get_message_type_support_handle<Image>(), 0, available};
+  auto handle = *dispatch.original;
+  handle.data = &dispatch;
+  handle.func = [](const rosidl_message_type_support_t * ts, const char * id)
+    -> const rosidl_message_type_support_t * {
+    const auto & state = *static_cast<const Dispatch *>(ts->data);
+    if (std::string_view(id) == "rosidl_typesupport_fastrtps_cpp") {
+      ++state.lookups;
+      if (!state.available) return nullptr;
+    }
+    return get_message_typesupport_handle(state.original, id);
+  };
+  auto * owner = rcl_node_get_rmw_handle(node.get_node_base_interface()->get_rcl_node_handle());
+  auto options = rmw_get_default_publisher_options();
+  auto * pub = rmw_create_publisher(owner, &handle, topic.c_str(), &rmw_qos_profile_default, &options);
+  if (!pub) return false;
+  Image image;
+  bool ok = dispatch.lookups == 1 && !rmw_error_is_set();
+  if (!available) {
+    ok &= rmw_publish(pub, &image, nullptr) == RMW_RET_UNSUPPORTED;
+    rmw_reset_error();
+    dispatch.available = true;
+  }
+  ok &= rmw_publish(pub, &image, nullptr) == RMW_RET_OK;
+  ok &= rmw_publish(pub, &image, nullptr) == RMW_RET_OK;
+  if (available) ok &= dispatch.lookups == 1;
+  return rmw_destroy_publisher(owner, pub) == RMW_RET_OK && ok;
+}
+
+// Force a C++ take and publish between the Python C writer and its two readers.
+bool relay_images(rclcpp::Node & node, const std::string & topic)
+{
+  using Image = sensor_msgs::msg::Image;
+  auto pub = node.create_publisher<Image>(topic + "/out", 5);
+  auto sub = node.create_subscription<Image>(
+    topic, 5, [&](const Image & image) { pub->publish(image); });
+  rclcpp::executors::SingleThreadedExecutor exec;
+  exec.add_node(node.get_node_base_interface());
+  const auto deadline = std::chrono::steady_clock::now() + 30s;
+  while (!std::filesystem::exists("received")) {
+    if (std::chrono::steady_clock::now() >= deadline) return false;
+    exec.spin_once(50ms);
+  }
+  return true;
+}
+
 int main(int argc, char ** argv)
 {
   if (argc != 2 && argc != 3) return 1;
   rclcpp::init(argc, argv);
   auto node = std::make_shared<rclcpp::Node>("buffer_roundtrip");
   if (argc == 3) {
-    bool ok = check_ipc(*node, argv[1], argv[2]);
+    bool ok = std::string(argv[2]) == "relay" ? relay_images(*node, argv[1]) :
+                                               check_ipc(*node, argv[1], argv[2]);
     node.reset();
     rclcpp::shutdown();
     return ok ? 0 : 5;
   }
+  if (!check_codec_lookup(*node, std::string(argv[1]) + "/cached", true) ||
+      !check_codec_lookup(*node, std::string(argv[1]) + "/retry", false))
+    return 6;
   sensor_msgs::msg::PointCloud2 cloud;
   cloud.point_step = 1;
   cloud.row_step = 4096;

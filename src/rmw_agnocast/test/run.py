@@ -48,6 +48,13 @@ def run(probe, case, library_dir):
             time.sleep(0.01)
 
     try:
+        if case == "buffer_c_typesupport":
+            relay = start(name, "relay")
+            script = Path(__file__).with_name("buffer_c_typesupport.py")
+            subprocess.run([sys.executable, script, name], env=env, check=True, timeout=30)
+            Path("received").touch()
+            check(relay)
+            return 0
         if case in ("buffer_loan_ipc", "buffer_loan_disabled"):
             disabled = case == "buffer_loan_disabled"
             reader = start(name, "copy_reader" if disabled else "reader")

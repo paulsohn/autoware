@@ -8,23 +8,49 @@
 
 namespace
 {
-/// Look up the generated CDR callbacks for the supplied message type.
+// A generated dispatch table may advertise both languages. The message layout
+// determines which callbacks can safely access its strings and sequences.
+const char * generated_codec_identifier(const char * identifier)
+{
+  if (std::strcmp(identifier, "rosidl_typesupport_c") == 0)
+    return "rosidl_typesupport_fastrtps_c";
+  if (std::strcmp(identifier, "rosidl_typesupport_cpp") == 0)
+    return "rosidl_typesupport_fastrtps_cpp";
+  return nullptr;
+}
+
 const message_type_support_callbacks_t * codec(const rosidl_message_type_support_t * ts)
 {
-  // A dispatch table can advertise both codecs. Only the one matching the
-  // caller's message layout can safely access strings and sequences.
-  if (!ts->typesupport_identifier) return nullptr;
-  const bool c_message = std::strcmp(ts->typesupport_identifier, "rosidl_typesupport_c") == 0;
-  const bool cpp_message = std::strcmp(ts->typesupport_identifier, "rosidl_typesupport_cpp") == 0;
+  const auto * id = ts->typesupport_identifier;
+  if (!id) return nullptr;
+  if (std::strcmp(id, "rosidl_typesupport_fastrtps_cpp") == 0 ||
+      std::strcmp(id, "rosidl_typesupport_fastrtps_c") == 0)
+    return static_cast<const message_type_support_callbacks_t *>(ts->data);
+
+  const auto * generated = generated_codec_identifier(id);
   auto support = get_message_typesupport_handle(
-    ts, c_message ? "rosidl_typesupport_fastrtps_c" : "rosidl_typesupport_fastrtps_cpp");
-  if (!support && !c_message && !cpp_message) {
+    ts, generated ? generated : "rosidl_typesupport_fastrtps_cpp");
+  if (!support && !generated) {
     rmw_reset_error();
     support = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_c");
   }
   return support ? static_cast<const message_type_support_callbacks_t *>(support->data) : nullptr;
 }
 }  // namespace
+
+const rosidl_message_type_support_t * rmw_agnocast::buffer_codec_support(
+  const rosidl_message_type_support_t * ts)
+{
+  const auto * id = ts->typesupport_identifier;
+  const auto * generated = id ? generated_codec_identifier(id) : nullptr;
+  if (generated) {
+    if (auto selected = get_message_typesupport_handle(ts, generated)) return selected;
+    // Keep endpoint construction possible. Report a missing codec when CDR is requested.
+    rmw_reset_error();
+  }
+  return ts;
+}
+
 /// Identify the serialized ROS representation as CDR.
 const char * rmw_get_serialization_format()
 {
