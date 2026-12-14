@@ -20,9 +20,6 @@ namespace endpoints __attribute__((visibility("hidden")))
 {
 using rosidl_typesupport_introspection_cpp::MessageMembers;
 
-// Per subscription, across all reliability/durability routes. Keep the oldest unread loans.
-inline constexpr size_t keep_all_sample_limit = 256;
-
 /// Read the monotonic clock in nanoseconds for local expiry checks.
 inline int64_t monotonic_ns()
 {
@@ -81,6 +78,8 @@ struct Endpoint
   const rosidl_message_type_support_t * native_ts;
   const MessageMembers * members{};
   rmw_qos_profile_t qos;
+  // KEEP_ALL counts successful writes for a durable publisher, unread loans across routes for a reader.
+  uint32_t history_limit{};
   const int64_t deadline_period;
   /// Resolve the native representation and type support for the requested ROS endpoint.
   Endpoint(

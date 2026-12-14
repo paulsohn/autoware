@@ -30,6 +30,74 @@ static void wait_until(Predicate predicate, const char * message)
   }
 }
 
+// The history scenario sets a two-sample budget before starting this process.
+static void history(rclcpp::Node & node)
+{
+  auto qos = rclcpp::QoS(rclcpp::KeepAll()).reliable().transient_local();
+  auto unsupported = [&](rclcpp::QoS profile) {
+    try {
+      node.create_publisher<Msg>("/unsupported_history", profile);
+    } catch (const std::exception & e) {
+      require(std::string(e.what()).find("KEEP_ALL publishers") != std::string::npos, e.what());
+      return;
+    }
+    throw std::runtime_error("accepted unsupported history");
+  };
+  unsupported(rclcpp::QoS(qos).durability_volatile());
+  unsupported(rclcpp::QoS(qos).best_effort());
+  unsupported(rclcpp::QoS(qos).lifespan(1s));
+  auto pub = node.create_publisher<Msg>("/durable", qos);
+  require(pub->get_actual_qos().history() == rclcpp::HistoryPolicy::KeepAll, "writer history");
+  auto writer = rcl_publisher_get_rmw_handle(pub->get_publisher_handle().get());
+  Msg msg;
+  msg.data = "first";
+  pub->publish(msg);
+  msg.data = "second";
+  pub->publish(msg);
+
+  auto full = [](rmw_ret_t ret) {
+    const std::string error = rmw_get_error_string().str;
+    rmw_reset_error();
+    require(ret == RMW_RET_ERROR && error.find("TRANSIENT_HISTORY_LIMIT") != std::string::npos,
+            "history overflow must fail explicitly");
+  };
+  msg.data = "overflow";
+  full(rmw_publish(writer, &msg, nullptr));
+  rclcpp::SerializedMessage bytes;
+  rclcpp::Serialization<Msg> codec;
+  codec.serialize_message(&msg, &bytes);
+  full(rmw_publish_serialized_message(writer, &bytes.get_rcl_serialized_message(), nullptr));
+  void * loan = nullptr;
+  auto ts = rosidl_typesupport_cpp::get_message_type_support_handle<Msg>();
+  require(rmw_borrow_loaned_message(writer, ts, &loan) == RMW_RET_OK, "borrow on full writer");
+  static_cast<Msg *>(loan)->data = std::string(512, 'x');
+  full(rmw_publish_loaned_message(writer, loan, nullptr));
+
+  // Two writers fit individually. The late reader has only two slots in total.
+  auto other = node.create_publisher<Msg>("/durable", qos);
+  other->publish(msg);
+  auto sub = node.create_subscription<Msg>("/durable", qos, [](Msg::ConstSharedPtr) {});
+  auto reader = rcl_subscription_get_rmw_handle(sub->get_subscription_handle().get());
+  auto event = rmw_get_zero_initialized_event();
+  require(rmw_subscription_event_init(&event, reader, RMW_EVENT_MESSAGE_LOST) == RMW_RET_OK,
+          "history loss event");
+  rmw_message_lost_status_t status{};
+  wait_until([&] {
+    bool taken{};
+    require(rmw_take_event(&event, &status, &taken) == RMW_RET_OK, "take history loss");
+    return taken && status.total_count > 0;
+  }, "excess multi-writer replay went unreported");
+  require(status.total_count == 1, "history loss count");
+  require(rmw_event_fini(&event) == RMW_RET_OK, "history event cleanup");
+  rclcpp::MessageInfo info;
+  for (auto expected : {"first", "second"}) {
+    wait_until([&] { return sub->take(msg, info); }, "late replay");
+    require(msg.data == expected, "overflow replaced retained history");
+  }
+  // A reader taking samples cannot free history owed to subsequent late joiners.
+  full(rmw_publish(writer, &msg, nullptr));
+}
+
 static void topics(rclcpp::Node & node)
 {
   auto regular = rclcpp::QoS(4);
@@ -224,6 +292,8 @@ int main(int argc, char ** argv)
     auto node = std::make_shared<rclcpp::Node>("qos_" + role);
     if (role == "topics")
       topics(*node);
+    else if (role == "history")
+      history(*node);
     else if (role == "best_available")
       best_available_services(node);
     else
