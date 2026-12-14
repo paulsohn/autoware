@@ -2,6 +2,12 @@ load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
 load("//bazel/runtime:cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@rules_python//python:defs.bzl", "py_test")
 
+_EXPECTED_RMW = select({
+    "//bazel/runtime:standalone_rmw": {"EXPECTED_RMW": "rmw_agnocast"},
+    "//bazel/runtime:fastdds_runtime": {"EXPECTED_RMW": "rmw_fastrtps_cpp"},
+    "//conditions:default": {"EXPECTED_RMW": "rmw_cyclonedds_cpp"},
+})
+
 py_test(
     name = "launchers_test",
     srcs = ["test_launchers.py"],
@@ -22,6 +28,7 @@ py_test(
         "//bazel/runtime:modular_replay_launcher", "//bazel/runtime:modular_replay_setup",
         "//bazel/runtime:modular_replay_debug_setup",
     ],
+    env = _EXPECTED_RMW,
     main = "test_launchers.py",
 )
 
@@ -43,6 +50,7 @@ py_test(
         "//bazel/runtime:planning_simulator_runtime_manifest",
         "//bazel/interfaces:all_interfaces",
     ],
+    env = _EXPECTED_RMW,
     main = "test_bundle.py",
     tags = ["no-remote", "no-sandbox"],
 )
@@ -66,6 +74,7 @@ py_test(
         "//bazel/runtime:modular_replay_runtime_manifest",
         "//bazel/interfaces:all_interfaces",
     ],
+    env = _EXPECTED_RMW,
     main = "test_bundle.py",
     tags = ["no-remote", "no-sandbox"],
 )

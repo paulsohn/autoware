@@ -17,3 +17,18 @@ executable_template = rule(
         "out": attr.output(mandatory = True),
     },
 )
+
+def runtime_environment(entrypoint, discovery = ""):
+    """Expand the setup script with the middleware built into this product."""
+    return select({
+        label: {
+            "@ENTRYPOINT@": entrypoint,
+            "@DISCOVERY_ENV@": discovery,
+            "@RMW@": middleware,
+        }
+        for label, middleware in [
+            (":standalone_rmw", "rmw_agnocast"),
+            (":fastdds_runtime", "rmw_fastrtps_cpp"),
+            ("//conditions:default", "rmw_cyclonedds_cpp"),
+        ]
+    })

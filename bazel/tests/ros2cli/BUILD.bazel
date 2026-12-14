@@ -1,5 +1,5 @@
 load("@launch_testing//:defs.bzl", "launch_test")
-load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 
 package(default_testonly = True)
 
@@ -54,3 +54,24 @@ _FIXTURES = {
     )
     for index, (package, test) in enumerate(_LAUNCH_TESTS)
 ]
+
+py_test(
+    name = "standalone_recording",
+    timeout = "moderate",
+    srcs = ["standalone_recording.py"],
+    args = [
+        "$(rootpath :ros2)",
+        "$(rootpath //bazel/tests:talker)",
+        "$(rootpath //bazel/tests/standalone_rmw:with_standalone_rmw)",
+    ],
+    data = [
+        ":ros2",
+        "//bazel/tests:talker",
+        "//bazel/tests/standalone_rmw:with_standalone_rmw",
+        "@rosbag2_storage_sqlite3//:ament_index",
+        "@std_msgs//:ament_package",
+    ],
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "88", "ROS_DISTRO": "lyrical"},
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+    deps = ["@rclpy", "@std_msgs//:py"],
+)

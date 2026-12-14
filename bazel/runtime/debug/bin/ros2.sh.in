@@ -7,6 +7,6 @@ bundle=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 source "$bundle/setup.bash"
 export RUNFILES_DIR="$bundle/@ENTRYPOINT@.runfiles"
 if [[ "${0##*/}" == python3 ]]; then
-  exec "$bundle/@ENTRYPOINT@" --python "$@"
+  _autoware_exec "$bundle/@ENTRYPOINT@" --python "$@"
 fi
-exec "$bundle/@ENTRYPOINT@" "$@"
+_autoware_exec "$bundle/@ENTRYPOINT@" "$@"

@@ -48,6 +48,8 @@ class TestImageRuntime(unittest.TestCase):
                 archive.extractall(checks, filter='data')
             common = ['--pull=never', '--network=none', '--read-only', '--cap-drop=ALL',
                       '--security-opt=no-new-privileges', '--tmpfs', '/tmp:rw,exec,nosuid,nodev']
+            if device := os.environ.get('AUTOWARE_TEST_DEVICE'):
+                common.extend(['--device', device])
             command = [
                 'run', '--rm', *common,
                 '--mount', f'type=bind,src={checks},dst=/checks,readonly',

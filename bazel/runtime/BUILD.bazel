@@ -1,6 +1,6 @@
 load("@tensorrt//:defs.bzl", "tensorrt_cc_binary")
 load("@tensorrt//:pins.bzl", "TENSORRT_CATALOG")
-load(":defs.bzl", "executable_template")
+load(":defs.bzl", "executable_template", "runtime_environment")
 load(":cyclonedds.bzl", "MODULAR_REPLAY_CYCLONEDDS_URI", "PLANNING_SIMULATOR_CYCLONEDDS_URI")
 load("@launch_ros//:defs.bzl", "launch_ros_binary")
 load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
@@ -46,12 +46,25 @@ py_binary(
     ] + ["@" + name + "//:py" for name in REPLAY_MESSAGE_PACKAGES],
 )
 
+config_setting(
+    name = "standalone_rmw",
+    flag_values = {"@rmw_implementation//:dynamic_plugins": "@rmw_agnocast_standalone//:runtime"},
+)
+
+config_setting(
+    name = "fastdds_runtime",
+    flag_values = {"@rosdistro//:rmw": "rmw_fastrtps_cpp"},
+)
+
 runtime_libraries(
     name = "native_runtime",
     libraries = [
         "//third_party/graphics_runtime:runtime",
         "@rosdistro//cc:zlib",
-    ],
+    ] + select({
+        ":standalone_rmw": ["@agnocast_heaphook", "@agnocast_transport//:agnocast"],
+        "//conditions:default": [],
+    }),
     sonames = {"libzlib_shared.so": ["libz.so.1"]},
 )
 
@@ -60,6 +73,7 @@ launch_ros_binary(
     src = "@autoware_core//:launch/autoware_core.launch.xml",
     data = [
         ":native_runtime",
+        "agnocast_preload_python.py",
         "@autoware_core//:ament_index",
         "@autoware_sample_sensor_kit_description//:ament_index",
         "@autoware_sample_vehicle_description//:ament_index",
@@ -97,6 +111,7 @@ launch_ros_binary(
     src = "@autoware_launch//:launch/planning_simulator.launch.xml",
     data = [
         ":native_runtime",
+        "agnocast_preload_python.py",
         ":planning_simulator_rviz",
         "@autoware_launch//:ament_index",
         "@sample_vehicle_description//:ament_index",
@@ -104,7 +119,7 @@ launch_ros_binary(
         "@sample_sensor_kit_description//:ament_index",
         "@sample_sensor_kit_launch//:ament_index",
     ],
-    env = {"ENABLE_AGNOCAST": "0", "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI},
+    env = {"CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI},
     precompile = "disabled",
     deps = ["@autoware_agnocast_wrapper//:python", "@launch_yaml"],
 )
@@ -159,24 +174,24 @@ py_binary(
 expand_template(
     name = "core_setup",
     out = "core_setup.bash",
-    substitutions = {"@ENTRYPOINT@": "core_headless", "@DISCOVERY_ENV@": ""},
+    substitutions = runtime_environment("core_headless"),
     template = "setup.bash.in",
 )
 
 expand_template(
     name = "planning_simulator_setup",
     out = "simulator_setup.bash",
-    substitutions = {"@ENTRYPOINT@": "planning_simulator", "@DISCOVERY_ENV@": ""},
+    substitutions = runtime_environment("planning_simulator"),
     template = "setup.bash.in",
 )
 
 expand_template(
     name = "planning_simulator_debug_setup",
     out = "debug/setup.bash",
-    substitutions = {
-        "@ENTRYPOINT@": "planning_simulator_debug",
-        "@DISCOVERY_ENV@": 'export CYCLONEDDS_URI="${CYCLONEDDS_URI:-' + PLANNING_SIMULATOR_CYCLONEDDS_URI + '}"',
-    },
+    substitutions = runtime_environment(
+        "planning_simulator_debug",
+        'export CYCLONEDDS_URI="${CYCLONEDDS_URI:-' + PLANNING_SIMULATOR_CYCLONEDDS_URI + '}"',
+    ),
     template = "setup.bash.in",
 )
 
@@ -218,6 +233,7 @@ py_binary(
 
 _MODULAR_IMPLEMENTATIONS = [
     ":native_runtime",
+    "agnocast_preload_python.py",
     "@autoware_launch//:launch_resources",
     "@autoware_compare_map_segmentation//:ament_index",
     "@autoware_agnocast_wrapper//:ament_package",
@@ -271,7 +287,6 @@ launch_ros_binary(
         "@sample_sensor_kit_launch//:ament_index",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
     },
     precompile = "disabled",
@@ -294,7 +309,6 @@ launch_ros_binary(
         "@topic_tools//:ament_index",
     ],
     env = {
-        "ENABLE_AGNOCAST": "0",
         "CYCLONEDDS_URI": PLANNING_SIMULATOR_CYCLONEDDS_URI,
     },
     precompile = "disabled",
@@ -315,7 +329,7 @@ executable_template(
 expand_template(
     name = "modular_replay_setup",
     out = "modular_setup.bash",
-    substitutions = {"@ENTRYPOINT@": "modular_replay", "@DISCOVERY_ENV@": ""},
+    substitutions = runtime_environment("modular_replay"),
     template = "setup.bash.in",
 )
 
@@ -341,13 +355,13 @@ py_binary(
 expand_template(
     name = "modular_replay_debug_setup",
     out = "modular/setup.bash",
-    substitutions = {
-        "@ENTRYPOINT@": "modular_replay_debug",
-        "@DISCOVERY_ENV@": """if [[ -z "${CYCLONEDDS_URI:-}" ]]; then
+    substitutions = runtime_environment(
+        "modular_replay_debug",
+        """if [[ -z "${CYCLONEDDS_URI:-}" ]]; then
   CYCLONEDDS_URI='%s'
 fi
 export CYCLONEDDS_URI""" % MODULAR_REPLAY_CYCLONEDDS_URI,
-    },
+    ),
     template = "setup.bash.in",
 )
 

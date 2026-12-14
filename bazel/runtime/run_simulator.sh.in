@@ -10,6 +10,6 @@ export CYCLONEDDS_URI='@CYCLONEDDS_URI@'
 source "$bundle/simulator_setup.bash"
 export RUNFILES_DIR="$bundle/planning_simulator.runfiles"
 
-exec "$bundle/planning_simulator" \
+_autoware_exec "$bundle/planning_simulator" \
   "$AMENT_PREFIX_PATH/share/autoware_launch/launch/planning_simulator.launch.xml" \
   rviz:=false "$@"

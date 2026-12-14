@@ -10,8 +10,17 @@ case ":${PATH:-}:" in
   *) export PATH="${_autoware_debug_root}/bin:${PATH:-/usr/bin:/bin}" ;;
 esac
 export AMENT_PREFIX_PATH="${_autoware_debug_root}/@ENTRYPOINT@.runfiles/_main"
+_autoware_product_prefix="$AMENT_PREFIX_PATH"
 export LD_LIBRARY_PATH="${AMENT_PREFIX_PATH}/lib"
-export ROS_DISTRO=lyrical RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ENABLE_AGNOCAST=0
+export ROS_DISTRO=lyrical RMW_IMPLEMENTATION=@RMW@
+_autoware_exec() {
+  if [[ "$RMW_IMPLEMENTATION" == rmw_agnocast ]]; then
+    export AUTOWARE_AGNOCAST_HEAPHOOK="$_autoware_product_prefix/lib/libagnocast_heaphook.so"
+    export PYTHONPATH="$_autoware_product_prefix/bazel/runtime${PYTHONPATH:+:$PYTHONPATH}"
+    export RULES_PYTHON_ADDITIONAL_INTERPRETER_ARGS="-m agnocast_preload_python ${RULES_PYTHON_ADDITIONAL_INTERPRETER_ARGS:-}"
+  fi
+  exec "$@"
+}
 export PYTHONNOUSERSITE=1
 @DISCOVERY_ENV@
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"

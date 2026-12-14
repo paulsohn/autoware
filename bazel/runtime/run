@@ -9,7 +9,7 @@ export OMP_NUM_THREADS=1
 source "$bundle/core_setup.bash"
 export RUNFILES_DIR="$bundle/core_headless.runfiles"
 
-exec "$bundle/core_headless" \
+_autoware_exec "$bundle/core_headless" \
   "$AMENT_PREFIX_PATH/share/autoware_core/launch/autoware_core.launch.xml" \
   "$@" vehicle_model:=autoware_sample_vehicle \
   sensor_model:=autoware_sample_sensor_kit launch_rviz:=false

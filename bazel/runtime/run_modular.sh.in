@@ -10,4 +10,4 @@ export CYCLONEDDS_URI='@CYCLONEDDS_URI@'
 source "$bundle/modular_setup.bash"
 export RUNFILES_DIR="$bundle/modular_replay.runfiles"
 
-exec "$bundle/modular_replay" "$bundle/modular_replay.launch.xml" "$@"
+_autoware_exec "$bundle/modular_replay" "$bundle/modular_replay.launch.xml" "$@"

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise a sourceable ROS environment without checkout/cache/host ROS paths."""
 import json
+import os
 from pathlib import Path
 import signal
 import subprocess
@@ -54,13 +55,12 @@ source "$1/setup.bash"
 test "$PATH" = "$first_path"
 test "${RUNFILES_DIR-unset}" = unset
 test "$ROS_DOMAIN_ID" = 116
-test "$RMW_IMPLEMENTATION" = rmw_cyclonedds_cpp
-test "$ENABLE_AGNOCAST" = 0
+test "$RMW_IMPLEMENTATION" = "$3"
 test "$AMENT_PREFIX_PATH" = "$1/$2.runfiles/_main"
 command -v ros2
 command -v python3
 ros2 pkg prefix autoware_launch
-""", 'activation', str(root), ENTRYPOINT)
+""", 'activation', str(root), ENTRYPOINT, os.environ['EXPECTED_RMW'])
             self.assertIn(str(root / 'bin' / 'ros2'), activation)
             ros2 = str(root / 'bin' / 'ros2')
             python = str(root / 'bin' / 'python3')
@@ -83,6 +83,7 @@ ros2 pkg prefix autoware_launch
                     ros2, 'launch', 'autoware_launch', 'planning_simulator.launch.xml', '--show-args',
                     'vehicle_model:=sample_vehicle', 'sensor_model:=sample_sensor_kit', 'rviz:=false'))
             print(run(python, '-c', """
+import os
 from pathlib import Path
 import sys
 import rclpy

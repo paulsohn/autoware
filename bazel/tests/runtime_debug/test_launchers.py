@@ -1,6 +1,7 @@
 # Copyright 2026 Taeseung Sohn
 # SPDX-License-Identifier: Apache-2.0
 """Check launcher activation and argument/exit forwarding without starting ROS."""
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -49,7 +50,7 @@ class LaunchersTest(unittest.TestCase):
                 'PYTHONPATH', 'PYTHONHOME', 'LD_LIBRARY_PATH', 'RUNFILES_DIR',
                 'RUNFILES_MANIFEST_FILE', 'JAVA_RUNFILES'), '/unrelated/environment')
             environment.update(PATH='/usr/bin:/bin', ROS_DOMAIN_ID='117',
-                               ENABLE_AGNOCAST='1', OMP_NUM_THREADS='8',
+                               OMP_NUM_THREADS='8',
                                CYCLONEDDS_URI='custom-discovery', LD_PRELOAD='')
             for status in (0, 7):
                 environment['FAKE_STATUS'] = str(status)
@@ -63,14 +64,20 @@ class LaunchersTest(unittest.TestCase):
                 self.assertEqual(observed['LD_LIBRARY_PATH'], prefix + '/lib')
                 self.assertEqual(observed['RUNFILES_DIR'], str(root / (entry + '.runfiles')))
                 self.assertEqual(observed['PATH'], str(root / 'bin') + ':/usr/bin:/bin')
-                self.assertEqual(observed['ENABLE_AGNOCAST'], '0')
-                self.assertEqual(observed['RMW_IMPLEMENTATION'], 'rmw_cyclonedds_cpp')
+                self.assertEqual(observed['RMW_IMPLEMENTATION'], os.environ['EXPECTED_RMW'])
+                if os.environ['EXPECTED_RMW'] == 'rmw_agnocast':
+                    self.assertEqual(observed['AUTOWARE_AGNOCAST_HEAPHOOK'],
+                                     prefix + '/lib/libagnocast_heaphook.so')
+                    self.assertEqual(observed['PYTHONPATH'], prefix + '/bazel/runtime')
+                else:
+                    self.assertNotIn('AUTOWARE_AGNOCAST_HEAPHOOK', observed)
+                    self.assertNotIn('PYTHONPATH', observed)
                 self.assertEqual(observed['ROS_DISTRO'], 'lyrical')
                 self.assertEqual(observed['OMP_NUM_THREADS'], '1')
                 self.assertEqual(observed['ROS_DOMAIN_ID'], '117')
                 self.assertEqual(observed['CYCLONEDDS_URI'], 'custom-discovery' if entry == 'core_headless' else
                                  MODULAR_DISCOVERY if entry == 'modular_replay' else SIM_DISCOVERY)
-                for name in ('COLCON_PREFIX_PATH', 'CMAKE_PREFIX_PATH', 'PYTHONPATH', 'PYTHONHOME',
+                for name in ('COLCON_PREFIX_PATH', 'CMAKE_PREFIX_PATH', 'PYTHONHOME',
                              'LD_PRELOAD', 'RUNFILES_MANIFEST_FILE', 'JAVA_RUNFILES'):
                     self.assertNotIn(name, observed)
                 expected = [
