@@ -1,7 +1,12 @@
+#include <agnocast_buffer/agnocast_buffer.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <future>
 #include <thread>
 
 using namespace std::chrono_literals;
@@ -12,7 +17,7 @@ bool roundtrip(rclcpp::Node & node, const std::string & topic, Message message)
 {
   auto sub = node.create_subscription<Message>(topic, 1, [](const Message &) {});
   auto pub = node.create_publisher<Message>(topic, 1);
-  if (pub->can_loan_messages()) return false;
+  if (!pub->can_loan_messages()) return false;
   message.header.frame_id = "sensor";
   message.height = 1;
   message.width = 4096;
@@ -35,11 +40,193 @@ bool roundtrip(rclcpp::Node & node, const std::string & topic, Message message)
   return received.data.get_backend_type() == "cpu" && received == message;
 }
 
+// A reader-side retained view exposes the actual wire allocation in this process.
+bool check_buffer_loans(rclcpp::Node & node, const std::string & topic)
+{
+  using Cloud = sensor_msgs::msg::PointCloud2;
+  rclcpp::SubscriptionOptions options;
+  options.acceptable_buffer_backends = agnocast_buffer::backend;
+  auto sub = node.create_subscription<Cloud>(topic, 4, [](const Cloud &) {}, options);
+  auto pub = node.create_publisher<Cloud>(topic, 4);
+  std::shared_ptr<const std::vector<uint8_t>> retained;
+  size_t previous_size = 0;
+  for (const size_t size : {64, 64, 32, 128, 128, 1, 0}) {
+    auto loan = pub->borrow_loaned_message();
+    auto & data = loan.get().data;
+    if (data.capacity() < previous_size) return false;
+    const bool transfer = size && size <= data.capacity() && data.capacity() <= 2 * size;
+    previous_size = size;
+    data.resize(size, 42);
+    auto address = reinterpret_cast<uintptr_t>(data.data());
+    // The extra loan goes out of scope on a different thread without publishing.
+    auto unused = pub->borrow_loaned_message();
+    std::thread worker([&, unused = std::move(unused)] { pub->publish(std::move(loan)); });
+    worker.join();
+    Cloud received;
+    rclcpp::MessageInfo info;
+    const auto until = std::chrono::steady_clock::now() + 3s;
+    while (!sub->take(received, info)) {
+      if (std::chrono::steady_clock::now() >= until) return false;
+      std::this_thread::sleep_for(1ms);
+    }
+    auto view = agnocast_buffer::try_share(received.data);
+    if (!view || view->size() != size || (size && view->back() != 42)) return false;
+    if (size && (reinterpret_cast<uintptr_t>(view->data()) == address) != transfer) return false;
+    if (transfer) retained = view;
+  }
+  if (!retained || retained->back() != 42) return false;
+
+  // Replacing a CPU buffer with a retained backend must materialize new storage.
+  auto loan = pub->borrow_loaned_message();
+  loan.get().data = rosidl::Buffer<uint8_t>(
+    std::make_unique<agnocast_buffer::AgnocastBufferImpl>(retained));
+  pub->publish(std::move(loan));
+  Cloud received;
+  rclcpp::MessageInfo info;
+  const auto until = std::chrono::steady_clock::now() + 3s;
+  while (!sub->take(received, info)) {
+    if (std::chrono::steady_clock::now() >= until) return false;
+    std::this_thread::sleep_for(1ms);
+  }
+  auto copy = agnocast_buffer::try_share(received.data);
+  if (!copy || copy->data() == retained->data() || *copy != *retained) return false;
+
+  // Two 5 MiB reservations would exceed the writer's 8 MiB budget.
+  constexpr size_t large = 5 * 1024 * 1024;
+  auto prime = pub->borrow_loaned_message();
+  prime.get().data.resize(large);
+  pub->publish(std::move(prime));
+  {
+    auto held = pub->borrow_loaned_message();
+    auto overflow = pub->borrow_loaned_message();
+    if (held.get().data.capacity() < large || overflow.get().data.capacity() != 0) return false;
+  }
+  if (pub->borrow_loaned_message().get().data.capacity() < large) return false;
+
+  // Swap two equal-capacity reservations. Neither loan can donate the other's bytes.
+  auto pair = node.create_publisher<Cloud>(topic + "/swap", 4);
+  auto swap_sub = node.create_subscription<Cloud>(
+    topic + "/swap", 4, [](const Cloud &) {}, options);
+  auto seed = pair->borrow_loaned_message();
+  seed.get().data.resize(64);
+  pair->publish(std::move(seed));
+  auto a = pair->borrow_loaned_message();
+  auto b = pair->borrow_loaned_message();
+  a.get().data.resize(64, 1);
+  b.get().data.resize(64, 2);
+  std::swap(a.get().data, b.get().data);
+  const auto addr_a = reinterpret_cast<uintptr_t>(a.get().data.data());
+  const auto addr_b = reinterpret_cast<uintptr_t>(b.get().data.data());
+  auto other = std::async(std::launch::async, [&] { pair->publish(std::move(a)); });
+  pair->publish(std::move(b));
+  other.get();
+  unsigned seen = 0;
+  for (int i = 0; i < 3; ++i) {
+    const auto deadline = std::chrono::steady_clock::now() + 3s;
+    while (!swap_sub->take(received, info)) {
+      if (std::chrono::steady_clock::now() >= deadline) return false;
+      std::this_thread::sleep_for(1ms);
+    }
+    auto bytes = agnocast_buffer::try_share(received.data);
+    if (!bytes || bytes->size() != 64 || bytes->front() > 2) return false;
+    if (i && reinterpret_cast<uintptr_t>(bytes->data()) ==
+        (bytes->front() == 2 ? addr_a : addr_b)) return false;
+    seen |= 1u << bytes->front();
+  }
+  if (seen != 7) return false;
+
+  // The second publication exceeds the durable writer's test history budget.
+  auto limited = node.create_publisher<Cloud>(
+    topic + "/bounded", rclcpp::QoS(rclcpp::KeepAll()).reliable().transient_local());
+  auto first = limited->borrow_loaned_message();
+  first.get().data.resize(16);
+  limited->publish(std::move(first));
+  auto rejected = limited->borrow_loaned_message();
+  rejected.get().data.resize(16);
+  try {
+    limited->publish(std::move(rejected));
+    return false;
+  } catch (const rclcpp::exceptions::RCLError & error) {
+    if (std::string(error.what()).find("exhausted") == std::string::npos) throw;
+  }
+
+  // Teardown must destroy a loan that was handed out but never returned.
+  auto marker = std::make_shared<const std::vector<uint8_t>>(1, 1);
+  std::weak_ptr<const std::vector<uint8_t>> witness = marker;
+  {
+    auto outstanding = pub->borrow_loaned_message();
+    outstanding.get().data = rosidl::Buffer<uint8_t>(
+      std::make_unique<agnocast_buffer::AgnocastBufferImpl>(std::move(marker)));
+    (void)outstanding.release();
+  }
+  pub.reset();
+  return witness.expired();
+}
+
+// A producer address in the test metadata lets a second process verify a warm
+// transfer. Only compare addresses for memory mapped by both processes.
+bool check_ipc(rclcpp::Node & node, const std::string & topic, const std::string & role)
+{
+  using Image = sensor_msgs::msg::Image;
+  auto wait = [](auto ready) {
+    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    while (!ready()) {
+      if (std::chrono::steady_clock::now() >= deadline) return false;
+      std::this_thread::sleep_for(1ms);
+    }
+    return true;
+  };
+  constexpr size_t size = 512 * 1024;
+  if (role == "writer") {
+    auto pub = node.create_publisher<Image>(topic, 2);
+    if (!wait([] { return std::filesystem::exists("ready"); })) return false;
+    const auto * setting = std::getenv("ROS_DISABLE_LOANED_MESSAGES");
+    const bool enabled = setting && std::string(setting) == "0";
+    if (pub->can_loan_messages() != enabled) return false;
+    for (int i = 1; i <= 8; ++i) {
+      auto loan = pub->borrow_loaned_message();
+      auto & msg = loan.get();
+      msg.data.resize(size, i);
+      if (enabled && i > 1)
+        msg.header.frame_id = std::to_string(reinterpret_cast<uintptr_t>(msg.data.data()));
+      pub->publish(std::move(loan));
+      if (!wait([&] { return std::filesystem::exists(std::to_string(i)); })) return false;
+    }
+    return true;
+  }
+  rclcpp::SubscriptionOptions options;
+  options.acceptable_buffer_backends = agnocast_buffer::backend;
+  auto sub = node.create_subscription<Image>(topic, 2, [](const Image &) {}, options);
+  std::ofstream("ready").put('1');
+  std::shared_ptr<const std::vector<uint8_t>> saved;
+  for (int i = 1; i <= 8; ++i) {
+    Image msg;
+    rclcpp::MessageInfo info;
+    if (!wait([&] { return sub->take(msg, info); })) return false;
+    auto bytes = agnocast_buffer::try_share(msg.data);
+    if (!bytes || bytes->size() != size || bytes->front() != i || bytes->back() != i) return false;
+    if ((role == "reader" && i > 1) != !msg.header.frame_id.empty()) return false;
+    if (!msg.header.frame_id.empty() &&
+        std::stoull(msg.header.frame_id) != reinterpret_cast<uintptr_t>(bytes->data())) return false;
+    if (i == 2) saved = bytes;
+    std::ofstream(std::to_string(i)).put('1');
+  }
+  sub.reset();
+  return wait([] { return std::filesystem::exists("writer-exited"); }) &&
+         saved && saved->front() == 2 && saved->back() == 2;
+}
+
 int main(int argc, char ** argv)
 {
-  if (argc != 2) return 1;
+  if (argc != 2 && argc != 3) return 1;
   rclcpp::init(argc, argv);
   auto node = std::make_shared<rclcpp::Node>("buffer_roundtrip");
+  if (argc == 3) {
+    bool ok = check_ipc(*node, argv[1], argv[2]);
+    node.reset();
+    rclcpp::shutdown();
+    return ok ? 0 : 5;
+  }
   sensor_msgs::msg::PointCloud2 cloud;
   cloud.point_step = 1;
   cloud.row_step = 4096;
@@ -48,6 +235,7 @@ int main(int argc, char ** argv)
   image.step = 4096;
   if (!roundtrip(*node, std::string(argv[1]) + "/cloud", cloud)) return 2;
   if (!roundtrip(*node, std::string(argv[1]) + "/image", image)) return 3;
+  if (!check_buffer_loans(*node, std::string(argv[1]) + "/loans")) return 4;
   node.reset();
   rclcpp::shutdown();
 }

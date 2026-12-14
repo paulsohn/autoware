@@ -195,6 +195,38 @@ If the host device is missing, follow step 3 to install the matching module and 
 
 If both prerequisites are missing, fix the hook first. The device error appears on the next launch.
 
+### Fill a byte Buffer through a publisher loan
+
+For a C++ image producer, borrow the message and fill its bytes directly.
+The same code works when rclcpp falls back to a local allocation.
+
+```cpp
+// publisher is an rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr.
+auto loan = publisher->borrow_loaned_message();
+auto & image = loan.get();
+image.width = width;
+image.height = height;
+image.encoding = "mono8";
+image.step = width;
+image.data.resize(static_cast<size_t>(image.step) * height);
+read_pixels(image.data.data(), image.data.size());
+publisher->publish(std::move(loan));
+```
+
+Finish writing before publishing. Do not use the message or its storage
+after handing it back. A successful loaned publish tells the next borrow
+how much shared space to reserve for the first direct byte Buffer. The
+writer can transfer that allocation when the payload fills at least half
+the capacity and the storage is unchanged. The first publication,
+outgrown reservations, other backends and additional fields use copies.
+Metadata is serialized in either case.
+
+Each publisher budgets 8 MiB for outstanding speculative reservations.
+Larger payloads still use the normal copy path, subject to available pool
+space. Retained publications also use pool space outside this budget.
+Set `ROS_DISABLE_LOANED_MESSAGES=1` in the producer to exercise the local
+fallback. The reader can choose its delivery mode independently.
+
 ### Optional read-only access to shared Buffer fields
 
 Keep default subscription options if you need ordinary vector access.
@@ -232,7 +264,7 @@ image_sub_ = create_subscription<sensor_msgs::msg::Image>(
 The fallback above reads CPU storage directly inside the callback.
 The shared pointer pins the entire publication, including sibling fields.
 Keep it alive while reading and release it promptly. Copy the message
-before editing. A C++ publisher copies the payload into the loan once.
+before editing. Ordinary C++ publication by const reference copies the payload.
 C and serialized publishers send complete CDR, so allow for CPU fallback.
 The gateway and recorder receive ordinary serialized data. No separate
 Buffer plugin or backend registration is required.
