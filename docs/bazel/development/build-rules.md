@@ -126,11 +126,6 @@ logs, immutable configuration copies and per-case JUnit reports are retained
 under each target's `test.outputs` directory. They do not edit source YAML or
 invoke the upstream colcon shell runners.
 
-Keep Python extension metadata consistent with setup.py/setup.cfg. Build and
-run `//bazel/agnocast:ros2` for the product's CLI/runtime closure; package-level
-`@ros2agnocast//:ros2` supplies the extensions without the product resource
-assembly.
-
 ## Build-support languages
 
 Use Starlark for providers, dependency traversal, configuration, and action
@@ -682,12 +677,10 @@ message imports.
 
 Keep CLI/launch extension metadata in the runfiles dependency closure and
 consistent with setup.py or setup.cfg. Adding a Python class alone does not
-register a command or frontend extension. The Agnocast CLI builds its metadata
-from setup.py; the wrapper carries its frontend registration as explicit BUILD
+register a command or frontend extension. The wrapper carries its frontend registration as explicit BUILD
 data and supplies setup.cfg to its install metadata.
 
 Run each package's complete Python suite, for example
-`bazel test @ros2agnocast//:tests` or
 `bazel test @autoware_agnocast_wrapper//:launch_tests`. Check the pytest summary
 in test.log for case totals; the current RCR pytest launcher leaves Bazel a
 single fallback XML case for the invocation. Package resource metadata does
@@ -697,21 +690,9 @@ For recording/schema consumers, also include each selected package's
 on their own generator's `:ament_index` to retain generated IDL and resource
 markers. Python imports alone do not provide message definitions to rosbag.
 
-Use `bazel run //bazel/agnocast:ros2 -- agnocast version` for the composed CLI.
-Verify discovery, echo and recorded schema/payload with:
-
-```bash
-bazel test --strategy=TestRunner=local \
-  --run_under=//bazel/agnocast:with_runtime \
-  --nocache_test_results --test_output=errors //bazel/agnocast:cli_runtime_test
-```
-
-
-Python launch drivers must start without the allocator preload. Apply it after
-interpreter startup to the launched native processes, as the root launch
-adapter does. Preserve the host PID namespace for kernel-backed launches and
-run configurator/socket tests sequentially so they do not compete for their
-well-known Unix-domain socket.
+Use the ordinary ROS CLI for standalone middleware. The
+`//bazel/tests/ros2cli:standalone_recording` test exercises topic echo, a
+parameter service call and SQLite recording with `rmw_agnocast`.
 
 ## Development image
 

@@ -1192,12 +1192,6 @@ cc_test(
     ]
 ]
 
-py_pytest(
-    name = "ros2agnocast_version_test",
-    srcs = ["ros2agnocast/test_version.py"],
-    deps = ["@ros2agnocast"],
-)
-
 runtime_libraries(
     name = "embedded_python_runtime",
     libraries = [

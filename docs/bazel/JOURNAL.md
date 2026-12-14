@@ -39440,3 +39440,13 @@ from the long-topic entry. It passed using the shared module. In a separate
 native interpreter probe, append `-X dev` to the extra arguments and start a
 child using `sys.executable`. Both processes mapped libagnocast_heaphook.so,
 and the surviving extra interpreter argument was exactly `-X dev`.
+
+### Phase 9.24.3 — Retire the ros2agnocast version test
+
+The standalone RMW exposes the ordinary ROS CLI. Remove the root test that
+imported the old `ros2agnocast` version verb and mocked both its package lookup
+and library loader. It never checked a loaded allocator or communication.
+Search the active tests and developer instructions for the retired target and
+fixture to verify removal. This deletion needs no middleware rerun. Validate
+the transport and recording separately with the standalone RMW contracts and
+the ROS CLI recording test.
