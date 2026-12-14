@@ -39525,3 +39525,23 @@ delays, expected point coordinates, timeout cases and payload tolerances.
 Run //bazel/tests:pointcloud_concatenate_component_test with the native Python
 runner and --runs_per_test=2. Both complete launch-test runs passed in 11.6 s
 on native x86_64. No emulator-specific timing setting is involved.
+
+### Phase 9.24.3 — Remove the retired Agnocast source graph
+
+Select the standalone transport, Buffer, RMW, gateway and discovery packages
+from the squashed middleware subtree. Select CIE and its messages from the
+executor subtree. Keep the driver and matched 2.4.1 allocator in agnocast_host.
+Remove both former source snapshots and their root declarations, including the
+discovery agent, CLI, sample messages and bridge generators. Remove the old
+VM launcher and experimental fixture override after migrating their callers.
+Keep the Phase 9.23 measurement files as historical results.
+
+Select local interfaces through the new gateway and CIE message providers.
+The collector descriptor analysis passed after deleting the three retired
+message packages. The native transport IPC suite passed with its own
+allocator launcher. A second preload outside that launcher registers the same
+process twice and causes an invalid-argument error. The standalone benchmark
+now depends directly on the production crop executable. Run
+//bazel/tests/scoped_pointcloud_loans:standalone_crop_case with the expensive
+profile and a fresh CSV filename. All 60 frames verified with zero drops on
+the updated middleware.

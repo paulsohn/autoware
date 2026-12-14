@@ -39,13 +39,6 @@ XML free of terminal control bytes.
 
 ### Guest runtime launchers
 
-A native VM controller must not replace a test's required target runtime
-launcher. Use `--run_under=//bazel/tests/cross/vm:aarch64_with_runtime` for tests
-that normally use `//bazel/agnocast:with_runtime`, including
-`//bazel/tests:ekf_localizer_rclcpp_test`. This initializes the declared runtime
-inside the guest. The EKF target keeps Python unpreloaded and selects its own
-RCLCPP backend; this does not require an Agnocast kernel module.
-
 For native embedding suites, use
 `--run_under=//bazel/tests/cross/vm:aarch64_with_python`. It runs the existing
 `//bazel/tests:with_python` launcher inside the guest, supplying declared Python

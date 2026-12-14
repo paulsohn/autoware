@@ -1,6 +1,5 @@
 module(name = "autoware_cuda_pointcloud_preprocessor", version = "0.0.0")
 
-bazel_dep(name = "agnocastlib", version = "0.0.0")
 bazel_dep(name = "autoware_agnocast_wrapper", version = "0.0.0")
 bazel_dep(name = "autoware_cuda_utils", version = "0.0.0")
 bazel_dep(name = "autoware_internal_debug_msgs", version = "0.0.0")

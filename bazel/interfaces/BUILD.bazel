@@ -13,7 +13,6 @@ ros_interface_set(
             "@autoware_adapi_v1_msgs//:cc_shared",
         ),
         ros_interface_package("@autoware_adapi_version_msgs//:cc", "@autoware_adapi_version_msgs//:cc_shared"),
-        ros_interface_package("@agnocast_cie_config_msgs//:cc", "@agnocast_cie_config_msgs//:cc_shared"),
         ros_interface_package("@cie_config_msgs//:cc", "@cie_config_msgs//:cc_shared"),
         ros_interface_package("@autoware_common_msgs//:cc", "@autoware_common_msgs//:cc_shared"),
         ros_interface_package("@autoware_control_msgs//:cc", "@autoware_control_msgs//:cc_shared"),
@@ -40,8 +39,6 @@ ros_interface_set(
         ros_interface_package("@autoware_system_msgs//:cc", "@autoware_system_msgs//:cc_shared"),
         ros_interface_package("@autoware_v2x_msgs//:cc", "@autoware_v2x_msgs//:cc_shared"),
         ros_interface_package("@autoware_vehicle_msgs//:cc", "@autoware_vehicle_msgs//:cc_shared"),
-        ros_interface_package("@agnocast_sample_interfaces//:cc", "@agnocast_sample_interfaces//:cc_shared"),
-        ros_interface_package("@ros2agnocast_discovery_msgs//:cc", "@ros2agnocast_discovery_msgs//:cc_shared"),
         ros_interface_package("@rmw_agnocast_discovery_msgs//:cc", "@rmw_agnocast_discovery_msgs//:cc_shared"),
         ros_interface_package(
             "@grid_map//:grid_map_msgs_cc",

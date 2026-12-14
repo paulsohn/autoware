@@ -45,24 +45,23 @@ build:linux-aarch64 --platform_suffix=linux-aarch64
 # Emulation does not choose the target CPU; combine with an explicit CPU profile.
 build:qemu --extra_toolchains=//bazel/platforms:qemu_tests
 
-# Keep the primary and compatibility paths fixed to one RMW implementation.
-# The dynamic loader configured more than 76,000 targets for this smoke graph.
+# Generate interfaces with the registry Cyclone profile; select the process RMW separately.
+build --config=standalone-rmw
 build --@rosdistro//:rmw=rmw_cyclonedds_cpp
 build:cyclonedds --@rosdistro//:rmw=rmw_cyclonedds_cpp
+build:cyclonedds --@rmw_implementation//:rmw_implementation_library=@rmw_implementation//:selected_rmw_implementation_library
+build:cyclonedds --@rmw_implementation//:rmw_implementation=@rmw_implementation//:selected_rmw_implementation
+build:cyclonedds --@rmw_implementation//:dynamic_plugins=@rmw_implementation//:default_dynamic_plugins
 build:fastdds --@rosdistro//:rmw=rmw_fastrtps_cpp
+build:fastdds --@rmw_implementation//:rmw_implementation_library=@rmw_implementation//:selected_rmw_implementation_library
+build:fastdds --@rmw_implementation//:rmw_implementation=@rmw_implementation//:selected_rmw_implementation
+build:fastdds --@rmw_implementation//:dynamic_plugins=@rmw_implementation//:default_dynamic_plugins
 
-build:standalone-rmw --@agnocast_heaphook//:transport=@agnocast_transport//:agnocast
 build:standalone-rmw --@rmw_implementation//:rmw_implementation_library=@rmw_implementation//:rmw_implementation_dynamic_library
 build:standalone-rmw --@rmw_implementation//:rmw_implementation=@rmw_implementation//:rmw_implementation_dynamic
 build:standalone-rmw --@rmw_implementation//:dynamic_plugins=@rmw_agnocast_standalone//:runtime
 common:standalone-rmw --run_env=RMW_IMPLEMENTATION=rmw_agnocast
 common:standalone-rmw --test_env=RMW_IMPLEMENTATION=rmw_agnocast
-
-# Keep Cyclone interface generation while selecting the experimental RMW loader.
-build:scoped-loans --//bazel/tests/scoped_pointcloud_loans:enabled=true
-build:scoped-loans --@rmw_implementation//:rmw_implementation_library=@rmw_implementation//:rmw_implementation_dynamic_library
-build:scoped-loans --@rmw_implementation//:rmw_implementation=@rmw_implementation//:rmw_implementation_dynamic
-build:scoped-loans --@rmw_implementation//:dynamic_plugins=//third_party/rmw_implementation:cyclonedds_runtime
 
 # Generated ROS Python interfaces use namespace packages.
 build --incompatible_default_to_explicit_init_py
@@ -79,19 +78,12 @@ build:expensive --//bazel:enable_expensive_targets=true
 # Runtime environment for ROS nodes using the RCR shared-library layout.
 common --run_env=ROS_DISTRO=lyrical
 common --run_env=ROS_HOME=/tmp/autoware-bazel-ros-home
-common --run_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 common --run_env=LD_LIBRARY_PATH=lib
 common --run_env=TMPDIR=/tmp
 common:cyclonedds --run_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 common:cyclonedds --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 common:fastdds --run_env=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-
-# Agnocast support is compiled into Bazel targets unconditionally. Runtime
-# selection defaults to Agnocast; use --config=no-agnocast for the ROS 2 path.
-common --run_env=ENABLE_AGNOCAST=1
-common --test_env=ENABLE_AGNOCAST=1
-common:no-agnocast --run_env=ENABLE_AGNOCAST=0
-common:no-agnocast --test_env=ENABLE_AGNOCAST=0
+common:fastdds --test_env=RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 # Product GPU SDK selection; packages consume the selected providers.
 build --@rules_cuda//cuda:compiler=nvcc

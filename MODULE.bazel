@@ -604,18 +604,6 @@ local_path_override(
     path = "src/core/callback_isolated_executor/callback_isolated_executor",
 )
 
-bazel_dep(name = "agnocast_cie_config_msgs")
-local_path_override(
-    module_name = "agnocast_cie_config_msgs",
-    path = "src/core/agnocast/src/agnocast_cie_config_msgs",
-)
-
-bazel_dep(name = "agnocast_cie_thread_configurator")
-local_path_override(
-    module_name = "agnocast_cie_thread_configurator",
-    path = "src/core/agnocast/src/agnocast_cie_thread_configurator",
-)
-
 bazel_dep(name = "agnocast_heaphook")
 local_path_override(
     module_name = "agnocast_heaphook",
@@ -650,48 +638,6 @@ bazel_dep(name = "rmw_agnocast_gateway")
 local_path_override(
     module_name = "rmw_agnocast_gateway",
     path = "src/core/rmw_agnocast_standalone/src/rmw_agnocast_gateway",
-)
-
-bazel_dep(name = "agnocastlib")
-local_path_override(
-    module_name = "agnocastlib",
-    path = "src/core/agnocast/src/agnocastlib",
-)
-
-bazel_dep(name = "rmw_agnocast")
-local_path_override(
-    module_name = "rmw_agnocast",
-    path = "src/core/rmw_agnocast",
-)
-
-bazel_dep(name = "agnocast_components")
-local_path_override(
-    module_name = "agnocast_components",
-    path = "src/core/agnocast/src/agnocast_components",
-)
-
-bazel_dep(name = "agnocast_sample_interfaces")
-local_path_override(
-    module_name = "agnocast_sample_interfaces",
-    path = "src/core/agnocast/src/agnocast_sample_interfaces",
-)
-
-bazel_dep(name = "agnocast_e2e_test")
-local_path_override(
-    module_name = "agnocast_e2e_test",
-    path = "src/core/agnocast/src/agnocast_e2e_test",
-)
-
-bazel_dep(name = "agnocast_ioctl_wrapper")
-local_path_override(
-    module_name = "agnocast_ioctl_wrapper",
-    path = "src/core/agnocast/src/agnocast_ioctl_wrapper",
-)
-
-bazel_dep(name = "agnocast_sample_application")
-local_path_override(
-    module_name = "agnocast_sample_application",
-    path = "src/core/agnocast/src/agnocast_sample_application",
 )
 
 bazel_dep(name = "autoware_adapi_v1_msgs")
@@ -1100,24 +1046,6 @@ bazel_dep(name = "autoware_vehicle_velocity_converter")
 local_path_override(
     module_name = "autoware_vehicle_velocity_converter",
     path = "src/core/autoware_core/sensing/autoware_vehicle_velocity_converter",
-)
-
-bazel_dep(name = "ros2agnocast_discovery_msgs")
-local_path_override(
-    module_name = "ros2agnocast_discovery_msgs",
-    path = "src/core/agnocast/src/ros2agnocast_discovery_msgs",
-)
-
-bazel_dep(name = "ros2agnocast_discovery_agent")
-local_path_override(
-    module_name = "ros2agnocast_discovery_agent",
-    path = "src/core/agnocast/src/ros2agnocast_discovery_agent",
-)
-
-bazel_dep(name = "ros2agnocast")
-local_path_override(
-    module_name = "ros2agnocast",
-    path = "src/core/agnocast/src/ros2agnocast",
 )
 
 bazel_dep(name = "autoware_planning_test_manager")
@@ -3140,4 +3068,3 @@ include("//bazel/platforms:emulation.MODULE.bazel")
 include("//bazel/platforms:vm.MODULE.bazel")
 include("//bazel/tests/modular_replay:inputs.MODULE.bazel")
 include("//bazel/deployments:deployments.MODULE.bazel")
-include("//bazel/tests/scoped_pointcloud_loans:inputs.MODULE.bazel")
