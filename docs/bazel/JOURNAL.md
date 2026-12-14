@@ -39959,3 +39959,14 @@ the draft's Python-only test. All 25 scenarios passed on native x86-64 with
 the host Agnocast driver, including codec lookup recovery and the C/C++ relay.
 Pub/sub, gateway routes and the preloaded Python long-topic check also passed
 with fresh test results. The latency figures above are from the draft run.
+
+### Phase 9.24.5 — Expand the Universe vehicle description with the standalone allocator
+
+Start the Universe replay with the standalone RMW and its allocator. The
+vehicle launch failed before bag playback with `AGNOCAST_ADD_PROCESS_CMD:
+Invalid argument` from xacro. Its bootstrap and interpreter registered the
+same PID. As in the Core vehicle launcher, run only the URDF generation
+command with `env -u LD_PRELOAD`. Keep the node environment, existing path
+quoting, and model and calibration arguments. The standalone replay advanced
+through vehicle startup. `//bazel/tests/tier4_vehicle_launch:description_test`
+also expanded the actual robot description from plain and spaced paths.
