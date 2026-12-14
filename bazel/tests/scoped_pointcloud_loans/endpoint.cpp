@@ -34,7 +34,7 @@ public:
   explicit Endpoint(const rclcpp::NodeOptions &options)
   : Node(std::string("bench_") + std::getenv("BENCH_ROLE"), options) {
     if (std::string(std::getenv("BENCH_ROLE")) == "pub") {
-      pub_ = create_publisher<Cloud>("input", rclcpp::SensorDataQoS());
+      pub_ = get_rclcpp_node()->create_publisher<Cloud>("input", rclcpp::SensorDataQoS());
       timer_ = create_wall_timer(std::chrono::milliseconds(100), [this] { send(); });
     } else {
       csv_.open(std::getenv("BENCH_CSV"));
@@ -49,13 +49,14 @@ public:
 private:
   void send() {
     if (frame_ >= frames || !pub_->get_subscription_count()) return;
-    auto msg = ALLOCATE_OUTPUT_MESSAGE_UNIQUE(pub_);
-    msg->header.frame_id = "base_link";
-    msg->width = points;
-    msg->height = 1;
-    msg->point_step = sizeof(Point);
-    msg->row_step = points * sizeof(Point);
-    msg->is_dense = true;
+    auto loan = pub_->borrow_loaned_message();
+    auto & msg = loan.get();
+    msg.header.frame_id = "base_link";
+    msg.width = points;
+    msg.height = 1;
+    msg.point_step = sizeof(Point);
+    msg.row_step = points * sizeof(Point);
+    msg.is_dense = true;
     constexpr std::array<const char *, 6> names{"x", "y", "z", "intensity", "return_type", "channel"};
     constexpr std::array<unsigned, 6> offsets{0, 4, 8, 12, 13, 14};
     for (unsigned i = 0; i < names.size(); ++i) {
@@ -64,15 +65,15 @@ private:
       f.offset = offsets[i];
       f.datatype = i < 3 ? f.FLOAT32 : (i == 5 ? f.UINT16 : f.UINT8);
       f.count = 1;
-      msg->fields.push_back(f);
+      msg.fields.push_back(f);
     }
-    msg->data.resize(msg->row_step);
+    msg.data.resize(msg.row_step);
     for (unsigned i = 0; i < points; ++i) {
       const auto point = sample(i, frame_);
-      std::memcpy(msg->data.data() + i * sizeof(Point), &point, sizeof(Point));
+      std::memcpy(msg.data.data() + i * sizeof(Point), &point, sizeof(Point));
     }
-    msg->header.stamp = now();
-    pub_->publish(std::move(msg));
+    msg.header.stamp = now();
+    pub_->publish(std::move(loan));
     ++frame_;
   }
 
@@ -95,7 +96,7 @@ private:
   }
 
   unsigned frame_ = 0;
-  AUTOWARE_PUBLISHER_PTR(Cloud) pub_;
+  rclcpp::Publisher<Cloud>::SharedPtr pub_;
   AUTOWARE_SUBSCRIPTION_PTR(Cloud) sub_;
   AUTOWARE_TIMER_PTR timer_;
   std::ofstream csv_;

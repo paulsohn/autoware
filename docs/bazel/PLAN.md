@@ -4281,6 +4281,44 @@ met the pooled 1.20× native median and p95 reference twice with an experimental
 writer ownership transfer and direct receiver polling. Keep production adoption
 separate until the middleware exposes a qualified publisher ownership API.
 
+### Proposed experiment — portable publisher loans for byte Buffers
+
+Use the standard `rclcpp::Publisher` loan API in the input producer. The
+producer borrows a message, fills its ordinary `data` field and publishes
+the loan. Keep the crop output on ordinary publication. The
+[per-writer comparison](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/writer-edges.md)
+qualifies this choice with experimental ownership hooks. The portable
+producer's fallback behavior has a separate [functional check](JOURNAL.md#portable-cloud-producer).
+
+Propose the following first implementation in `rmw_agnocast`:
+
+1. Support publisher loans for introspected C++ messages with a top-level
+   byte Buffer. Track a publisher-local application message separately from
+   its transport `BufferFrame`. Returning a loan releases the local message
+   without sending. Existing typed loans and ordinary const publication
+   retain their current semantics.
+2. Keep the Buffer CPU-writable. In the pinned Lyrical implementation,
+   `Buffer::resize()` resizes a CPU vector directly. Installing the
+   read-only Agnocast backend cannot redirect this allocation. For a bounded
+   first experiment, learn the field size on the first publish, then reserve
+   that capacity in the publisher pool on subsequent borrows. Bound the
+   reservation per writer and per outstanding loan. Enter the heap-hook
+   allocation scope only around the reserve, so unrelated allocations and
+   cross-thread returns remain independent of the borrower's thread.
+3. Serialize metadata and transfer the vector only on explicit loaned
+   publication and only after proving the current storage belongs to the
+   publishing process's pool. When capacity is exceeded, the backend changes,
+   or provenance is unavailable, copy into the wire frame. Never move from
+   the caller's ordinary const message. Preserve cleanup on cancel, publish
+   error and publisher destruction.
+4. Exercise cold, steady-size, larger and smaller clouds; empty, replaced
+   and non-CPU buffers; two outstanding loans; return without publish; and
+   publish or return on another thread. Verify producer-to-frame pointer
+   identity on the transfer path, fallback copies on growth, and readable
+   data while a subscriber retains an older frame. Run the middleware suite.
+   Repeat the native latency comparison with the portable producer and verify
+   its identical binary on Cyclone DDS.
+
 ### Deferred task — Agnocast driver for a pinned OS image
 
 - [ ] When a deployment owns a pinned kernel, add an OS build target for

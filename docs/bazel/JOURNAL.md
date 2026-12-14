@@ -39819,3 +39819,25 @@ rounds (1.159×/0.864×). Adding crop output transfer lowered pooled median
 but increased p95 in all ten rounds. All 3,120 frames verified. Prioritize
 the input publisher for this workload and retain ordinary crop output while
 investigating its tail. [Protocol and frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/writer-edges.md).
+
+<a id="portable-cloud-producer"></a>
+
+### Phase 9.24.4 — Exercise the portable publisher loan API
+
+Change the synthetic input producer in
+`//bazel/tests/scoped_pointcloud_loans:standalone_endpoint_component` to
+use `rclcpp::Publisher<PointCloud2>::borrow_loaned_message()`, fill
+`loan.get()` and publish the moved loan. Use the native x86-64 runtime
+configuration. Reuse the matched standalone endpoint executable and crop,
+placing the freshly built component first on the library search path.
+Run the receiver and crop before the producer in both configurations. For
+`rmw_agnocast`, preload its matching heap hook and use the existing shared
+Buffer checker. For `rmw_cyclonedds_cpp`, use loopback and the Phase 9.23
+endpoint as the CPU checker in rclcpp mode (`ENABLE_AGNOCAST=0`,
+`BENCH_BUFFER=cpu`). Check the producer's mapped component and RMW in
+`/proc/<pid>/maps`; require the sink's 60 ordered, byte-verified frames.
+
+Both configurations delivered all 60 frames. Both producers logged that
+rclcpp selected its local allocator. This verifies portable fallback for
+this dynamic message. The [proposed middleware loan](PLAN.md#proposed-experiment--portable-publisher-loans-for-byte-buffers)
+still needs allocation provenance and zero-copy verification.
