@@ -9911,3 +9911,133 @@ The launcher verified the staged library paths. Live results contained
 stop-filter outputs. MCAP verification found 285 clouds and 825 references.
 Tracker median and p95 were 58.80 and 81.37 ms. This single run checks
 delivery and recording. It has no paired control for latency claims.
+
+### 2026-12-14 — CIE transient-local history limits
+
+Used the Stage E binaries, installed 2.4.1 kmod and hook, standalone
+release-cie overlay and stripped Lyrical Docker environment. Run one
+graph at a time on domain 179. Publish numbered CallbackGroupInfo with
+a matching string before starting a separate rclpy subscriber. Keep
+writers alive, pause 400 ms before spinning and verify the two fields.
+Use the existing Docker and LYRICAL_ROOT settings from the matrix.
+
+    q=build/early/generic/stage-e/history
+    BUFFER_RUNTIME_ONLY=1 bash build/early/generic/option-b/isolated.sh --stripped bash "$q/run.sh" "$q" original '5000 all 300' '5000 all 5000' '5000 5000 5000' '5000 5000 5001'
+    bash experiments/buffer/run-lyrical.sh --stripped python3 "$q/build.py"
+    BUFFER_RUNTIME_ONLY=1 bash build/early/generic/option-b/isolated.sh --stripped bash "$q/run.sh" "$q" candidate 'all all 300' 'all all 5001' 'all 16 5000' '5000 all 5000'
+    bash experiments/buffer/run-lyrical.sh --stripped python3 "$q/build-cpp.py"
+    BUFFER_RUNTIME_ONLY=1 bash build/early/generic/option-b/isolated.sh --stripped bash "$q/cpp.sh" "$q"
+
+Original KeepLast(5000) writer plus KeepAll reader returned only 44–299
+or 4744–4999. Matching KeepLast depths returned 0–4999, then 1–5000
+after one extra publication. In the scratch RMW use native depth 5000
+for transient-local KeepAll endpoints and the same pending reader limit.
+Restrict KeepAll writers to reliable transient-local with no expiry.
+Under the send mutex cancel the loan and throw once sequence reaches
+5000. Relink only endpoints.cpp and reader.cpp using Stage E Release flags.
+
+Candidate recovered 300/300, rejected publication 5001 and retained
+0–4999. A depth 16 reader returned 4984–4999. Original depth 5000
+writer with the new reader also returned all 5000. Unmodified standalone
+CIE create_client_publisher and publish_callback_group_info reproduced
+the limit and replay. Two live C++ writers sending 2500 each recovered
+all 5000. Two sending 3000 each returned only 1000–5999. Installed
+agnocast_ioctl.c selects the newest subscriber-depth entries before
+RMW admission, so that loss bypasses the RMW pending counter. Reliable
+per-reader progress is unavailable to the writer. This is a feasibility
+probe only. General KeepAll, publisher recovery, loaned publish errors,
+expiry and resource budgets need separate work. No production changes.
+
+### Separating native admission from CIE topic history
+
+Parked the native ioctl experiment at 7ebdbe70a on
+experiment/agnocast-native-history. Its native-history README and probe
+describe the QEMU checks. The host driver and library stayed unchanged.
+Resume from 3af78acec on experiment/rosidl-buffer-clean for the RMW trial.
+
+Use the same stripped Lyrical Docker environment as the preceding probe.
+Copy src/rmw_agnocast to build/early/generic/stage-e/history/production/
+in the Stage E workspace. In the build container source the Stage E setup,
+select clang-21 and clang++-21 and build serially with the existing overlay.
+
+    q=build/early/generic/stage-e/history/production
+    source build/early/generic/stage-e/setup.sh
+    export CC=/usr/bin/clang-21 CXX=/usr/bin/clang++-21 RMW_IMPLEMENTATION=rmw_zenoh_cpp
+    colcon --log-base "$q/log" build --paths "$q/rmw_agnocast" --executor sequential --build-base "$q/obj" --install-base "$q/install" --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,defs
+
+In the isolated runtime source Stage E setup again for the hook. The
+contract runner selects the built RMW. Use a fresh writable /tmp.
+
+    cp -r "$q/obj/rmw_agnocast/test" /tmp/contracts
+    ctest --test-dir /tmp/contracts -R '^history$' --repeat until-fail:10 --output-on-failure
+    ctest --test-dir /tmp/contracts --output-on-failure
+
+The first test read a valid status with zero losses before replay arrived.
+Waiting for a positive total fixed the test. Ten history repeats and all
+21 scenarios passed. The new scenario limits history to two, rejects
+volatile, best-effort and expiring writers, exercises typed, serialized
+and loaned overflow and checks late replay across two writers.
+
+Repeat the preceding CIE probe with the new install first on LD_LIBRARY_PATH.
+Pause the late reader for one second and collect message_lost total_count.
+The unmodified CIE publisher failed explicitly on write 5001. Two writers
+of 3000 each now replayed IDs 0–4999 and reported 1000 losses. Setting
+RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT=6000 in the test processes recovered
+all 6000 in order. A KeepLast(16) reader still saw only 4984–4999 from
+5000 writes. The existing KeepLast(5000) workaround also replayed all 5000
+to the new transient-local KeepAll reader.
+
+The reader uses UINT32_MAX as the native scan depth so admission sees every
+retained entry. The RMW queue remains bounded. Large replay scans can be
+expensive. This sample budget cannot guarantee pool capacity, recover
+upstream evictions or provide volatile writer backpressure. A full writer
+cannot reuse slots while its retained history is owed to late readers.
+
+### Portable dynamic byte Buffer publisher loans, standalone 25fd3ab
+
+Applied the Bazel integrator's standalone patch in an isolated clone.
+Check the entire reservation against the process's writable Agnocast pool
+before recording its address and capacity. Copy when the payload occupies
+less than half of that capacity to avoid retaining an oversized vector.
+This threshold is an engineering choice. Keep reservations charged across
+publication and cancellation, including backend conversion and destruction
+outside the writer bookkeeping mutex. Keep the 8 MiB budget per writer.
+
+For the Lyrical Docker check use the Stage E build-tests.sh recipe with
+d=build/early/generic/portable-loans.Toisjj3b and copy agnocast_buffer,
+agnocastlib and rmw_agnocast from the candidate into that directory.
+Run the guarded stripped build serially with Clang 21 Release. In the
+isolated runtime source release-path and the candidate testinstall overlay,
+select rmw_agnocast, put both candidate library directories first and use
+the packaged 2.4.1 AGNOCAST_HOOK. Copy the agnocastlib CTestTestfile.cmake
+to /tmp/ipc and the RMW test directory from testobj to /tmp/contracts.
+
+    LD_PRELOAD="$AGNOCAST_HOOK" ctest --test-dir /tmp/ipc --output-on-failure
+    ctest --test-dir /tmp/contracts --output-on-failure
+    ctest --test-dir /tmp/contracts -R '^buffer_' --repeat until-fail:10 --output-on-failure
+
+Passed IPC, 23/23 RMW scenarios and 50/50 additional Buffer runs.
+A disposable probe recompiled endpoints.cpp with a single bad_alloc
+before reserve inside the shared scope for 524288 bytes. Verify the
+borrow counter is zero in the catch, the second image has no speculative
+capacity and arrives intact, and images 3–8 use their original addresses
+in a second process. Passed after waiting for the memory guard. No fault
+code in the standalone diff. No timing claims or Universe rerun.
+
+### Adopt local pool checks and dynamic publisher loans
+
+Experiment 29bd37b23 brings the bounded history prerequisite to the
+standalone baseline. The pool query now matches paulsohn/agnocast
+18b64c45. Both paths record the writable mapping during initialization
+and reject inherited pool addresses in a forked child. Repeated the
+serial Release build and the IPC and full RMW commands above after
+alignment. IPC and all 23 RMW cases passed. Compared the built sources
+and both Git package trees directly. Experiment 73db8746c and standalone
+6f6cd10 contain the same agnocastlib and rmw_agnocast.
+
+The [publisher loan benchmark](../rmw-agnocast/standalone/publisher-loans/README.md)
+includes preparation time and checks addresses in another process.
+All 4,800 images passed. Fixed-size images benefited at median. The
+alternating sizes lost about 7% in pooled total median and 8% in p95.
+Keep ordinary publication and the local allocation fallback available.
+These are two-process results, without a Universe pipeline replay.
