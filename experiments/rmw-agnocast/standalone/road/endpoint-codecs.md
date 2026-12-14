@@ -168,3 +168,105 @@ of failures in normal operation. Keep publication on hold. Next capture
 per-sensor receipt and timeout decisions in the synchronizer and repeat
 fine-grid pairs under comparable load. No experimental switch, injected
 delay or queue change was added to either middleware package.
+
+## Collector trace and independent sensor delay
+
+Use the same single-binary harness under `codec-ab-629a9d6/sync`. Add
+wall-clock timestamps to the sync library at each sensor callback, collector
+insertion, timer reset, timeout, completion and handoff to publish_clouds.
+Record sensor stamp, topic, collector address and number of clouds. A handoff
+can still be suppressed by the node's late-message policy. Use these traces
+for diagnosis only. All latency comparisons below use the untraced synchronizer.
+
+Delay the top publication at group 30 in a 50-group coarse replay. With
+naive matching and 80 ms timeout the 20 ms control passed with caching
+off and on. With 110 ms skew the timers fired 80.09 and 80.10 ms after
+reset, respectively. Both handed off two sides, then matched top 30 with
+sides 31. This reproduces the mixed payload from the failed run without
+requiring a duplicate RMW delivery. It does not identify the cause of the
+original sensor delay.
+
+The first probe slept inside a single producer loop and blocked group 31.
+For the independent probe, publish top 30 on a delayed thread. Send sides
+31 on schedule and join the thread before sending top 31 to preserve order
+within the top stream. Run each combination once with caching on. Advanced
+matching uses three zero offsets and 2 ms noise windows because this fixture
+assigns the same stamp to all three clouds. The acceptance check requires
+all three payloads for every stamp and complete tracker and bag coverage.
+
+| Matching | Timeout | Blocked producer | Independent top delay |
+| --- | ---: | --- | --- |
+| Naive | 80 ms | Mixed | Mixed |
+| Advanced | 80 ms | Partial | Partial |
+| Naive | 150 ms | 50/50 passed | Mixed |
+| Advanced | 150 ms | 50/50 passed | 50/50 passed |
+
+With independent skew and 150 ms naive matching, sides 31 arrived about
+89 ms after sides 30. Top 30 arrived at 112 ms and joined the newer group.
+Top 31 then joined the older group. Neither collector timed out. The naive
+policy minimizes arrival-time distance among collectors missing that topic.
+Advanced matching selected the correct collectors by stamp. At 80 ms it
+could still only deliver a partial first cloud before top 30 arrived.
+Use timestamp matching to test overlapping groups and choose a wait budget
+independently. A longer wait can defer output and the synthetic offsets
+are not a vehicle calibration. Keep ordinary replay settings unchanged.
+
+## Fine-grid repeats with host monitoring
+
+Keep the untraced synchronizer, 80 ms naive policy, original cluster probe
+and the same RMW switch. Under `codec-ab-629a9d6`, run `matched/run.py` for
+pairs 3 and 4, then `prepared/run.py` for pairs 5 and 6. Each row replays
+the same 285 groups in a fresh graph. Use both orders within each protocol.
+Start below 81°C and with at least 5 GiB available. Sample host CPU time,
+Tctl and available memory every half second. Other cores approximate the
+mean busy CPUs outside the graph by subtracting graph CPU time from host
+busy time over the first-to-last input interval. The sampling windows
+differ slightly. These are observed laptop conditions, not isolated CPUs.
+
+For pairs 3 and 4, start the original timer before filling the three input
+clouds. For pairs 5 and 6, prepare one group ahead and sleep until its
+scheduled stamp. Record preparation separately. In the latter two pairs
+the last column of latency starts at scheduled release, excluding input
+preparation. Compare like protocols only. Each latency is median/p95 in
+ms across all frames. Tracker from publish starts before publishing the
+first sensor. Input to callback starts just before publishing to the cluster.
+
+| Run | View | Copy | Input to callback | Cluster work | Tracker from publish | Tracker from start | CPU s | Other cores | Mean °C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| on-fine-3 | 4.67/6.91 | 4.84/7.34 | 0.14/0.27 | 38.58/58.03 | 55.62/77.64 | 58.24/80.27 | 19.96 | 0.56 | 82.0 |
+| off-fine-3 | 4.80/7.65 | 5.02/8.01 | 0.15/0.27 | 38.67/58.30 | 56.27/79.00 | 57.18/79.82 | 20.01 | 0.43 | 82.9 |
+| off-fine-4 | 4.74/7.40 | 5.00/7.68 | 0.16/0.30 | 38.69/57.98 | 56.08/79.31 | 57.08/79.91 | 20.14 | 0.47 | 83.1 |
+| on-fine-4 | 4.76/7.18 | 4.91/7.74 | 0.15/0.25 | 38.72/58.79 | 56.00/79.23 | 57.09/80.20 | 20.12 | 0.47 | 83.4 |
+| off-fine-5 | 4.97/8.56 | 5.22/8.77 | 0.16/0.31 | 39.00/58.94 | 56.93/80.84 | 56.99/80.90 | 20.96 | 0.53 | 84.6 |
+| on-fine-5 | 4.91/7.72 | 5.18/8.25 | 0.15/0.28 | 39.01/58.82 | 57.00/78.64 | 57.06/78.70 | 20.34 | 0.46 | 85.0 |
+| on-fine-6 | 4.94/7.90 | 5.21/8.31 | 0.15/0.28 | 38.85/58.29 | 56.93/78.29 | 56.99/78.35 | 20.45 | 0.48 | 84.4 |
+| off-fine-6 | 5.12/7.69 | 5.34/8.04 | 0.16/0.30 | 38.91/58.63 | 56.96/80.76 | 57.03/80.83 | 20.58 | 0.45 | 84.9 |
+
+All 2,280 groups in these eight runs passed the live checks, tracking and
+MCAP readback. All 1,140 prepared groups were ready before their target
+stamps. Actual publish calls started 0.06/0.08 ms after the target in
+each prepared run. Host load and temperature were similar within each
+prepared pair. No codec or executor settings changed between protocols.
+
+In ordinary fine pairs 1–4, total tracker p95 rose by 1.15, 0.51, 0.45 and
+0.30 ms with early selection. Starting at publication, the corresponding
+changes were +1.29, +0.72, −1.36 and −0.08 ms. The start boundary matters.
+For example, in pair 3 median preparation time rose from 0.67 to 2.93 ms.
+Preparation includes allocation and file reads. It is part of application
+latency even though it precedes publication.
+
+With preparation moved ahead, tracker p95 from publication fell by 2.20
+and 2.47 ms. The median changed by less than 0.08 ms in either direction.
+Shared-view p95 moved in opposite directions. These small paired samples
+do not establish a universal speedup or equivalence. The large original
+tail increase did not follow codec selection under controlled replay.
+
+### Decision
+
+Retain the codec candidate on the strength of its focused benefit and
+the absence of a repeatable large transport slowdown. Report the small
+ordinary total p95 increase alongside the prepared controls. The prior
+untraced loss and skew have plausible, independently reproducible pipeline
+mechanisms, but their original triggers remain unknown. Do not claim a
+loss-free production pipeline or silently relax the replay criteria.
+Track synchronization and queue budgets separately from the RMW change.
