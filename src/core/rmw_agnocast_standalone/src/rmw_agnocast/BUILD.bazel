@@ -53,7 +53,7 @@ ament_index(
     deps = [":res_rmw_typesupport"],
 )
 
-exports_files(["test/run.py"])
+exports_files(["test/run.py", "test/buffer_c_typesupport.py"])
 
 
 # Keep original probes and the failure-injection header inside this module.
@@ -104,7 +104,7 @@ _PROBE_MESSAGES = {
             "@" + msg + "//:cc" for msg in messages
         ] + {
             "reader_failure": [":test_headers"],
-            "buffer": ["@agnocast_buffer"],
+            "buffer": ["@agnocast_buffer", "@rmw//:rmw_library"],
             "buffer_ipc": ["@agnocast_buffer", "@agnocast_transport//:agnocast_library"],
         }.get(probe, []),
     )

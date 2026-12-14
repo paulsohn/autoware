@@ -39923,3 +39923,39 @@ In the timestamped run caching improved both communication hops in every
 worker pair. The residual worker medians were about 63 µs above native on
 each hop. Prioritize language-correct endpoint codec selection in the RMW;
 the experiment does not establish a need to change crop processing.
+
+### Phase 9.24.4 — Resolve generated codecs when a Buffer endpoint is created
+
+Start from standalone `8dd5131`. After resolving introspection and identifying
+a Buffer wire type, resolve the generated codec for the application message
+language. Reuse it for the native representation when the handles coincide.
+For a C endpoint with a separately loaded native C++ representation, resolve
+each independently and retain the existing native type-support library owner.
+If selection fails, retain the original handle so an operation requiring CDR
+can retry. Direct generated Fast RTPS handles supply their callbacks without
+another dispatch lookup. The change needs no application or environment switch.
+
+The 24 standalone scenarios, pub/sub, gateway routes and preloaded Python
+long-topic test passed on native x86-64 for the draft. Its separate rclpy
+image test used the same Python preload wrapper as the long-topic test.
+The publisher and both typed
+and serialized subscribers round-tripped a sensor image with string metadata
+and a nonempty byte sequence.
+
+Across six order-balanced rounds, stock and draft medians were 636.8 and
+514.7 µs, with a 407.7 µs native control. All 1,080 frames verified. The
+draft improved the median in all six pairs and reached 1.262×/0.946× native
+median/p95. The median target remains open.
+[Protocol and frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/worker-codecs.md#endpoint-implementation-with-default-workers).
+
+Standalone revision `629a9d6` incorporates the identical three implementation
+files. Its original `buffer_roundtrip` scenario now counts generated codec
+lookups and exercises recovery after an initially missing codec. Its new
+`buffer_c_typesupport` scenario relays images through a C++ process and
+recreates Python endpoints three times. Register the upstream script as a
+sibling runfile of `test/run.py`, supply the rclpy and sensor_msgs runtime
+dependencies, and run it through the existing contracts target. This replaces
+the draft's Python-only test. All 25 scenarios passed on native x86-64 with
+the host Agnocast driver, including codec lookup recovery and the C/C++ relay.
+Pub/sub, gateway routes and the preloaded Python long-topic check also passed
+with fresh test results. The latency figures above are from the draft run.

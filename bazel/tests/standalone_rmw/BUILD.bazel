@@ -13,7 +13,12 @@ py_test(
     timeout = "long",
     srcs = ["contracts.py"],
     args = ["$(rootpath " + label + ")" for label in _INPUTS],
-    data = _INPUTS + ["@rmw_agnocast_standalone//:runtime"],
+    data = _INPUTS + [
+        "@rmw_agnocast_standalone//:runtime",
+        "@rmw_agnocast_standalone//:test/buffer_c_typesupport.py",
+        "@sensor_msgs//:ament_package",
+    ],
+    deps = ["@rclpy", "@sensor_msgs//:py"],
     tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
 )
 

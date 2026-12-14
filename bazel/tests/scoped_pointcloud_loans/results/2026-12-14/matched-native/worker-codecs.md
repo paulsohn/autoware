@@ -86,3 +86,22 @@ type-support lifetime. The fixture explicitly selects the C++ codec. To
 investigate the residual gap, split both hops at publish completion, receiver
 wake-up, and take completion. These timestamps alone cannot assign the
 remaining time to transport, scheduling, or deserialization.
+
+## Endpoint implementation with default workers
+
+Compare stock `8dd5131` against the draft that resolves the generated C or
+C++ codec during Buffer endpoint construction. Use the same portable loans,
+shared-view crop, ordinary receiver workers and stock transport in both
+standalone arms. Replace only the RMW shared library. Clear the fixture codec
+and polling switches. Run all six permutations of native, stock and draft
+with the same warm-up and verification procedure as above.
+
+| Implementation | Median (µs) | p95 (µs) | Median / native | p95 / native | Rounds meeting both limits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native Agnocast | 407.7 | 719.9 | 1.000 | 1.000 | 6/6 |
+| Stock standalone | 636.8 | 1000.7 | 1.562 | 1.390 | 0/6 |
+| Draft standalone | 514.7 | 680.9 | 1.262 | 0.946 | 2/6 |
+
+The draft improved median latency in all six paired rounds. The pooled median
+was 25.5 µs above the 1.20× target. All 1,080 frames passed.
+[Per-frame latencies](endpoint-codecs.csv).

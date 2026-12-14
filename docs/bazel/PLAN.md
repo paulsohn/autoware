@@ -4248,7 +4248,7 @@ pipeline. Selecting a wrapper default requires separate workload evidence.
 
 ## Phase 9.24 — Standalone Agnocast middleware (in progress)
 
-Use standalone revision `8dd51310912473916d565eaa88095170654b2211`
+Use standalone revision `629a9d6b4e34f90b28fed556b73cd1ffe2773ff0`
 at the native application boundary. ROS nodes use rcl/rclcpp executors over
 rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
 together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
