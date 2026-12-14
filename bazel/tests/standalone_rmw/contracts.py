@@ -16,7 +16,7 @@ SCENARIOS = {
     "reader_failure": ["background_error", "background_bad_alloc", "direct_error", "direct_bad_alloc"],
     "rosout": ["rosout"],
     "service": ["concurrent_clients"],
-    "topic": ["topic_copy", "topic_loan", "topic_batch", "topic_domain"],
+    "topic": ["topic_copy", "topic_loan", "topic_batch", "topic_domain", "topic_long"],
 }
 
 if __name__ == "__main__":

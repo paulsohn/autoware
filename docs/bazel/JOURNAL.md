@@ -39892,3 +39892,14 @@ p95. With direct polling and experimental codec caching it reached
 producer separately delivered 60 verified frames on each middleware.
 Default median latency remains above the 1.20× target.
 [Adopted revision results and frames](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/portable-writer.md#adopted-upstream-publisher-loans).
+
+The subsequent subtree pull to `8dd51310912473916d565eaa88095170654b2211`
+adopted upstream's long-route hashing and language-specific serializer
+selection. Resolve the overlap in `serialization.cpp` with the upstream
+implementation, which also prevents a C++ dispatch handle from falling back
+to a C codec. Comparing the two Git trees leaves only Bazel files and the
+heap-hook Cargo.lock. Register upstream's `topic_long` in the Bazel contract
+runner. It publishes to one of two 232-byte names differing only in their
+last byte and checks the other subscriber stays isolated. All 24 native
+standalone RMW scenarios, pub/sub, gateway routes and the Python long-topic
+test passed uncached. The latency measurements above are from `6f6cd10`.
