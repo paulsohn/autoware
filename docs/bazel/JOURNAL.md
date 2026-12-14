@@ -39754,3 +39754,12 @@ of the mean difference, output delivery +0.110 ms, and the crop callback
 take calls had median durations of 0.094 and 0.071 ms. Measure writer payload
 materialization separately before choosing a transport change.
 [Build targets, timing procedures, per-frame measurements and interpretation](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/README.md).
+
+Time the 512 KiB input payload loop in a temporary standalone RMW build and
+alternate it with the production RMW while keeping the outer probes fixed.
+All 720 frames verified. Materializing the payload in the writer pool took
+30.41 µs at median and 59.18 µs at p95, accounting for 33.1% of aggregate
+publish time. The largest input publish interval preceded the first writer
+timestamp (39.65 µs median). A follow-up can separate metadata preparation
+and serialization there. The native latency gate remains open.
+[Probe, control and per-frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/README.md#cost-of-copying-the-512-kib-input-into-the-writer-pool).

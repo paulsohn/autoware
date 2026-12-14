@@ -105,3 +105,44 @@ prefix per group. The probe records successful calls on `/input`, saving
 two files to the 60 ordered, verified callback samples; check each take
 returns by callback entry and all five signed intervals sum to the observed
 input duration. [Per-frame RCL measurements](input.csv).
+
+## Cost of copying the 512 KiB input into the writer pool
+
+In six alternating pairs, run the standalone RCL and crop probes with either
+the production RMW or a copy carrying four timestamps in `Writer::publish_bytes`.
+Every group verified all 60 frames. Exclude the first ten per group as above.
+The extra writer probe covers a single 524,288-byte Buffer. Each writer sample
+fell within the corresponding publisher process's successful `rcl_publish`
+call. [Frame-level timings in nanoseconds](writer.csv).
+
+| Traced input publish interval | Median (µs) | p95 (µs) | Mean (µs) |
+| --- | ---: | ---: | ---: |
+| RCL entry to first writer timestamp | 39.65 | 71.91 | 44.20 |
+| Loan, frame construction and metadata setup before payload loop | 7.16 | 13.47 | 7.79 |
+| Materialize and insert the payload vector | 30.41 | 59.18 | 34.52 |
+| Send the completed frame | 12.54 | 22.65 | 13.66 |
+| Final writer timestamp to RCL return | 1.06 | 2.46 | 4.18 |
+| Entire rcl_publish | 93.32 | 178.00 | 104.35 |
+
+The payload loop includes destination allocation, copying and vector insertion.
+It accounted for 33.1% of summed publish time and 4.6% of summed end-to-end
+time in the 300 steady-state traced frames. Per-group copy medians ranged from
+26.18 to 39.04 µs. The production RMW control had a 98.52 µs publish median and
+661.15 µs end-to-end median, compared with 93.32 and 698.27 µs with writer
+timestamps. These between-run differences limit precision. The timed operation
+alone is small relative to the earlier 170 µs median reduction needed to meet
+the native reference. The largest publish interval precedes the first writer
+timestamp. On this path `rmw_publish` prepares message metadata and serializes
+it before calling the writer; their individual contributions remain unmeasured.
+
+To repeat, copy the standalone RMW module to a temporary directory and apply
+[the timing diff](writer-timing.diff) there with `patch -p1`. Build
+`@rmw_agnocast_standalone//:rmw_agnocast` using the standalone fixture configs,
+`--override_module=rmw_agnocast_standalone=/absolute/path/to/copy` and
+`--sandbox_add_mount_pair=/absolute/path/to/copy`. Make a second frozen
+standalone runfiles tree and replace only its `_main/lib/librmw_agnocast.so`
+(use a fresh inode if the trees share hard links). Repeat the RCL timing run,
+alternating these two trees and setting `CROP_WRITER_TRACE` to a fresh absolute
+filename for each group. Check the publisher's mapped RMW against the selected
+file. Join the 60 chronological timestamp rows by frame and verify that the five
+intervals sum to the RCL call duration on every traced frame.

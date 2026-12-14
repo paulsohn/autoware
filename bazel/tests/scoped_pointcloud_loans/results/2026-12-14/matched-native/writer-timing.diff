@@ -1,0 +1,45 @@
+--- a/src/endpoints.cpp
++++ b/src/endpoints.cpp
+@@ -1 +1,5 @@
++#include <array>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
+ #include "endpoints.hpp"
+@@ -254,2 +258,7 @@
+ {
++  using Clock = std::chrono::system_clock;
++  const auto * trace_file = std::getenv("CROP_WRITER_TRACE");
++  const bool trace = trace_file && fields.size() == 1 && fields[0]->size() == 524288;
++  Clock::time_point entry, copy_start, copy_end, sent;
++  if (trace) entry = Clock::now();
+   auto loan = publisher.borrow_loaned_message(wire_size() + sizeof(SampleHeader));
+@@ -260,3 +269,5 @@
+     frame->payloads.reserve(fields.size());
++    if (trace) copy_start = Clock::now();
+     for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
++    if (trace) copy_end = Clock::now();
+   } catch (...) {
+@@ -266,2 +277,22 @@
+   send(std::move(loan));
++  if (trace) {
++    sent = Clock::now();
++    // One input writer thread per process in this fixture.
++    static thread_local std::array<std::array<long long, 4>, 60> rows;
++    static thread_local size_t count = 0;
++    auto ns = [](auto t) {
++      return std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count();
++    };
++    if (count < rows.size()) {
++      rows[count++] = {ns(entry), ns(copy_start), ns(copy_end), ns(sent)};
++      if (count == rows.size()) {
++        FILE * stream = std::fopen(trace_file, "wx");
++        if (!stream) std::abort();
++        for (const auto & row : rows) {
++          std::fprintf(stream, "%lld,%lld,%lld,%lld\n", row[0], row[1], row[2], row[3]);
++        }
++        if (std::fclose(stream)) std::abort();
++      }
++    }
++  }
+ }
