@@ -4266,13 +4266,13 @@ the middleware subtree. Same-host communication uses the RMW directly.
 | 9.24.1 (complete, native x86_64) | Build the matched transport, heap hook, Buffer API and RMW. Pass the original IPC test and all 20 serial middleware scenarios on the real driver. Inspect loader selection and ordinary talker/listener behavior. |
 | 9.24.2 | Migrate direct node/executor and wrapper consumers onto ROS APIs, beginning with a sensing chain. Verify original module suites, payloads and shutdown. |
 | 9.24.3 | Select standalone middleware in product launchers, shell and deployment entrypoints. Qualify hook startup and remove the old wrapper toggle and bridge composition after migrating their consumers. |
-| 9.24.4 | Qualify CLI, services, actions, recording, headless Core, sensing and packaged execution. Compare the new Buffer pipeline with the recorded 9.23 workload. Cross-build and native device checks have separate evidence. |
+| 9.24.4 (complete, native x86_64) | Qualify CLI, services, actions, recording, headless Core, sensing and packaged execution. Compare the new Buffer pipeline with the recorded 9.23 workload. Cross-build and native device checks have separate evidence. |
 
 The native sensing gate has exercised managed TF on both RMWs and the
 standalone point-cloud suite, including long ROS topic names and repeated
 component teardown. For the headless Core gate, budget inotify instances for
 the 30 expected nodes, the observer and other processes owned by the host
-user. The [native qualification journal](JOURNAL.md#phase-9244--native-headless-core-qualification-in-progress)
+user. The [native qualification journal](JOURNAL.md#phase-9244--native-headless-core-qualification)
 records the capacity probe and successful behavior and shutdown checks against
 the extracted native bundle.
 

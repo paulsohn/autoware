@@ -433,7 +433,7 @@ and selects the middleware chosen at build time. The standalone RMW bundle
 includes its heap hook and needs a host with the matching loaded Agnocast
 driver and accessible `/dev/agnocast`. Allow enough per-user inotify instances
 for simultaneous graph queries by the product nodes and verification peer.
-See the [native capacity check](../JOURNAL.md#phase-9244--native-headless-core-qualification-in-progress). Select `--config=cyclonedds` when
+See the [native capacity check](../JOURNAL.md#phase-9244--native-headless-core-qualification). Select `--config=cyclonedds` when
 building both archives for the DDS variant.
 Supply writable HOME/ROS_LOG_DIR state separately from the read-only application.
 This headless product runs on CPU.

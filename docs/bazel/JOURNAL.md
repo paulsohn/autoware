@@ -39568,7 +39568,7 @@ Module version was 2.4.1 and vermagic matched 7.0.0-44-generic.
 The host kernel disables KUnit and GCOV, so driver-internal KUnit tests were
 outside this check.
 
-### Phase 9.24.4 — Native headless Core qualification (in progress)
+### Phase 9.24.4 — Native headless Core qualification
 
 The existing headless launch test checks 30 named nodes, then uses its own ROS
 peer to exercise map, planning, control and API behavior and clean shutdown.
@@ -39637,7 +39637,10 @@ verification archives passed `//bazel/tests:core_bundle_structure_test`. Extract
 the two archives separately and invoking `runtime/verify` reproduced the host
 capacity failure after reboot: only 26 inotify instances were available under
 the limit of 128 and multiple nodes reported “cannot watch local graph”.
-The final native behavior and shutdown rerun requires restored capacity.
+Restoring `fs.inotify.max_user_instances=256` and running the same extracted
+archives with a fresh writable `TEST_TMPDIR` passed both
+`test_all_groups_maps_parameters_relay_and_api` and `test_exit_codes`.
+The verifier exited with status zero. No archive rebuild was needed.
 
 ### Phase 9.24.4 — Index the interfaces used by API and EKF launch observers
 
