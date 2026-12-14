@@ -174,6 +174,11 @@ Endpoint::Endpoint(
     }
     members = static_cast<const MessageMembers *>(intro->data);
     cdr_wire = has_buffer(*members);
+    if (cdr_wire) {
+      application_ts = buffer_codec_support(ts);
+      // C applications can have a distinct C++ representation owned by library.
+      native_ts = native_ts == ts ? application_ts : buffer_codec_support(native_ts);
+    }
     type = std::string(members->message_namespace_) + "/" + members->message_name_;
     for (auto pos = type.find("::"); pos != std::string::npos; pos = type.find("::"))
       type.replace(pos, 2, "/");

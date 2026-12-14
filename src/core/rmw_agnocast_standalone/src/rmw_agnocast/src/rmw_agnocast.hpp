@@ -19,6 +19,9 @@
 namespace rmw_agnocast
 {
 inline constexpr char id[] = "rmw_agnocast";
+/// Resolve a generated Buffer endpoint's CDR handle while its type support is loaded.
+const rosidl_message_type_support_t * buffer_codec_support(const rosidl_message_type_support_t * ts);
+
 /// Check that a handle is initialized and belongs to this RMW.
 template <class Handle>
 rmw_ret_t check_initialized_handle(const Handle * handle)
