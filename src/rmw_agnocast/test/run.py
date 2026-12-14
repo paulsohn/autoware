@@ -75,10 +75,16 @@ def run(probe, case, library_dir):
                 other = (int(env.get("ROS_DOMAIN_ID", "0")) + 1) % 101
                 isolated = start("isolated", name, ROS_DOMAIN_ID=str(other))
                 marker("listening")
+            elif case == "topic_long":
+                # Both routes exceed the kernel limit and differ only at the last byte.
+                prefix = name.ljust(231, "x")
+                name = prefix + "a"
+                isolated = start("isolated", prefix + "b")
+                marker("listening")
             reader = start("reader", name)
             check(start("writer", name))
             check(reader)
-            if case == "topic_domain":
+            if case in ("topic_domain", "topic_long"):
                 check(isolated)
         elif case == "concurrent_clients":
             server = start("server", name)
