@@ -39631,3 +39631,12 @@ The standalone middleware contract runner also passed with the bounded-history
 scenario enabled, and the long-topic regression passed independently. These
 results cover native x86_64. The wider application fixture migration remains
 a checkpoint pending verification of the remaining package tests.
+
+### Phase 9.24.4 — Index the interfaces used by API and EKF launch observers
+
+Run `//bazel/tests:core_api_launch_test` and `//bazel/tests:ekf_localizer_launch_test`
+with the standalone Python runner. Both observers could import their Python
+message classes, but endpoint creation failed at RMW lookup for
+`autoware_adapi_v1_msgs` and `nav_msgs`, respectively. Add the ament indexes
+of their directly consumed message and service packages to each test's data.
+Both launch tests passed in the native batch.

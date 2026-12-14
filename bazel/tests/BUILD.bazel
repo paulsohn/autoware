@@ -465,6 +465,9 @@ launch_test(
     name = "ekf_localizer_launch_test",
     src = "@autoware_ekf_localizer//:test/utils/test_ekf_localizer_launch.py",
     data = [
+        "@geometry_msgs//:ament_index",
+        "@nav_msgs//:ament_index",
+        "@std_srvs//:ament_index",
         "@autoware_agnocast_wrapper//:ament_package",
         "@autoware_ekf_localizer//:ament_index",
     ],
@@ -1357,6 +1360,11 @@ launch_test(
     name = "core_api_launch_test",
     src = "api/test_launch.py",
     data = [
+        "@autoware_adapi_v1_msgs//:ament_index",
+        "@autoware_adapi_version_msgs//:ament_index",
+        "@autoware_localization_msgs//:ament_index",
+        "@autoware_planning_msgs//:ament_index",
+        "@geometry_msgs//:ament_index",
         "@autoware_core_api//:ament_index",
         "@rclcpp_components//:ament_index",
     ],
