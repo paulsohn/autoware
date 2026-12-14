@@ -1,0 +1,87 @@
+--- a/src/rmw.cpp
++++ b/src/rmw.cpp
+@@ -7,2 +7,6 @@
+ #include <optional>
++#include <array>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
+ 
+@@ -10,2 +14,10 @@
+ #include <rmw/get_network_flow_endpoints.h>
++
++thread_local long long * crop_reader_times = nullptr;
++void crop_reader_mark(int i)
++{
++  if (crop_reader_times)
++    crop_reader_times[i] = std::chrono::duration_cast<std::chrono::nanoseconds>(
++      std::chrono::system_clock::now().time_since_epoch()).count();
++}
+ 
+@@ -148,3 +160,5 @@
+   bytes.buffer_length = bytes.buffer_capacity = frame.cdr.size();
++  crop_reader_mark(3);
+   auto ret = rmw_deserialize(&bytes, reader.native_ts, msg);
++  crop_reader_mark(6);
+   if (ret != RMW_RET_OK || frame.payloads.empty()) return ret;
+@@ -154,2 +168,3 @@
+   auto owner = borrow ? reader.transport.retain(loan) : nullptr;
++  crop_reader_mark(7);
+   for (size_t i = 0; i < fields.size(); ++i) {
+@@ -163,2 +178,8 @@
+     }
++  }
++  crop_reader_mark(8);
++  if (crop_reader_times) {
++    crop_reader_times[10] = frame.cdr.size();
++    crop_reader_times[11] = frame.payloads.size() == 1 ? frame.payloads[0].size() : 0;
++    crop_reader_times[12] = bool(owner);
+   }
+@@ -459,5 +480,33 @@
+   auto & r = *static_cast<Reader *>(sub->data);
++  const char * path = std::getenv("CROP_READER_TRACE");
++  std::array<long long, 13> row{};
++  if (path && r.topic == "/input") crop_reader_times = row.data();
++  crop_reader_mark(0);
+   r.before_take();
+-  std::lock_guard lock(r.context->mutex);
+-  return take_locked(r, msg, loan, taken, info, allocation);
++  crop_reader_mark(1);
++  rmw_ret_t result;
++  {
++    std::lock_guard lock(r.context->mutex);
++    crop_reader_mark(2);
++    result = take_locked(r, msg, loan, taken, info, allocation);
++  }
++  crop_reader_mark(9);
++  crop_reader_times = nullptr;
++  if (row[0] && result == RMW_RET_OK && *taken) {
++    static thread_local std::array<decltype(row), 60> rows;
++    static thread_local size_t count = 0;
++    if (count < rows.size()) {
++      rows[count++] = row;
++      if (count == rows.size()) {
++        FILE * stream = std::fopen(path, "wx");
++        if (!stream) std::abort();
++        for (const auto & r : rows) {
++          for (size_t i = 0; i < r.size(); ++i)
++            std::fprintf(stream, "%lld%c", r[i], i+1 == r.size() ? '\n' : ',');
++        }
++        if (std::fclose(stream)) std::abort();
++      }
++    }
++  }
++  return result;
+ }
+--- a/src/serialization.cpp
++++ b/src/serialization.cpp
+@@ -60,2 +60,3 @@
+ }
++extern void crop_reader_mark(int);
+ /// Deserialize a ROS message.
+@@ -67,3 +68,5 @@
+   try {
++    crop_reader_mark(4);
+     auto cb = codec(ts);
++    crop_reader_mark(5);
+     if (!cb) return RMW_RET_UNSUPPORTED;

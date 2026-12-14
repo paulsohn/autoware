@@ -1,0 +1,10 @@
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -11,2 +11,7 @@
+ {
++  if (std::getenv("CROP_READER_CACHE") && !rpc && cdr_wire && !library && topic == "/input") {
++    auto selected = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_cpp");
++    if (!selected) throw std::runtime_error("fixture reader codec unavailable");
++    native_ts = selected;
++  }
+   configure_deadline(false);

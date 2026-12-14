@@ -150,3 +150,7 @@ intervals sum to the RCL call duration on every traced frame.
 The [metadata and codec experiment](metadata.md) separates metadata construction
 from CDR serialization and tests selecting the input writer's generated type
 support at construction.
+
+The [reader experiment](reader.md) measures decoder lookup and CPU payload
+assignment during input take, then checks reader-only and combined input-edge
+type-support selection against fresh native controls.

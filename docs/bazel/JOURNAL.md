@@ -39775,3 +39775,15 @@ frames passed; cached standalone reached 1.671× native median and 1.752× p95.
 This isolates a writer cost, while the overall latency target remains open.
 No production middleware policy was selected.
 [Probe and replay details, frame records and caveats](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/metadata.md).
+
+Time the input reader on the production CPU subscription. In six paired
+diagnostic runs the 512 KiB CPU assignment cost 36.90 µs median. Selecting
+the decoder handle at subscription construction reduced lookup from 26.02 to
+0.67 µs and successful RCL take from 81.13 to 55.96 µs. The take median
+fell in every pair. Rebuild without timers and rotate each candidate against
+ordinary standalone and native. Reader-only selection measured 1.661×/1.447×
+native median/p95. Selecting both ends of the input edge measured
+1.610×/1.312× against its own native control. All 2,880 frames passed
+across the three experiments. These fixture-only changes leave the output
+edge open for a separate comparison. The latency gate remains open.
+[Reader procedure, timing changes and frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/reader.md).
