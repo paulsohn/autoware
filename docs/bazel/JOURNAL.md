@@ -39496,3 +39496,18 @@ test_thread_configurator_node, together with cuda_blackboard's
 test_start_worker_thread. All three passed. Before this correction the worker
 terminated the process after publication. The receiving test checks the
 resolved node/topic name and a positive thread ID on the public CIE topic.
+
+### Phase 9.24.2 — CUDA blackboard with the standalone CIE
+
+Use cie_thread_configurator from the executor repository in the blackboard's
+build declarations. When a process uses rmw_agnocast, its async publisher
+announces the worker on /cie_thread_configurator/non_ros_thread_info. The
+compound name uses the ROS node and resolved topic, just as the scheduler
+configuration expects. Other middleware uses an ordinary worker thread.
+Adapt the original worker test to receive the public ROS message. Run the
+same publisher suites under the selected profile, eliminating duplicate test
+targets controlled by the old environment switch.
+
+Build and run @cuda_blackboard//:unit_tests on native x86_64 with the GPU,
+kernel device and final-process allocator. The mailbox, worker announcement,
+publisher and asynchronous publisher test executables all passed.
