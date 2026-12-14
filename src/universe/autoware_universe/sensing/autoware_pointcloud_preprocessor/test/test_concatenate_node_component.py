@@ -320,6 +320,15 @@ class TestConcatenateNode(unittest.TestCase):
         self.msg_buffer = []
         self.twist_publisher, self.pointcloud_publishers = self.create_pub_sub()
 
+        # The component loads asynchronously. A best-effort sample sent before
+        # its subscriptions match cannot be recovered by the test.
+        inputs = [self.twist_publisher, *self.pointcloud_publishers.values()]
+        deadline = time.monotonic() + 10.0
+        while not all(publisher.get_subscription_count() for publisher in inputs):
+            if time.monotonic() >= deadline:
+                self.fail("Concatenator subscriptions did not match all test inputs")
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+
     def tearDown(self):
         self.node.destroy_node()
 

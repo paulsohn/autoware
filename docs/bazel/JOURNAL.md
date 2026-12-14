@@ -39511,3 +39511,17 @@ targets controlled by the old environment switch.
 Build and run @cuda_blackboard//:unit_tests on native x86_64 with the GPU,
 kernel device and final-process allocator. The mailbox, worker announcement,
 publisher and asynchronous publisher test executables all passed.
+
+### Phase 9.24.2 — Match all inputs before the concatenator fixture publishes
+
+The original launch test starts before the container finishes loading its
+component. With native Agnocast, the first normal-input case received no
+concatenated frame; another run received six instead of nine points. The
+fixture published best-effort inputs before all of their subscriptions had
+matched. Wait in setup for the twist publisher and every LiDAR publisher to
+report a subscriber. Bound the wait and preserve the original inter-scan
+delays, expected point coordinates, timeout cases and payload tolerances.
+
+Run //bazel/tests:pointcloud_concatenate_component_test with the native Python
+runner and --runs_per_test=2. Both complete launch-test runs passed in 11.6 s
+on native x86_64. No emulator-specific timing setting is involved.
