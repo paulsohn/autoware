@@ -12,7 +12,7 @@ SCENARIOS = {
     "buffer_ipc": ["buffer_ipc", "buffer_pressure"],
     "deadline": ["deadline"],
     "poll": ["poll_default", "poll_events"],
-    "qos_contract": ["topics", "best_available", "lease"],
+    "qos_contract": ["topics", "history", "best_available", "lease"],
     "reader_failure": ["background_error", "background_bad_alloc", "direct_error", "direct_bad_alloc"],
     "rosout": ["rosout"],
     "service": ["concurrent_clients"],

@@ -49,7 +49,7 @@ register_ament_resource(
 ament_index(
     name = "runtime",
     export_name = "rmw_agnocast",
-    libraries = [":rmw_agnocast"],
+    libraries = [":rmw_agnocast", "@agnocast_transport//:agnocast"],
     deps = [":res_rmw_typesupport"],
 )
 
