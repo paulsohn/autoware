@@ -4276,6 +4276,18 @@ user. The [native qualification journal](JOURNAL.md#phase-9244--native-headless-
 records the capacity probe and successful behavior and shutdown checks against
 the extracted native bundle.
 
+### Deferred task — Agnocast driver for a pinned OS image
+
+- [ ] When a deployment owns a pinned kernel, add an OS build target for
+  `agnocast.ko`. Keep the existing Agnocast Makefile and Kbuild source list.
+  The root selects the target kernel release, architecture, configured build
+  tree, symbol versions and toolchain. Pass the target release as `KVERSION`
+  so a cross-build uses the deployment kernel. Package the module with the OS,
+  boot that kernel, load the module and run the transport IPC test through
+  `/dev/agnocast`. Developer machines continue to use DKMS after kernel updates.
+  The application bundle depends on the driver’s userspace ABI.
+  [Native driver build evidence](JOURNAL.md#phase-924--source-the-allocator-and-kernel-driver-from-the-middleware-subtree).
+
 <a id="phase-10-frozen-cache"></a>
 
 ## Phase 10 — Frozen baseline cache and upstream-change builds (proposed)
