@@ -39652,3 +39652,16 @@ keep the partial client conditional on the parameter reply. The whole-cloud
 and partial-service probes both returned the expected 5 m fitted height.
 The original `test_map_height_fitter_fit` and `test_map_height_fitter_kernel`
 targets passed with the native C++ runner.
+
+### Phase 9.24.4 — Handle shutdown during executor construction
+
+Run `//bazel/tests:map_projection_standalone_test` with the standalone Python
+runner. The loader publishes its projection from its constructor. Receiving it
+can trigger the peer's SIGINT while CIE is still creating its internal parameter
+services. The child aborted when rclcpp reported an invalid context. In the
+generated main, handle an executor-construction RCLError as a successful exit
+when shutdown has invalidated the context. Propagate the exception with a live
+context. Projection publication and clean exit passed, as did the wrapper's
+unit, launch, middleware-selection and constructor/shutdown suites. All 13
+map, localization, planning and API application fixtures in this batch passed
+uncached with standalone rmw_agnocast on native x86_64.

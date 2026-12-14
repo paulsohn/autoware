@@ -107,10 +107,18 @@ int main(int argc, char * argv[])
 
   {
     std::unique_ptr<rclcpp::Executor> executor;
-    if (std::strcmp(middleware, "rmw_agnocast") == 0) {
-      executor = std::make_unique<@_AWR_native_executor_type@>();
-    } else {
-      executor = std::make_unique<@_AWR_ros2_executor_type@>();
+    try {
+      if (std::strcmp(middleware, "rmw_agnocast") == 0) {
+        executor = std::make_unique<@_AWR_native_executor_type@>();
+      } else {
+        executor = std::make_unique<@_AWR_ros2_executor_type@>();
+      }
+    } catch (const rclcpp::exceptions::RCLError &) {
+      // SIGINT may invalidate the context while the executor creates its internal node.
+      if (!rclcpp::ok()) {
+        return 0;
+      }
+      throw;
     }
     auto node_base = node_instance.get_node_base_interface();
     executor->add_node(node_base);
