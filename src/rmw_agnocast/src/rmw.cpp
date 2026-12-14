@@ -598,11 +598,17 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
   std::lock_guard lock(w.mutex);
   auto it = w.borrowed.find(msg);
   if (it == w.borrowed.end()) return RMW_RET_INVALID_ARGUMENT;
-  if (publish)
-    w.send(std::move(it->second));
-  else
-    w.cancel(std::move(it->second));
-  w.borrowed.erase(it);
+  // Publishing transfers ownership even when admission fails.
+  auto loan = w.borrowed.extract(it);
+  try {
+    if (publish)
+      w.send(std::move(loan.mapped()));
+    else
+      w.cancel(std::move(loan.mapped()));
+  } catch (const std::exception & e) {
+    RMW_SET_ERROR_MSG(e.what());
+    return RMW_RET_ERROR;
+  }
   return RMW_RET_OK;
 }
 /// Publish a loaned ROS message.

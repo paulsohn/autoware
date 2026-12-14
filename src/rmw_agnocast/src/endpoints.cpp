@@ -9,6 +9,9 @@
 #include <sys/random.h>
 
 #include <algorithm>
+#include <charconv>
+#include <cstdlib>
+#include <string_view>
 #include <filesystem>
 
 namespace rmw_agnocast::endpoints
@@ -16,6 +19,19 @@ namespace rmw_agnocast::endpoints
 namespace
 {
 using namespace rosidl_typesupport_introspection_cpp;
+
+/// Read the per-endpoint sample budget once. Zero would disable native reception.
+uint32_t transient_history_limit()
+{
+  const char * value = std::getenv("RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT");
+  if (!value) return 5000;
+  const auto end = value + std::string_view(value).size();
+  uint32_t limit{};
+  const auto result = std::from_chars(value, end, limit);
+  if (result.ec != std::errc{} || result.ptr != end || !limit)
+    throw std::invalid_argument("RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT must be a positive uint32");
+  return limit;
+}
 
 /// Resolve the generated C++ layout for C clients. The endpoint must keep the library
 /// loaded while it uses the returned handle and its introspection callbacks.
@@ -146,6 +162,9 @@ Endpoint::Endpoint(
   }
   resolve_defaults(qos);
   if (const char * error = validate_endpoint_qos(qos, rpc)) throw std::runtime_error(error);
+  if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL)
+    history_limit = qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ?
+      transient_history_limit() : 256;
   const bool timed_rpc = rpc && (deadline_ns(qos.deadline) != INT64_MAX ||
                                  deadline_ns(qos.liveliness_lease_duration) != INT64_MAX);
   if (qos.avoid_ros_namespace_conventions || timed_rpc) {
@@ -186,9 +205,15 @@ rmw_qos_profile_t Endpoint::transport_qos(bool reader) const
 {
   auto native = qos;
   if (qos.history == RMW_QOS_POLICY_HISTORY_KEEP_ALL) {
-    if (!reader) throw std::invalid_argument("native publishers require KeepLast history");
+    const bool durable = qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL;
+    if (!reader && (!durable || qos.reliability != RMW_QOS_POLICY_RELIABILITY_RELIABLE ||
+                    deadline_ns(qos.lifespan) != INT64_MAX))
+      throw std::invalid_argument(
+        "KEEP_ALL publishers require reliable transient-local QoS with no expiry");
     native.history = RMW_QOS_POLICY_HISTORY_KEEP_LAST;
-    native.depth = keep_all_sample_limit;
+    // The driver selects the newest entries across writers. Let Reader::admit see
+    // every retained sample so it can keep the oldest and report excess replay.
+    native.depth = reader && durable ? UINT32_MAX : history_limit;
   }
   native.avoid_ros_namespace_conventions = false;  // Already applied to the route.
   native.liveliness_lease_duration = {};  // Native automatic liveliness has no lease timer.
@@ -242,15 +267,18 @@ void Writer::destroy(void * p)
 
 void Writer::cancel(agnocast::ipc_shared_ptr<void> && loan)
 {
-  publisher.cancel_message(std::move(loan), [this](void * p) {
-    members->fini_function(p);
-    ::operator delete(p);
-  });
+  publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
 }
 
 void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
 {
   std::lock_guard lock(send_mutex);
+  // Under the same lock as sequence assignment, refuse the next write before
+  // native KEEP_LAST can evict a sample still owed to a future late joiner.
+  if (history_limit && sequence >= history_limit) {
+    cancel(std::move(loan));
+    throw std::runtime_error("KEEP_ALL publisher exhausted RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT");
+  }
   SampleHeader header{};
   std::memcpy(header.gid, gid.data, sizeof(header.gid));
   header.offered_deadline = deadline_period;

@@ -349,7 +349,13 @@ Use the same `rmw_agnocast_gateway` executable for Cyclone DDS (`rmw_cyclonedds_
 
 ### API and QoS limits when migrating from Cyclone DDS
 
-For ordinary topic publishers and subscriptions, use `KEEP_LAST` with the depth your application needs. A `KEEP_ALL` subscription retains up to 256 unread samples across its native routes. Once full, it reports `MESSAGE_LOST` for additional samples until the reader frees space. Publishers requesting `KEEP_ALL` are unsupported. Ordinary topic endpoints support automatic liveliness with a default or infinite lease. For a persistent recording, use the local rosbag2 recorder in step 6. Its subscription must keep up with the stream.
+Use `KEEP_LAST` for rolling topic histories. The experimental `KEEP_ALL` publisher supports reliable, transient-local topics with default or infinite lifespan, such as CIE callback group announcements. Services and clients still require `KEEP_LAST`.
+
+- Each `KEEP_ALL` publisher retains up to 5,000 samples for its lifetime. Further writes fail explicitly. Draining a reader cannot free that history because future subscribers can still request it.
+- Each transient-local `KEEP_ALL` subscription queues up to 5,000 unread samples across all matched writers. A volatile one queues up to 256. When the queue fills, the reader keeps the oldest pending samples and reports new arrivals it rejects via `MESSAGE_LOST`. Taking messages frees reader slots. Samples already evicted at a `KEEP_LAST` writer cannot be recovered.
+- To change the transient-local budget, set `RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT` to a positive 32-bit sample count before starting the process. For example, a late subscriber to two writers with 3,000 samples each needs a budget of at least 6,000 to queue the full replay. Account for payload size and available shared memory when picking this value. The limit counts samples and reserves no memory.
+
+Ordinary topic endpoints support automatic liveliness with a default or infinite lease. For a persistent recording, use the local rosbag2 recorder in step 6. Its subscription must keep up with the stream.
 
 Five low-level calls return `RMW_RET_UNSUPPORTED` in both this middleware and the Lyrical Cyclone DDS build used for the rehearsal. They are the DynamicData calls `rmw_take_dynamic_message`, `rmw_take_dynamic_message_with_info` and `rmw_serialization_support_init`, and the publisher preallocation calls `rmw_init_publisher_allocation` and `rmw_fini_publisher_allocation`. Ordinary typed subscriptions, serialized rosbag2 recording, and gateway discovery using installed message types work independently of these calls.
 
