@@ -1,0 +1,188 @@
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/endpoints.cpp
+@@ -15,6 +15,30 @@
+ #include <string_view>
+ #include <filesystem>
+ 
++
++namespace {
++using ProbeBuffer = rosidl::Buffer<uint8_t>;
++struct ProbeSlot { ProbeBuffer * buffer{}; const uint8_t * data{}; bool armed{}; bool sent{}; };
++thread_local ProbeSlot slot;
++}
++extern "C" __attribute__((visibility("default"))) void probe_pool_resize(void * ptr, size_t size) {
++  auto & buffer = *static_cast<ProbeBuffer *>(ptr);
++  if (buffer.capacity() || !size) throw std::runtime_error("probe requires fresh owned allocation");
++  agnocast::increment_borrowed_publisher_num();
++  try { buffer.resize(size); }
++  catch (...) { agnocast::decrement_borrowed_publisher_num(); throw; }
++  agnocast::decrement_borrowed_publisher_num();
++  slot = {&buffer, buffer.data(), false, false};
++}
++extern "C" __attribute__((visibility("default"))) void probe_arm(void * ptr) {
++  if (slot.buffer != ptr || slot.buffer->data()!=slot.data || !slot.data)
++    throw std::runtime_error("owned allocation changed before publish");
++  slot.armed = true;
++}
++extern "C" __attribute__((visibility("default"))) void probe_finish() {
++  if (!slot.sent) throw std::runtime_error("owned payload transfer was bypassed");
++  slot = {};
++}
+ namespace rmw_agnocast::endpoints
+ {
+ namespace
+@@ -258,7 +282,17 @@
+     frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
+     // Allocate every payload inside the active publisher pool.
+     frame->payloads.reserve(fields.size());
+-    for (const auto * field : fields) frame->payloads.push_back(field->to_vector());
++    for (const auto * field : fields) {
++      if (slot.armed && slot.buffer == field) {
++        auto & owned = static_cast<std::vector<uint8_t> &>(*slot.buffer);
++        frame->payloads.push_back(std::move(owned));
++        if (frame->payloads.back().data() != slot.data) throw std::runtime_error("transfer copied");
++        slot.armed = false;
++        slot.sent = true;
++      } else {
++        frame->payloads.push_back(field->to_vector());
++      }
++    }
+   } catch (...) {
+     publisher.cancel_message(std::move(loan), [this](void * p) { destroy(p); });
+     throw;
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/crop_box_filter/crop_box_filter_node.cpp
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/crop_box_filter/crop_box_filter_node.cpp
+@@ -49,6 +49,32 @@
+  *
+  */
+ 
++
++#include <dlfcn.h>
++#include <cstdlib>
++#include <stdexcept>
++namespace crop_probe {
++inline void * symbol(const char * name) {
++  static auto * handle = dlopen("librmw_agnocast.so", RTLD_NOLOAD | RTLD_NOW);
++  auto * address = handle ? dlsym(handle, name) : nullptr;
++  if (!address) throw std::runtime_error(name);
++  return address;
++}
++inline bool enabled() { return std::getenv("BENCH_DONATE") != nullptr; }
++template<class B> void resize(B & buffer, size_t n) {
++  if (!enabled()) { buffer.resize(n); return; }
++  static auto fn = reinterpret_cast<void(*)(void *, size_t)>(symbol("probe_pool_resize"));
++  fn(&buffer, n);
++}
++template<class B, class F> void owned_publish(B & buffer, F send) {
++  if (!enabled()) { send(); return; }
++  static auto arm = reinterpret_cast<void(*)(void *)>(symbol("probe_arm"));
++  static auto finish = reinterpret_cast<void(*)()>(symbol("probe_finish"));
++  arm(&buffer);
++  send();
++  finish();
++}
++}
+ #include "autoware/pointcloud_preprocessor/crop_box_filter/crop_box_filter_node.hpp"
+ 
+ #include "autoware/pointcloud_preprocessor/diagnostics/crop_box_diagnostics.hpp"
+@@ -147,7 +173,7 @@
+   if (view && !owner) throw std::runtime_error("expected shared crop input");
+   const auto input_size = view ? owner->size() : input->data.size();
+   const auto * input_data = view ? owner->data() : input->data.data();
+-  output.data.resize(input_size);
++  crop_probe::resize(output.data, input_size);
+   size_t output_size = 0;
+ 
+   int skipped_count = 0;
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
+@@ -49,6 +49,32 @@
+  *
+  */
+ 
++
++#include <dlfcn.h>
++#include <cstdlib>
++#include <stdexcept>
++namespace crop_probe {
++inline void * symbol(const char * name) {
++  static auto * handle = dlopen("librmw_agnocast.so", RTLD_NOLOAD | RTLD_NOW);
++  auto * address = handle ? dlsym(handle, name) : nullptr;
++  if (!address) throw std::runtime_error(name);
++  return address;
++}
++inline bool enabled() { return std::getenv("BENCH_DONATE") != nullptr; }
++template<class B> void resize(B & buffer, size_t n) {
++  if (!enabled()) { buffer.resize(n); return; }
++  static auto fn = reinterpret_cast<void(*)(void *, size_t)>(symbol("probe_pool_resize"));
++  fn(&buffer, n);
++}
++template<class B, class F> void owned_publish(B & buffer, F send) {
++  if (!enabled()) { send(); return; }
++  static auto arm = reinterpret_cast<void(*)(void *)>(symbol("probe_arm"));
++  static auto finish = reinterpret_cast<void(*)()>(symbol("probe_finish"));
++  arm(&buffer);
++  send();
++  finish();
++}
++}
+ #include "autoware/pointcloud_preprocessor/filter.hpp"
+ 
+ #include "autoware/pointcloud_preprocessor/utility/memory.hpp"
+@@ -500,7 +526,7 @@
+   if (!convert_output_costly(output)) return;
+ 
+   output->header.stamp = cloud->header.stamp;
+-  pub_output_->publish(std::move(output));
++  crop_probe::owned_publish(output->data, [&]{ pub_output_->publish(std::move(output)); });
+   published_time_publisher_->publish_if_subscribed(pub_output_, cloud->header.stamp);
+ }
+ 
+--- a/bazel/tests/scoped_pointcloud_loans/endpoint.cpp
++++ b/bazel/tests/scoped_pointcloud_loans/endpoint.cpp
+@@ -1,3 +1,29 @@
++
++#include <dlfcn.h>
++#include <cstdlib>
++#include <stdexcept>
++namespace crop_probe {
++inline void * symbol(const char * name) {
++  static auto * handle = dlopen("librmw_agnocast.so", RTLD_NOLOAD | RTLD_NOW);
++  auto * address = handle ? dlsym(handle, name) : nullptr;
++  if (!address) throw std::runtime_error(name);
++  return address;
++}
++inline bool enabled() { return std::getenv("BENCH_DONATE") != nullptr; }
++template<class B> void resize(B & buffer, size_t n) {
++  if (!enabled()) { buffer.resize(n); return; }
++  static auto fn = reinterpret_cast<void(*)(void *, size_t)>(symbol("probe_pool_resize"));
++  fn(&buffer, n);
++}
++template<class B, class F> void owned_publish(B & buffer, F send) {
++  if (!enabled()) { send(); return; }
++  static auto arm = reinterpret_cast<void(*)(void *)>(symbol("probe_arm"));
++  static auto finish = reinterpret_cast<void(*)()>(symbol("probe_finish"));
++  arm(&buffer);
++  send();
++  finish();
++}
++}
+ #include <autoware/agnocast_wrapper/node.hpp>
+ #include <rclcpp_components/register_node_macro.hpp>
+ #include <sensor_msgs/msg/point_cloud2.hpp>
+@@ -66,13 +92,13 @@
+       f.count = 1;
+       msg->fields.push_back(f);
+     }
+-    msg->data.resize(msg->row_step);
++    crop_probe::resize(msg->data, msg->row_step);
+     for (unsigned i = 0; i < points; ++i) {
+       const auto point = sample(i, frame_);
+       std::memcpy(msg->data.data() + i * sizeof(Point), &point, sizeof(Point));
+     }
+     msg->header.stamp = now();
+-    pub_->publish(std::move(msg));
++    crop_probe::owned_publish(msg->data, [&]{ pub_->publish(std::move(msg)); });
+     ++frame_;
+   }
+ 

@@ -39787,3 +39787,18 @@ native median/p95. Selecting both ends of the input edge measured
 across the three experiments. These fixture-only changes leave the output
 edge open for a separate comparison. The latency gate remains open.
 [Reader procedure, timing changes and frame evidence](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/reader.md).
+
+Repeat the comparison with generated C++ codecs selected on both cloud edges
+and have the crop retain the shared input through its last read. Across the
+six-arm rotation, the shared-input variant measured 1.351× native median
+and 0.944× p95. In a disposable prototype, allocate each producer’s CPU
+vector in its Agnocast pool and explicitly transfer the final owned vector
+into the shared frame at publish. Assert pointer identity at transfer and
+require the receiving processes to validate the resulting cloud. With direct
+polling on both receiving topics the prototype measured 1.161×/1.010× native
+median/p95. Six fresh alternating pairs confirmed 1.161×/1.124×, with two
+pairs meeting both limits individually. All 3,840 frames across the three
+comparisons verified. This meets the pooled engineering reference for the
+prototype on this host. Production adoption requires an explicit ownership
+API that also handles ordinary const publication and returned loans.
+[Replay procedure, probe diffs, per-frame timings and resources](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md).

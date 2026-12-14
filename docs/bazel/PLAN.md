@@ -4276,6 +4276,11 @@ user. The [native qualification journal](JOURNAL.md#phase-9244--native-headless-
 records the capacity probe and successful behavior and shutdown checks against
 the extracted native bundle.
 
+The [point-cloud ownership experiment](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md)
+met the pooled 1.20× native median and p95 reference twice with an experimental
+writer ownership transfer and direct receiver polling. Keep production adoption
+separate until the middleware exposes a qualified publisher ownership API.
+
 ### Deferred task — Agnocast driver for a pinned OS image
 
 - [ ] When a deployment owns a pinned kernel, add an OS build target for

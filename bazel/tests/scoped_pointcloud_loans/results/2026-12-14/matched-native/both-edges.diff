@@ -1,0 +1,87 @@
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/reader.cpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/reader.cpp
+@@ -9,6 +9,11 @@
+   const rmw_qos_profile_t & q, const rmw_subscription_options_t & options, bool rpc)
+ : Endpoint(owner, ts, name, q, rpc), context(state(owner->context)), transport(*this)
+ {
++  if (std::getenv("CROP_READER_CACHE") && !rpc && cdr_wire && !library && (topic == "/input" || (std::getenv("BENCH_CACHE_OUTPUT") && topic == "/output"))) {
++    auto selected = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_cpp");
++    if (!selected) throw std::runtime_error("fixture reader codec unavailable");
++    native_ts = selected;
++  }
+   configure_deadline(false);
+   if (cdr_wire && !library && options.acceptable_buffer_backends) {
+     const std::string accepted = options.acceptable_buffer_backends;
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/endpoints.cpp
+@@ -321,6 +321,12 @@
+       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
+     transport_qos())
+ {
++  // Fixture-only switch for the C++ PointCloud2 input writer.
++  if (std::getenv("CROP_CACHE_INPUT_CODEC") && !rpc && cdr_wire && !library && (topic == "/input" || (std::getenv("BENCH_CACHE_OUTPUT") && topic == "/output"))) {
++    auto resolved = get_message_typesupport_handle(ts, "rosidl_typesupport_fastrtps_cpp");
++    if (!resolved) throw std::runtime_error("input writer codec unavailable");
++    application_ts = resolved;
++  }
+   configure_deadline(true);
+   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
+     throw std::runtime_error("native publisher ID unavailable");
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/BUILD.bazel
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/BUILD.bazel
+@@ -284,6 +284,7 @@
+         "src/pointcloud_densifier/occupancy_grid.cpp",
+     ],
+     deps = [
++        "@agnocast_buffer",
+         ":headers",
+         ":pointcloud_preprocessor_filter_base",
+         ":faster_voxel_grid_downsample_filter",
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/MODULE.bazel
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/MODULE.bazel
+@@ -1,4 +1,6 @@
+ module(name = "autoware_pointcloud_preprocessor", version = "0.0.0")
++
++bazel_dep(name = "agnocast_buffer")
+ 
+ bazel_dep(name = "autoware_agnocast_wrapper", version = "0.0.0")
+ bazel_dep(name = "autoware_internal_debug_msgs", version = "0.0.0")
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
+@@ -186,8 +186,11 @@
+     // CAN'T use auto-type here.
+     std::function<void(const PointCloud2ConstPtr)> cb =
+       std::bind(callback, this, std::placeholders::_1, PointIndicesConstPtr());
++    rclcpp::SubscriptionOptions options;
++    if (filter_name == "CropBoxFilter" && std::getenv("BENCH_CROP_VIEW"))
++      options.acceptable_buffer_backends = "agnocast";
+     sub_input_ = this->template create_subscription<PointCloud2>(
+-      "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb);
++      "input", rclcpp::SensorDataQoS().keep_last(max_queue_size_), cb, options);
+   }
+ }
+ 
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/crop_box_filter/crop_box_filter_node.cpp
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/crop_box_filter/crop_box_filter_node.cpp
+@@ -55,6 +55,7 @@
+ #include "autoware/pointcloud_preprocessor/diagnostics/latency_diagnostics.hpp"
+ #include "autoware/pointcloud_preprocessor/diagnostics/pass_rate_diagnostics.hpp"
+ 
++#include <agnocast_buffer/agnocast_buffer.hpp>
+ #include <sensor_msgs/point_cloud2_iterator.hpp>
+ 
+ #include <algorithm>
+@@ -141,8 +142,11 @@
+   int y_offset = input->fields[pcl::getFieldIndex(*input, "y")].offset;
+   int z_offset = input->fields[pcl::getFieldIndex(*input, "z")].offset;
+ 
+-  const auto input_size = input->data.size();
+-  const auto * input_data = input->data.data();
++  const bool view = std::getenv("BENCH_CROP_VIEW");
++  const auto owner = view ? agnocast_buffer::try_share(input->data) : nullptr;
++  if (view && !owner) throw std::runtime_error("expected shared crop input");
++  const auto input_size = view ? owner->size() : input->data.size();
++  const auto * input_data = view ? owner->data() : input->data.data();
+   output.data.resize(input_size);
+   size_t output_size = 0;
+ 

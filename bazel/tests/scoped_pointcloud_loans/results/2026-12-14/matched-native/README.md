@@ -154,3 +154,8 @@ support at construction.
 The [reader experiment](reader.md) measures decoder lookup and CPU payload
 assignment during input take, then checks reader-only and combined input-edge
 type-support selection against fresh native controls.
+
+The [two-edge ownership experiment](ownership.md) isolates the output codec,
+shared crop input, writer payload transfer and receiver polling. The
+transfer-plus-poll prototype met the pooled native-relative target in a
+four-round comparison and a separate six-pair confirmation.
