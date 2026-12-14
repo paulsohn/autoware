@@ -39736,3 +39736,21 @@ end-to-end median fell from 1.544 to 1.305 ms across six alternating pairs.
 Pooled p95 fell from 2.012 to 1.617 ms, with one pair showing a higher p95.
 The host and synthetic cloud size bound this result.
 [Release build details, replay procedure and frame times](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/cyclonedds-cpu/README.md).
+
+### Phase 9.24.4 — Locate the remaining standalone crop latency
+
+Compare native Agnocast at `abf8bea29` with the optimized standalone pipeline
+at `7d99d9e47`. A stale native runfiles tree loaded dependencies overwritten by
+a later Bazel configuration and crashed during RCL initialization. Build each
+revision with its declared profile and freeze the complete dereferenced
+runfiles trees. Alternate six pairs on the same driver and host. All 720
+frames verified. Standalone median/p95 were 0.649/0.902 ms against native
+0.399/0.658 ms, missing the 1.20× reference at 1.625×/1.372×.
+
+Timestamp crop entry and pre-publication in temporary builds of both filters.
+All 720 diagnostic frames verified. Input delivery accounted for +0.194 ms
+of the mean difference, output delivery +0.110 ms, and the crop callback
+−0.039 ms. In another 360 verified standalone frames, the input publish and
+take calls had median durations of 0.094 and 0.071 ms. Measure writer payload
+materialization separately before choosing a transport change.
+[Build targets, timing procedures, per-frame measurements and interpretation](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/README.md).

@@ -1,0 +1,48 @@
+diff --git a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
+index ef7209a6a..3de7f8974 100644
+--- a/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
++++ b/src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor/src/filter.cpp
+@@ -62,6 +62,10 @@
+ #include <string>
+ #include <type_traits>
+ #include <utility>
++#include <array>
++#include <chrono>
++#include <cstdlib>
++#include <fstream>
+ #include <vector>
+ 
+ //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+@@ -424,6 +428,8 @@ template <typename NodeT>
+ void autoware::pointcloud_preprocessor::FilterBase<NodeT>::faster_input_indices_callback(
+   const PointCloud2ConstPtr cloud, const PointIndicesConstPtr indices)
+ {
++  const auto timing_entry = std::chrono::system_clock::now();
++
+   if (
+     !utils::is_data_layout_compatible_with_point_xyzircaedt(*cloud) &&
+     !utils::is_data_layout_compatible_with_point_xyzirc(*cloud)) {
+@@ -497,6 +503,23 @@ void autoware::pointcloud_preprocessor::FilterBase<NodeT>::faster_input_indices_
+   if (!convert_output_costly(output)) return;
+ 
+   output->header.stamp = cloud->header.stamp;
++  const auto timing_send = std::chrono::system_clock::now();
+   pub_output_->publish(std::move(output));
++  // Collect in memory. Write only after the final publish.
++  using namespace std::chrono;
++  static std::array<std::array<int64_t, 3>, 60> timing;
++  static size_t timing_count = 0;
++  if (timing_count < timing.size()) {
++    timing[timing_count++] = {
++      int64_t(cloud->header.stamp.sec) * 1000000000 + cloud->header.stamp.nanosec,
++      duration_cast<nanoseconds>(timing_entry.time_since_epoch()).count(),
++      duration_cast<nanoseconds>(timing_send.time_since_epoch()).count()};
++    if (timing_count == timing.size()) {
++      std::ofstream stream(std::getenv("CROP_TIMING_CSV"));
++      for (const auto & sample : timing) {
++        stream << sample[0] << ',' << sample[1] << ',' << sample[2] << '\n';
++      }
++    }
++  }
+   published_time_publisher_->publish_if_subscribed(pub_output_, cloud->header.stamp);
+ }

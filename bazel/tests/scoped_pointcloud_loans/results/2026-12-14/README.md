@@ -43,3 +43,7 @@ measurement with the original and optimized production component libraries.
 The [Cyclone DDS comparison](cyclonedds-cpu/README.md) measures the same
 loop change with public rclcpp endpoints and Lyrical Release builds of the
 upstream crop component.
+
+The [matched native and standalone comparison](matched-native/README.md)
+repeats the gate with alternating runs and measures the input, crop and output
+intervals separately.
