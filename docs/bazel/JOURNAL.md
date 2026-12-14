@@ -39450,3 +39450,14 @@ Search the active tests and developer instructions for the retired target and
 fixture to verify removal. This deletion needs no middleware rerun. Validate
 the transport and recording separately with the standalone RMW contracts and
 the ROS CLI recording test.
+
+### Phase 9.24.3 — Isolate the Core vehicle's URDF generator
+
+The vehicle launch expands xacro before starting robot_state_publisher.
+The native launcher preloads an allocator that registers each process with the
+host driver. Passing that preload to the xacro bootstrap caused its next exec
+under the same PID to fail with `AGNOCAST_ADD_PROCESS_CMD: Invalid argument`.
+Launch xacro with `env -u LD_PRELOAD`, preserving the robot_state_publisher
+environment and dynamic model and calibration arguments. The relocated
+standalone Core product published the expected sensor-kit description and
+passed the full behavior and shutdown checks from freshly built archives.
