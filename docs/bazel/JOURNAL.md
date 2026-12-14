@@ -39802,3 +39802,10 @@ comparisons verified. This meets the pooled engineering reference for the
 prototype on this host. Production adoption requires an explicit ownership
 API that also handles ordinary const publication and returned loans.
 [Replay procedure, probe diffs, per-frame timings and resources](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md).
+
+Isolate the application's receive-side choice with the ordinary RMW and
+writer binaries. Rotate native, ordinary CPU input and shared crop input in
+all six orders. Verify loaded libraries and all 1,080 frames. Shared input
+reduced pooled median/p95 from 0.674/1.030 ms to 0.644/0.937 ms, still
+1.581×/1.319× native. Only the temporary crop implementation selected the
+backend. [Procedure and frames](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md#receive-only-check-with-the-ordinary-middleware).

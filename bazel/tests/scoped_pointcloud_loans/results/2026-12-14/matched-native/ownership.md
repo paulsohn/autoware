@@ -120,3 +120,25 @@ the same binaries with this switch absent. Keep the source cloud size, crop
 ratio, RMW, reader ownership and correctness checks fixed. Replacing a
 hard-linked file in a snapshot requires a new inode, so copy to a temporary
 file and rename it over the destination.
+
+### Receive-only check with the ordinary middleware
+
+Use the frozen ordinary standalone prefix from the matched build. Replace only
+the crop filter and filter-base libraries with the disposable probe builds.
+Keep the ordinary publisher, sink and RMW. Run all six permutations of native,
+CPU crop and shared-input crop. Clear all codec, polling and writer probe
+switches in every child. Only the shared-input crop sets `BENCH_CROP_VIEW=1`.
+It requires a retained Agnocast owner on every input. In both standalone arms,
+check the mapped RMW and component libraries in each process. Use the same
+warmup, byte checks and statistics as above.
+
+| Pipeline | Median (ms) | p95 (ms) |
+| --- | ---: | ---: |
+| Native Agnocast | 0.407 | 0.711 |
+| Standalone, CPU crop input | 0.674 | 1.030 |
+| Standalone, shared crop input | 0.644 | 0.937 |
+
+All 1,080 frames verified. Accepting shared input reduced pooled median
+by 30.5 µs and p95 by 93.2 µs. The shared-input path measured 1.581× native
+median and 1.319× native p95. This isolates the application’s receive-side
+choice with the existing Buffer transport. [Frame records](receive-only.csv).
