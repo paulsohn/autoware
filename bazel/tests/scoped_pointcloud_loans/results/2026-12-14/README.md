@@ -36,3 +36,10 @@ specific middleware or executor operation would require a matched experiment.
 
 A [same-binary crop input comparison](crop-input/README.md) isolates the effect
 of Buffer access in the crop loop and the incremental effect of shared delivery.
+
+The [production CPU-loop comparison](production-cpu/README.md) repeats the
+measurement with the original and optimized production component libraries.
+
+The [Cyclone DDS comparison](cyclonedds-cpu/README.md) measures the same
+loop change with public rclcpp endpoints and Lyrical Release builds of the
+upstream crop component.

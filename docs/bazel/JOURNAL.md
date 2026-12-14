@@ -39708,3 +39708,31 @@ Pooled median latency fell from 0.902 to 0.638 to 0.599 ms. The larger measured
 effect comes from changing the input scan. The remaining writer and scheduling
 costs have no separate timing in this experiment.
 [Replay procedure, test-only diff and raw measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/crop-input/README.md).
+
+### Phase 9.24.4 — Cache CPU point-cloud input access in the production crop
+
+In `CropBoxFilterComponent::faster_filter`, obtain the const byte pointer and
+size once from the input cloud before scanning the points. Use those values
+for the input loads, crop loop bound and initial output size. The input cloud
+owns the bytes throughout the callback. This implementation uses the existing
+CPU subscription and leaves output allocation and publication intact.
+
+Build the original and changed production filter libraries with the same
+configuration. In six alternating pairs, check the mapped crop library in
+each process and verify every output frame. Pooled median fell from 0.930
+to 0.666 ms and p95 from 1.199 to 0.908 ms; both fell in all six pairs.
+All 720 frames passed. See the [procedure, frame times and resource records](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/production-cpu/README.md).
+
+On native x86_64, all 20 regression targets passed with standalone Agnocast
+and again with Cyclone DDS: the 16 original package C++ tests, the filter
+behavior and fast-voxel companions, and the point-cloud comparison and
+concatenator launch tests. The filter behavior fixture exercised direct,
+exact-time and approximate-time input subscriptions.
+
+Repeat the production comparison against upstream Autoware Universe on Lyrical
+with public rclcpp endpoints and Cyclone DDS over loopback. Verify the selected
+crop library and RMW from the running processes. All 720 frames passed. Pooled
+end-to-end median fell from 1.544 to 1.305 ms across six alternating pairs.
+Pooled p95 fell from 2.012 to 1.617 ms, with one pair showing a higher p95.
+The host and synthetic cloud size bound this result.
+[Release build details, replay procedure and frame times](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/cyclonedds-cpu/README.md).

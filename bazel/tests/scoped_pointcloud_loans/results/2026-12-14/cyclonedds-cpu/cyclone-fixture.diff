@@ -1,0 +1,109 @@
+--- a/endpoint.cpp
++++ b/endpoint.cpp
+@@ -1,8 +1,6 @@
+-#include <autoware/agnocast_wrapper/node.hpp>
+-#include <rclcpp_components/register_node_macro.hpp>
+ #include <sensor_msgs/msg/point_cloud2.hpp>
+ 
+-#include <agnocast_buffer/agnocast_buffer.hpp>
++#include <rclcpp/rclcpp.hpp>
+ 
+ 
+ #include <array>
+@@ -29,7 +27,7 @@
+     static_cast<uint16_t>(index)};
+ }
+ 
+-class Endpoint : public autoware::agnocast_wrapper::Node {
++class Endpoint : public rclcpp::Node {
+ public:
+   explicit Endpoint(const rclcpp::NodeOptions &options)
+   : Node(std::string("bench_") + std::getenv("BENCH_ROLE"), options) {
+@@ -39,17 +37,15 @@
+     } else {
+       csv_.open(std::getenv("BENCH_CSV"));
+       if (!csv_) throw std::runtime_error("could not open sample log");
+-      rclcpp::SubscriptionOptions options;
+-      options.acceptable_buffer_backends = agnocast_buffer::backend;
+-      sub_ = get_rclcpp_node()->create_subscription<Cloud>("output", rclcpp::SensorDataQoS(),
+-        [this](const Cloud &msg) { receive(msg); }, options);
++      sub_ = create_subscription<Cloud>("output", rclcpp::SensorDataQoS(),
++        [this](const Cloud &msg) { receive(msg); });
+     }
+   }
+ 
+ private:
+   void send() {
+     if (frame_ >= frames || !pub_->get_subscription_count()) return;
+-    auto msg = ALLOCATE_OUTPUT_MESSAGE_UNIQUE(pub_);
++    auto msg = std::make_unique<Cloud>();
+     msg->header.frame_id = "base_link";
+     msg->width = points;
+     msg->height = 1;
+@@ -78,10 +74,7 @@
+ 
+   void receive(const Cloud &msg) {
+     const auto latency = (now() - rclcpp::Time(msg.header.stamp)).nanoseconds();
+-    auto owner = agnocast_buffer::try_share(msg.data);
+-    if (!owner) throw std::runtime_error("sink did not receive an Agnocast Buffer view");
+-    const auto &data = *owner;
+-
++    const auto &data = msg.data;
+     if (latency <= 0 || msg.header.frame_id != "base_link" || msg.width != points / 2 ||
+       msg.point_step != sizeof(Point) || msg.height != 1 || msg.fields.size() != 6 ||
+       msg.row_step != msg.width * sizeof(Point) || data.size() != msg.row_step)
+@@ -95,10 +88,10 @@
+   }
+ 
+   unsigned frame_ = 0;
+-  AUTOWARE_PUBLISHER_PTR(Cloud) pub_;
+-  AUTOWARE_SUBSCRIPTION_PTR(Cloud) sub_;
+-  AUTOWARE_TIMER_PTR timer_;
++  rclcpp::Publisher<Cloud>::SharedPtr pub_;
++  rclcpp::Subscription<Cloud>::SharedPtr sub_;
++  rclcpp::TimerBase::SharedPtr timer_;
+   std::ofstream csv_;
+ };
+ }  // namespace benchmark
+-RCLCPP_COMPONENTS_REGISTER_NODE(benchmark::Endpoint)
++int main(int argc, char **argv) { rclcpp::init(argc,argv); rclcpp::spin(std::make_shared<benchmark::Endpoint>(rclcpp::NodeOptions())); rclcpp::shutdown(); }
+--- a/run_case.py
++++ b/run_case.py
+@@ -23,16 +23,13 @@
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('csv', type=Path)
+-    for name in ['endpoint', 'crop', 'params', 'hook']:
++    for name in ['endpoint', 'crop', 'params']:
+         parser.add_argument('--' + name, type=input_path, required=True)
+     args = parser.parse_args()
+     output = args.csv.resolve()
+     if output.exists():
+         raise FileExistsError(output)
+-    prefix = Path(os.environ['RUNFILES_DIR']) / '_main'
+     environment = dict(os.environ)
+-    environment.update(AMENT_PREFIX_PATH=str(prefix), LD_LIBRARY_PATH=str(prefix / 'lib'),
+-                       LD_PRELOAD=str(args.hook), RMW_IMPLEMENTATION='rmw_agnocast')
+     children = []
+     with tempfile.TemporaryDirectory() as temporary:
+         samples = Path(temporary) / 'samples.csv'
+@@ -62,6 +59,10 @@
+                     with samples.open() as stream:
+                         rows = list(csv.reader(stream))
+                     if len(rows) == 60 and [int(row[0]) for row in rows] == list(range(60)):
++                        for child in children:
++                            maps = Path(f'/proc/{child.pid}/maps').read_text()
++                            assert 'librmw_cyclonedds_cpp.so' in maps and 'librmw_agnocast.so' not in maps and 'libagnocast_heaphook' not in maps
++                        assert os.environ['CROP_LIBRARY'] in Path(f'/proc/{children[1].pid}/maps').read_text()
+                         break
+                 time.sleep(0.1)
+             else:
+@@ -87,7 +88,7 @@
+         with output.open('xb') as stream:
+             stream.write(samples.read_bytes())
+     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+-    record = {'mode': 'standalone', 'verified_frames': 60, 'drops': 0,
++    record = {'mode': 'cyclonedds', 'verified_frames': 60, 'drops': 0,
+               'child_user_s': usage.ru_utime, 'child_system_s': usage.ru_stime,
+               'largest_child_maxrss_kib': usage.ru_maxrss}
+     output.with_suffix('.resources.json').write_text(json.dumps(record, indent=2) + '\n')

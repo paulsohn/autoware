@@ -1,0 +1,110 @@
+[
+  {
+    "mode": "original",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.379144,
+    "child_system_s": 0.211198,
+    "largest_child_maxrss_kib": 128288,
+    "pair": 1
+  },
+  {
+    "mode": "optimized",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.38006399999999996,
+    "child_system_s": 0.241443,
+    "largest_child_maxrss_kib": 128348,
+    "pair": 1
+  },
+  {
+    "mode": "original",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.384938,
+    "child_system_s": 0.18695199999999998,
+    "largest_child_maxrss_kib": 128316,
+    "pair": 2
+  },
+  {
+    "mode": "optimized",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.363684,
+    "child_system_s": 0.218631,
+    "largest_child_maxrss_kib": 128880,
+    "pair": 2
+  },
+  {
+    "mode": "original",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.367901,
+    "child_system_s": 0.21265199999999998,
+    "largest_child_maxrss_kib": 127844,
+    "pair": 3
+  },
+  {
+    "mode": "optimized",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.350153,
+    "child_system_s": 0.244803,
+    "largest_child_maxrss_kib": 126596,
+    "pair": 3
+  },
+  {
+    "mode": "original",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.41076399999999996,
+    "child_system_s": 0.24403599999999998,
+    "largest_child_maxrss_kib": 129516,
+    "pair": 4
+  },
+  {
+    "mode": "optimized",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.371004,
+    "child_system_s": 0.229538,
+    "largest_child_maxrss_kib": 128916,
+    "pair": 4
+  },
+  {
+    "mode": "original",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.42893699999999996,
+    "child_system_s": 0.20258099999999998,
+    "largest_child_maxrss_kib": 128896,
+    "pair": 5
+  },
+  {
+    "mode": "optimized",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.31815499999999997,
+    "child_system_s": 0.241439,
+    "largest_child_maxrss_kib": 129404,
+    "pair": 5
+  },
+  {
+    "mode": "original",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.383277,
+    "child_system_s": 0.21076799999999998,
+    "largest_child_maxrss_kib": 124868,
+    "pair": 6
+  },
+  {
+    "mode": "optimized",
+    "verified_frames": 60,
+    "drops": 0,
+    "child_user_s": 0.33466399999999996,
+    "child_system_s": 0.22033699999999998,
+    "largest_child_maxrss_kib": 129156,
+    "pair": 6
+  }
+]
