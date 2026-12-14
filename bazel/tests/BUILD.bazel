@@ -472,6 +472,7 @@ launch_test(
         "@autoware_ekf_localizer//:ament_index",
     ],
     env = {
+        "LD_LIBRARY_PATH": "lib",
         "ROS_DOMAIN_ID": "80",
     },
     precompile = "disabled",
@@ -719,7 +720,7 @@ py_test(
         "@autoware_map_projection_loader//:autoware_map_projection_loader_node",
         "@autoware_map_projection_loader//:test/data/map_projector_info_local_cartesian_utm.yaml",
     ],
-    env = {"ROS_DOMAIN_ID": "92"},
+    env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "92"},
     main = "autoware_map_projection_loader/test_standalone.py",
     precompile = "disabled",
     tags = [
@@ -814,7 +815,7 @@ py_test(
             "@autoware_map_height_fitter//:ament_index",
             "@autoware_map_height_fitter//:autoware_map_height_fitter_node",
         ],
-        env = {"ROS_DOMAIN_ID": "94"},
+        env = {"LD_LIBRARY_PATH": "lib", "ROS_DOMAIN_ID": "94"},
         main = "autoware_map_height_fitter/test_standalone.py",
         precompile = "disabled",
         tags = [

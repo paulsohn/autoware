@@ -39665,3 +39665,11 @@ context. Projection publication and clean exit passed, as did the wrapper's
 unit, launch, middleware-selection and constructor/shutdown suites. All 13
 map, localization, planning and API application fixtures in this batch passed
 uncached with standalone rmw_agnocast on native x86_64.
+
+For the Cyclone DDS comparison, the EKF launch observer, projection observer
+and both height-fitter modes initially failed to load transitive C introspection
+libraries for std_msgs. Their runfiles already contain the libraries. Set
+`LD_LIBRARY_PATH=lib` at test startup, as for the Core API observer. All four
+passed on rerun. The five other targets in the nine-target Cyclone comparison
+passed on the first run (Core API launch, wrapper unit and launch suites, and
+the two original height-fitter tests).
