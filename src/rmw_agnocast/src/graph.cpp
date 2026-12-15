@@ -654,8 +654,6 @@ rmw_ret_t rmw_agnocast::live_service_lease(
   try {
     auto & cache = *state(node->context)->graph_cache;
     auto lock = lock_inventory(cache, node);
-    timespec now;
-    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return RMW_RET_ERROR;
     for (const auto & [filename, row] : cache.records) {
       if (
         row.meta.kind != 'V' || row.name != name || row.meta.hash.version != hash->version ||
@@ -669,6 +667,9 @@ rmw_ret_t rmw_agnocast::live_service_lease(
       // A service renews its lease with futimens without replacing the record.
       auto current = read_record(fs::path(directory(node)) / filename);
       if (!current) continue;
+      // A heartbeat can advance the timestamp during the read.
+      timespec now;
+      if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return RMW_RET_ERROR;
       auto age = std::chrono::seconds(now.tv_sec - current->modified.tv_sec) +
                  std::chrono::nanoseconds(now.tv_nsec - current->modified.tv_nsec);
       if (age.count() >= 0 && age.count() <= deadline_ns(qos.liveliness_lease_duration)) {
