@@ -112,6 +112,11 @@ rmw_ret_t rmw_init(const rmw_init_options_t * o, rmw_context_t * ctx)
   if (o->security_options.enforce_security) return RMW_RET_UNSUPPORTED;
   auto local = std::unique_ptr<Context>(new (std::nothrow) Context);
   if (!local) return RMW_RET_BAD_ALLOC;
+  try {
+    local->graph_cache = make_graph_cache();
+  } catch (const std::bad_alloc &) {
+    return RMW_RET_BAD_ALLOC;
+  }
   auto ret = rmw_init_options_copy(o, &ctx->options);
   if (ret != RMW_RET_OK) return ret;
   if (!join_gateway(*local, domain)) {
@@ -185,13 +190,8 @@ struct LocalNode
   std::string name, ns;
   std::unique_ptr<rmw_guard_condition_t, decltype(&rmw_destroy_guard_condition)> graph;
   Lease lease;
-  GraphCache cache;
   GraphWatch watch;
 };
-rmw_agnocast::GraphCache & rmw_agnocast::graph_cache(const rmw_node_t * node)
-{
-  return static_cast<LocalNode *>(node->data)->cache;
-}
 /// Create a node and return a handle to that node.
 rmw_node_t * rmw_create_node(rmw_context_t * ctx, const char * name, const char * ns)
 {
