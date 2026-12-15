@@ -1,0 +1,93 @@
+[
+  {
+    "trial": "a8",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 6.005,
+    "cloud_ms": 251.54,
+    "pose_ms": 271.07,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14215
+  },
+  {
+    "trial": "b8",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 4.212,
+    "cloud_ms": 249.79,
+    "pose_ms": 267.38,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14329
+  },
+  {
+    "trial": "b9",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 4.293,
+    "cloud_ms": 249.68,
+    "pose_ms": 262.56,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14368
+  },
+  {
+    "trial": "a9",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [
+      "/sensing/lidar/concatenated/pointcloud: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms"
+    ],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 8.599,
+    "cloud_ms": 321.01,
+    "pose_ms": 350.79,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 13637
+  }
+]

@@ -1,0 +1,8 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+cc_binary(
+    name = "check",
+    srcs = ["check.cpp"],
+    dynamic_deps = [":runtime_dynamic_deps"],
+    deps = [":nebula_velodyne_decoders_library"],
+)

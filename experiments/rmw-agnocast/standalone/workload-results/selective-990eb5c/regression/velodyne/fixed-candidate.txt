@@ -1,0 +1,9 @@
+VLS128 fill=0 OK
+VLP16 fill=0 OK
+VLP32 fill=0 OK
+VLS128 fill=255 OK
+VLP16 fill=255 OK
+VLP32 fill=255 OK
+VLS128 fill=165 OK
+VLP16 fill=165 OK
+VLP32 fill=165 OK
