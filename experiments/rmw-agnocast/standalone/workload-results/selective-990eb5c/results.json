@@ -1,0 +1,106 @@
+[
+  {
+    "trial": "a1",
+    "mapped": 71,
+    "functional": true,
+    "violations": [
+      "/sensing/lidar/concatenated/pointcloud: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: maximum_gap_ms"
+    ],
+    "input": 618,
+    "ndt": 0.9808612440191388,
+    "product": 7.0268,
+    "adapi": 0.7456,
+    "monitor": 0.3771,
+    "cloud_container": 1.5903,
+    "cloud_p95_ms": 383.41,
+    "pose_p95_ms": 396.49,
+    "min_available_mib": 14826,
+    "startup_s": 44.3
+  },
+  {
+    "trial": "b1",
+    "mapped": 71,
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 4.3921,
+    "adapi": 0.3933,
+    "monitor": 0.1709,
+    "cloud_container": 1.1379,
+    "cloud_p95_ms": 247.99,
+    "pose_p95_ms": 261.56,
+    "min_available_mib": 15245,
+    "startup_s": 13.8
+  },
+  {
+    "trial": "a2",
+    "mapped": 71,
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 6.0003,
+    "adapi": 0.7049,
+    "monitor": 0.3517,
+    "cloud_container": 1.3596,
+    "cloud_p95_ms": 260.79,
+    "pose_p95_ms": 287.14,
+    "min_available_mib": 15236,
+    "startup_s": 14.2
+  },
+  {
+    "trial": "b2",
+    "mapped": 71,
+    "functional": true,
+    "violations": [
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms"
+    ],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 5.6166,
+    "adapi": 0.5035,
+    "monitor": 0.2123,
+    "cloud_container": 1.456,
+    "cloud_p95_ms": 278.81,
+    "pose_p95_ms": 302.04,
+    "min_available_mib": 15130,
+    "startup_s": 13.4
+  },
+  {
+    "trial": "a3",
+    "mapped": 71,
+    "functional": true,
+    "violations": [
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms"
+    ],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 6.968,
+    "adapi": 0.8197,
+    "monitor": 0.4069,
+    "cloud_container": 1.602,
+    "cloud_p95_ms": 282.87,
+    "pose_p95_ms": 301.59,
+    "min_available_mib": 15152,
+    "startup_s": 16.2
+  },
+  {
+    "trial": "b3",
+    "mapped": 71,
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 4.4535,
+    "adapi": 0.4054,
+    "monitor": 0.1735,
+    "cloud_container": 1.1424,
+    "cloud_p95_ms": 262.6,
+    "pose_p95_ms": 283.0,
+    "min_available_mib": 15002,
+    "startup_s": 13.0
+  }
+]
