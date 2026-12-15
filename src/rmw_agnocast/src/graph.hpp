@@ -27,17 +27,8 @@ rmw_ret_t live_service_lease(
 rmw_ret_t count_compatible(
   const rmw_node_t *, const std::string &, const std::string &, const rmw_qos_profile_t &,
   bool publisher, size_t *);
-struct GraphRecord;
-struct GraphCache
-{
-  std::mutex mutex;
-  int events = -1;
-  std::shared_ptr<const std::vector<GraphRecord>> records;
-  /// Close the descriptor used to detect stale graph snapshots.
-  ~GraphCache();
-};
-/// Return the graph snapshot cache associated with this node.
-GraphCache & graph_cache(const rmw_node_t * node);
+/// All nodes in one context observe the same local domain.
+std::shared_ptr<GraphCache> make_graph_cache();
 struct GraphWatch
 {
   int events = -1, stop = -1;
