@@ -1,0 +1,184 @@
+[
+  {
+    "trial": "a4",
+    "diagnostic": false,
+    "functional": true,
+    "failures": [],
+    "violations": [
+      "/sensing/lidar/concatenated/pointcloud: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms"
+    ],
+    "raw": 618,
+    "coverage": 0.9904306220095693,
+    "product_cores": 7.288,
+    "cloud_ms": 313.23,
+    "pose_ms": 339.61,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14205
+  },
+  {
+    "trial": "b4",
+    "diagnostic": false,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 4.695,
+    "cloud_ms": 258.86,
+    "pose_ms": 279.69,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14813
+  },
+  {
+    "trial": "b5",
+    "diagnostic": false,
+    "functional": false,
+    "failures": [
+      "component_container_mt-9"
+    ],
+    "violations": [
+      "NDT stamp coverage",
+      "/sensing/lidar/concatenated/pointcloud: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: unique rate",
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: p99_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: maximum_gap_ms",
+      "/planning/trajectory: unique rate",
+      "/planning/trajectory: p95_age_ms",
+      "/planning/trajectory: p99_age_ms",
+      "/planning/trajectory: maximum_gap_ms",
+      "/control/trajectory_follower/control_cmd: unique rate",
+      "/control/trajectory_follower/control_cmd: p95_age_ms",
+      "/control/trajectory_follower/control_cmd: p99_age_ms",
+      "/control/trajectory_follower/control_cmd: maximum_gap_ms",
+      "/control/command/control_cmd: unique rate",
+      "/control/command/control_cmd: p95_age_ms",
+      "/control/command/control_cmd: p99_age_ms",
+      "/control/command/control_cmd: maximum_gap_ms",
+      "backlog drain"
+    ],
+    "raw": 618,
+    "coverage": 0.0,
+    "product_cores": 2.013,
+    "cloud_ms": 343.92,
+    "pose_ms": null,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 15814
+  },
+  {
+    "trial": "a5",
+    "diagnostic": false,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 6.57,
+    "cloud_ms": 266.22,
+    "pose_ms": 285.41,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14912
+  },
+  {
+    "trial": "b6",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [
+      "/sensing/lidar/concatenated/pointcloud: p95_age_ms",
+      "/localization/pose_estimator/pose_with_covariance: p95_age_ms"
+    ],
+    "raw": 618,
+    "coverage": 0.9952153110047847,
+    "product_cores": 5.682,
+    "cloud_ms": 312.45,
+    "pose_ms": 340.57,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 13466
+  },
+  {
+    "trial": "a6",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 5.535,
+    "cloud_ms": 251.03,
+    "pose_ms": 267.82,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14150
+  },
+  {
+    "trial": "b7",
+    "diagnostic": true,
+    "functional": true,
+    "failures": [],
+    "violations": [],
+    "raw": 618,
+    "coverage": 1.0,
+    "product_cores": 4.191,
+    "cloud_ms": 249.78,
+    "pose_ms": 264.15,
+    "memory_events": [
+      "low 0",
+      "high 0",
+      "max 0",
+      "oom 0",
+      "oom_kill 0",
+      "oom_group_kill 0",
+      "sock_throttled 0"
+    ],
+    "available_mib": 14234
+  }
+]
