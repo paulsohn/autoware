@@ -72,3 +72,36 @@ context-wide shutdown, event and guard behavior, and support overlapping wait
 sets. A blind notify_one can awaken the wrong executor. Test concurrent
 registration, teardown, missed wakes and multiple readers before repeating
 the guarded replay. Check throughput and stamp coverage alongside CPU.
+
+## Clock diagnostic after cooldown
+
+Repeated the clock diagnostic twice with the same library hash and bag,
+with a control between runs that omitted the preload tracer. All three
+used the same external thread sampler and memory guard. From the Bazel
+checkout, use the retained /tmp/rmw-cpu-1215/paired.sh with Bash and a
+fresh output name. Its default launcher includes clock.so. For the
+control pass /tmp/autoware-9.24.5-jWtT/agnocast.sh as the second argument.
+The original output directories are cool1, cool-control and cool2.
+
+| Trial | Product cores | Observer cores | Cloud p95 ms | Pose p95 ms | NDT coverage | Budget misses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original clock trace | 15.57 | 0.884 | 1123.48 | 292.37 | 52.2% | 11 |
+| First repeat | 8.50 | 0.520 | 301.07 | 333.33 | 100% | 3 |
+| Control | 7.79 | 0.404 | 288.14 | 312.98 | 100% | 1 |
+| Second repeat | 7.10 | 0.417 | 267.96 | 294.21 | 100% | 0 |
+
+All repeats delivered 618/618 raw stamps without cgroup memory events.
+Only the second trace met all budgets. The control missed the pose p95
+limit. Do not use these runs to estimate tracing cost or replace the
+untraced CPU baseline. During the passing trial the one-minute load
+average reached 45, yet /proc/stat deltas over whole one-second intervals
+inside the measurement window averaged 10.3 busy cores out of 32.
+Load average alone cannot identify external work or thermal throttling.
+
+The tracer records per-thread condition wait counters every 100 successful
+/clock takes. Sum the last minus first counter per thread within the clock
+window and divide by total sampled take deltas. On the 20 /adapi threads
+the two ratios were 623164/36000 and 662065/38000 (17.31 and 17.42).
+The 15 component monitor threads measured 10.12 and 10.23. Counts include
+other condition waits on those threads. They support testing selective
+notification but do not identify which wakes were unnecessary.
