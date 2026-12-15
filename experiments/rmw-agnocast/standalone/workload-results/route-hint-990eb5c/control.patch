@@ -1,0 +1,14 @@
+--- a/src/context.cpp
++++ b/src/context.cpp
+@@ -361,7 +361,10 @@
+         auto sub = subs->subscribers[i];
+         if (!sub) continue;
+         auto start = descriptors.size();
+-        hint = subs->subscriber_count == 1 && append_worker_hint(sub, descriptors);
++        static const bool enabled = std::getenv("TEST_HINT") != nullptr;
++        static const bool signal_only = std::getenv("TEST_SIGNAL_ONLY") != nullptr;
++        hint = enabled && subs->subscriber_count == 1 && append_worker_hint(sub, descriptors);
++        if (hint && signal_only) for (auto & d : descriptors) d.fd = -1;
+         if (!hint) append_routes(sub, descriptors);
+         if (descriptors.size() > start) starts.emplace_back(start, sub);
+       }

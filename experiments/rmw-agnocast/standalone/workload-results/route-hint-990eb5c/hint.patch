@@ -1,0 +1,70 @@
+--- a/src/context.cpp
++++ b/src/context.cpp
+@@ -353,6 +353,7 @@
+   };
+   bool awake = true;
+   std::vector<pollfd> descriptors;
++  bool hint = false;
+   std::vector<std::pair<size_t, void *>> starts;
+   try {
+     if (subs)
+@@ -360,7 +361,8 @@
+         auto sub = subs->subscribers[i];
+         if (!sub) continue;
+         auto start = descriptors.size();
+-        append_routes(sub, descriptors);
++        hint = subs->subscriber_count == 1 && append_worker_hint(sub, descriptors);
++        if (!hint) append_routes(sub, descriptors);
+         if (descriptors.size() > start) starts.emplace_back(start, sub);
+       }
+     if (!starts.empty()) {
+@@ -423,7 +425,7 @@
+             while (eventfd_read(fd, &count) < 0 && errno == EINTR) {
+             }
+           }
+-          for (size_t i = 0; i < starts.size(); ++i) {
++          if (!hint) for (size_t i = 0; i < starts.size(); ++i) {
+             size_t stop = i + 1 < starts.size() ? starts[i + 1].first : descriptors.size() - 1;
+             auto first = starts[i].first;
+             acquire_routes(starts[i].second, descriptors.data() + first, stop - first);
+@@ -432,6 +434,14 @@
+         lock.lock();
+         awake = active();
+         if (awake || (timeout && Clock::now() >= end)) break;
++        if (hint && n > 0) {
++          // The worker alone owns admission. Avoid polling a still-readable
++          // route twice if we ran ahead of it or the sample was filtered.
++          ScopedWaiter registration(*s, subs, local.changed);
++          if (timeout) awake = local.changed.wait_until(lock, end, active);
++          else { local.changed.wait(lock, active); awake = true; }
++          break;
++        }
+       }
+     } else if (!active()) {
+       auto & changed = static_cast<LocalWaitSet *>(set)->changed;
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -154,6 +154,13 @@
+
+ using namespace rmw_agnocast::endpoints;
+
++bool rmw_agnocast::append_worker_hint(void * sub, std::vector<pollfd> & descriptors)
++{
++  auto & reader = *static_cast<Reader *>(sub);
++  if (reader.direct) return false;
++  reader.transport.append_routes(descriptors);
++  return true;
++}
+ void rmw_agnocast::append_routes(void * sub, std::vector<pollfd> & descriptors)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+--- a/src/rmw_agnocast.hpp
++++ b/src/rmw_agnocast.hpp
+@@ -105,6 +105,7 @@
+ /// Check subscription readiness with the context mutex held.
+ bool ready(void * subscription);
+ /// Append the native notification descriptors for a directly polled subscription.
++bool append_worker_hint(void * subscription, std::vector<pollfd> & descriptors);
+ void append_routes(void * subscription, std::vector<pollfd> & descriptors);
+ /// Dispatch native input for the routes that poll marked readable.
+ void acquire_routes(void * subscription, const pollfd * descriptors, size_t count);

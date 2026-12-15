@@ -1,0 +1,161 @@
+--- a/src/context.cpp
++++ b/src/context.cpp
+@@ -1,3 +1,4 @@
++#include "stamp.hpp"
+ #include "graph.hpp"
+
+ #include <agnocast/agnocast_utils.hpp>
+@@ -332,6 +333,7 @@
+   auto s = static_cast<Context *>(set->data);
+   std::unique_lock lock(s->mutex);
+   auto active = [&] {
++    trace.push("predicate");
+     if (s->stopped) return true;
+     if (guards)
+       for (size_t i = 0; i < guards->guard_condition_count; ++i)
+@@ -361,7 +363,8 @@
+         auto sub = subs->subscribers[i];
+         if (!sub) continue;
+         auto start = descriptors.size();
+-        hint = subs->subscriber_count == 1 && append_worker_hint(sub, descriptors);
++        static const bool enabled = getenv("TEST_HINT") != nullptr;
++        hint = enabled && subs->subscriber_count == 1 && append_worker_hint(sub, descriptors);
+         if (!hint) append_routes(sub, descriptors);
+         if (descriptors.size() > start) starts.emplace_back(start, sub);
+       }
+@@ -414,6 +417,9 @@
+           RMW_SET_ERROR_MSG("native ppoll failed");
+           return RMW_RET_ERROR;
+         }
++        if (hint && n > 0) {
++          trace.push(descriptors.back().revents ? "signal" : "route");
++        }
+         if (n > 0) {
+           for (auto & d : descriptors)
+             if (d.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+@@ -432,11 +438,13 @@
+           }
+         }
+         lock.lock();
++        trace.push("scan");
+         awake = active();
+         if (awake || (timeout && Clock::now() >= end)) break;
+         if (hint && n > 0) {
+           // The worker alone owns admission. Avoid polling a still-readable
+           // route twice if we ran ahead of it or the sample was filtered.
++          trace.push("retry");
+           ScopedWaiter registration(*s, subs, local.changed);
+           if (timeout) awake = local.changed.wait_until(lock, end, active);
+           else { local.changed.wait(lock, active); awake = true; }
+@@ -480,6 +488,7 @@
+   if (events)
+     for (size_t i = 0; i < events->event_count; ++i)
+       if (!event_ready(events->events[i])) events->events[i] = nullptr;
++  if(awake && subs) for(size_t i=0;i<subs->subscriber_count;++i) if(subs->subscribers[i])trace.push("wait");
+   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;
+ }
+
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -1,3 +1,4 @@
++#include "stamp.hpp"
+ #include "endpoints.hpp"
+
+ #include <agnocast_buffer/agnocast_buffer.hpp>
+@@ -52,6 +53,7 @@
+
+ void Reader::admit(Loan sample)
+ {
++  trace.push("admit");
+   bool rejected = false;
+   {
+     std::lock_guard lock(context->mutex);
+@@ -82,7 +84,9 @@
+     }
+   } else {
+     // RPC handles and event-only wait sets do not list the reader as a subscription.
++    trace.push("notify");
+     context->notify(internal || rejected || deadline ? nullptr : this);
++    trace.push("sent");
+   }
+   if (rejected) {
+     std::lock_guard lock(admission_loss->callback_mutex);
+@@ -93,8 +97,11 @@
+     return;
+   }
+   std::lock_guard callback_lock(callback_mutex);
+-  if (callback)
++  if (callback) {
++    trace.push("event");
+     callback(callback_data, 1);
++    trace.push("queued");
++  }
+   else
+     ++unreported;
+ }
+--- a/src/transport.cpp
++++ b/src/transport.cpp
+@@ -1,3 +1,4 @@
++#include "stamp.hpp"
+ #include "endpoints.hpp"
+
+ #include <agnocast/agnocast_subscription.hpp>
+@@ -67,6 +68,7 @@
+     }
+     // Check shutdown first, even when a busy route is continuously readable.
+     if (descriptors.back().revents) return;
++    trace.push("worker");
+     acquire_ready(descriptors.data(), descriptors.size() - 1);
+   }
+ } catch (...) {
+--- a/src/rmw.cpp
++++ b/src/rmw.cpp
+@@ -1,3 +1,4 @@
++#include "stamp.hpp"
+ #include "endpoints.hpp"
+ #include "serialized_message.hpp"
+
+@@ -433,6 +434,7 @@
+       return RMW_RET_BAD_ALLOC;
+     }
+     *loan = const_cast<void *>(ptr);
++    trace.push("loan");
+   }
+   r.pending.pop_front();
+   *taken = true;
+@@ -447,6 +449,7 @@
+   if (loan && !sub->can_loan_messages) return RMW_RET_UNSUPPORTED;
+   if ((!msg && !loan) || !taken) return RMW_RET_INVALID_ARGUMENT;
+   auto & r = *static_cast<Reader *>(sub->data);
++  if (loan) trace.push("take");
+   r.before_take();
+   std::lock_guard lock(r.context->mutex);
+   return take_locked(r, msg, loan, taken, info, allocation);
+--- /dev/null
++++ b/src/stamp.hpp
+@@ -0,0 +1,25 @@
++#pragma once
++#include <atomic>
++#include <chrono>
++#include <cstdio>
++#include <thread>
++#include <cstdlib>
++struct StampLog {
++  struct Stamp { long time; const char * type; unsigned long thread; };
++  Stamp stamps[4096]{};
++  std::atomic<unsigned> count{0};
++  void push(const char * type) {
++    auto t=std::chrono::steady_clock::now().time_since_epoch().count();
++    auto n=count.fetch_add(1,std::memory_order_relaxed);
++    if(n<4096)stamps[n]={t,type,pthread_self()};
++  }
++  ~StampLog() {
++    if(!count)return;
++    FILE * f=std::fopen("trace","a");
++    if(!f)return;
++    for(unsigned i=0;i<count && i<4096;i++)
++      std::fprintf(f,"%ld %s %lu\n",stamps[i].time, stamps[i].type, stamps[i].thread);
++    std::fclose(f);
++  }
++};
++inline StampLog trace;
