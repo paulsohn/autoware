@@ -2,6 +2,8 @@
 
 The [990eb5c laptop replay](../four-stack-990eb5c/README.md) makes the strongest case at the road graph's point-cloud edge. The RMW saved about 5 ms per median delivery over Zenoh, including when the consumer needed a private copy. The 10 Hz branched crop lost much more of the available benefit. Start there if further tuning is warranted.
 
+**Scope of the road percentages.** Both endpoint timings came from a graph with shared views upstream. Completing a private copy at the edge still benefits from those views. The [workload audit](../four-stack-990eb5c/README.md#buffer-ownership-by-workload) identifies which readers opted in. A run with default subscriptions throughout the road graph is still needed to quantify the benefit for unchanged applications.
+
 ## Recorded road graph
 
 Each launch replayed 285 three-LiDAR groups with tracking, concurrent odometry and MCAP recording. Times in ms are medians of launch p50 / p95. The last column is the fraction of Agnocast's latency saving over Zenoh retained by rmw_agnocast, evaluated separately for each percentile.

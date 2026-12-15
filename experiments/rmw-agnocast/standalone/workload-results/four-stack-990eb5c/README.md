@@ -10,6 +10,20 @@ Take the median of each statistic across valid launches, with equal
 weight per launch. Two rounds give limited evidence on tails. Keep the
 per-launch CSVs for variability and failure analysis.
 
+## Buffer ownership by workload
+
+The replay used different reader policies across graphs. **The road results include application cooperation.** They cannot predict the saving from changing only `RMW_IMPLEMENTATION` in an existing project.
+
+| Workload | What the rmw_agnocast fixture exercised |
+| --- | --- |
+| Path | Loaned message with 64 poses and an address check. No dynamic byte Buffer comparison. |
+| Straight and branched crop (original cpp) | Typed input with the fixture's CPU request and ordinary publication. No explicit shared views. The fixture still uses adapted crop code. |
+| Three-LiDAR | `SYNC_STANDALONE_OWNERSHIP=crop-view` and `SYNC_TYPED_CROP_CONTROL=1` enabled view access through the crops and synchronizer. |
+| Road | `BENCH_WIRE=option-b` and `ROAD_EDGE=paired` used view-aware crops, synchronizer and edge reader with ordinary publication. The reader timed access and then a private copy of the same frame. Both measurements include upstream views. |
+| Explicit ownership | Separate straight crop runs with CPU, views and views plus loans. The [branched follow-up](../branch-990eb5c/README.md) repeated these controls on the longer path. |
+
+These switches belong to the benchmark fixtures. The shared views use the Agnocast Buffer backend. Selecting the wire format alone does not enable them. Follow the [replay checklist](../../BENCHMARK.md#buffer-ownership-in-comprehensive-replays) before comparing an unchanged application with an adapted one.
+
 ## Recorded road graph
 
 | Grid | Stack | Valid | View ms | Copy ms | Tracker ms | CPU s | Peak MiB |

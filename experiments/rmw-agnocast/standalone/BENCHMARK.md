@@ -1,5 +1,7 @@
 # Replay the four-stack colcon benchmark
 
+For a comprehensive replay with generic Buffers, [record ownership at each edge](#buffer-ownership-in-comprehensive-replays). The historical runner below predates that comparison.
+
 Run these commands from the **Autoware colcon experiment checkout** on the provisioned laptop, as your normal login user. Pass the separate standalone Git repository as the subject. The runner resolves its HEAD (or the optional last argument) to a commit and builds that source with colcon, Release optimization and one build job. Uncommitted changes to the subject are excluded.
 
 For a quick check, run the 10 Hz loaned Path fixture with native Agnocast + bundled CIE, standalone RMW + standalone CIE, Cyclone DDS and Zenoh. Each arm verifies 60 messages. The standalone reader also verifies the loaded RMW, rclcpp and Agnocast shared library identities.
@@ -49,3 +51,18 @@ uses separate runs for CPU copies and callback-scoped views.
 - `results/launches.csv`, `delivery.csv`, `pressure-summary.csv`, `component-churn.csv` and `failures.csv` distinguish timing, delivery and correctness. The pressure and churn files are generated in full mode. A partial pressure report keeps verified launches and lists incomplete inputs in `analyze-pressure.stage.log`; the analysis stage exits nonzero.
 
 A nonzero exit indicates a failed stage, a recorded workload failure or missing/unexpected launch identities. The 1.2× latency milestone is informational. Smoke mode exercises one launch per stack and cannot establish comparative performance.
+
+## Buffer ownership in comprehensive replays
+
+Agnocast can transport a message in shared memory while the subscriber still receives private CPU bytes. Record the publisher API, requested and observed Buffer backend, reader access pattern and executor at each point-cloud edge. Keep the following results separate.
+
+| Run | What to exercise |
+| --- | --- |
+| Middleware switch | Keep the application's normal publishers and default subscriptions throughout the graph. Add no shared-view helpers or explicit loans. Use this run for claims about migrating unchanged application code. |
+| CPU control | Explicitly request CPU bytes in the same fixture used for views. This isolates the effect of changing ownership within that fixture. |
+| Shared view | Keep ordinary publication. Accept the `agnocast` backend explicitly or set `acceptable_buffer_backends` to `any`. Check the actual backend and require `agnocast_buffer::try_share` to succeed. Keep the owner alive while reading. |
+| View with publisher loans | Keep the view readers and fill publisher loans directly where supported. Check loan counts. Count payload transfers and fallback copies separately before claiming zero-copy publication. |
+
+For the next three-LiDAR and road replays, include the middleware switch and matched CPU and view controls. Check intermediate readers as well as the sink. Keep inputs, algorithms and executor settings fixed across ownership runs. Report unsupported cases and failures separately. Verify frame counts, contents and any recorded MCAP before comparing timings.
+
+Report time to readable bytes and time through a completed private copy separately. Include source preparation time alongside post-stamp latency so that moving work before the timestamp is visible. See the [990eb5c workload audit](workload-results/four-stack-990eb5c/README.md#buffer-ownership-by-workload) for the scope of existing results.
