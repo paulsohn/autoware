@@ -81,7 +81,8 @@ void Reader::admit(Loan sample)
       }
     }
   } else {
-    context->notify();
+    // RPC handles and event-only wait sets do not list the reader as a subscription.
+    context->notify(internal || rejected || deadline ? nullptr : this);
   }
   if (rejected) {
     std::lock_guard lock(admission_loss->callback_mutex);
