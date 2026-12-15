@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <vector>
@@ -42,6 +43,21 @@ struct GraphRecord
   timespec modified;
   std::string node, ns, enclave, name, type;
 };
+struct GraphCache
+{
+  std::mutex mutex;
+  int events = -1;
+  bool initialized = false;
+  std::map<std::string, GraphRecord> records;
+  std::shared_ptr<const std::vector<GraphRecord>> view;
+  std::map<std::string, std::set<std::string>> endpoints;
+  ~GraphCache();
+};
+
+std::shared_ptr<GraphCache> make_graph_cache()
+{
+  return std::make_shared<GraphCache>();
+}
 }  // namespace rmw_agnocast
 
 namespace
@@ -56,109 +72,135 @@ std::string directory(const rmw_node_t * node)
   return "/dev/shm/rmw_agnocast_graph_v1_" + std::to_string(geteuid()) + "_" +
          std::to_string(ns.st_ino) + "_" + std::to_string(node->context->actual_domain_id);
 }
-/// Read the live entity records from the domain's graph directory.
-std::vector<GraphRecord> snapshot(const rmw_node_t * node)
+/// A lease is visible only while its owner holds the file lock.
+std::optional<GraphRecord> read_record(const fs::path & path)
 {
-  std::vector<GraphRecord> out;
-  for (const auto & file : fs::directory_iterator(directory(node))) {
-    if (file.path().extension() != ".live") continue;
-    int fd = open(file.path().c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
-    if (fd < 0) {
-      if (errno == ENOENT) continue;
-      throw std::runtime_error("cannot open native graph record");
-    }
-    struct stat st{};
-    if (
-      fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < static_cast<off_t>(sizeof(Metadata)) ||
-      st.st_size > 65536) {
-      close(fd);
-      continue;
-    }
-    if (!flock(fd, LOCK_EX | LOCK_NB)) {
-      unlink(file.path().c_str());
-      close(fd);
-      continue;
-    }
-    if (errno != EWOULDBLOCK) {
-      close(fd);
-      throw std::runtime_error("cannot inspect graph lease");
-    }
-    std::string bytes;
-    try {
-      bytes.resize(st.st_size);
-    } catch (...) {
-      close(fd);
-      throw;
-    }
-    auto n = pread(fd, bytes.data(), bytes.size(), 0);
-    close(fd);
-    if (n != st.st_size) continue;
-    GraphRecord r;
-    r.modified = st.st_mtim;
-    std::memcpy(&r.meta, bytes.data(), sizeof(Metadata));
-    std::istringstream fields(bytes.substr(sizeof(Metadata)));
-    if (
-      fields >> std::quoted(r.node) >> std::quoted(r.ns) >> std::quoted(r.enclave) >>
-      std::quoted(r.name) >> std::quoted(r.type))
-      out.push_back(std::move(r));
+  int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  if (fd < 0) {
+    if (errno == ENOENT) return std::nullopt;
+    throw std::runtime_error("cannot open native graph record");
   }
-  return out;
+  struct stat st{};
+  if (
+    fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < static_cast<off_t>(sizeof(Metadata)) ||
+    st.st_size > 65536) {
+    close(fd);
+    return std::nullopt;
+  }
+  if (!flock(fd, LOCK_EX | LOCK_NB)) {
+    unlink(path.c_str());
+    close(fd);
+    return std::nullopt;
+  }
+  if (errno != EWOULDBLOCK) {
+    close(fd);
+    throw std::runtime_error("cannot inspect graph lease");
+  }
+  std::string bytes;
+  try {
+    bytes.resize(st.st_size);
+  } catch (...) {
+    close(fd);
+    throw;
+  }
+  auto n = pread(fd, bytes.data(), bytes.size(), 0);
+  close(fd);
+  if (n != st.st_size) return std::nullopt;
+  GraphRecord r;
+  r.modified = st.st_mtim;
+  std::memcpy(&r.meta, bytes.data(), sizeof(Metadata));
+  std::istringstream fields(bytes.substr(sizeof(Metadata)));
+  if (
+    fields >> std::quoted(r.node) >> std::quoted(r.ns) >> std::quoted(r.enclave) >>
+    std::quoted(r.name) >> std::quoted(r.type))
+    return r;
+  return std::nullopt;
 }
-/// Extract the peer information needed for endpoint event updates.
-std::vector<Peer> endpoint_snapshot(const rmw_node_t * node)
+
+void refresh_record(GraphCache & graph, const fs::path & dir, const std::string & filename)
 {
-  std::vector<Peer> peers;
-  for (auto & r : snapshot(node))
-    if (r.meta.kind == 'P' || r.meta.kind == 'S')
-      peers.push_back(
-        {r.name, r.type,
-         std::string(reinterpret_cast<const char *>(r.meta.gid), sizeof(r.meta.gid)), r.meta.kind,
-         r.meta.qos});
-  return peers;
+  auto old = graph.records.find(filename);
+  if (old != graph.records.end()) {
+    auto topic = graph.endpoints.find(old->second.name);
+    if (topic != graph.endpoints.end()) {
+      topic->second.erase(filename);
+      if (topic->second.empty()) graph.endpoints.erase(topic);
+    }
+    graph.records.erase(old);
+  }
+  if (auto record = read_record(dir / filename)) {
+    if (record->meta.kind == 'P' || record->meta.kind == 'S')
+      graph.endpoints[record->name].insert(filename);
+    graph.records.emplace(filename, std::move(*record));
+  }
 }
-/// Return a shared graph snapshot, refreshing the cache when the graph changes.
-std::shared_ptr<const std::vector<GraphRecord>> inventory(const rmw_node_t * node)
+
+/// Consume the context's own notification queue under the cache lock. Register
+/// before scanning so changes concurrent with the initial scan remain queued.
+void refresh(GraphCache & graph, const rmw_node_t * node)
 {
-  auto & graph = graph_cache(node);
-  std::lock_guard lock(graph.mutex);
+  const auto dir = directory(node);
   if (graph.events < 0) {
-    auto path = directory(node);
     graph.events = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
     if (
       graph.events >= 0 &&
       inotify_add_watch(
-        graph.events, path.c_str(),
+        graph.events, dir.c_str(),
         IN_MOVED_TO | IN_DELETE | IN_CLOSE_WRITE | IN_MOVE_SELF | IN_DELETE_SELF) < 0) {
       close(graph.events);
       graph.events = -1;
     }
+    graph.initialized = false;
   }
-  // Register before scanning. Events arriving during the scan invalidate the next query.
-  // A killed process closes its writable lease even when the .live file survives.
-  alignas(inotify_event) char events[4096];
+  // A dead owner closes its writable lease even when the named file survives.
+  // Recheck that file's lock, coalescing multiple notices for the same name.
+  std::set<std::string> changed;
+  alignas(inotify_event) char buffer[8192];
   while (graph.events >= 0) {
-    auto n = read(graph.events, events, sizeof(events));
+    auto n = read(graph.events, buffer, sizeof(buffer));
     if (n < 0 && errno == EINTR) continue;
     if (n < 0 && errno == EAGAIN) break;
-    graph.records.reset();  // Includes queue overflow.
-    bool lost_watch = n <= 0;
-    for (ssize_t offset = 0; offset < n;) {
-      auto * ev = reinterpret_cast<const inotify_event *>(events + offset);
-      lost_watch |= (ev->mask & (IN_IGNORED | IN_MOVE_SELF | IN_DELETE_SELF)) != 0;
-      offset += sizeof(inotify_event) + ev->len;
+    bool lost = n <= 0;
+    for (ssize_t i = 0; i < n;) {
+      const auto * e = reinterpret_cast<const inotify_event *>(buffer + i);
+      if (e->mask & IN_Q_OVERFLOW) graph.initialized = false;
+      lost |= (e->mask & (IN_IGNORED | IN_DELETE_SELF | IN_MOVE_SELF)) != 0;
+      if (graph.initialized && e->len && fs::path(e->name).extension() == ".live")
+        changed.emplace(e->name);
+      i += sizeof(*e) + e->len;
     }
-    if (lost_watch) {
+    if (lost) {
       close(graph.events);
       graph.events = -1;
+      graph.initialized = false;
     }
   }
-  if (!graph.records) {
-    auto records = std::make_shared<const std::vector<GraphRecord>>(snapshot(node));
-    if (graph.events >= 0) graph.records = records;
-    return records;
+  if (!graph.initialized || !changed.empty()) graph.view.reset();
+  if (graph.initialized) {
+    for (const auto & name : changed) refresh_record(graph, dir, name);
+  } else {
+    graph.records.clear();
+    graph.endpoints.clear();
+    for (const auto & file : fs::directory_iterator(dir)) {
+      if (file.path().extension() == ".live")
+        refresh_record(graph, dir, file.path().filename().string());
+    }
+    graph.initialized = graph.events >= 0;
   }
-  return graph.records;
 }
+
+std::unique_lock<std::mutex> lock_inventory(GraphCache & cache, const rmw_node_t * node)
+{
+  std::unique_lock lock(cache.mutex);
+  try {
+    refresh(cache, node);
+  } catch (...) {
+    cache.initialized = false;
+    throw;
+  }
+  return lock;
+}
+
 /// Run a graph query against the node's inventory and translate failures into RMW errors.
 template <class F>
 rmw_ret_t inspect(const rmw_node_t * node, F f)
@@ -166,7 +208,18 @@ rmw_ret_t inspect(const rmw_node_t * node, F f)
   if (!node) return RMW_RET_INVALID_ARGUMENT;
   if (node->implementation_identifier != id) return RMW_RET_INCORRECT_RMW_IMPLEMENTATION;
   try {
-    return f(*inventory(node));
+    auto & cache = *state(node->context)->graph_cache;
+    auto lock = lock_inventory(cache, node);
+    if (!cache.view) {
+      auto view = std::make_shared<std::vector<GraphRecord>>();
+      view->reserve(cache.records.size());
+      for (const auto & [filename, record] : cache.records) view->push_back(record);
+      cache.view = std::move(view);
+    }
+    auto view = cache.view;
+    // Caller-supplied RMW allocators run outside the inventory lock.
+    lock.unlock();
+    return f(*view);
   } catch (const std::bad_alloc &) {
     return RMW_RET_BAD_ALLOC;
   } catch (const std::exception & e) {
@@ -359,8 +412,25 @@ void rmw_agnocast::GraphWatch::start(const rmw_node_t * node, rmw_guard_conditio
         }
         if (!live.empty()) {
           auto snapshot_start = std::chrono::steady_clock::now();
-          auto peers = endpoint_snapshot(node);
-          for (auto & e : live) e->update(peers, snapshot_start);
+          std::map<std::string, std::vector<Peer>> peers;
+          {
+            auto & cache = *state(node->context)->graph_cache;
+            auto lock = lock_inventory(cache, node);
+            for (const auto & e : live) {
+              auto [topic, inserted] = peers.try_emplace(e->name);
+              if (!inserted) continue;
+              auto ids = cache.endpoints.find(e->name);
+              if (ids == cache.endpoints.end()) continue;
+              for (const auto & filename : ids->second) {
+                const auto & r = cache.records.at(filename);
+                topic->second.push_back(
+                  {r.name, r.type,
+                   std::string(reinterpret_cast<const char *>(r.meta.gid), sizeof(r.meta.gid)),
+                   r.meta.kind, r.meta.qos});
+              }
+            }
+          }
+          for (auto & e : live) e->update(peers.at(e->name), snapshot_start);
         }
       } catch (const std::exception & e) {
         RCUTILS_LOG_ERROR_NAMED("Agnocast", "graph update failed: %s", e.what());
@@ -582,10 +652,11 @@ rmw_ret_t rmw_agnocast::live_service_lease(
 {
   *available = false;
   try {
-    auto rows = snapshot(node);
+    auto & cache = *state(node->context)->graph_cache;
+    auto lock = lock_inventory(cache, node);
     timespec now;
     if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return RMW_RET_ERROR;
-    for (const auto & row : rows) {
+    for (const auto & [filename, row] : cache.records) {
       if (
         row.meta.kind != 'V' || row.name != name || row.meta.hash.version != hash->version ||
         std::memcmp(row.meta.hash.value, hash->value, sizeof(hash->value)) ||
@@ -595,8 +666,11 @@ rmw_ret_t rmw_agnocast::live_service_lease(
         deadline_ns(row.meta.qos.liveliness_lease_duration) !=
           deadline_ns(qos.liveliness_lease_duration))
         continue;
-      auto age = std::chrono::seconds(now.tv_sec - row.modified.tv_sec) +
-                 std::chrono::nanoseconds(now.tv_nsec - row.modified.tv_nsec);
+      // A service renews its lease with futimens without replacing the record.
+      auto current = read_record(fs::path(directory(node)) / filename);
+      if (!current) continue;
+      auto age = std::chrono::seconds(now.tv_sec - current->modified.tv_sec) +
+                 std::chrono::nanoseconds(now.tv_nsec - current->modified.tv_nsec);
       if (age.count() >= 0 && age.count() <= deadline_ns(qos.liveliness_lease_duration)) {
         *available = true;
         break;
