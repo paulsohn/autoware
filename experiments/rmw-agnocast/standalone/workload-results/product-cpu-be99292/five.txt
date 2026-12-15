@@ -1,0 +1,71 @@
+delta agnocast cyclone process | paired deltas in cores
++1.051 5.042 3.991 total | 1.038 1.308 0.59 1.125 1.197
++0.384 0.585 0.201 container /adapi | 0.401 0.416 0.357 0.368 0.377
++0.178 0.294 0.117 container /system/component_state_monitor | 0.183 0.187 0.164 0.172 0.182
++0.151 1.160 1.009 pointcloud_container / | 0.148 0.21 0.045 0.165 0.19
++0.064 0.468 0.403 pointcloud_container /sensing/lidar/top/pointcloud_preprocessor | 0.062 0.094 0.015 0.087 0.064
++0.059 0.116 0.057 pointcloud_container /sensing/lidar/right/pointcloud_preprocessor | 0.08 0.083 0.031 0.049 0.051
++0.058 0.124 0.066 pointcloud_container /sensing/lidar/left/pointcloud_preprocessor | 0.065 0.047 0.064 0.069 0.044
++0.055 0.210 0.155 control_container /control | 0.055 0.062 0.037 0.061 0.061
++0.055 0.283 0.228 motion_planning_container /planning/scenario_planning/lane_driving/motion_planning | 0.053 0.069 0.031 0.058 0.065
++0.046 0.081 0.034 pointcloud_container /sensing/lidar/rear/pointcloud_preprocessor | 0.049 0.049 0.04 0.047 0.046
++0.037 0.238 0.200 behavior_planning_container /planning/scenario_planning/lane_driving/behavior_planning | 0.038 0.055 0.009 0.039 0.047
++0.024 0.094 0.070 parking_container /planning/scenario_planning/parking | 0.021 0.029 0.018 0.027 0.025
++0.010 0.138 0.128 ndt_scan_matcher /localization/pose_estimator | 0.01 0.019 -0.003 0.01 0.012
++0.008 0.036 0.028 gyro_bias_estim /sensing/imu | 0.008 0.007 0.007 0.009 0.009
++0.008 0.027 0.019 mrm_handler /system | 0.006 0.01 0.005 0.007 0.01
++0.008 0.057 0.049 planning_evaluator /planning | 0.005 0.011 0.002 0.008 0.011
++0.008 0.032 0.024 imu_corrector_n /sensing/imu | 0.006 0.008 0.004 0.009 0.01
++0.007 0.033 0.026 autoware_gyro_o /localization/twist_estimator | 0.006 0.009 0.004 0.009 0.007
++0.006 0.039 0.033 multi_object_tracker /perception/object_recognition/tracking | 0.004 0.006 0.003 0.007 0.01
++0.005 0.031 0.026 map_based_prediction /perception/object_recognition/prediction | 0.005 0.004 0.0 0.007 0.008
++0.004 0.018 0.014 initial_pose_ad /default_adapi/helpers | 0.004 0.005 0.003 0.003 0.004
++0.003 0.059 0.056 autoware_ekf_lo /localization/pose_twist_fusion_filter | 0.0 0.007 -0.005 0.005 0.006
++0.002 0.054 0.051 map_hash_generator /map | 0.0 0.004 -0.004 0.005 0.007
++0.002 0.046 0.044 velocity_smoother /planning/scenario_planning | 0.002 0.004 0.0 0.002 0.004
++0.002 0.023 0.021 control_validator /control | 0.002 0.003 -0.001 0.003 0.003
++0.001 0.023 0.022 object_lanelet_filter /perception/object_recognition/detection | 0.001 0.002 -0.002 0.001 0.002
++0.001 0.014 0.013 external_cmd_selector /control | -0.0 0.002 -0.002 0.001 0.003
++0.001 0.025 0.024 control_evaluator /control | -0.002 0.003 -0.002 0.001 0.003
++0.001 0.011 0.010 route_selector /planning/mission_planning | -0.0 0.002 -0.001 0.001 0.001
++0.001 0.021 0.020 lane_departure_checker_node /control/trajectory_follower | -0.0 0.002 -0.002 0.001 0.002
++0.001 0.019 0.019 autoware_percep | 0.0 0.001 -0.002 0.001 0.002
++0.000 0.010 0.009 routing_adaptor /default_adapi/helpers | -0.001 0.002 -0.0 0.0 0.002
+-0.000 0.016 0.016 gnss_poser /sensing/gnss | -0.001 0.001 -0.002 0.0 0.001
+-0.000 0.009 0.009 pointcloud_map_loader /map | -0.0 0.0 -0.002 -0.0 0.001
+-0.000 0.015 0.015 duplicated_node_checker /system | -0.0 0.001 -0.003 -0.001 0.001
+-0.001 0.009 0.009 vector_map_tf_generator /map | -0.002 -0.0 -0.001 0.0 0.0
+-0.001 0.009 0.009 lanelet2_map_loader /map | -0.001 -0.0 -0.002 -0.0 0.001
+-0.001 0.013 0.014 autoware_shift_decider /control | -0.002 0.002 -0.002 -0.001 0.0
+-0.001 0.015 0.016 remaining_distance_time_calculator /planning | -0.0 -0.0 -0.003 -0.001 0.001
+-0.001 0.013 0.014 external_cmd_converter /control | -0.002 -0.0 -0.001 -0.002 0.001
+-0.001 0.013 0.014 autoware_pose_i /localization/util | -0.001 -0.0 -0.002 -0.001 0.0
+-0.001 0.034 0.035 python3 | -0.001 0.001 -0.005 -0.0 0.0
+-0.001 0.009 0.010 lanelet2_map_visualization /map | -0.001 -0.002 -0.002 -0.001 0.0
+-0.001 0.008 0.010 autoware_map_pr /map | -0.003 -0.001 -0.002 -0.001 0.0
+-0.001 0.014 0.015 hazard_status_converter /system | -0.002 -0.001 -0.003 -0.0 0.0
+-0.001 0.009 0.010 goal_pose_visualizer /planning/mission_planning | -0.001 -0.001 -0.002 -0.001 -0.001
+-0.001 0.015 0.016 pose_instability_detector /localization/pose_twist_fusion_filter | -0.002 -0.002 -0.002 -0.0 0.0
+-0.001 0.009 0.010 control_check_container /control | -0.002 -0.001 -0.003 -0.002 0.0
+-0.002 0.013 0.015 manual_lane_change_handler /planning/mission_planning | -0.002 -0.001 -0.003 -0.001 0.0
+-0.002 0.009 0.010 external_velocity_limit_selector /planning/scenario_planning | -0.002 -0.001 -0.002 -0.002 -0.001
+-0.002 0.017 0.019 autoware_locali /localization | -0.003 0.0 -0.004 -0.001 -0.001
+-0.002 0.010 0.011 mrm_comfortable_stop_operator /system | -0.003 -0.002 -0.003 -0.002 -0.0
+-0.002 0.012 0.014 logging_diag_graph | -0.002 -0.001 -0.004 -0.001 -0.002
+-0.002 0.012 0.014 autoware_vehicl /sensing | -0.002 -0.001 -0.003 -0.002 -0.002
+-0.002 0.015 0.017 scenario_selector /planning/scenario_planning | -0.002 -0.002 -0.005 -0.001 -0.0
+-0.002 0.014 0.017 detected_object_feature_remover /perception/object_recognition/detection/clustering | -0.002 -0.002 -0.004 -0.002 -0.0
+-0.002 0.013 0.015 mrm_emergency_stop_operator /system | -0.003 -0.003 -0.004 -0.001 -0.001
+-0.002 0.010 0.012 autoware_hazard_lights_selector /planning/scenario_planning | -0.003 -0.002 -0.002 -0.002 -0.002
+-0.002 0.010 0.012 converter_node /system | -0.003 -0.002 -0.004 -0.002 -0.001
+-0.003 0.009 0.011 robot_state_publisher | -0.003 -0.002 -0.004 -0.002 -0.002
+-0.003 0.039 0.042 processing_time_checker /system | -0.005 -0.001 -0.007 -0.001 0.001
+-0.004 0.021 0.025 mission_planner /planning/mission_planning | -0.006 -0.002 -0.008 -0.002 -0.001
+-0.004 0.014 0.017 pipeline_latency_monitor /system | -0.004 -0.003 -0.006 -0.003 -0.002
+-0.004 0.017 0.021 autoware_twist2 /localization/pose_twist_fusion_filter | -0.005 -0.003 -0.006 -0.004 -0.004
+-0.006 0.021 0.027 autoware_stop_f /localization/pose_twist_fusion_filter | -0.007 -0.006 -0.01 -0.005 -0.004
+-0.010 0.073 0.083 autonomous_emergency_braking /control | -0.012 -0.006 -0.019 -0.007 -0.005
+-0.014 0.035 0.049 component /system/component_state_monitor | -0.018 -0.013 -0.018 -0.011 -0.011
+-0.014 0.041 0.055 aggregator_node /system | -0.018 -0.013 -0.02 -0.011 -0.009
+-0.018 0.027 0.045 collision_detector /control | -0.022 -0.019 -0.023 -0.015 -0.012
+-0.023 0.037 0.060 planning_validator /planning | -0.026 -0.019 -0.029 -0.02 -0.021
