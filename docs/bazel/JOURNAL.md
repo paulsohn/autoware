@@ -40405,3 +40405,23 @@ bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
 
 All six targets passed uncached. This verifies the native Bazel integration.
 The full product load replay was outside this import check.
+
+Compare the accepted plugin with 990eb5c and native Agnocast on the same
+Bazel crop harness in six balanced rounds, with and without the competing
+callback. Leave AGNOCAST_RMW_POLL_TOPIC unset in every process and verify
+the loaded plugin in /proc. The existing package-local cc_library includes
+all seven changed implementation files; this update requires no dependency
+or toolchain change. All 2,160 frames and 1,080 triggers verified. Candidate
+median/p95 relative to native was 1.233×/1.136× quiet and 1.218×/0.985×
+loaded. Both pooled medians exceeded 1.20×. The [protocol and frame
+records](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-16/README.md)
+compare both revisions and isolate this default-policy result from opt-in timing.
+
+Add a root Python guard-wakeup regression for descriptor exhaustion on the
+first single-reader wait. Run wait_descriptor_limit and mixed_readers using
+the native Python command above. Both passed uncached, as did the original
+25-scenario contracts target. A separate warmed-wait-set probe exposed an
+upstream limitation: after exhausting the descriptor limit, restoring it
+and lowering it again on the same set, the previous plugin passed all three
+calls and the candidate errored on the last ppoll. The linked review records
+the exact limit sequence, syscall and proposed fallback.
