@@ -80,3 +80,11 @@ py_test(
     deps = ["@rclpy", "@std_msgs//:py"],
     tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
 )
+
+py_test(
+    name = "graph_cache",
+    srcs = ["graph_cache.py"],
+    data = ["@std_msgs//:ament_package", "@rmw_agnocast_standalone//:runtime"],
+    deps = ["@rclpy", "@std_msgs//:py"],
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
+)

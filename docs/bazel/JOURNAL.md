@@ -39988,7 +39988,7 @@ the runtime and Cyclone configurations all 17 map-loader targets passed:
 map hash and XML service test. The vehicle description and load metric
 targets passed in the same invocation (19 of 19 targets executed).
 
-### Phase 9.24.5 — Compare middleware under the declared-rate LiDAR replay (in progress)
+### Phase 9.24.5 — Compare middleware under the declared-rate LiDAR replay
 
 Use the 9.21.4 official sensor bag, map, initialization seed, thread settings
 and load budgets for both native x86-64 configurations. Keep CARLA stopped.
@@ -40022,8 +40022,7 @@ A fresh Cyclone preflight completed the entire trace and clean shutdown with
 zero budget violations and 100% NDT stamp coverage. Concatenated cloud ran at
 10.02 Hz with 246.24 ms p95 header age; trajectory ran at 9.97 Hz with 40.43 ms
 p95 age. Control ran at 33.36 Hz. Product peak PSS was 5.43 GiB. This is
-one control observation; the ten paired trials require a functional
-standalone product on the same host.
+one control observation before introducing the shared startup protocol.
 
 With the host instance allowance raised to 1024, the watch errors disappeared.
 The original bag delay still let playback end after only 46 of the 73 components
@@ -40049,8 +40048,8 @@ window (0.048 Hz), NDT stamp coverage was zero and product CPU averaged
 without reproducing that exception during playback. A separate 150 s hold
 between launch readiness and starting the player again gave zero NDT coverage
 and 30.27 mean product cores. None of these runs registered a cgroup OOM or
-memory-limit hit. The five standalone timing trials remain gated on functional
-preflight. The Cyclone measurements are independent controls, not paired ratios.
+memory-limit hit. These failures motivated a discovery fix before collecting
+paired timing trials.
 
 To investigate discovery cost, collect two-second deltas of `syscr` from
 `/proc/<pid>/io` and user/system ticks from `/proc/<pid>/stat` for the replay
@@ -40066,7 +40065,64 @@ then resolve relative addresses against the built `librmw_agnocast.so` using
 `addr2line -Cf -e`. Samples showed `GraphWatch::start` workers entering
 `snapshot`, as well as the inventory cache calling `snapshot`. The pinned
 implementation enumerates and reads the live records to refresh endpoint
-matches. A change to share or incrementally update these snapshots needs
-an A/B test that preserves discovery, match/unmatch, and dead-peer behavior.
-The samples establish where graph reads occur; they do not attribute all CPU
-or the LiDAR exception to that code.
+matches. The samples locate graph reads. The cause of the one-off LiDAR
+exception remains undetermined.
+
+Share one discovery inventory among nodes in the same RMW context. Install
+its inotify watch before enumerating live records. On subsequent queries,
+coalesce notifications by filename and refresh only those records. Rebuild
+the inventory if the queue overflows or the watch is lost. Index publishers
+and subscribers by topic so an endpoint watcher copies only the peers needed
+for its callbacks. Keep each node's graph guard, check the lock on writable
+close to detect a killed owner, and read the current timestamp when testing a
+finite service lease. A heartbeat can update this timestamp in place.
+
+With this change, the first standalone preflight reached readiness in 11.8 s,
+covered every expected NDT stamp, and used 5.09 mean product cores. The p95
+age of the concatenated cloud was 251.54 ms against the 300 ms budget.
+
+Alternate the middleware that starts each pair. Copy each fresh process run's
+`load.json` to a separate directory, then run
+`python3 bazel/tests/modular_replay/load_metrics.py <five load.json paths>`
+once per middleware. All ten runs passed the functional and load checks with
+clean shutdown, 100% raw LiDAR delivery, 100% NDT stamp coverage and no
+cgroup memory-limit hits or OOM kills. Values below are medians across five
+runs, with minimum and maximum in parentheses.
+
+| Measurement | Cyclone DDS | Standalone Agnocast RMW |
+| --- | ---: | ---: |
+| Time to component readiness, s | 12.61 (11.41–13.61) | 13.82 (12.62–14.81) |
+| Mean product CPU, cores | 4.11 (3.56–4.35) | 4.88 (4.75–5.42) |
+| Peak product PSS, GiB | 5.43 (5.41–5.44) | 4.72 (4.69–4.75) |
+| Concatenated cloud p95 header age, ms | 250.24 (248.15–257.40) | 246.24 (244.25–252.71) |
+| Planning trajectory p95 header age, ms | 40.52 (40.35–47.50) | 40.66 (40.51–50.51) |
+
+Every run produced concatenated clouds at 10.02 Hz, trajectories at 9.97 Hz
+and control commands at 33.36 Hz. Output age uses the simulated clock. Measuring
+causal sensor-to-command latency would require tracing which input produced
+each command. This comparison qualifies native x86-64 with a warm file cache.
+
+For the middleware regression, run the native runtime contracts and the two
+Python checks that require heap-hook preload at the interpreter. All five
+targets passed, including the 25 original contract scenarios. The graph cache
+test warms two observers, then checks that each sees a separate publisher
+appear and disappear on both graceful shutdown and SIGKILL.
+
+```bash
+bazel test --config=runtime --config=linux-x86_64 --nocache_test_results \
+  //bazel/tests/standalone_rmw:{contracts,pubsub,gateway_routes}
+bazel test --config=runtime --config=linux-x86_64 --nocache_test_results \
+  --noincompatible_bazel_test_exec_run_under \
+  '--run_under=//bazel/tests/standalone_rmw:with_standalone_rmw --python' \
+  //bazel/tests/standalone_rmw:{long_topics,graph_cache}
+```
+
+Standalone revision `b1dd70bec` incorporates the discovery cache and samples
+the monotonic clock after reading a finite service's heartbeat. This ordering
+prevents a concurrent renewal from yielding a negative lease age. It also
+restricts eager Buffer codec selection to C++ endpoints. After the squashed
+subtree pull, comparing the upstream tree with the imported directory showed
+only the local Bazel definitions and the heap-hook Cargo.lock used by the
+Bazel crate extension. All five native test targets above passed again on
+the imported revision. The paired replay measurements above used the local
+discovery change before these two upstream refinements.
