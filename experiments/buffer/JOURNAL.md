@@ -9912,6 +9912,393 @@ stop-filter outputs. MCAP verification found 285 clouds and 825 references.
 Tracker median and p95 were 58.80 and 81.37 ms. This single run checks
 delivery and recording. It has no paired control for latency claims.
 
+### Stage E regression and comparisons after adoption
+
+[Results and per-launch CSVs](../rmw-agnocast/standalone/workload-results/stage-e-3af78acec/README.md)
+cover 3af78acec, standalone 9bc83d1 and Stage D 25e5f136c. The source
+directories matched the previously built Release packages, including the
+transport, Buffer backend and gateway. Used the Lyrical container setup
+above. Ran one graph at a time with the host memory monitor, no container
+swap, 512 MiB for focused runs and 1900 MiB for the road graph. Used the
+existing test overlays in the a39a35878 replay workspace. The old full
+four-stack launcher requires a retired PointCloud2 layout. Use the
+generic Buffer road fixtures instead of treating that suite as current.
+
+The scratch root is build/early/generic/stage-e/regression. In that
+provisioned workspace, tests.sh runs the production dependency checks,
+CTest contracts, mixed Buffer readers, delayed take, cross-language
+services, the Stage A/B gateway checks and both Stage D/E probes. Use
+the Stage E commands above for wait_timing, alternating D default,
+E and D drain in all six orders. For SetBool use D E E D E D D E at
+each size. The gateway is the matching layout build with the Stage E
+runtime, ROS domain 175 and loopback network peers.
+
+Use the recorded three-LiDAR setup from option B qualification. For D
+and E select the respective pair of transport and middleware libraries,
+check process maps, and keep the generic crop, sync and handoff adapters
+identical. For native, Cyclone DDS and Zenoh use road/run.sh with 285
+groups and the coarse grid, adding network-edge to the two network arms.
+Set BENCH_ROAD_CIE=1. For direct polling export AGNOCAST_RMW_POLL_TOPIC
+as /perception/cloud before launching the graph. Use road/check.py on
+each run. Keep failed recordings, checksum successful bags before
+reclaiming the temporary MCAP, and compare signatures after removing
+the timestamp shift. The scratch commands in run order were
+
+```bash
+export BUFFER_BENCHMARK_ENGINE=docker
+export LYRICAL_ROOT="$(cat build/agnocast-lyrical/universe-root)"
+r=build/early/generic/stage-e/regression
+BUFFER_RUNTIME_ONLY=1 bash "$r/tests.sh"
+python3 "$r/replay.py" native-coarse-1 d-coarse-1 e-coarse-1 cyclone-coarse-1 zenoh-coarse-1
+python3 "$r/replay.py" zenoh-coarse-2 cyclone-coarse-2 e-coarse-2 d-coarse-2 native-coarse-2
+python3 "$r/extra.py" old-coarse-1 e-coarse-3 epoll-fine-1 dpoll-fine-1 old-coarse-2
+bash experiments/buffer/run-lyrical.sh --stripped python3 "$r/build-path.py"
+BUFFER_RUNTIME_ONLY=1 bash "$r/path.sh"
+python3 "$r/replay.py" native-coarse-3 d-fine-1 e-fine-1
+BUFFER_RUNTIME_ONLY=1 bash "$r/reverse-path.sh"
+```
+
+Use fresh output names on replay. extra.py inserts cyclone-coarse-3
+before the last archived build. The Path binary links native Agnocast
+directly. Keep that executable for native only. For ROS arms build the
+same Path source with the native includes, overload, native and bundled
+executor branches removed, relinking with the Release standalone CIE
+flags without libagnocast.so. Use path-case.py to verify messages,
+addresses, the loaded RMW for Agnocast and the observed frequency. Run
+10 and 50 Hz with native, D direct, E direct, E ordinary, Cyclone and
+Zenoh, then reverse both orders. Poll on /path_latency.
+
+All five Stage E road launches passed. The local coarse median gap
+against native remains open and was also present on D. The tracker and
+CPU results do not show a similar gap. The recorder callback handoff
+fixed the direct-mode startup failure reproduced on D. No middleware
+or QoS changes were made for this regression.
+
+### Stage E coarse replay — isolating heap trimming
+
+The same archived Option B binary produced 5.227 and 3.115 ms readable
+medians on replay after previously measuring 2.781 and 2.692 ms. Stage D
+already measured 5.23 ms. In the first fast B and slow E traces, the three
+publishes took 0.218 and 0.209 ms median, the interval from publish return
+to readable took 2.533 and 4.929 ms, and the final private copy took 0.104
+and 0.097 ms. The coarse run uses background notification.
+
+Reused the earlier glibc flip probe in the isolated Lyrical Docker workspace
+with the generic agnocast_buffer::try_share path and Clang 21 Release.
+Local scratch commands with the replay environment and fresh output paths:
+
+    q=build/early/generic/stage-e/diagnose
+    bash experiments/buffer/run-lyrical.sh --stripped python3 "$q/probe.py"
+    python3 "$q/replay.py" e-coarse-default e-coarse-forward e-coarse-reverse
+
+Count thread minor faults with getrusage across synchronizer processing and
+around the append subset. Match cloud stamps to the edge CSVs. Exclude five
+warmups. Default measured 5.183 ms readable median and 1,339.5 median
+processing faults. For both controlled replays fix M_MMAP_THRESHOLD at
+8 MiB and alternate M_TRIM_THRESHOLD between 128 KiB and disabled in
+35-frame blocks (01101001 and its inverse, 1 retains memory). Changes
+apply only inside the synchronizer process.
+
+| Policy | Readable median / p95 ms | Copy complete median / p95 ms | Median processing / append minor faults |
+| --- | --- | --- | --- |
+| 128 KiB | 4.748 / 6.969 | 4.881 / 7.750 | 914.5 / 485 |
+| Retain | 3.087 / 4.638 | 3.214 / 5.124 | 0 / 0 |
+
+Retention improved 257/280 paired readable latencies, median paired saving
+1.524 ms. Each replay had 855 views, zero input copies, 285 cloud,
+cluster and tracker outputs and 825 gyro and stop outputs. Relative stamps,
+widths and cluster/tracker counts matched regression e-coarse-1.
+This demonstrates sensitivity to allocator policy, with possible carryover
+between blocks. The initial cause of differing default heap states remains
+open. Investigate bounded synchronizer scratch reuse before considering
+process-wide allocator changes. No production changes.
+
+### Stage E coarse replay — avoid the second XYZIRC cloud
+
+In Universe's CPU CombineCloudHandler, process_input_cloud converts each
+input into private XYZIRC storage. The sensor transform then copies it
+with out = in before updating XYZ through output iterators. For the
+scratch experiment move the unique conversion result to the transformed
+pointer and skip assignment when the arguments alias. Leave motion
+compensation, original shared inputs and published storage alone. A third
+arm also saves one private conversion buffer per thread (data capacity
+at most 2 MiB, only with synchronized per-sensor publishing off).
+
+Use the preceding Docker setup and local scratch scripts in
+autoware-buffer-clean. The build script applies change.py to the probe.
+Keep default glibc policy. The same Release plugin selects each path
+through SYNC_VARIANT via road.sh. Run in fresh output directories.
+
+    q=build/early/generic/stage-e/reuse
+    bash experiments/buffer/run-lyrical.sh --stripped python3 "$q/probe.py"
+    python3 "$q/replay.py" eb-coarse-1 er-coarse-1 ei-coarse-1 ei-coarse-2 er-coarse-2 eb-coarse-2
+
+Each row excludes five warmup frames for latency and thread faults.
+CPU covers the whole graph replay. Latencies start before first publish.
+
+| Run | Readable median / p95 ms | Copy complete median / p95 ms | Frames with ≥500 processing faults / 280 | CPU s |
+| --- | --- | --- | --- | --- |
+| eb original 1 | 5.069 / 6.606 | 5.260 / 6.858 | 233 | 12.04 |
+| er in place + cache 1 | 2.889 / 4.247 | 3.018 / 4.793 | 15 | 11.21 |
+| ei in place 1 | 2.922 / 4.448 | 3.010 / 5.496 | 18 | 11.19 |
+| ei in place 2 | 2.924 / 4.846 | 3.036 / 5.889 | 18 | 11.41 |
+| er in place + cache 2 | 2.982 / 4.754 | 3.097 / 5.398 | 15 | 11.58 |
+| eb original 2 | 5.464 / 7.041 | 5.615 / 7.356 | 233 | 12.34 |
+
+All six passed payload permutation and MCAP checks with 855 views, zero
+input copies and 285 cloud, cluster and tracker messages each. The second
+original run diverged at zero-based frame 148 (different valid sensor
+order, 21 versus 22 clusters), with 12 fewer tracked objects in total
+(6199 versus 6211). Cause unconfirmed. Both candidate arms matched the
+reference counts per frame. Host available memory stayed above 16,100 MiB.
+The first original cgroup peaked at its 1900 MiB cap. The second peaked at
+964 MiB and reproduced the slowdown. Both originals had median 1339.5
+processing faults versus zero in both alternatives.
+
+Prefer testing a dedicated in-place transform helper without the cache.
+This is an application experiment on the adapted coarse workload only.
+No middleware, Universe source or allocator policy change was adopted.
+
+### Stage E — validate the private XYZIRC transform across four stacks
+
+Use the same local Lyrical Docker workspace as the coarse replay. Link
+the Release (-O3, Clang 21) handler into each matching sync library
+(native, ROS for CycloneDDS/Zenoh, generic Buffer for Stage E). Keep
+the original output, motion compensation, worker setup and allocator.
+Select the in-place path once on first transform via SYNC_INPLACE. Move
+the private converted cloud, skip out = in on alias, then run the same
+coordinate loop. No cache or fault counters. Check matrix_sync for the
+actual library and switch. Use bundled CIE for native, standalone CIE
+for the others. Local scratch commands with fresh output paths:
+
+    q=build/early/generic/stage-e/matrix
+    bash experiments/buffer/run-lyrical.sh python3 "$q/build.py"
+    python3 "$q/replay.py" native-coarse-b native-coarse-i e-coarse-i e-coarse-b cyclone-coarse-b cyclone-coarse-i zenoh-coarse-i zenoh-coarse-b \
+      zenoh-fine-b zenoh-fine-i cyclone-fine-i cyclone-fine-b e-fine-b e-fine-i native-fine-i native-fine-b
+    python3 "$q-retry/replay.py" cyclone-fine-b cyclone-fine-i
+
+Replay 285 groups per launch. Verify every width and payload CRC against
+permutations of the three cropped sensors and read back the MCAP. Exclude
+five warmups for timing. Subtract column 3 of edge-sent.csv from columns
+2 and 3 of edge-received.csv matched by stamp. Tracker uses result.json
+frame index 5 minus column 2 of edge-sent.csv. CPU covers the full graph.
+Each cell shows original → in place, times in ms except CPU.
+
+| Stack and grid | Readable median | Readable p95 | Copy complete median | Tracker median | CPU s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native coarse | 2.757 → 2.651 | 6.347 → 4.210 | 2.882 → 2.744 | 28.108 → 29.376 | 11.74 → 12.14 |
+| Stage E coarse | 4.499 → 2.984 | 6.390 → 4.705 | 4.727 → 3.088 | 24.299 → 27.035 | 11.33 → 11.43 |
+| CycloneDDS coarse | 12.699 → 11.852 | 17.116 → 16.446 | 12.822 → 11.966 | 35.120 → 35.691 | 14.77 → 14.59 |
+| Zenoh coarse | 8.734 → 8.344 | 11.042 → 10.069 | 8.791 → 8.389 | 31.616 → 30.993 | 13.41 → 13.12 |
+| Native fine | 2.292 → 2.189 | 5.601 → 3.491 | 2.382 → 2.278 | 54.895 → 54.414 | 19.78 → 18.87 |
+| Stage E fine | 4.344 → 2.465 | 5.513 → 3.492 | 4.458 → 2.566 | 55.726 → 53.787 | 19.62 → 18.83 |
+| Zenoh fine | 6.937 → 6.877 | 8.595 → 8.738 | 6.991 → 6.920 | 58.912 → 58.244 | 20.91 → 20.81 |
+| CycloneDDS fine (repeat) | 12.667 → 10.827 | 15.395 → 13.923 | 12.803 → 10.915 | 67.197 → 64.121 | 23.25 → 22.29 |
+
+17/18 runs passed including all nine in-place runs. First CycloneDDS fine
+baseline reported 285 clouds but frames 0, 1 and 3 had the CRC and width
+of cropped inputs 1 and 0 alone. Readable times of 83–86 ms fit the
+80 ms timeout. Late versus dropped input remains unresolved. Preserved
+its MCAP. Reversed that pair with unchanged binaries and timeout, both
+passed. All eight complete pairs matched widths and cluster/tracker
+counts by frame. Host available memory stayed above 16 GiB.
+
+Stage E improved on 241/280 coarse and 267/280 fine frames. Its optimized
+median was 1.13 times optimized native in both grids. Fine Zenoh improved
+on only 125/280 frames and its p95 rose slightly. Coarse tracker median
+rose for three stacks. One complete pair per condition supports further
+testing of the simpler transform, with no general graph speedup established.
+These replays use benchmark-adapted handlers and same-frame clouds.
+Validate nonidentity and motion compensation separately before adoption.
+
+### Universe CPU synchronizer — validate the in-place transform on ordinary ROS inputs
+
+Isolated experiment/xyzirc-inplace at 3af78acec, package
+src/universe/autoware_universe/sensing/autoware_pointcloud_preprocessor.
+Extract the coordinate loop in combine_cloud_handler.cpp. Move the unique
+XYZIRC conversion result and transform its points directly. Keep the
+copying wrapper for motion correction and sensor-frame output. No cache,
+middleware switch or benchmark instrumentation. Added one collector test
+with a marked point, 90-degree yaw, translation and 2 m/s over 50 ms.
+Check output XYZ, the reverse sensor-frame shift, stamp and unchanged
+input. All 10 unit cases passed on the original handler first.
+
+Used the Lyrical Docker workspace and local scratch directory below.
+Copy the package to pre/ there. The scratch CMake project uses the
+universe_sync_benchmark source list and dependencies with host views off,
+GTest and a temporary component resource pointing to libuniverse_sync.so.
+Source build/agnocast-lyrical/install/local_setup.bash and
+build/universe-sync/install/local_setup.bash for the sensing interfaces.
+Clang 21 Release, -O3, one job, rmw_cyclonedds_cpp.
+
+    q=build/early/generic/stage-e/xyzirc
+    bash experiments/buffer/run-lyrical.sh bash "$q/go.sh" "$q"
+    bash experiments/buffer/run-lyrical.sh bash "$q/test.sh" "$q" concatenate_node_unit concatenation_info concatenation_diagnostics concatenate_node_characterization
+    bash experiments/buffer/run-lyrical.sh bash "$q/component.sh" "$q"
+
+Optimized results: 10 unit, 17 info, 11 diagnostics, 56 characterization
+and 8 launch tests passed. No disabled GTests. Component container exited
+cleanly. Compared the tested source copy to the isolated worktree.
+This covers the CPU synchronizer only. The four-stack timing matrix used
+the earlier switchable prototype. No production adoption or upstream PR.
+
+Replaced the copying overload and helper with one transform_pointcloud
+taking a mutable PointCloud2 reference. Motion correction now modifies
+that same private cloud. Restore the sensor frame only after appending
+the points and recording source metadata. Repeated the commands above
+with the updated header and source in pre/. All 94 GTests and 8 component
+tests passed, including AppliesMotionInOutputFrameWithoutChangingSensorInput.
+The three_lidar.launch.py benchmark disables motion compensation and
+synchronized output, so the extra copy savings remain unmeasured.
+
+### Stage E receiver copy tail on the coarse grid
+
+Reused the 3af78acec Lyrical matrix above, in-place first transform,
+standalone CIE, CPU only, 1900 MiB Docker limit, one graph at a time.
+Compare the ordinary fresh Cloud in road_handoff with a receiver-owned
+Cloud resized to 3 MiB before spinning and reused after publish returns.
+Both assign all fields and copy.data = bytes. Time from readable to
+complete, split immediately before data assignment, and sample
+getrusage(RUSAGE_THREAD) around that interval. Check stamp alignment,
+byte lengths and inclusive p95 after five warmups. The handoff is a
+benchmark consumer. The middleware and allocator policy were unchanged.
+
+Local scratch in autoware-buffer-clean, fresh output names required:
+
+    q=build/early/generic/stage-e/copy-probe
+    (cd "$q" && g++ -O3 -pthread -include cstdlib probe.cpp -o probe && python3 host.py)
+    bash "$q/replay.sh"
+    python3 "$q/report.py"
+
+For the host control feed the original 285 widths times 16 in frame
+order to a worker copying from a resident 3 MB vector. Validate each
+copy outside timing. Fresh and grow-on-demand vectors both incurred
+over 400 minor faults on the same 20 frames as the original replay.
+Pre-sizing and touching removed the bursts (0 faults after warmup).
+Raising only the mmap threshold to 8 MiB in a separate fresh-vector
+control increased total faults from 12,172 to 104,551.
+
+Replay order E fresh, E warm, Zenoh warm, Zenoh fresh, then reverse.
+Each pair below lists round 1 / round 2. E used the generic host view.
+
+| Receiver | Copy p95 µs | Publish to private copy p95 ms |
+| --- | ---: | ---: |
+| E fresh | 868 / 952 | 4.318 / 4.794 |
+| E warm | 189 / 165 | 4.747 / 4.180 |
+| Zenoh fresh | 109 / 112 | 10.054 / 9.121 |
+| Zenoh warm | 185 / 179 | 9.108 / 8.680 |
+
+40 of 41 E fresh payload copies over 500 µs coincided with over 400
+minor faults. Nine had involuntary context switches. Both E warm runs
+had zero such slow copies. Destination growth explains the repeatable
+tail. The fresh median difference and the underlying allocator state
+in Zenoh remain open. No consistent end-to-end gain from reuse.
+
+All eight launches passed live payload and MCAP checks (285 groups,
+825 paths). E warm round 2 had 6,207 tracked objects versus 6,211.
+Counts differed on zero-based frames 160, 161, 163 and 168. A different
+valid cloud ordering at frame 157 preceded the divergence. Causality
+is unresolved. Keep this run in copy timing, exclude from claims of
+equivalent tracking. No production change.
+
+### Stage E — reproduce the four tracker differences at frame 157
+
+Use the preceding Stage E scratch workspace, same 285-group coarse replay,
+and the experiment branch's road/compare-order.py. Compare fresh-e-coarse-i
+against warm2-e-coarse-i with --data build/road. Of five differing cloud
+CRCs only frame 157 changed the projected XYZ. Both orders occupied 2,280
+cells. Two representatives moved, by at most 0.471 m.
+
+Reuse the frame-150 orderstudy method above. Recover the three sensor
+blocks from the received payload using per-stamp cropped sizes and the
+unique matching permutation CRC. After validating the received cloud,
+reorder only the benchmark projection input to the original fresh order
+at every stamp. For swap, change just frame 157 from top/right/left to
+top/left/right. Exercise fresh then reused destinations in opposite
+orders. Record projected XYZ CRCs and compare sorted detection and track
+XY positions per frame. Use new output names for repeats.
+
+    q=build/early/generic/stage-e/copy-probe/order157
+    bash "$q/run.sh"
+    bash "$q/stable-run.sh"
+    python3 "$q/audit.py"
+    python3 "$q/compare.py"
+
+Each reference run produced 6,211 summed tracks. Both swaps produced
+6,207, matching the original deviation exactly. Only frame 157 changed
+the projected checksum and detection positions. Two detections moved
+approximately 0.002 and 0.333 m. Track positions or counts differed on
+157, 158, 160, 161, 162, 163 and 168. Only 160, 161, 163 and 168 lost
+one track each. With order fixed the two buffer modes agreed on every
+projected checksum and all detection and track XY sets.
+
+For stable-run select the nearest point to the cell center with float
+bit-pattern tie breakers as above. Reverse the block order on all 285
+frames for the second run. Projected CRCs, detection and track XY sets
+matched throughout. Both totaled 5,924 tracks. This changes the workload
+and requires a separate baseline. Prefer fixing block order for historical
+comparisons. All six runs passed live and MCAP checks (285 clouds, 825
+paths). Minimum host available memory was 14,529 MiB. Diagnostic callback
+work invalidates timing comparisons. No runtime or benchmark default changed.
+
+### Stage E — isolate the receiver's median copy difference
+
+Reused the preceding Docker setup, Stage E host view and Zenoh CPU
+receiver with the in-place first transform and coarse grid. Keep fresh
+output clouds. Instrument the two edge.cpp files around copy.data = bytes
+with byte ranges, thread faults, CPU migration and involuntary switches.
+Run E, Zenoh, Zenoh, E sequentially. Cycle eight treatments by frame,
+offset by four in round two. Exclude the first five groups per launch.
+Each treatment receives the same frame indices across stacks, 35 per
+round. Except for original, call reserve(size) before timing. Warm the
+source by reading one byte per 64 bytes, the destination with resize
+then clear. For eviction use x86 CLFLUSH at 64-byte intervals and MFENCE.
+Verify the destination retained its address. Exclude conditioning time
+from assignment duration. These are diagnostics, not graph speedups.
+
+Local scratch under autoware-buffer-clean, fresh output names required:
+
+    q=build/early/generic/stage-e/copy-probe
+    d="$q/locality"
+    bash "$q/build.sh" bash -ec 'python3 "$1/zenoh/build.py"
+    python3 "$1/e/build.py"' bash "$d"
+    bash "$d/replay.sh"
+    python3 "$d/analyze.py"
+    bash "$q/build.sh" gcc -shared -fPIC -O3 -fno-builtin "$d/writes.c" -ldl -o "$d/writes.so"
+    BENCH_CASE=trace bash "$d/trace-road.sh" zenoh-coarse-i
+    python3 "$d/trace.py"
+
+Assignment median in microseconds, round 1 / round 2:
+
+| Treatment | Stage E | Zenoh |
+| --- | ---: | ---: |
+| Original | 103 / 91 | 52 / 49 |
+| Reserve | 94 / 92 | 51 / 51 |
+| Warm source | 92 / 92 | 52 / 48 |
+| Warm destination | 66 / 64 | 46 / 41 |
+| Warm both | 46 / 50 | 44 / 38 |
+| Evict source | 130 / 119 | 79 / 92 |
+| Evict destination | 89 / 104 | 84 / 75 |
+| Evict both | 128 / 127 | 113 / 112 |
+
+Separate Zenoh diagnostic: preload writes.so only in road_handoff,
+log large libc writes, group by thread, verify source and destination
+pointers against copy.csv. All 285 user copies read bytes just written
+by Fast CDR deserialization from a serialized buffer populated by
+librmw_zenoh_cpp. After warmup, 198/280 user destinations matched that
+serialized allocation's starting address, including 25/35 original
+frames. In the original and reserve treatments combined, matching
+addresses had a 63 µs median versus 93 µs otherwise (50 vs 20 samples).
+Tracing itself adds overhead. This association and the separate eviction
+controls support a substantial cache-locality effect. They do not
+identify a specific cache level or explain the entire residual gap.
+
+All five live and MCAP checks passed with 285 clouds, 825 paths and
+6,211 summed tracks each. Minimum host available memory 14,651 MiB.
+Warming both buffers cost Stage E another 107 / 118 µs median before
+assignment. Keep the unconditioned timing and both readable and private
+copy endpoints. No production or default benchmark change.
+
 ### 2026-12-14 — CIE transient-local history limits
 
 Used the Stage E binaries, installed 2.4.1 kmod and hook, standalone
