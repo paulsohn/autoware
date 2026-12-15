@@ -86,3 +86,42 @@ tests the crop input with a fixed sink on standalone RMW. The historical
 
 [Per-frame latencies and trigger intervals](frames.csv) include warmup
 frames and signed trigger offsets relative to each cloud's stamp.
+
+## Loaded standalone versus native Agnocast
+
+The standalone direct-polling path passed the prespecified pooled gate for
+this x86-64 workload. All 720 clouds passed sequence and payload checks,
+and both crops processed all 360 triggers in order. Both metrics had to
+be at most 1.20× native with complete delivery.
+
+| Loaded crop | Median (µs) | p95 (µs) |
+| --- | ---: | ---: |
+| Native Agnocast | 741.5 | 1,139.4 |
+| Standalone, direct input and sink | 817.0 | 1,096.9 |
+| Standalone / native | 1.102× | 0.963× |
+
+Five of six pairs met both limits individually. Median ratios in pair order
+were 1.061, 1.115, 1.088, 1.048, 1.080 and 1.205. Corresponding p95 ratios
+were 1.081, 0.924, 1.004, 0.958, 0.889 and 0.914. Trigger duration at median
+was 250.8 µs native and 250.6 µs standalone. Its interval overlapped the
+cloud stamp-to-sink interval for 300/300 steady-state native frames and
+286/300 standalone frames. Timing includes all steady-state frames.
+
+To repeat, prepare the loaded standalone fixture above at `49f0cb10e`.
+In a separate checkout of the native control at `abf8bea29`, apply
+[native-contention.diff](native-contention.diff) from its root. The native
+fixture copies the preprocessor sources during Bazel repository evaluation.
+The trigger uses the native wrapper publisher and subscription, in the same
+default callback group as the native crop input. Both producers publish one
+sequence-tagged trigger just before stamping each cloud.
+
+Build and freeze both runfiles trees using the [native comparison
+procedure](../../2026-12-14/matched-native/README.md#reproduce-the-two-workloads).
+Set BENCH_COMPETING_CALLBACK to a fresh absolute output path for each group.
+Use the native controller in agnocast mode with no polling overrides. For
+standalone, use the loaded command above with --direct-crop. Alternate native
+first in odd pairs and standalone first in even pairs. Use six pairs and a
+fresh process group per arm. Review all 60 frames per group for delivery and
+use frames 10–59 for pooled median and nearest-rank p95. The [matched frame
+measurements](matched-native.csv) retain warmups and both trigger offsets so
+the overlap and ratios can be recomputed.

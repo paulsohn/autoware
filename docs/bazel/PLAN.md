@@ -4244,9 +4244,9 @@ ordering. This milestone covers build and behavior reproduction on this
 pipeline. Selecting a wrapper default requires separate workload evidence.
 [Colcon implementation, commands and measurements](https://github.com/paulsohn/autoware/blob/e1699e0e4c7654c01f6dcfa8436851e3d63aa295/experiments/rmw-agnocast/README.md#scope-the-agnocast-allocation-to-point-storage).
 
-## Phase 9.24 — Standalone Agnocast middleware (in progress)
+## Phase 9.24 — Standalone Agnocast middleware (complete, native x86_64)
 
-Use standalone revision `629a9d6b4e34f90b28fed556b73cd1ffe2773ff0`
+Use standalone revision `990eb5c197fe40a9912f3cb03f57ef399ef29a9d`
 at the native application boundary. ROS nodes use rcl/rclcpp executors over
 rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
 together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
@@ -4262,10 +4262,17 @@ the middleware subtree. Same-host communication uses the RMW directly.
 | Step | Acceptance |
 | --- | --- |
 | 9.24.1 (complete, native x86_64) | Build the matched transport, heap hook, Buffer API and RMW. Pass the original IPC test and all 20 serial middleware scenarios on the real driver. Inspect loader selection and ordinary talker/listener behavior. |
-| 9.24.2 | Migrate direct node/executor and wrapper consumers onto ROS APIs, beginning with a sensing chain. Verify original module suites, payloads and shutdown. |
-| 9.24.3 | Select standalone middleware in product launchers, shell and deployment entrypoints. Qualify hook startup and remove the old wrapper toggle and bridge composition after migrating their consumers. |
+| 9.24.2 (complete, native x86_64) | Migrate direct node/executor and wrapper consumers onto ROS APIs, beginning with a sensing chain. Verify original module suites, payloads and shutdown. |
+| 9.24.3 (complete, native x86_64) | Select standalone middleware in product launchers, shell and deployment entrypoints. Qualify hook startup and remove the old wrapper toggle and bridge composition after migrating their consumers. |
 | 9.24.4 (complete, native x86_64) | Qualify CLI, services, actions, recording, headless Core, sensing and packaged execution. Compare the new Buffer pipeline with the recorded 9.23 workload. Cross-build and native device checks have separate evidence. |
 | 9.24.5 (complete, native x86_64) | After incremental graph discovery, both standalone and Cyclone passed five alternating declared-rate LiDAR trials with 100% input delivery and NDT stamp coverage. See the [replay comparison](JOURNAL.md#phase-9245--compare-middleware-under-the-declared-rate-lidar-replay) for readiness, output ages, rates and resource use. Causal sensor-to-command latency and ARM64 timing remain unmeasured. |
+
+The [application fixture results](JOURNAL.md#phase-9244--handle-shutdown-during-executor-construction)
+close the earlier package-test checkpoint: all 13 standalone map, localization,
+planning and API fixtures passed uncached, and all nine Cyclone comparison
+targets passed. The [source graph retirement](JOURNAL.md#phase-9243--remove-the-retired-agnocast-source-graph)
+and [packaged Core checks](JOURNAL.md#phase-9244--native-headless-core-qualification)
+cover middleware selection, allocator startup and clean shutdown.
 
 The native sensing gate has exercised managed TF on both RMWs and the
 standalone point-cloud suite, including long ROS topic names and repeated
@@ -4278,8 +4285,11 @@ the extracted native bundle.
 The [point-cloud ownership experiment](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/ownership.md)
 met the pooled 1.20× native median and p95 reference twice with an experimental
 writer ownership transfer and direct receiver polling. The pinned middleware now
-supports the portable publisher API. Evaluate default receiver latency separately
-from the temporary codec-selection and direct-polling experiments.
+supports the portable publisher API. [Ordinary receivers](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-15/README.md)
+reached 1.226× native median in the uncontended crop. Keep direct polling
+opt-in. With direct crop and sink readers, the [loaded comparison](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-15/contention/README.md#loaded-standalone-versus-native-agnocast)
+passed the pooled 1.20× median and p95 gate. Its native fixture diff is
+historical reproduction material.
 
 <a id="proposed-experiment--portable-publisher-loans-for-byte-buffers"></a>
 

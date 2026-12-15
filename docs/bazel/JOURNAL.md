@@ -40318,3 +40318,61 @@ pooled median from 781.4 to 734.2 µs, while p95 rose from 1,155.4 to
 1,214.7 µs. Loaded median favored direct polling in four of six blocks,
 p95 in three. Keep direct polling opt-in. This standalone comparison
 does not establish the native-relative gate under contention.
+
+### Phase 9.24.4 follow-up — Qualify crop polling against native under contention
+
+Use the native Phase 9.23 fixture and the current standalone direct-polling
+fixture with a competing subscription in each crop's default callback group.
+Publish the trigger immediately before each cloud and verify its sequence and
+250 µs callback interval. Alternate native-first and standalone-first runs for
+six pairs on the same x86-64 host. The acceptance rule requires complete
+delivery and standalone pooled median and p95 each within 1.20× native.
+
+All 720 clouds and 720 trigger callbacks verified. Across 300 steady-state
+frames per arm, the competing callback overlapped 300 native and 286 standalone
+cloud intervals. Native median/p95 was 741.5/1,139.4 µs and standalone was
+817.0/1,096.9 µs. The pooled ratios of 1.102× and 0.963× passed. Five pairs
+passed individually; the sixth median was 1.205×. This qualifies opt-in
+polling for the tested loaded x86-64 pipeline. The [protocol, native fixture
+patch and frame measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-15/contention/README.md#loaded-standalone-versus-native-agnocast)
+give the reproduction steps.
+
+### Phase 9.24 — Native x86-64 closeout
+
+Verify the selected middleware before proposing a source change. On December
+15, 2026, `git ls-remote paulsohn refs/heads/rmw_agnocast_standalone`
+returned the subtree split `990eb5c197fe40a9912f3cb03f57ef399ef29a9d`.
+Comparing the imported upstream tree with HEAD:src/core/rmw_agnocast_standalone
+showed 15 additions for Bazel build support and the heaphook Cargo.lock.
+The selector for a single direct-polled topic already ships in reader.cpp.
+The native contention diff is a fixture for reproducing historical timing.
+
+With the native driver loaded, use runtime/linux-x86_64, local TestRunner,
+one test worker, fresh test results and the ordinary module resolution.
+Run these groups separately because their allocator startup differs:
+
+- Run the standalone RMW contracts, pubsub and gateway_routes targets,
+  @agnocast_transport//:ipc_test, @agnocast_heaphook//:unit_tests,
+  //bazel/tests/ros2cli:standalone_recording and the wrapper's root
+  constructor_shutdown_test without an outer preload. The owning harnesses
+  supply the allocator where required.
+- Use the [standalone test runner](development/testing.md) for
+  @autoware_agnocast_wrapper//:unit_tests. Use its Python form for the
+  standalone graph_cache, long_topics and mixed_readers targets (domain 87),
+  @autoware_agnocast_wrapper//:launch_tests and the root rmw_launch_test.
+
+All 13 targets passed uncached, including all 25 middleware scenarios, both
+gateway directions, 31 wrapper C++ cases and 66 original launch cases. The
+CLI echoed a sample, called the parameter service and recovered five distinct,
+ordered String messages from a finalized SQLite bag. The 13 application
+fixtures, relocated Core bundle, and declared-rate LiDAR replay retain their
+separately recorded evidence. ARM64 timing and causal sensor-to-command
+latency remain outside this qualification.
+
+Finally, build //bazel/tests/scoped_pointcloud_loans:standalone_crop_case
+from the root with the expensive profile and no overrides. Run its declared
+three-process fixture using domain 91 and ROS_DISABLE_LOANED_MESSAGES=0,
+with no crop-view, direct-poll or competing-callback environment settings.
+The default worker path verified all 60 ordered cloud payloads with zero
+drops. This is a stock behavior check; the matched latency qualification is
+the separate opt-in experiment above.
