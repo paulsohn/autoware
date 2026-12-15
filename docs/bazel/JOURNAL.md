@@ -40173,3 +40173,50 @@ closure or the full product graph.
 ```bash
 bazel --batch test --config=cyclonedds --config=expensive --config=runtime --config=linux-x86_64 --jobs=1 --local_test_jobs=1 --lockfile_mode=error --nocache_test_results --override_repository=rclpy+="$index" //bazel/tests/modular_replay:decoders_test
 ```
+
+## 2026-12-15: Selective blocking wait notifications
+
+Import standalone 990eb5c with a squashed subtree merge under
+src/core/rmw_agnocast_standalone. This also brings in be99292, which
+serializes gateway discovery handoff. The gateway was absent from the
+product measurement. On ordinary reader admission, wake each blocking wait
+set containing that reader. Registration spans the wait under the context
+and signal locks so the subscription array stays valid. Keep broad wakeups
+for RPCs, rejection and deadline events, guards and shutdown. Descriptor
+waits retain their eventfd path. The poll regression exercises overlapping
+waits on one subscription and independent guard release.
+
+Repeat the Phase 9.24.5 official LiDAR load replay on the native x86-64
+laptop at afef929cb with the fixed Velodyne decoder. Preserve separate
+Bazel-built standalone plugins from be99292 and 990eb5c. Use the same
+load_test runfiles for both, selecting each plugin in a private runfile
+tree. Verify RMW and decoder mappings at readiness. Use domain 98,
+OMP_NUM_THREADS=1, passive OpenMP waits, an 8 GiB memory cap and no swap.
+After a control warm-up run A B B A B A A B. Reproduction details and
+per-launch data are in the experiment branch under
+experiments/rmw-agnocast/standalone/workload-results/selective-990eb5c.
+
+All eight met the existing budgets with 618/618 raw stamps and 100% NDT
+coverage. Mean product CPU fell from 5.112 to 4.000 cores, lower in every
+pair. Mean peak PSS moved from 4.671 to 4.680 GiB. Mean cloud and pose p95
+header ages moved from 247.86/261.84 to 247.58/261.72 ms. Planning p95 rose
+from 43.21 to 45.59 ms on average, driven by one pair. These simulated-clock
+ages do not establish causal sensor-to-control latency. Retain the change
+for its CPU reduction and continue monitoring wide waits and planning tails.
+
+For the five native regression targets above, use the same commands with
+--jobs=1 and --local_test_jobs=1. Supply temporary repository overrides
+to both invocations to keep unrelated middleware out of Python runfiles.
+Start with copies of the resolved repositories. For rclpy use the reduced
+index from the Velodyne check above and include :ament_index from
+rcl_interfaces, rosgraph_msgs and type_description_interfaces. Omitting
+rcl_interfaces prevented rosout startup in both Python tests. For std_msgs
+and sensor_msgs set only the rosidl_ament_package deps to [":ament_index"].
+Leave generated messages, bindings and tests unchanged. Pass
+`--override_repository=rclpy+=$rclpy_index`,
+`--override_repository=std_msgs+=$std_index` and
+`--override_repository=sensor_msgs+=$sensor_index` with absolute paths.
+All five targets passed uncached, including all 25 contract scenarios.
+The tested plugin matched the candidate replay binary byte for byte.
+These tests qualify the reduced runtime index, leaving the unmodified
+package metadata closure unverified in this rerun.
