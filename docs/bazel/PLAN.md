@@ -490,11 +490,9 @@ only when your current target demonstrates the need.
   graph loads 371 packages and configures 76,915 targets.
 - The loopback smoke behavior needs no custom Cyclone DDS XML or host network
   tuning. Add either only when a later network topology demonstrates the need.
-- Pin rclpy 10.0.11-1.rcr.0 with the small shared-dependency BUILD correction
-  under `third_party/rclpy/`. Its extension must use the existing ROS/DDS shared
-  targets, so importing rclpy alongside rosbag does not duplicate DDS globals
-  and corrupt interpreter shutdown. The CLI suite verifies normal exit;
-  UPSTREAM_RCR.md records the published overlay and reproducible evidence.
+- Select RCR rclpy 10.0.11-1.rcr.2 directly. Its Python extension shares the
+  ROS/DDS libraries with rosbag2_py so both extensions can shut down cleanly.
+  See the [shared-library finding](UPSTREAM_RCR.md#rclpy-statically-embeds-rosdds-globals-in-its-python-extension).
 - Committed Bazel inputs include the module lockfile. Registry ordering and the
   read-only RCR CI cache are repository configuration.
 - Required dependencies present under src/ use their local snapshots. Add

@@ -40220,3 +40220,33 @@ All five targets passed uncached, including all 25 contract scenarios.
 The tested plugin matched the candidate replay binary byte for byte.
 These tests qualify the reduced runtime index, leaving the unmodified
 package metadata closure unverified in this rerun.
+
+### Adopt RCR's shared-library fix for rclpy
+
+RCR published the shared ROS/DDS dependency declaration for the Python
+extension in rclpy 10.0.11-1.rcr.2. Select this release directly in the root,
+remove the rclpy patch and its export target, and regenerate the module
+lockfile. Keep the existing rosdistro override. Resolution also updates
+transitive modules including rcl, rcutils and rcpputils. The original
+failure occurred at interpreter exit after loading both rclpy and rosbag2_py.
+The [upstream finding](UPSTREAM_RCR.md#rclpy-statically-embeds-rosdds-globals-in-its-python-extension)
+links the merged change and its Fast DDS reproducer.
+
+On native x86-64, use the runtime and Cyclone DDS profiles. The default
+registry suites executed 59 rclpy and eight rosbag2_py test targets. All
+passed. The bag reader and writer tests load both extensions and exercise
+SQLite and MCAP. MCAP initially failed to open because the plugin loader
+could not find liblz4_frame.so. The DSO was already in the declared runfiles
+under lib. Supply that directory to the test process as shown below.
+
+```bash
+bazel test --config=runtime --config=cyclonedds --nocache_test_results @rclpy//...
+bazel test --config=runtime --config=cyclonedds --nocache_test_results \
+  --test_env=LD_LIBRARY_PATH=lib @rosbag2_py//...
+readelf -d bazel-bin/external/rclpy+/rclpy/_rclpy_pybind11.so
+```
+
+The built extension lists librcl.so and librmw.so as ELF NEEDED entries.
+The preloaded standalone Agnocast Python checks for graph cache lifecycle
+and long topic names both passed uncached using the unmodified package
+metadata. Use the native standalone Python command in Phase 9.24.5 above.

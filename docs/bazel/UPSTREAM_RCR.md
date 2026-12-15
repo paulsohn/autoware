@@ -190,7 +190,7 @@ must keep its declared runtime resources when it is executed or relocated.
 
 Local correction: `a2dcb386`.
 
-- [ ] Associate the shared-dependency correction with an upstream RCR change.
+- [x] Published in rclpy 10.0.11-1.rcr.2 through [RCR PR 299](https://github.com/openrobotics/ros-central-registry/pull/299), resolving [issue 295](https://github.com/openrobotics/ros-central-registry/issues/295).
 
 Verified 2026-11-16 on Ubuntu 24.04 x86_64, Bazel 9.3.2, LLVM/libc++ 21.1.8,
 Python 3.14.4, Lyrical and Fast DDS. The selected module is
@@ -218,8 +218,7 @@ extension embeds Fast DDS symbols and has no ROS/DDS DT_NEEDED entries.
 Other loaded native extensions use shared ROS dependencies, duplicating DDS
 global state in one process. Add `dynamic_deps = DEPENDENCIES.keys()` to
 `rclpy_bindings`, matching the established RCR shared-library pattern. The
-local single_version_override pins that module and applies only this BUILD
-change through `third_party/rclpy/rclpy_shared_dependencies.patch`.
+original local override applied this single BUILD change to rcr.0.
 
 After the correction, the complete 95-case suite exits successfully. The
 extension has DT_NEEDED entries for librcl.so and librmw_fastrtps_cpp.so and
@@ -227,15 +226,14 @@ no longer defines the Fast DDS DomainParticipantQos destructor. Keep the normal
 Python shutdown path; suppressing destructors or filtering tests would hide
 the linking defect. Broader Phase 4 validation is recorded in JOURNAL.md.
 
-The current published [module metadata](https://bazel.ros.org/modules/rclpy/metadata.json)
-lists 10.0.11-1.rcr.0 as the latest version on the verification date. Its
+The [module metadata](https://bazel.ros.org/modules/rclpy/metadata.json)
+listed 10.0.11-1.rcr.0 as the latest version on 2026-11-16. Its
 [published overlay](https://bazel.ros.org/modules/rclpy/10.0.11-1.rcr.0/overlay/BUILD.bazel)
 still omits the boundary; the downloaded overlay matches source.json integrity
 `sha256-PlBGagSfMwv+J/XOTHk84MgFhtKJuZjk0CONtbdIbAI=`.
-This verifies the published release, not unpublished upstream work. Suggested
-upstream action: fix the overlay and add a Python native-extension coexistence
-check that also requires clean interpreter exit. Other OSes, toolchains and
-ROS distributions have not been checked for this finding.
+The rcr.2 overlay now links the shared dependencies on every platform.
+The upstream PR records the mixed-extension shutdown reproducer and ELF
+inspection on Linux with Fast DDS.
 
 ### CUDA 13.2 CRT compatibility with the LLVM 21 libc++ toolchain
 
