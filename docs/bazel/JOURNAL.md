@@ -40126,3 +40126,50 @@ only the local Bazel definitions and the heap-hook Cargo.lock used by the
 Bazel crate extension. All five native test targets above passed again on
 the imported revision. The paired replay measurements above used the local
 discovery change before these two upstream refinements.
+
+<a id="velodyne-overflow-reserve"></a>
+
+## 2026-12-15: Velodyne scan reset with uninitialized reserve size
+
+A LiDAR process in a recorded replay aborted with `std::length_error`
+from `vector::reserve`. Its stack was unavailable. A separate reproducer
+localized the same exception to `reset_overflow` in VLP16, VLP32 and VLS128.
+[The wrapper refactor](https://github.com/tier4/nebula/commit/af427ef1c78772cd9c7e5c1df23940cd637c1177)
+removed the packet count and assignment to `max_pts_` in all three decoders.
+An empty overflow cloud still used the indeterminate signed value as a
+reservation size. Remove the three private members and nine reserve calls.
+Appending grows the vector on demand and clearing it retains capacity.
+
+For each model, use placement new to construct a decoder in aligned storage
+of its own size prefilled with 0x00, 0xff or 0xa5. Pass a sensor configuration
+with zero scan phase and dual return mode and a default calibration. Call
+`reset_pointcloud(1.0)` and `reset_pointcloud(1.1)` and destroy the decoder.
+On native x86-64 both nonzero patterns threw for all three models before
+the fix. All nine cases passed after the fix. The exact manifestation of the
+undefined read is compiler-dependent. This also reproduced on the three
+decoder sources at tier4/nebula 7a08ba66 using a temporary Bazel module
+override. The [independent fix](https://github.com/paulsohn/nebula/commit/1ee6968125e0a756be8425fd2178c27c9bc0ad68)
+has the same twelve deletions. The original replay abort remains unattributed.
+
+With the recorded fixtures available, all three original bag-to-PCD tests
+passed uncached on the local snapshot using Cyclone DDS.
+
+```bash
+bazel --batch test --config=cyclonedds --config=expensive --config=runtime --config=linux-x86_64 --jobs=1 --local_test_jobs=1 --lockfile_mode=error --nocache_test_results @nebula_velodyne//:original_vlp16_test @nebula_velodyne//:original_vlp32_test @nebula_velodyne//:original_vls128_test
+```
+
+The unchanged three-node recording companion also passed. Its Python
+runfiles initially included unrelated middleware and OpenCV through rclpy's
+full package metadata. Stop that build and use a temporary copy of the
+resolved rclpy repository for a Cyclone-only run. In its BUILD.bazel
+`ament_index` rule retain `@rmw_implementation//:ament_index` and omit the six
+`:ament_package` dependencies (rcl, rcl_action, rcl_lifecycle,
+rcl_logging_interface, rcpputils and rcutils). Set `index` to the absolute
+path of this copy. No decoder, binding source or test changes are needed.
+This verifies the three real nodes on recorded input, including finite XYZ,
+fields and timestamps. It does not qualify the unmodified Python dependency
+closure or the full product graph.
+
+```bash
+bazel --batch test --config=cyclonedds --config=expensive --config=runtime --config=linux-x86_64 --jobs=1 --local_test_jobs=1 --lockfile_mode=error --nocache_test_results --override_repository=rclpy+="$index" //bazel/tests/modular_replay:decoders_test
+```
