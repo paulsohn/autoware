@@ -1,0 +1,41 @@
+--- a/experiments/rmw-agnocast/path-case.py
++++ b/experiments/rmw-agnocast/path-case.py
+@@ -77,6 +77,9 @@
+         for role, child in (("reader", reader_env), ("writer", env)):
+             child["LD_PRELOAD"] = stack + "/hooks.so:" + child["LD_PRELOAD"]
+             child["PATH_STACK_LOG"] = str(Path(prefix + "." + role).resolve())
++    cfglog = open(prefix+".cfg","w")
++    config = subprocess.Popen(["build/standalone/release-cie/install/cie_thread_configurator/lib/cie_thread_configurator/thread_configurator_node","--ros-args","-p","config_file:="+os.environ["CFG"]],env=reader_env,stdout=cfglog,stderr=subprocess.STDOUT)
++    time.sleep(.4)
+     reader = spawn("reader", mode, reader_env)
+     try:
+         subject = env.get("BUFFER_BENCHMARK_SUBJECT")
+@@ -107,6 +110,20 @@
+                 time.sleep(.01)
+             else:
+                 raise RuntimeError(f"Incomplete benchmark library mappings: {mapped}")
++        time.sleep(.5)
++        import re
++        cfg = Path(prefix+".cfg").read_text()
++        assert config.poll() is None and "Success: All" in cfg, cfg
++        tid = int(re.search(r"Received CallbackGroupInfo: tid=(\d+)", cfg)[1])
++        masks = {int(t.name):os.sched_getaffinity(int(t.name)) for t in Path(f"/proc/{reader.pid}/task").iterdir()}
++        original = os.sched_getaffinity(0)
++        arm = Path(os.environ["CFG"]).stem
++        assert masks[tid] == (original if arm=="free" else {4}), masks
++        assert os.sched_getscheduler(tid)==os.SCHED_OTHER and os.getpriority(os.PRIO_PROCESS,tid)==0
++        other = [mask for t,mask in masks.items() if t!=tid and mask!=original]
++        expected = {"core":[{5}], "smt":[{20}]}.get(arm,[])
++        assert other == expected and masks[reader.pid]==original, masks
++        print("verified masks",arm,tid,masks[tid],other,len(masks), flush=True)
+         with spawn("writer", writer_mode, env) as writer:
+             try:
+                 if writer.wait(timeout=30):
+@@ -117,6 +134,7 @@
+         if reader.wait(timeout=5):
+             raise RuntimeError("reader failed")
+     finally:
++        config.send_signal(2);config.wait(timeout=4);cfglog.close()
+         if reader.poll() is None:
+             reader.kill()
+             reader.wait()

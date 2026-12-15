@@ -1,0 +1,6 @@
+callback_groups:
+  - id: /path_reader@Service(/path_reader/describe_parameters)@Service(/path_reader/get_parameter_types)@Service(/path_reader/get_parameters)@Service(/path_reader/get_type_description)@Service(/path_reader/list_parameters)@Service(/path_reader/set_parameters)@Service(/path_reader/set_parameters_atomically)@Subscription(/path_latency)
+    policy: SCHED_OTHER
+    nice: 0
+    affinity: [4]
+non_ros_threads: []
