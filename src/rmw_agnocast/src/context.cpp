@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cstring>
 #include <new>
+#include <optional>
 #include <string>
 using namespace rmw_agnocast;
 
@@ -285,8 +286,9 @@ struct ScopedWaiter
   Context & context;
   Context::Waiter waiter;
 
-  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, std::condition_variable & changed)
-  : context(ctx), waiter{subs, changed}
+  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, std::condition_variable & changed,
+               int wake_fd = -1)
+  : context(ctx), waiter{subs, changed, wake_fd, std::this_thread::get_id()}
   {
     std::lock_guard lock(context.signals_mutex);
     context.waiters.push_back(&waiter);
@@ -304,6 +306,11 @@ struct LocalWaitSet : rmw_wait_set_t
 {
   std::condition_variable changed;
   WaitSignal signal;
+  int worker_fd = -1;
+  ~LocalWaitSet()
+  {
+    if (worker_fd >= 0) close(worker_fd);
+  }
   /// Lazily attach one eventfd on the first wait that includes a direct reader.
   explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx} {}
 };
@@ -355,18 +362,37 @@ rmw_ret_t rmw_wait(
   std::vector<pollfd> descriptors;
   std::vector<std::pair<size_t, void *>> starts;
   try {
-    if (subs)
+    auto & local = *static_cast<LocalWaitSet *>(set);
+    bool competing = false;
+    if (subs) {
       for (size_t i = 0; i < subs->subscriber_count; ++i) {
         auto sub = subs->subscribers[i];
         if (!sub) continue;
+        const bool direct = is_direct_reader(sub);
+        if (!direct && (subs->subscriber_count != 1 ||
+                        (timeout && !timeout->sec && !timeout->nsec) || active()))
+          continue;
         auto start = descriptors.size();
         append_routes(sub, descriptors);
-        if (descriptors.size() > start) starts.emplace_back(start, sub);
+        if (descriptors.size() == start) continue;
+        if (!direct) {
+          // The worker is still running. If a new eventfd is unavailable, leave
+          // the routes to it and use the ordinary condition-variable wait.
+          if (local.worker_fd < 0) local.worker_fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+          if (local.worker_fd < 0) {
+            descriptors.resize(start);
+            continue;
+          }
+          competing = true;
+        }
+        starts.emplace_back(start, sub);
       }
+    }
     if (!starts.empty()) {
       descriptors.push_back({-1, POLLIN, 0});
-      auto & local = *static_cast<LocalWaitSet *>(set);
-      int fd = local.signal.attach();
+      std::optional<ScopedWaiter> interest;
+      const int fd = competing ? local.worker_fd : local.signal.attach();
+      if (competing) interest.emplace(*s, subs, local.changed, fd);
       if (fd < 0) {
         RMW_SET_ERROR_MSG("wait eventfd failed");
         return RMW_RET_ERROR;
@@ -426,7 +452,14 @@ rmw_ret_t rmw_wait(
           for (size_t i = 0; i < starts.size(); ++i) {
             size_t stop = i + 1 < starts.size() ? starts[i + 1].first : descriptors.size() - 1;
             auto first = starts[i].first;
-            acquire_routes(starts[i].second, descriptors.data() + first, stop - first);
+            bool readable = false;
+            for (size_t j = first; j < stop; ++j)
+              if (descriptors[j].revents & POLLIN) readable = true;
+            if (readable && !acquire_routes(starts[i].second, descriptors.data() + first, stop - first)) {
+              // Another receiver owns admission. Sleep on the queue signal for
+              // the rest of this wait instead of polling a still-readable route.
+              for (size_t j = first; j < stop; ++j) descriptors[j].fd = -1;
+            }
           }
         }
         lock.lock();
@@ -434,7 +467,7 @@ rmw_ret_t rmw_wait(
         if (awake || (timeout && Clock::now() >= end)) break;
       }
     } else if (!active()) {
-      auto & changed = static_cast<LocalWaitSet *>(set)->changed;
+      auto & changed = local.changed;
       ScopedWaiter registration(*s, subs, changed);
       if (timeout)
         awake = changed.wait_for(

@@ -862,6 +862,7 @@ rmw_ret_t rmw_subscription_set_on_new_message_callback(
       return RMW_RET_ERROR;
     }
   }
+  if (callback) r.worker_only = true;
   r.callback = callback;
   r.callback_data = data;
   if (callback && r.unreported) {

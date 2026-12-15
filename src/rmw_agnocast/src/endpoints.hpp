@@ -212,6 +212,8 @@ struct Reader : Endpoint
   std::map<const void *, Loan> held;
   // Callback registration can start a worker while an existing wait still polls the routes.
   std::atomic<bool> direct{};
+  // Once a callback is installed, keep admission off waiting executor threads.
+  std::atomic<bool> worker_only{};
   /// Register native routes for the requested QoS and configure how samples enter the reader queue.
   Reader(
     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,

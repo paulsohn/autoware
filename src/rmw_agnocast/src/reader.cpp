@@ -154,15 +154,24 @@ Reader::~Reader()
 
 using namespace rmw_agnocast::endpoints;
 
+bool rmw_agnocast::is_direct_reader(void * sub) { return static_cast<Reader *>(sub)->direct; }
 void rmw_agnocast::append_routes(void * sub, std::vector<pollfd> & descriptors)
 {
   auto & reader = *static_cast<Reader *>(sub);
-  if (reader.direct) reader.transport.append_routes(descriptors);
+  if (reader.direct || (!reader.worker_only && !reader.deadline && !reader.admission_loss))
+    reader.transport.append_routes(descriptors);
 }
-void rmw_agnocast::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
+bool rmw_agnocast::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
 {
   auto & reader = *static_cast<Reader *>(sub);
-  reader.transport.acquire_ready(descriptors, count);
+  try {
+    if (reader.worker_only) return false;
+    return reader.transport.acquire_ready(descriptors, count, !reader.direct);
+  } catch (...) {
+    if (reader.direct) throw;
+    reader.fail(std::current_exception());
+    return true;
+  }
 }
 bool rmw_agnocast::ready(void * sub)
 {
