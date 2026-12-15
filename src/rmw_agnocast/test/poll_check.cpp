@@ -4,6 +4,7 @@
 #include <std_msgs/msg/int32.hpp>
 #include <std_srvs/srv/set_bool.hpp>
 
+#include <atomic>
 #include <filesystem>
 #include <iostream>
 #include <thread>
@@ -58,6 +59,47 @@ int check_events(const rclcpp::Node::SharedPtr & node, const char * topic)
   return received == std::vector<int>{1, 2, 3} ? 0 : 26;
 }
 
+// Two independent wait sets must both see one queued sample. A third
+// waiter in the same context should remain blocked until its guard fires.
+bool check_shared_reader(const rclcpp::Node::SharedPtr & node, rmw_context_t * ctx)
+{
+  auto sub = node->create_subscription<Msg>("shared_reader", 1, [](const Msg &) {});
+  auto other = node->create_subscription<Msg>("other_reader", 1, [](const Msg &) {});
+  auto pub = node->create_publisher<Msg>("shared_reader", 1);
+  auto guard = rmw_create_guard_condition(ctx);
+  if (!guard) return false;
+  auto raw = rcl_subscription_get_rmw_handle(sub->get_subscription_handle().get());
+  auto idle = rcl_subscription_get_rmw_handle(other->get_subscription_handle().get());
+  std::atomic<int> started{}, ready{};
+  auto wait = [&](bool interested) {
+    auto set = rmw_create_wait_set(ctx, 2);
+    if (!set) return;
+    void * readers[] = {idle->data, raw->data};
+    rmw_subscriptions_t subs{interested ? 2u : 1u, readers};
+    void * trigger = guard->data;
+    rmw_guard_conditions_t guards{1, &trigger};
+    rmw_time_t timeout{2, 0};
+    ++started;
+    auto result = rmw_wait(
+      &subs, interested ? nullptr : &guards, nullptr, nullptr, nullptr, set, &timeout);
+    if (rmw_destroy_wait_set(set) == RMW_RET_OK && result == RMW_RET_OK && !readers[0] &&
+        (interested ? readers[1] == raw->data : trigger == guard->data))
+      ++ready;
+  };
+  std::thread first(wait, true), second(wait, true), unrelated(wait, false);
+  const auto end = std::chrono::steady_clock::now() + 1s;
+  while (started < 3 && std::chrono::steady_clock::now() < end) std::this_thread::yield();
+  std::this_thread::sleep_for(20ms);
+  pub->publish(Msg{});
+  first.join();
+  second.join();
+  const bool both = ready == 2;
+  auto result = rmw_trigger_guard_condition(guard);
+  unrelated.join();
+  return rmw_destroy_guard_condition(guard) == RMW_RET_OK && result == RMW_RET_OK &&
+         both && ready == 3;
+}
+
 int main(int argc, char ** argv)
 {
   const char * topic = std::getenv("AGNOCAST_RMW_POLL_TOPIC");
@@ -71,6 +113,7 @@ int main(int argc, char ** argv)
   }
   auto context = node->get_node_base_interface()->get_context()->get_rcl_context();
   auto ctx = rcl_context_get_rmw_context(context.get());
+  if (!check_shared_reader(node, ctx)) return 27;
   auto sub = node->create_subscription<Msg>(topic, 64, [](const Msg &) {});
   auto pub = node->create_publisher<Msg>(topic, rclcpp::QoS(64).deadline(120ms));
   auto server = node->create_service<Service>(

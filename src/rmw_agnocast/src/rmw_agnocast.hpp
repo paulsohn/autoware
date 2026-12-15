@@ -53,14 +53,30 @@ struct Context
 {
   std::shared_ptr<GraphCache> graph_cache;
   std::mutex mutex;
-  std::condition_variable changed;
+  struct Waiter
+  {
+    const rmw_subscriptions_t * subscriptions;
+    std::condition_variable & changed;
+
+    bool watches(const void * reader) const
+    {
+      if (!subscriptions) return false;
+      for (size_t i = 0; i < subscriptions->subscriber_count; ++i)
+        if (subscriptions->subscribers[i] == reader) return true;
+      return false;
+    }
+  };
+  // signals_mutex protects both registries and the lifetime of borrowed wait arguments.
+  std::vector<Waiter *> waiters;
   std::mutex signals_mutex;
   std::list<int> signals;
   /// Wake context waiters, including wait sets blocked on native descriptors.
-  void notify()
+  void notify(const void * reader = nullptr)
   {
-    changed.notify_all();
     std::lock_guard lock(signals_mutex);
+    for (auto * waiter : waiters) {
+      if (!reader || waiter->watches(reader)) waiter->changed.notify_one();
+    }
     for (int fd : signals) {
       while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
       }

@@ -17,13 +17,29 @@ def summarize(d):
             cpu[key] += (b['wall'] - a['wall']) * p['cpu_cores'] / duration
     total = sum(cpu.values())
     assert abs(total - report['resources']['mean_cpu_cores']) < 1e-6
-    mapped = [Path(line.split()[-1]).parent.name for line in (d / 'maps').read_text().splitlines()]
+    maps = (d / 'maps').read_text().splitlines()
+    mapped = [Path(line.split()[-1]).parent.name for line in maps
+              if line.endswith('/librmw_agnocast.so') and line.split()[2] == '00000000']
+    decoders = [line for line in maps if line.endswith('/libnebula_velodyne_decoders.so')
+                and line.split()[2] == '00000000']
+    if decoders:
+        assert not any('librmw_cyclonedds_cpp.so' in line for line in maps)
+        assert len({line.split()[4] for line in decoders}) == 1
     assert set(mapped) == ({'base'} if d.name.startswith('a') else {'candidate'})
     memory = min(int(line.split()[0]) for line in (d / 'mem').read_text().splitlines()) // 1024
     streams = report['streams']
     cloud = streams['/sensing/lidar/concatenated/pointcloud']
     pose = streams['/localization/pose_estimator/pose_with_covariance']
-    return dict(trial=d.name, mapped=len(mapped), functional=report['functional_passed'],
+    return dict(trial=d.name, mapped=len(mapped), decoders=len(decoders),
+                peak_pss_gib=round(report['resources']['peak_pss_gib'], 3),
+                p95_cores=round(report['resources']['p95_cpu_cores'], 3),
+                ages={key: [round(v['p50_age_ms'], 2), round(v['p95_age_ms'], 2),
+                            round(v['p99_age_ms'], 2), round(v['unique_hz'], 2)]
+                      for key, v in streams.items() if key in (
+                          '/planning/trajectory', '/control/command/control_cmd',
+                          '/sensing/lidar/concatenated/pointcloud',
+                          '/localization/pose_estimator/pose_with_covariance')},
+                functional=report['functional_passed'],
                 violations=report['violations'], input=sum(s['observed'] for s in report['input_delivery'].values()),
                 ndt=report['ndt_stamp_coverage'], product=round(total, 4),
                 adapi=round(cpu['container /adapi'], 4),

@@ -9,6 +9,7 @@
 #include <rmw/validate_node_name.h>
 #include <sys/eventfd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <new>
@@ -277,8 +278,31 @@ struct WaitSignal
   }
 };
 
+// Register under the context lock before releasing it to sleep. Unregister before
+// rmw_wait clears inactive entries or returns the arrays to the caller.
+struct ScopedWaiter
+{
+  Context & context;
+  Context::Waiter waiter;
+
+  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, std::condition_variable & changed)
+  : context(ctx), waiter{subs, changed}
+  {
+    std::lock_guard lock(context.signals_mutex);
+    context.waiters.push_back(&waiter);
+  }
+
+  ~ScopedWaiter()
+  {
+    std::lock_guard lock(context.signals_mutex);
+    auto & waiters = context.waiters;
+    waiters.erase(std::find(waiters.begin(), waiters.end(), &waiter));
+  }
+};
+
 struct LocalWaitSet : rmw_wait_set_t
 {
+  std::condition_variable changed;
   WaitSignal signal;
   /// Lazily attach one eventfd on the first wait that includes a direct reader.
   explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx} {}
@@ -409,11 +433,15 @@ rmw_ret_t rmw_wait(
         awake = active();
         if (awake || (timeout && Clock::now() >= end)) break;
       }
-    } else if (timeout)
-      awake = s->changed.wait_for(
-        lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);
-    else
-      s->changed.wait(lock, active);
+    } else if (!active()) {
+      auto & changed = static_cast<LocalWaitSet *>(set)->changed;
+      ScopedWaiter registration(*s, subs, changed);
+      if (timeout)
+        awake = changed.wait_for(
+          lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);
+      else
+        changed.wait(lock, active);
+    }
   } catch (const std::bad_alloc &) {
     RMW_SET_ERROR_MSG("native wait allocation failed");
     return RMW_RET_BAD_ALLOC;

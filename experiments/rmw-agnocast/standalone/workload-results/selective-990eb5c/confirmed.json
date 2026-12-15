@@ -1,0 +1,407 @@
+[
+  {
+    "trial": "a10",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.69,
+    "p95_cores": 7.561,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        216.89,
+        253.57,
+        269.58,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        231.1,
+        272.4,
+        299.26,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.66,
+        50.94,
+        70.34,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.14,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 5.8649,
+    "adapi": 0.6985,
+    "monitor": 0.3514,
+    "cloud_container": 1.3341,
+    "cloud_p95_ms": 253.57,
+    "pose_p95_ms": 272.4,
+    "min_available_mib": 13356,
+    "startup_s": 14.0
+  },
+  {
+    "trial": "a11",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.669,
+    "p95_cores": 6.117,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        211.69,
+        254.2,
+        287.68,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        225.48,
+        272.4,
+        317.85,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.53,
+        50.69,
+        60.76,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.14,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 5.5858,
+    "adapi": 0.6654,
+    "monitor": 0.3315,
+    "cloud_container": 1.2635,
+    "cloud_p95_ms": 254.2,
+    "pose_p95_ms": 272.4,
+    "min_available_mib": 13548,
+    "startup_s": 13.4
+  },
+  {
+    "trial": "b11",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.697,
+    "p95_cores": 5.584,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        214.45,
+        261.02,
+        280.66,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        226.69,
+        283.04,
+        299.56,
+        10.02
+      ],
+      "/planning/trajectory": [
+        40.37,
+        60.88,
+        71.0,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.13,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 4.74,
+    "adapi": 0.4262,
+    "monitor": 0.1816,
+    "cloud_container": 1.2182,
+    "cloud_p95_ms": 261.02,
+    "pose_p95_ms": 283.04,
+    "min_available_mib": 13470,
+    "startup_s": 13.4
+  },
+  {
+    "trial": "b12",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.678,
+    "p95_cores": 3.976,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        201.21,
+        244.05,
+        252.51,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        213.03,
+        254.29,
+        262.77,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.41,
+        40.52,
+        50.59,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.12,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 3.7604,
+    "adapi": 0.3564,
+    "monitor": 0.1545,
+    "cloud_container": 0.9783,
+    "cloud_p95_ms": 244.05,
+    "pose_p95_ms": 254.29,
+    "min_available_mib": 13446,
+    "startup_s": 14.8
+  },
+  {
+    "trial": "a12",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.673,
+    "p95_cores": 5.317,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        203.99,
+        247.91,
+        254.96,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        215.12,
+        260.39,
+        271.07,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.51,
+        40.86,
+        50.71,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.13,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 4.9964,
+    "adapi": 0.6048,
+    "monitor": 0.3059,
+    "cloud_container": 1.0935,
+    "cloud_p95_ms": 247.91,
+    "pose_p95_ms": 260.39,
+    "min_available_mib": 13607,
+    "startup_s": 14.6
+  },
+  {
+    "trial": "b13",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.678,
+    "p95_cores": 3.999,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        201.21,
+        242.0,
+        252.51,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        213.69,
+        254.78,
+        265.11,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.4,
+        40.48,
+        50.59,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.13,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 3.741,
+    "adapi": 0.3479,
+    "monitor": 0.157,
+    "cloud_container": 0.9662,
+    "cloud_p95_ms": 242.0,
+    "pose_p95_ms": 254.78,
+    "min_available_mib": 13756,
+    "startup_s": 14.0
+  },
+  {
+    "trial": "a13",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.674,
+    "p95_cores": 5.214,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        202.66,
+        243.23,
+        254.96,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        215.6,
+        258.21,
+        272.89,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.44,
+        40.66,
+        50.58,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.14,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 4.9226,
+    "adapi": 0.601,
+    "monitor": 0.2995,
+    "cloud_container": 1.1192,
+    "cloud_p95_ms": 243.23,
+    "pose_p95_ms": 258.21,
+    "min_available_mib": 13637,
+    "startup_s": 14.0
+  },
+  {
+    "trial": "a14",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.669,
+    "p95_cores": 5.144,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        203.44,
+        246.09,
+        253.53,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        216.19,
+        256.36,
+        272.88,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.45,
+        40.62,
+        50.58,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.13,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 4.9445,
+    "adapi": 0.6018,
+    "monitor": 0.2979,
+    "cloud_container": 1.116,
+    "cloud_p95_ms": 246.09,
+    "pose_p95_ms": 256.36,
+    "min_available_mib": 13706,
+    "startup_s": 14.0
+  },
+  {
+    "trial": "b14",
+    "mapped": 71,
+    "decoders": 4,
+    "peak_pss_gib": 4.666,
+    "p95_cores": 4.043,
+    "ages": {
+      "/sensing/lidar/concatenated/pointcloud": [
+        201.89,
+        243.23,
+        253.53,
+        10.02
+      ],
+      "/localization/pose_estimator/pose_with_covariance": [
+        212.89,
+        254.78,
+        265.11,
+        10.02
+      ],
+      "/planning/trajectory": [
+        30.4,
+        40.46,
+        50.57,
+        9.97
+      ],
+      "/control/command/control_cmd": [
+        0.0,
+        0.0,
+        10.13,
+        33.36
+      ]
+    },
+    "functional": true,
+    "violations": [],
+    "input": 618,
+    "ndt": 1.0,
+    "product": 3.7567,
+    "adapi": 0.3475,
+    "monitor": 0.158,
+    "cloud_container": 0.9698,
+    "cloud_p95_ms": 243.23,
+    "pose_p95_ms": 254.78,
+    "min_available_mib": 13753,
+    "startup_s": 14.0
+  }
+]
