@@ -1,0 +1,55 @@
+--- a/filter.cpp
++++ b/filter.cpp
+@@ -281,2 +281,15 @@
+ {
++  if (std::getenv("AGNOCAST_RMW_HOST_LOAN")) {
++    if (!pub_output_->can_loan_messages()) throw std::runtime_error("filter cannot loan");
++    auto loan = pub_output_->borrow_loaned_message();
++    filter(input, indices, loan.get());
++    if (tf_output_frame_.empty() || tf_output_frame_ != loan.get().header.frame_id)
++      throw std::runtime_error("loan control requires identical frames");
++    loan.get().header.stamp = input->header.stamp;
++    pub_output_->publish(std::move(loan));
++    static unsigned sent = 0;
++    if (++sent == 60) std::fprintf(stderr, "published_loans=60\n");
++    published_time_publisher_->publish_if_subscribed(pub_output_, input->header.stamp);
++    return;
++  }
+   auto output = allocate_output_message();
+@@ -544,2 +557,15 @@
+
++  if (std::getenv("AGNOCAST_RMW_HOST_LOAN")) {
++    if (!pub_output_->can_loan_messages()) throw std::runtime_error("filter cannot loan");
++    auto loan = pub_output_->borrow_loaned_message();
++    faster_filter(cloud, vindices, loan.get(), transform_info);
++    if (tf_output_frame_.empty() || tf_output_frame_ != loan.get().header.frame_id)
++      throw std::runtime_error("loan control requires identical frames");
++    loan.get().header.stamp = cloud->header.stamp;
++    pub_output_->publish(std::move(loan));
++    static unsigned sent = 0;
++    if (++sent == 60) std::fprintf(stderr, "published_loans=60\n");
++    published_time_publisher_->publish_if_subscribed(pub_output_, cloud->header.stamp);
++    return;
++  }
+   auto output = allocate_output_message();
+--- a/endpoint.cpp
++++ b/endpoint.cpp
+@@ -98,3 +98,9 @@
+     if (!pub_->get_subscription_count()) return;
+-    auto msg = ALLOCATE_OUTPUT_MESSAGE_UNIQUE(pub_);
++    std::unique_ptr<Cloud> local;
++    std::optional<rclcpp::LoanedMessage<Cloud>> loan;
++    if (std::getenv("AGNOCAST_RMW_HOST_LOAN")) {
++      if (!pub_->can_loan_messages()) throw std::runtime_error("source cannot loan");
++      loan.emplace(pub_->borrow_loaned_message());
++    } else local = ALLOCATE_OUTPUT_MESSAGE_UNIQUE(pub_);
++    auto * msg = loan ? &loan->get() : local.get();
+     msg->header.frame_id = "base_link";
+@@ -132,3 +138,6 @@
+     if (trace_stamps_) std::fprintf(stderr, "sent %u %ld\n", frame_, long(last_stamp_ns_));
+-    pub_->publish(std::move(msg));
++    if (loan) {
++      pub_->publish(std::move(*loan));
++      if (frame_ == 59) std::fprintf(stderr, "published_loans=60\n");
++    } else pub_->publish(std::move(local));
+     if (++frame_ == frames)

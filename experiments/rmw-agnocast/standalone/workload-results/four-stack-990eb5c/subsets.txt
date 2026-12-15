@@ -1,0 +1,25 @@
+cyclone-coarse-1 161 23957 2670223963 82.37 [(1, 0)]
+cyclone-coarse-1 279 24718 188702501 83.04 [(1, 0)]
+cyclone-fine-1 0 no frame missing
+cyclone-fine-1 2 21066 3015544467 81.89 [(1, 0)]
+cyclone-fine-1 50 no frame edge
+cyclone-fine-1 169 24606 2169866259 82.49 [(1, 0)]
+cyclone-fine-1 176 25357 1710817566 82.34 [(1, 0)]
+cyclone-fine-1 180 24659 2229144678 81.92 [(1, 0)]
+cyclone-fine-1 181 24992 1450394606 81.59 [(1, 0)]
+cyclone-fine-1 189 24510 3607969234 83.1 [(1, 0)]
+cyclone-fine-1 190 24784 1248344315 81.52 [(1, 0)]
+cyclone-fine-1 199 24631 118999010 83.65 [(0, 1)]
+cyclone-coarse-2 0 no frame missing
+cyclone-coarse-2 2 21066 3015544467 82.02 [(1, 0)]
+cyclone-coarse-2 199 24631 861863011 82.75 [(1, 0)]
+cyclone-coarse-2 278 24346 1954210001 83.09 [(1, 0)]
+cyclone-coarse-2 279 24718 188702501 81.46 [(1, 0)]
+cyclone-coarse-2 280 24730 1433804711 81.61 [(1, 0)]
+cyclone-coarse-2 281 24332 3604607177 81.37 [(1, 0)]
+cyclone-fine-2 0 no frame missing
+cyclone-fine-2 2 21066 3015544467 81.98 [(1, 0)]
+cyclone-fine-2 167 24407 219416512 83.05 [(1, 0)]
+cyclone-fine-2 171 25577 602563390 83.3 [(1, 0)]
+cyclone-fine-2 175 25377 1174629348 82.95 [(1, 0)]
+cyclone-fine-2 199 24631 861863011 82.57 [(1, 0)]
