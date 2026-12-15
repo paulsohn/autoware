@@ -356,7 +356,11 @@ def supervise(routes, address, automatic, discovery=None):
         nonlocal stop
         stop = True
 
-    phase_file = route_directory() / (address[1:]+".phase")
+    # Discovery configurations compete for the same domain even when their
+    # control addresses differ. Wait for a retiring owner across configuration changes.
+    domain = str(int(os.getenv("ROS_DOMAIN_ID", "0")))
+    phase_key = "discovery-" + domain if discovery else address[1:]
+    phase_file = route_directory() / (phase_key + ".phase")
     # The old supervisor holds this lock through endpoint teardown and route-lock release.
     # A healthy owner keeps it unlocked so conflicting launchers fail promptly.
     with phase_file.open("a") as phase, ExitStack() as cleanup:
@@ -365,7 +369,6 @@ def supervise(routes, address, automatic, discovery=None):
             stacks = (NATIVE, args.network_rmw) if args.direction == "export" else (args.network_rmw, NATIVE)
             acquire_route(cleanup, zip(stacks, (args.source, args.destination)))
         if discovery:
-            domain = os.getenv("ROS_DOMAIN_ID", "0")
             lock = cleanup.enter_context((route_directory() / ("discovery-" + domain)).open("a"))
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
