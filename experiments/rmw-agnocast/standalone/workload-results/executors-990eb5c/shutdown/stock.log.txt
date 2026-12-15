@@ -1,0 +1,43 @@
+single 0 0 0
+single 1 0 0
+single 2 0 0
+single 3 0 0
+single 4 0 0
+node 0 0 0
+node 1 0 0
+node 2 0 1
+node 3 0 1
+node 4 0 1
+group 0 0 0
+group 1 0 1
+group 2 0 1
+group 3 0 1
+group 4 0 1
+traced 0 0 1
+[INFO] [1797325790.714955290] [rclcpp]: signal_handler(signum=2)
+shutdown this=0x73c2a2ffbec0 tid=235 start=25063406464892 end=25063406652442 caller=_ZNSt17_Function_handlerIFvmEZN6rclcpp9executors12cbg_executor25GlobalWeakExecutableCache25add_guard_condition_eventERKSt10shared_ptrINS1_14GuardConditionEESt8functionIFvvEEEUlmE_E9_M_invokeERKSt9_Any_dataOm offset=119c62
+[ERROR] [1797325790.715329760] [rclcpp]: failed to remove registered on_shutdown callback
+shutdown this=0x73c2a2ffbec0 tid=242 start=25063406643786 end=25063406735508 caller=_ZN6rclcpp9executors17EventsCBGExecutorD1Ev offset=1163e8
+
+traced 1 0 0
+[INFO] [1797325790.886246377] [rclcpp]: signal_handler(signum=2)
+shutdown this=0x7b45b6ffbec0 tid=250 start=25063577729599 end=25063577905338 caller=_ZNSt17_Function_handlerIFvmEZN6rclcpp9executors12cbg_executor25GlobalWeakExecutableCache25add_guard_condition_eventERKSt10shared_ptrINS1_14GuardConditionEESt8functionIFvvEEEUlmE_E9_M_invokeERKSt9_Any_dataOm offset=119c62
+shutdown this=0x7b45b6ffbec0 tid=257 start=25063577916278 end=25063577930114 caller=_ZN6rclcpp9executors17EventsCBGExecutorD1Ev offset=1163e8
+
+traced 2 0 0
+[INFO] [1797325791.071684322] [rclcpp]: signal_handler(signum=2)
+shutdown this=0x7a97d5ff9ec0 tid=265 start=25063763182693 end=25063763343703 caller=_ZNSt17_Function_handlerIFvmEZN6rclcpp9executors12cbg_executor25GlobalWeakExecutableCache25add_guard_condition_eventERKSt10shared_ptrINS1_14GuardConditionEESt8functionIFvvEEEUlmE_E9_M_invokeERKSt9_Any_dataOm offset=119c62
+shutdown this=0x7a97d5ff9ec0 tid=272 start=25063763342792 end=25063763343924 caller=_ZN6rclcpp9executors17EventsCBGExecutorD1Ev offset=1163e8
+
+traced 3 0 1
+[INFO] [1797325791.239110506] [rclcpp]: signal_handler(signum=2)
+shutdown this=0x75a8a67faec0 tid=280 start=25063930679729 end=25063930904419 caller=_ZNSt17_Function_handlerIFvmEZN6rclcpp9executors12cbg_executor25GlobalWeakExecutableCache25add_guard_condition_eventERKSt10shared_ptrINS1_14GuardConditionEESt8functionIFvvEEEUlmE_E9_M_invokeERKSt9_Any_dataOm offset=119c62
+[ERROR] [1797325791.239569253] [rclcpp]: failed to remove registered on_shutdown callback
+shutdown this=0x75a8a67faec0 tid=287 start=25063930868782 end=25063930974289 caller=_ZN6rclcpp9executors17EventsCBGExecutorD1Ev offset=1163e8
+
+traced 4 0 0
+[INFO] [1797325791.428398877] [rclcpp]: signal_handler(signum=2)
+shutdown this=0x797b197f8ec0 tid=295 start=25064119946309 end=25064120097281 caller=_ZNSt17_Function_handlerIFvmEZN6rclcpp9executors12cbg_executor25GlobalWeakExecutableCache25add_guard_condition_eventERKSt10shared_ptrINS1_14GuardConditionEESt8functionIFvvEEEUlmE_E9_M_invokeERKSt9_Any_dataOm offset=119c62
+shutdown this=0x797b197f8ec0 tid=302 start=25064120095407 end=25064120096379 caller=_ZN6rclcpp9executors17EventsCBGExecutorD1Ev offset=1163e8
+
+Minimum host MemAvailable: 10525 MiB

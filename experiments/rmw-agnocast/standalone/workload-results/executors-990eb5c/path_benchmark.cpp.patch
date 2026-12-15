@@ -1,0 +1,19 @@
+--- a/path_benchmark.cpp
++++ b/path_benchmark.cpp
+@@ -24,7 +24,7 @@
+ using Clock = std::chrono::steady_clock;
+ using namespace std::chrono_literals;
+ constexpr size_t frames = 60;
+-constexpr size_t poses = 64;
++const size_t poses = std::getenv("PATH_PRESSURE") ? 4096 : 64;
+ constexpr char topic[] = "/path_latency";
+
+ // The native executor invokes both hooks on the application callback thread.
+@@ -161,6 +161,7 @@
+     if (trace) stages[count] = current_stages;
+     if (count) verify(*held, count - 1);
+     held = std::move(msg);
++    if (poses == 4096 && count % 5 == 2) std::this_thread::sleep_for(30ms);
+     if (++count == frames) exec.cancel();
+   }
+   void run()

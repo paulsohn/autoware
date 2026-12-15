@@ -1,0 +1,17 @@
+--- a/path-case.py
++++ b/path-case.py
+@@ -81,12 +81,13 @@
+     try:
+         subject = env.get("BUFFER_BENCHMARK_SUBJECT")
+         private_rmw = env.get("PATH_BENCH_EXPECT_RMW")
+-        if mode == "standalone-cie" and (subject or private_rmw):
++        if private_rmw:
+             libs = ["rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so",
+                     "rclcpp/lib/librclcpp.so"]
+             if private_rmw:
+                 subject = "/"
+                 libs = [private_rmw]
++                if mode=="standalone-cie": libs.append(os.environ["EXPECT_CIE"])
+             expected = {}
+             for lib in libs:
+                 st = (Path("/ws") / subject / lib).stat()

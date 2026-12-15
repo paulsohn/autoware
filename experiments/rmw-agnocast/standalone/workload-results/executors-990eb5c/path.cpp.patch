@@ -1,0 +1,120 @@
+--- a/path_benchmark.cpp
++++ b/path.cpp
+@@ -1,13 +1,10 @@
++#include <rclcpp/experimental/executors/events_executor/events_executor.hpp>
+ #include "fixed_scope.hpp"
+-#include <agnocast/node/agnocast_node.hpp>
+-#include <agnocast/node/agnocast_only_single_threaded_executor.hpp>
+-#include <agnocast/node/agnocast_only_callback_isolated_executor.hpp>
+ #include <rclcpp/rclcpp.hpp>
+ #include <rclcpp/executors/events_cbg_executor/events_cbg_executor.hpp>
+
+ #ifdef PATH_BENCH_CIE
+ #include <callback_isolated_executor/callback_isolated_executor.hpp>
+-#include <agnocast/agnocast_callback_isolated_executor.hpp>
+ #endif
+
+ #include <utility>
+@@ -24,7 +21,7 @@
+ using Clock = std::chrono::steady_clock;
+ using namespace std::chrono_literals;
+ constexpr size_t frames = 60;
+-constexpr size_t poses = 64;
++const size_t poses = std::getenv("PATH_PRESSURE") ? 4096 : 64;
+ constexpr char topic[] = "/path_latency";
+
+ // The native executor invokes both hooks on the application callback thread.
+@@ -87,10 +84,6 @@
+       "invalid nested pose");
+   }
+ }
+-Path * loan_ptr(agnocast::ipc_shared_ptr<Path> & loan)
+-{
+-  return loan.get();
+-}
+ Path * loan_ptr(rclcpp::LoanedMessage<Path> & loan)
+ {
+   return &loan.get();
+@@ -161,6 +154,7 @@
+     if (trace) stages[count] = current_stages;
+     if (count) verify(*held, count - 1);
+     held = std::move(msg);
++    if (poses == 4096 && count % 5 == 2) std::this_thread::sleep_for(30ms);
+     if (++count == frames) exec.cancel();
+   }
+   void run()
+@@ -179,34 +173,6 @@
+     std::ofstream("released").close();
+   }
+ };
+-template<class Exec>
+-void native_reader(Exec & exec, const std::shared_ptr<agnocast::Node> & node, bool trace)
+-{
+-  using Ptr = agnocast::ipc_shared_ptr<const Path>;
+-  Receiver<Ptr, Exec> receiver{exec};
+-  receiver.trace = trace;
+-  auto sub = std::make_shared<agnocast::Subscription<Path>>(
+-    node.get(), topic, rclcpp::QoS(4), [&](Ptr msg) { receiver.receive(std::move(msg)); },
+-    agnocast::SubscriptionOptions{}, agnocast::SubscriptionRole::AgnocastOnly);
+-  exec.add_node(node);
+-  receiver.run();
+-}
+-
+-void native(bool writer, bool trace, bool bundled)
+-{
+-  auto node = std::make_shared<agnocast::Node>(writer ? "path_writer" : "path_reader");
+-  if (writer) {
+-    agnocast::Publisher<Path> pub(
+-      node.get(), topic, rclcpp::QoS(4), {}, agnocast::PublisherRole::AgnocastOnly);
+-    send(pub);
+-  } else if (bundled) {
+-    agnocast::AgnocastOnlyCallbackIsolatedExecutor exec;
+-    native_reader(exec, node, false);
+-  } else {
+-    agnocast::AgnocastOnlySingleThreadedExecutor exec;
+-    native_reader(exec, node, trace);
+-  }
+-}
+ // Diagnostic for one fixed subscription on one executor thread.
+ class PathExecutor : public rclcpp::executors::SingleThreadedExecutor
+ {
+@@ -303,9 +269,19 @@
+ #ifdef PATH_BENCH_CIE
+   } else if (mode == "standalone-cie") {
+     cie_reader<PathStandaloneCie>(node);
+-  } else if (mode == "bundled-cie") {
+-    cie_reader<agnocast::CallbackIsolatedAgnocastExecutor>(node);
+ #endif
++  } else if (mode == "ste") {
++    cie_reader<rclcpp::executors::SingleThreadedExecutor>(node);
++  } else if (mode == "legacy") {
++    cie_reader<rclcpp::experimental::executors::EventsExecutor>(node);
++  } else if (mode == "mte") {
++    rclcpp::executors::MultiThreadedExecutor exec(rclcpp::ExecutorOptions(), 2);
++    Receiver<Path::ConstSharedPtr, decltype(exec)> receiver{exec};
++    auto sub = node->create_subscription<Path>(
++      topic, 4, [&](Path::ConstSharedPtr msg) { receiver.receive(std::move(msg)); });
++    check(sub->can_loan_messages(), "reader cannot loan");
++    exec.add_node(node);
++    receiver.run();
+   } else if (mode == "events") {
+     rclcpp::executors::EventsCBGExecutor exec(rclcpp::ExecutorOptions(), 1);
+     Receiver<Path::ConstSharedPtr, decltype(exec)> receiver{exec};
+@@ -340,17 +316,9 @@
+   try {
+     check(argc == 3, "expected transport and role");
+     const bool writer = std::string(argv[2]) == "writer";
+-    const bool trace = std::string(argv[1]) == "native-traced";
+-    const bool bundled = std::string(argv[1]) == "native-cie";
+-    if (trace || bundled || std::string(argv[1]) == "native") {
+-      agnocast::init(argc, argv);
+-      native(writer, trace, bundled);
+-      agnocast::shutdown();
+-    } else {
+       rclcpp::init(argc, argv);
+       middleware(writer, std::string(argv[1]) == "rmw-traced", std::string(argv[1]) == "single", argv[1]);
+       if (rclcpp::ok()) rclcpp::shutdown();
+-    }
+   } catch (const std::exception & e) {
+     std::cerr << e.what() << std::endl;
+     return 1;
