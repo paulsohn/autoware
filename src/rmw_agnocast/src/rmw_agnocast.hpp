@@ -48,8 +48,10 @@ inline bool valid_ros_topic(const char * name)
   }
   return true;
 }
+struct GraphCache;
 struct Context
 {
+  std::shared_ptr<GraphCache> graph_cache;
   std::mutex mutex;
   std::condition_variable changed;
   std::mutex signals_mutex;
