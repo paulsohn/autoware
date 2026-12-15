@@ -57,6 +57,8 @@ struct Context
   {
     const rmw_subscriptions_t * subscriptions;
     std::condition_variable & changed;
+    int wake_fd;
+    std::thread::id thread;
 
     bool watches(const void * reader) const
     {
@@ -75,7 +77,13 @@ struct Context
   {
     std::lock_guard lock(signals_mutex);
     for (auto * waiter : waiters) {
-      if (!reader || waiter->watches(reader)) waiter->changed.notify_one();
+      if (reader && !waiter->watches(reader)) continue;
+      if (waiter->wake_fd < 0) {
+        waiter->changed.notify_one();
+      } else if (waiter->thread != std::this_thread::get_id()) {
+        // An executor doing admission will check the queue before it can sleep.
+        while (eventfd_write(waiter->wake_fd, 1) < 0 && errno == EINTR) {}
+      }
     }
     for (int fd : signals) {
       while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
@@ -104,10 +112,12 @@ inline Context * state(const rmw_context_t * ctx)
 }
 /// Check subscription readiness with the context mutex held.
 bool ready(void * subscription);
-/// Append the native notification descriptors for a directly polled subscription.
+/// A direct reader depends on polling because it has no independent worker.
+bool is_direct_reader(void * sub);
+/// Append routes only for direct readers or worker readers eligible for executor acquisition.
 void append_routes(void * subscription, std::vector<pollfd> & descriptors);
 /// Dispatch native input for the routes that poll marked readable.
-void acquire_routes(void * subscription, const pollfd * descriptors, size_t count);
+bool acquire_routes(void * subscription, const pollfd * descriptors, size_t count);
 /// Check the incoming RPC reader for an available request or response.
 bool rpc_ready(void * endpoint);
 

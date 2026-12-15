@@ -40376,3 +40376,32 @@ with no crop-view, direct-poll or competing-callback environment settings.
 The default worker path verified all 60 ordered cloud payloads with zero
 drops. This is a stock behavior check; the matched latency qualification is
 the separate opt-in experiment above.
+
+## 2026-12-16 — Single-subscription blocking waits
+
+Pulled standalone 19183e3 over 990eb5c with
+`git subtree pull --prefix=src/core/rmw_agnocast_standalone --squash paulsohn rmw_agnocast_standalone`.
+The seven changed source files match experiment ceb836ad6. The 15 local
+build support files remain intact. A blocking executor can help its worker
+receive a single eligible subscription. Under descriptor exhaustion the
+worker can still signal the condition variable. The experiment branch at
+cde819f8a records the failure, correction and colcon measurements under
+`experiments/rmw-agnocast/standalone/workload-results/review-990eb5c`.
+
+With the native 2.4.1 driver loaded on x86-64, run the Python checks with
+the allocator active from interpreter startup. The other harnesses set
+up their own processes.
+
+```bash
+bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
+  --jobs=1 --local_test_jobs=1 --nocache_test_results \
+  //bazel/tests/standalone_rmw:{contracts,pubsub,gateway_routes}
+bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
+  --jobs=1 --local_test_jobs=1 --nocache_test_results \
+  --noincompatible_bazel_test_exec_run_under \
+  --run_under='//bazel/tests/standalone_rmw:with_standalone_rmw --python' \
+  --test_env=ROS_DOMAIN_ID=87 //bazel/tests/standalone_rmw:{graph_cache,long_topics,mixed_readers}
+```
+
+All six targets passed uncached. This verifies the native Bazel integration.
+The full product load replay was outside this import check.
