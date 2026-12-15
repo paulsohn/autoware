@@ -40300,3 +40300,21 @@ this revision matches one topic per process and excludes RPC readers.
 These behavior checks support the selected-topic experiment. Latency under
 executor contention and selection across multiple distinct direct topics
 remain unqualified.
+
+### Phase 9.24.4 follow-up — Crop latency with a competing callback
+
+Hold sink descriptor polling fixed and vary only the crop input reader.
+To exercise the actual crop executor, place a second worker-backed subscription
+in its default callback group. Trigger 250 µs of callback work just before each
+cloud publication and record the interval against the cloud stamp. Run the
+same receiver comparison without the extra subscription. The [fixture patch,
+ordered protocol and raw samples](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-15/contention/README.md)
+reproduce the experiment with the shared-view crop and native Agnocast device.
+
+All 24 groups verified their 60 clouds and all 12 loaded groups verified
+their 60 triggers. The extra callback overlapped 593 of 600 steady-state
+loaded cloud intervals. With contention, direct crop polling reduced the
+pooled median from 781.4 to 734.2 µs, while p95 rose from 1,155.4 to
+1,214.7 µs. Loaded median favored direct polling in four of six blocks,
+p95 in three. Keep direct polling opt-in. This standalone comparison
+does not establish the native-relative gate under contention.
