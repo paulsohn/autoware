@@ -45,6 +45,35 @@ def stop(process):
             process.wait()
 
 
+def wait_for_replay_components(product, log_path):
+    # These callbacks must be available before the bag's first LiDAR scans.
+    pending = {
+        *(f'/sensing/lidar/{side}/ring_outlier_filter' for side in ('left', 'right', 'top')),
+        '/sensing/lidar/concatenate_data',
+        '/localization/util/crop_box_filter_measurement_range',
+        '/perception/object_recognition/detection/clustering/euclidean_cluster',
+        '/planning/scenario_planning/lane_driving/behavior_planning/behavior_velocity_planner',
+        '/control/trajectory_follower/controller_node_exe',
+    }
+    started = time.monotonic()
+    with log_path.open() as stream:
+        while pending and time.monotonic() - started < 300:
+            for line in stream:
+                if 'Loaded node ' in line:
+                    pending.discard(line.partition("Loaded node '")[2].partition("'")[0])
+                if any(error in line for error in ('process has died', 'Failed to load node', 'Caught exception in launch')):
+                    raise RuntimeError(line.strip())
+            if product.poll() is not None:
+                raise RuntimeError(f'Product exited during startup: {product.returncode}')
+            if pending:
+                time.sleep(0.2)
+    if pending:
+        raise RuntimeError(f'Replay components missing after startup: {sorted(pending)}')
+    elapsed = time.monotonic() - started
+    print(f'Replay components ready after {elapsed:.1f} seconds', flush=True)
+    return elapsed
+
+
 def initial_pose():
     from autoware_lanelet2_extension_python.projection import MGRSProjector
     from lanelet2.core import GPSPoint
@@ -93,6 +122,10 @@ class SensorReplay(unittest.TestCase):
             from velodyne_msgs.msg import VelodyneScan
             from rclpy.serialization import deserialize_message
             from autoware_internal_debug_msgs.msg import Float32Stamped
+            from rclpy.utilities import get_rmw_implementation_identifier
+            middleware = get_rmw_implementation_identifier()
+            self.assertEqual(middleware, os.environ['RMW_IMPLEMENTATION'])
+            print('Replay middleware:', middleware, flush=True)
             profile = json.loads(LOAD_PROFILE.read_text())
             sampling = os.environ.get('AUTOWARE_REPLAY_PROBE_SAMPLING', 'full') if REQUESTED_MODE == 'load_probe' else 'full'
             if sampling not in ('full', 'cpu'):
@@ -254,10 +287,19 @@ class SensorReplay(unittest.TestCase):
                                       '--read-ahead-queue-size', read_ahead, '--disable-keyboard-controls',
                                       '--progress-bar-update-rate', '0']),
                     ]:
+                        if LOAD and name == 'playback':
+                            startup_seconds = wait_for_replay_components(processes[0], root / 'product.log')
                         log = (root / (name + '.log')).open('w+')
                         logs.append(log)
+                        child_env = None
+                        if LOAD and middleware == 'rmw_agnocast':
+                            child_env = os.environ.copy()
+                            child_env.pop('LD_PRELOAD', None)
+                            if name != 'product' or not packaged_launcher:
+                                wrapper = Path(os.environ['RUNFILES_DIR']) / '_main/bazel/tests/standalone_rmw/with_standalone_rmw'
+                                command = [str(wrapper), '--python', *command]
                         processes.append(subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
-                                                          start_new_session=True))
+                                                          env=child_env, start_new_session=True))
 
                     player_exit_at = None
                     if LOAD:
@@ -343,8 +385,8 @@ class SensorReplay(unittest.TestCase):
                         resources = None
                         load_report = load.report(expected_inputs)
                         load_report.update({
-                            'profile': profile, 'probe': REQUESTED_MODE == 'load_probe',
-                            'resource_sampling': sampling,
+                            'profile': profile, 'rmw_implementation': middleware, 'probe': REQUESTED_MODE == 'load_probe',
+                            'component_startup_seconds': startup_seconds, 'resource_sampling': sampling,
                             'ndt_diagnostic_probe': diagnostics == '1',
                             'observer_default_qos_events': measurement_events.use_default_callbacks,
                             'functional_passed': False, 'input_sha256': input_digest,

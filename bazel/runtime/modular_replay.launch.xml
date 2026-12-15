@@ -49,9 +49,17 @@
     <arg name="config_dir" value="$(find-pkg-share sample_sensor_kit_description)/config"/>
     <arg name="raw_vehicle_cmd_converter_param_path" value="$(find-pkg-share autoware_launch)/config/vehicle/raw_vehicle_cmd_converter/raw_vehicle_cmd_converter.param.yaml"/>
   </include>
-  <include file="$(find-pkg-share autoware_launch)/launch/components/component_map.launch.xml">
-    <arg name="map_path" value="$(var map_path)"/>
-  </include>
+  <group>
+    <!-- The Python map node needs the allocator in its final interpreter, after the Bazel bootstrap. -->
+    <group scoped="false" if="$(eval &quot;'$(env RMW_IMPLEMENTATION '')' == 'rmw_agnocast'&quot;)">
+      <let name="map_hash_bootstrap_preload" value=""/>
+      <set_env name="AUTOWARE_AGNOCAST_HEAPHOOK" value="$(env LD_PRELOAD '')"/>
+      <set_env name="RULES_PYTHON_ADDITIONAL_INTERPRETER_ARGS" value="-m agnocast_preload_python $(env RULES_PYTHON_ADDITIONAL_INTERPRETER_ARGS '')"/>
+    </group>
+    <include file="$(find-pkg-share autoware_launch)/launch/components/component_map.launch.xml">
+      <arg name="map_path" value="$(var map_path)"/>
+    </include>
+  </group>
   <group if="$(var sensing)">
     <include file="$(find-pkg-share autoware_launch)/launch/components/component_sensing.launch.xml">
       <arg name="pointcloud_container_name" value="$(var pointcloud_container_name)"/>

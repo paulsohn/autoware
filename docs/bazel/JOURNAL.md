@@ -39987,3 +39987,86 @@ the runtime and Cyclone configurations all 17 map-loader targets passed:
 12 source tests, two launch tests, two standalone checks and the installed
 map hash and XML service test. The vehicle description and load metric
 targets passed in the same invocation (19 of 19 targets executed).
+
+### Phase 9.24.5 — Compare middleware under the declared-rate LiDAR replay (in progress)
+
+Use the 9.21.4 official sensor bag, map, initialization seed, thread settings
+and load budgets for both native x86-64 configurations. Keep CARLA stopped.
+Select the RMW for the load observer, product launch and rosbag player.
+Use the standalone Python preload wrapper for each final interpreter and
+include the ament indexes needed by the observer's generated message types.
+Record the observer's actual RMW identifier in each report and summarize
+each middleware separately. Older 9.21.4 reports used Cyclone exclusively.
+
+The preflight uses `//bazel/tests/modular_replay:load_test` with the runtime,
+linux-x86_64 and expensive profiles. For standalone also select
+`--noincompatible_bazel_test_exec_run_under` and
+`--run_under='//bazel/tests/standalone_rmw:with_standalone_rmw --python'`.
+Generate the launcher with `bazel run --script_path=<path>` so the build
+server can exit before playback. After the functional preflight, alternate
+five fresh trials per middleware and retain each load report and logs.
+Clock-relative output age, input/NDT stamp coverage and control-command
+freshness are distinct from causal sensor-to-command latency.
+
+The native standalone target built, and the observer reported `rmw_agnocast`.
+After the vehicle-description fix, preflight observed all 208 left, 209 right and 201 top LiDAR samples
+in the measurement window. Component construction failed with
+`cannot watch local graph`. During the failure an independent process under
+the same host UID received `EMFILE` from `inotify_init1(0)` with
+`fs.inotify.max_user_instances=256`. Check the per-user instance allowance
+with the complete product running. This trial does not qualify downstream
+latency. The map hash node separately exposed a Python bootstrap preload
+failure and a missing ament marker for `tier4_external_api_msgs`.
+
+A fresh Cyclone preflight completed the entire trace and clean shutdown with
+zero budget violations and 100% NDT stamp coverage. Concatenated cloud ran at
+10.02 Hz with 246.24 ms p95 header age; trajectory ran at 9.97 Hz with 40.43 ms
+p95 age. Control ran at 33.36 Hz. Product peak PSS was 5.43 GiB. This is
+one control observation; the ten paired trials require a functional
+standalone product on the same host.
+
+With the host instance allowance raised to 1024, the watch errors disappeared.
+The original bag delay still let playback end after only 46 of the 73 components
+had loaded. For both middleware configurations, wait for launch to confirm the
+recorded LiDAR filters, concatenation, downsampling, clustering, planner and
+controller before starting the original player. Record time to readiness
+separately from simulated-clock ages. Keep the bag delay, measurement window and
+budgets. The report summary rejects a mixture of startup protocols.
+
+Five independent Cyclone controls passed all functional and budget checks.
+Readiness took 12.0–12.6 s. NDT coverage was 100% in each. Across trials,
+concatenated cloud ran at 10.02 Hz with a median p95 header age of 251.71 ms
+(range 250.69–252.23). Planning trajectory ran at 9.97 Hz with a median p95
+age of 40.50 ms. Control ran at 33.36 Hz. Product mean CPU had a median of
+4.04 cores and peak PSS a median of 5.45 GiB.
+
+The standalone readiness preflight loaded all 73 components, reached the
+required components in 119.3 s, and delivered 618/618 expected raw LiDAR
+stamps. The concatenated output had one unique stamp in the measurement
+window (0.048 Hz), NDT stamp coverage was zero and product CPU averaged
+30.78 cores. One LiDAR container threw `std::length_error` from
+`vector::reserve`. A termination-trace repeat also missed every NDT stamp
+without reproducing that exception during playback. A separate 150 s hold
+between launch readiness and starting the player again gave zero NDT coverage
+and 30.27 mean product cores. None of these runs registered a cgroup OOM or
+memory-limit hit. The five standalone timing trials remain gated on functional
+preflight. The Cyclone measurements are independent controls, not paired ratios.
+
+To investigate discovery cost, collect two-second deltas of `syscr` from
+`/proc/<pid>/io` and user/system ticks from `/proc/<pid>/stat` for the replay
+processes in one cgroup. Watch the domain's `/dev/shm/rmw_agnocast_graph_v1_*`
+directory for moves into it, deletions and writable closes. Three five-second
+windows during the extra hold saw 3,103 unchanged graph records. When the
+player had announced its endpoints, another quiet window was followed by a
+sample at 0.17 cores. During input, five-second windows saw new records and
+adjacent two-second samples reached 30–31 cores and 637k–691k read syscalls/s.
+These counts include other reads. To identify graph readers independently,
+sample stacks on `pread` of the domain's `.live` files in a diagnostic run,
+then resolve relative addresses against the built `librmw_agnocast.so` using
+`addr2line -Cf -e`. Samples showed `GraphWatch::start` workers entering
+`snapshot`, as well as the inventory cache calling `snapshot`. The pinned
+implementation enumerates and reads the live records to refresh endpoint
+matches. A change to share or incrementally update these snapshots needs
+an A/B test that preserves discovery, match/unmatch, and dead-peer behavior.
+The samples establish where graph reads occur; they do not attribute all CPU
+or the LiDAR exception to that code.

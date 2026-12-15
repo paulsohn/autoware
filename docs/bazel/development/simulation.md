@@ -420,6 +420,11 @@ processes, not a cold-start or maximum-throughput benchmark. The selected NVIDIA
 host also needs nvidia-smi for resource telemetry. CPU algorithm selection does
 not promise zero CUDA context allocation.
 
+For load measurements the observer waits for the launch confirmations of the
+three recorded LiDAR filters and the downstream components before starting the
+bag. Each report records time to readiness and the observer's actual RMW.
+Keep middleware and startup protocol consistent within each cohort.
+
 The replay product defaults to OMP_WAIT_POLICY=PASSIVE and OMP_NUM_THREADS=1,
 exposed as openmp_wait_policy and openmp_threads launch arguments. Explicit
 node settings still take precedence: NDT requests four registration threads.

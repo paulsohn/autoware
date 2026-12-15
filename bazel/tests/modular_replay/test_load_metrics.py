@@ -69,6 +69,8 @@ class LoadMetricsTest(unittest.TestCase):
                 path.write_text(json.dumps(report))
             self.assertEqual(summarize(paths)['runs'], 5)
             for changed in [dict(report, input_sha256='different'),
+                            dict(report, rmw_implementation='rmw_agnocast'),
+                            dict(report, component_startup_seconds=5.0),
                             dict(report, observer_default_qos_events=True),
                             dict(report, resources=dict(report['resources'], hardware=dict(
                                 report['resources']['hardware'], cpu='different')))]:

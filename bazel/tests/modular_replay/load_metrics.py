@@ -315,7 +315,13 @@ def summarize(paths):
     if any(item['profile'] != reports[0]['profile'] for item in reports):
         raise ValueError('Profiles differ')
     first = reports[0]
+    # Reports from the original 9.21.4 gate used a fixed Cyclone RMW.
+    middleware = first.get('rmw_implementation', 'rmw_cyclonedds_cpp')
     for item in reports:
+        if item.get('rmw_implementation', 'rmw_cyclonedds_cpp') != middleware:
+            raise ValueError('Middleware implementations differ')
+        if ('component_startup_seconds' in item) != ('component_startup_seconds' in first):
+            raise ValueError('Startup protocols differ')
         if item.get('observer_default_qos_events') != first.get('observer_default_qos_events'):
             raise ValueError('Observer QoS event configuration differs')
         if (not item.get('input_sha256') or item['input_sha256'] != first['input_sha256'] or
@@ -329,7 +335,7 @@ def summarize(paths):
             raise ValueError('GPU or driver differs')
     def spread(values):
         return {'median': statistics.median(values), 'minimum': min(values), 'maximum': max(values)}
-    return {'runs': len(reports), 'profile': reports[0]['profile'],
+    return {'runs': len(reports), 'profile': reports[0]['profile'], 'rmw_implementation': middleware,
             'clock_pace': spread([item['clock_pace'] for item in reports]),
             'product_mean_cpu_cores': spread([item['resources']['mean_cpu_cores'] for item in reports]),
             'product_peak_pss_gib': spread([item['resources']['peak_pss_gib'] for item in reports]),

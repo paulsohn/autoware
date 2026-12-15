@@ -292,7 +292,17 @@ _LOAD_DATA = [
     "//bazel/runtime:replay_cli",
     "@official_sensor_replay//:bag",
     "@official_sensor_replay//:metadata.yaml",
-]
+] + select({
+    "//bazel/runtime:standalone_rmw": [
+        "//bazel/tests/standalone_rmw:with_standalone_rmw",
+        "@autoware_adapi_v1_msgs//:ament_index",
+        "@autoware_control_msgs//:ament_index",
+        "@autoware_perception_msgs//:ament_index",
+        "@autoware_planning_msgs//:ament_index",
+        "@nav_msgs//:ament_index",
+    ],
+    "//conditions:default": [],
+})
 
 _LOAD_DEPS = [
     ":load_metrics",
@@ -317,12 +327,15 @@ _LOAD_DEPS = [
 
 _LOAD_ENV = {
     "OMP_WAIT_POLICY": "PASSIVE",
-    "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
-    "CYCLONEDDS_URI": MODULAR_REPLAY_CYCLONEDDS_URI,
     "LD_LIBRARY_PATH": "lib",
     "OMP_NUM_THREADS": "1",
     "ROS_DOMAIN_ID": "98",
 }
+
+_LOAD_MIDDLEWARE_ENV = select({
+    "//bazel/runtime:standalone_rmw": dict(_LOAD_ENV, RMW_IMPLEMENTATION = "rmw_agnocast"),
+    "//conditions:default": dict(_LOAD_ENV, RMW_IMPLEMENTATION = "rmw_cyclonedds_cpp", CYCLONEDDS_URI = MODULAR_REPLAY_CYCLONEDDS_URI),
+})
 
 py_binary(
     name = "load_probe",
@@ -334,7 +347,7 @@ py_binary(
         "$(rootpath inventory.json)",
     ],
     data = _LOAD_DATA,
-    env = _LOAD_ENV,
+    env = _LOAD_MIDDLEWARE_ENV,
     main = "test_replay.py",
     precompile = "disabled",
     target_compatible_with = EXPENSIVE_TARGET_COMPATIBILITY,
@@ -352,7 +365,7 @@ py_test(
         "$(rootpath inventory.json)",
     ],
     data = _LOAD_DATA,
-    env = _LOAD_ENV,
+    env = _LOAD_MIDDLEWARE_ENV,
     main = "test_replay.py",
     precompile = "disabled",
     tags = [

@@ -4,7 +4,9 @@
   <arg name="lanelet2_map_path" description="lanelet2 map file or directory path"/>
   <arg name="pointcloud_map_path" description="pointcloud map file or directory path"/>
 
+  <arg name="map_hash_bootstrap_preload" default="$(env LD_PRELOAD '')"/>
   <node pkg="autoware_map_loader" exec="map_hash_generator" name="map_hash_generator">
+    <env name="LD_PRELOAD" value="$(var map_hash_bootstrap_preload)"/>
     <param name="lanelet2_map_path" value="$(var lanelet2_map_path)"/>
     <param name="pointcloud_map_path" value="$(var pointcloud_map_path)"/>
   </node>
