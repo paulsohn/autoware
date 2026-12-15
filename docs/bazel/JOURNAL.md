@@ -40250,3 +40250,22 @@ The built extension lists librcl.so and librmw.so as ELF NEEDED entries.
 The preloaded standalone Agnocast Python checks for graph cache lifecycle
 and long topic names both passed uncached using the unmodified package
 metadata. Use the native standalone Python command in Phase 9.24.5 above.
+
+### Phase 9.24.4 follow-up — Measure receiver handoff on the current middleware
+
+Repeat six order-balanced crop pairs against the rebuilt native Agnocast
+control with standalone RMW 990eb5c, portable input loans and shared crop
+input. Keep timing probes in temporary module copies. Ordinary receiver
+workers reached 1.226× native median and 0.878× p95. The median missed the
+1.20× limit by 10.8 µs. With the same standalone binary, selecting the
+existing direct-polling path in the two receiver processes saved 30.6 µs
+at pooled median. Against fresh native controls, direct polling reached
+1.162× median and 0.833× p95 and passed both limits in all six pairs.
+
+Six separate timestamped groups traced both edges. The median interval from
+queue admission to callback entry was 37.1 µs at the crop and 38.0 µs at
+the sink. Investigate RMW receiver selection before changing crop code.
+All 2,520 frames passed the content and ordering checks. The deployment
+default remains ordinary workers. The [protocol, diagnostic patch and frame
+measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-15/README.md)
+give the reproduction steps and distinguish instrumented runs from timing gates.

@@ -1,0 +1,92 @@
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/context.cpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/context.cpp
+@@ -460,6 +460,7 @@
+   if (subs)
+     for (size_t i = 0; i < subs->subscriber_count; ++i)
+       if (subs->subscribers[i] && !ready(subs->subscribers[i])) subs->subscribers[i] = nullptr;
++      else if (subs->subscribers[i]) trace_wait_ready(subs->subscribers[i]);
+   if (services)
+     for (size_t i = 0; i < services->service_count; ++i)
+       if (services->services[i] && !rpc_ready(services->services[i]))
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/endpoints.hpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/endpoints.hpp
+@@ -105,6 +105,7 @@
+   SampleHeader header;
+   int64_t received;
+   uint64_t sequence;
++  int64_t wait_ready_ns{};
+   /// Build RMW message metadata from the queued sample's publication and reception records.
+   rmw_message_info_t info() const
+   {
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/reader.cpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/reader.cpp
+@@ -164,6 +164,15 @@
+   auto & reader = *static_cast<Reader *>(sub);
+   reader.transport.acquire_ready(descriptors, count);
+ }
++void rmw_agnocast::trace_wait_ready(void * sub)
++{
++  auto & reader = *static_cast<Reader *>(sub);
++  if ((reader.topic == "/input" || reader.topic == "/output") && !reader.pending.empty()) {
++    auto & row = reader.pending.front();
++    if (!row.wait_ready_ns) row.wait_ready_ns = system_ns();
++  }
++}
++
+ bool rmw_agnocast::ready(void * sub)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/rmw.cpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/rmw.cpp
+@@ -447,9 +447,40 @@
+   if (loan && !sub->can_loan_messages) return RMW_RET_UNSUPPORTED;
+   if ((!msg && !loan) || !taken) return RMW_RET_INVALID_ARGUMENT;
+   auto & r = *static_cast<Reader *>(sub->data);
++  const bool trace = r.topic == "/input" || r.topic == "/output";
++  auto start_ns = trace ? system_ns() : 0;
+   r.before_take();
+   std::lock_guard lock(r.context->mutex);
+-  return take_locked(r, msg, loan, taken, info, allocation);
++  if (!trace || r.pending.empty()) return take_locked(r, msg, loan, taken, info, allocation);
++  const auto & row = r.pending.front();
++  const auto seq = row.header.sequence;
++  const auto sent = row.header.stamp;
++  const auto admitted = row.received;
++  const auto ready = row.wait_ready_ns;
++  auto result = take_locked(r, msg, loan, taken, info, allocation);
++  auto end_ns = system_ns();
++  // One topic and one executor thread per fixture receiver process.
++  static thread_local int64_t samples[60][6]{};
++  if (result == RMW_RET_OK && *taken && seq >= 1 && seq <= 60) {
++    auto & sample = samples[seq - 1];
++    sample[0] = seq;
++    sample[1] = sent;
++    sample[2] = admitted;
++    sample[3] = ready;
++    sample[4] = start_ns;
++    sample[5] = end_ns;
++    if (seq == 60) {
++      auto filename = std::string(std::getenv("CROP_TRACE_PREFIX")) + r.topic.substr(1) + ".csv";
++      if (FILE * stream = std::fopen(filename.c_str(), "w")) {
++        for (auto & s : samples) {
++          for (auto & x : s) std::fprintf(stream, "%lld,", static_cast<long long>(x));
++          std::fputc('\n', stream);
++        }
++        std::fclose(stream);
++      }
++    }
++  }
++  return result;
+ }
+ /// Prepare a reusable copy plan for a fixed-size C++ message.
+ rmw_ret_t rmw_init_subscription_allocation(
+--- a/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/rmw_agnocast.hpp
++++ b/src/core/rmw_agnocast_standalone/src/rmw_agnocast/src/rmw_agnocast.hpp
+@@ -104,6 +104,7 @@
+ }
+ /// Check subscription readiness with the context mutex held.
+ bool ready(void * subscription);
++void trace_wait_ready(void * subscription);
+ /// Append the native notification descriptors for a directly polled subscription.
+ void append_routes(void * subscription, std::vector<pollfd> & descriptors);
+ /// Dispatch native input for the routes that poll marked readable.
