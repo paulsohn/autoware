@@ -1,0 +1,15 @@
+--- a/src/rmw_agnocast/src/transport.cpp
++++ b/src/rmw_agnocast/src/transport.cpp
+@@ -57,6 +57,12 @@
+ }
+
+ void TransportReader::run() try {
++  if (auto cpu = std::getenv("WORK_CPU"); cpu && reader_.topic == "/path_latency") {
++    cpu_set_t mask; CPU_ZERO(&mask); CPU_SET(atoi(cpu),&mask);
++    if (sched_setaffinity(0,sizeof(mask),&mask)) std::abort();
++    if (sched_getcpu()!=atoi(cpu)) std::abort();
++    fprintf(stderr,"verified worker cpu=%d\n",sched_getcpu());
++  }
+   std::vector<pollfd> descriptors;
+   append_routes(descriptors);
+   descriptors.push_back({worker_->stop_fd, POLLIN, 0});

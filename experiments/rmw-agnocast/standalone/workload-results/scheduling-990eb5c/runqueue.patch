@@ -1,0 +1,50 @@
+--- a/src/rmw_agnocast/src/context.cpp
++++ b/src/rmw_agnocast/src/context.cpp
+@@ -437,7 +437,7 @@
+     } else if (!active()) {
+       auto & changed = static_cast<LocalWaitSet *>(set)->changed;
+       ScopedWaiter registration(*s, subs, changed);
+-      trace.push("sleep");
++      trace.stats("pre"); trace.push("sleep");
+       auto measured = [&]{ trace.push("scan"); return active(); };
+       if (timeout)
+         awake = changed.wait_for(
+@@ -473,7 +473,7 @@
+   if (events)
+     for (size_t i = 0; i < events->event_count; ++i)
+       if (!event_ready(events->events[i])) events->events[i] = nullptr;
+-  if(awake && subs) for(size_t i=0;i<subs->subscriber_count;++i) if(subs->subscribers[i])trace.push("wait");
++  if(awake && subs) for(size_t i=0;i<subs->subscriber_count;++i) if(subs->subscribers[i]){ trace.push("wait"); trace.stats("post"); }
+   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;
+ }
+
+--- a/src/rmw_agnocast/src/stamp.hpp
++++ b/src/rmw_agnocast/src/stamp.hpp
+@@ -1,4 +1,6 @@
+ #pragma once
++#include <fcntl.h>
++#include <unistd.h>
+ #include <sched.h>
+ #include <time.h>
+ #include <atomic>
+@@ -16,6 +18,20 @@
+     auto n=count.fetch_add(1,std::memory_order_relaxed);
+     if(n<4096)stamps[n]={t,type,pthread_self(),sched_getcpu(),cpu.tv_sec*1000000000L+cpu.tv_nsec};
+   }
++  void stats(const char *type) {
++    struct StatFD {
++      int fd=open("/proc/thread-self/schedstat", O_RDONLY | O_CLOEXEC);
++      ~StatFD() { if(fd>=0) close(fd); }
++    };
++    thread_local StatFD file;
++    char buf[160]{};
++    if (pread(file.fd,buf,sizeof(buf)-1,0)<=0) std::abort();
++    long run,delay,switches;
++    if (sscanf(buf,"%ld %ld %ld",&run,&delay,&switches)!=3) std::abort();
++    auto t=std::chrono::steady_clock::now().time_since_epoch().count();
++    auto n=count.fetch_add(1,std::memory_order_relaxed);
++    if(n<4096) stamps[n]={t,type,pthread_self(),static_cast<int>(switches),delay};
++  }
+   ~StampLog() {
+     if(!count)return;
+     FILE * f=std::fopen("trace","a");
