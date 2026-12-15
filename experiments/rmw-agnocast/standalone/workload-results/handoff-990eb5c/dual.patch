@@ -1,0 +1,37 @@
+--- a/src/context.cpp
++++ b/src/context.cpp
+@@ -360,7 +360,8 @@
+         auto sub = subs->subscribers[i];
+         if (!sub) continue;
+         auto start = descriptors.size();
+-        append_routes(sub, descriptors);
++        if (subs->subscriber_count == 1) append_routes(sub, descriptors);
++        else if (is_direct_reader(sub)) append_routes(sub, descriptors);
+         if (descriptors.size() > start) starts.emplace_back(start, sub);
+       }
+     if (!starts.empty()) {
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -154,10 +154,11 @@
+
+ using namespace rmw_agnocast::endpoints;
+
++bool rmw_agnocast::is_direct_reader(void * sub) { return static_cast<Reader *>(sub)->direct; }
+ void rmw_agnocast::append_routes(void * sub, std::vector<pollfd> & descriptors)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+-  if (reader.direct) reader.transport.append_routes(descriptors);
++  reader.transport.append_routes(descriptors);
+ }
+ void rmw_agnocast::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
+ {
+--- a/src/rmw_agnocast.hpp
++++ b/src/rmw_agnocast.hpp
+@@ -105,6 +105,7 @@
+ /// Check subscription readiness with the context mutex held.
+ bool ready(void * subscription);
+ /// Append the native notification descriptors for a directly polled subscription.
++bool is_direct_reader(void * sub);
+ void append_routes(void * subscription, std::vector<pollfd> & descriptors);
+ /// Dispatch native input for the routes that poll marked readable.
+ void acquire_routes(void * subscription, const pollfd * descriptors, size_t count);

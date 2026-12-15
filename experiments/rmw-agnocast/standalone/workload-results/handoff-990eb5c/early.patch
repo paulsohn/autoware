@@ -1,0 +1,17 @@
+--- a/src/transport.cpp
++++ b/src/transport.cpp
+@@ -67,6 +67,14 @@
+     }
+     // Check shutdown first, even when a busy route is continuously readable.
+     if (descriptors.back().revents) return;
++    // Start scheduling the executor while the worker acquires the loan.
++    // Only admission can establish readiness, so keep the normal notification too.
++    if (!reader_.internal) {
++      auto & ctx = *reader_.context;
++      std::lock_guard lock(ctx.signals_mutex);
++      for (auto * waiter : ctx.waiters)
++        if (waiter->watches(&reader_)) waiter->changed.notify_one();
++    }
+     acquire_ready(descriptors.data(), descriptors.size() - 1);
+   }
+ } catch (...) {

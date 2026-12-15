@@ -1,0 +1,97 @@
+--- a/src/context.cpp
++++ b/src/context.cpp
+@@ -285,7 +285,7 @@
+   Context & context;
+   Context::Waiter waiter;
+
+-  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, std::condition_variable & changed)
++  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, Wake & changed)
+   : context(ctx), waiter{subs, changed}
+   {
+     std::lock_guard lock(context.signals_mutex);
+@@ -302,7 +302,7 @@
+
+ struct LocalWaitSet : rmw_wait_set_t
+ {
+-  std::condition_variable changed;
++  Wake changed;
+   WaitSignal signal;
+   /// Lazily attach one eventfd on the first wait that includes a direct reader.
+   explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx} {}
+@@ -436,11 +436,31 @@
+     } else if (!active()) {
+       auto & changed = static_cast<LocalWaitSet *>(set)->changed;
+       ScopedWaiter registration(*s, subs, changed);
+-      if (timeout)
+-        awake = changed.wait_for(
+-          lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);
+-      else
+-        changed.wait(lock, active);
++      timespec until{};
++      if (timeout) {
++        clock_gettime(CLOCK_MONOTONIC, &until);
++        until.tv_nsec += timeout->nsec;
++        until.tv_sec += timeout->sec + until.tv_nsec / 1000000000;
++        until.tv_nsec %= 1000000000;
++      }
++      for (;;) {
++        // Clear before inspecting state under the context lock. A later wake
++        // changes the word so the kernel cannot sleep past that notification.
++        changed.pending.exchange(0, std::memory_order_acquire);
++        if (active()) break;
++        lock.unlock();
++        long result = syscall(
++          SYS_futex, &changed.pending, FUTEX_WAIT_BITSET_PRIVATE, 0, timeout ? &until : nullptr,
++          nullptr, FUTEX_BITSET_MATCH_ANY);
++        int error = errno;
++        lock.lock();
++        if (result < 0 && error == ETIMEDOUT) {
++          awake = active();
++          break;
++        }
++        if (result < 0 && error != EINTR && error != EAGAIN)
++          throw std::system_error(error, std::generic_category());
++      }
+     }
+   } catch (const std::bad_alloc &) {
+     RMW_SET_ERROR_MSG("native wait allocation failed");
+--- a/src/rmw_agnocast.hpp
++++ b/src/rmw_agnocast.hpp
+@@ -1,5 +1,8 @@
+ #pragma once
+ #include <poll.h>
++#include <linux/futex.h>
++#include <sys/syscall.h>
++#include <system_error>
+ #include <rmw/error_handling.h>
+ #include <rmw/event.h>
+ #include <rmw/init.h>
+@@ -48,6 +51,19 @@
+   }
+   return true;
+ }
++// One sleeper per wait set. Coalesce notifications until the next readiness scan.
++struct Wake
++{
++  std::atomic<uint32_t> pending{0};
++  static_assert(sizeof(pending) == 4 && decltype(pending)::is_always_lock_free);
++
++  void notify_one()
++  {
++    if (!pending.exchange(1, std::memory_order_release))
++      syscall(SYS_futex, &pending, FUTEX_WAKE_PRIVATE, 1, nullptr, nullptr, 0);
++  }
++};
++
+ struct GraphCache;
+ struct Context
+ {
+@@ -56,7 +72,7 @@
+   struct Waiter
+   {
+     const rmw_subscriptions_t * subscriptions;
+-    std::condition_variable & changed;
++    Wake & changed;
+
+     bool watches(const void * reader) const
+     {
