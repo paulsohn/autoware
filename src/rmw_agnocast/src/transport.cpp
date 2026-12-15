@@ -99,15 +99,24 @@ void TransportReader::append_routes(std::vector<pollfd> & descriptors) const
   for (const auto & route : registrations_->routes) descriptors.push_back({route->fd(), POLLIN, 0});
 }
 
-void TransportReader::drain(const pollfd * descriptors)
+bool TransportReader::drain(const pollfd * descriptors, bool opportunistic)
 {
   // Several wait sets can signal the same reader. Keep receive and admission in order.
-  std::lock_guard lock(worker_->acquire_mutex);
+  std::unique_lock lock(worker_->acquire_mutex, std::defer_lock);
+  // A new registration must not install a callback between checking
+  // eligibility and admission. Never wait for it on an executor thread.
+  std::unique_lock registration(reader_.callback_mutex, std::defer_lock);
+  if (opportunistic) {
+    if (!lock.try_lock() || !registration.try_lock() || reader_.worker_only) return false;
+  } else {
+    lock.lock();
+  }
   const auto & routes = registrations_->routes;
   for (size_t i = 0; i < routes.size(); ++i) {
     if (!descriptors || (descriptors[i].revents & POLLIN))
       routes[i]->receive([this](Loan sample) { reader_.admit(std::move(sample)); });
   }
+  return true;
 }
 
 void TransportReader::acquire()
@@ -115,14 +124,14 @@ void TransportReader::acquire()
   drain(nullptr);
 }
 
-void TransportReader::acquire_ready(const pollfd * descriptors, size_t count)
+bool TransportReader::acquire_ready(const pollfd * descriptors, size_t count, bool opportunistic)
 {
   if (count != registrations_->routes.size()) throw std::logic_error("IPC route count mismatch");
   for (size_t i = 0; i < count; ++i) {
     if (descriptors[i].revents & (POLLERR | POLLHUP | POLLNVAL))
       throw std::runtime_error("invalid IPC route descriptor");
   }
-  drain(descriptors);
+  return drain(descriptors, opportunistic);
 }
 
 }  // namespace rmw_agnocast::endpoints
