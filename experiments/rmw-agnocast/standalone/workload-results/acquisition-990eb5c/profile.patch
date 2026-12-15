@@ -1,0 +1,81 @@
+--- a/src/agnocast_subscription.cpp
++++ b/src/agnocast_subscription.cpp
+@@ -1,3 +1,4 @@
++#include "stamp.hpp"
+ #include "agnocast/agnocast_subscription.hpp"
+
+ #include <sys/eventfd.h>
+@@ -68,6 +69,7 @@
+
+ void IpcSubscription::receive(const std::function<void(Loan)> & admit)
+ {
++  recv_log.push("read");
+   eventfd_t counter;
+   while (eventfd_read(fd(), &counter) < 0) {
+     if (errno == EINTR) continue;
+@@ -75,6 +77,7 @@
+     throw std::system_error(errno, std::generic_category(), "read IPC subscription");
+   }
+
++  recv_log.push("batch");
+   std::array<publisher_shm_info, MAX_PUBLISHER_NUM> publishers;
+   ioctl_receive_msg_args batch{};
+   batch.topic_name = {topic_name_.c_str(), topic_name_.size()};
+@@ -84,9 +87,12 @@
+   {
+     // The kernel reports a new mapping only once per process. No other reader
+     // may obtain an address in that mapping before it is installed.
++    recv_log.push("lock");
+     std::lock_guard lock(mmap_mtx);
++    recv_log.push("ioctl");
+     if (ioctl(agnocast_fd, AGNOCAST_RECEIVE_MSG_CMD, &batch) < 0)
+       throw std::system_error(errno, std::generic_category(), "receive IPC batch");
++    recv_log.push("received");
+     for (uint32_t i = 0; i < batch.ret_pub_shm_num; ++i) {
+       const auto & pub = publishers[i];
+       map_read_only_area(pub.pid, pub.shm_addr, pub.shm_size);
+@@ -95,13 +101,16 @@
+
+   // Each returned entry already holds a kernel reference. Transfer ownership
+   // before calling into the RMW and release unclaimed entries on exceptions.
++  recv_log.push("mapped");
+   uint16_t next = 0;
+   try {
+     if (batch.ret_call_again) notify();
+     while (next < batch.ret_entry_num) {
++      recv_log.push("construct");
+       Loan sample(
+         reinterpret_cast<const void *>(batch.ret_entry_addrs[next]), topic_name_, id_,
+         batch.ret_entry_ids[next]);
++      recv_log.push("constructed");
+       ++next;
+       admit(std::move(sample));
+     }
+--- /dev/null
++++ b/src/stamp.hpp
+@@ -0,0 +1,25 @@
++#pragma once
++#include <atomic>
++#include <chrono>
++#include <cstdio>
++#include <thread>
++#include <cstdlib>
++struct ReceiveLog {
++  struct Stamp { long time; const char * type; unsigned long thread; };
++  Stamp stamps[4096]{};
++  std::atomic<unsigned> count{0};
++  void push(const char * type) {
++    auto t=std::chrono::steady_clock::now().time_since_epoch().count();
++    auto n=count.fetch_add(1,std::memory_order_relaxed);
++    if(n<4096)stamps[n]={t,type,pthread_self()};
++  }
++  ~ReceiveLog() {
++    if(!count)return;
++    FILE * f=std::fopen("trace","a");
++    if(!f)return;
++    for(unsigned i=0;i<count && i<4096;i++)
++      std::fprintf(f,"%ld %s %lu\n",stamps[i].time, stamps[i].type, stamps[i].thread);
++    std::fclose(f);
++  }
++};
++static ReceiveLog recv_log;

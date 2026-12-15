@@ -1,0 +1,16 @@
+--- a/src/agnocast_subscription.cpp
++++ b/src/agnocast_subscription.cpp
+@@ -83,7 +83,12 @@
+   batch.topic_name = {topic_name_.c_str(), topic_name_.size()};
+   batch.subscriber_id = id_;
+   batch.pub_shm_info_addr = reinterpret_cast<uint64_t>(publishers.data());
+-  batch.pub_shm_info_size = publishers.size();
++  static thread_local unsigned seq = 0;
++  static const bool reverse = getenv("REVERSE_PAIR") != nullptr;
++  unsigned slot = seq++ % 4;
++  bool small = ((slot == 1 || slot == 2) != reverse);
++  batch.pub_shm_info_size = small ? 16 : publishers.size();
++  recv_log.push(small ? "small" : "full");
+   {
+     // The kernel reports a new mapping only once per process. No other reader
+     // may obtain an address in that mapping before it is installed.
