@@ -40269,3 +40269,34 @@ All 2,520 frames passed the content and ordering checks. The deployment
 default remains ordinary workers. The [protocol, diagnostic patch and frame
 measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-15/README.md)
 give the reproduction steps and distinguish instrumented runs from timing gates.
+
+### Phase 9.24.4 follow-up — Mix direct and worker subscriptions in one executor
+
+The crop timing comparison selected one direct subscription per receiver
+process. To check callback delivery with multiple subscriptions, select one
+exact ROS topic through AGNOCAST_RMW_POLL_TOPIC before creating the readers.
+Attach two subscriptions to that topic and one to a second, worker-backed
+topic in the same rclpy SingleThreadedExecutor. Publish first to each path in
+isolation, then queue bursts on both before spinning. Reverse publication
+order for the second burst. Give each topic a distinct sequence and compare
+the complete ordered history separately for every subscription.
+
+With the native x86-64 Agnocast kernel device and heaphook, run:
+
+```bash
+bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
+  --nocache_test_results --noincompatible_bazel_test_exec_run_under \
+  --run_under='//bazel/tests/standalone_rmw:with_standalone_rmw --python' \
+  --test_env=ROS_DOMAIN_ID=87 //bazel/tests/standalone_rmw:mixed_readers
+bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
+  --nocache_test_results //bazel/tests/standalone_rmw:contracts
+```
+
+All three subscriptions received their expected 33 callbacks once and in
+order. The upstream contract suite also passed, including poll_default
+(guards, timeouts, deadlines, service readiness and shutdown) and poll_events
+(callback handoff to and from the rclcpp event executor). The selector in
+this revision matches one topic per process and excludes RPC readers.
+These behavior checks support the selected-topic experiment. Latency under
+executor contention and selection across multiple distinct direct topics
+remain unqualified.
