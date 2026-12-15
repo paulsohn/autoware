@@ -1,0 +1,58 @@
+Testing race
+add_test(buffer_roundtrip "/usr/bin/python3" "/ws/build/early/generic/select-wait/rmw_agnocast/test/run.py" "/ws/build/early/generic/select-wait/testobj/rmw_agnocast/test/buffer_check" "buffer_roundtrip" "/tmp/race")
+Test project /tmp/contracts
+      Start  1: graph_api
+ 1/25 Test  #1: graph_api ........................   Passed    0.09 sec
+      Start  2: buffer_roundtrip
+ 2/25 Test  #2: buffer_roundtrip .................   Passed    0.10 sec
+      Start  3: buffer_c_typesupport
+ 3/25 Test  #3: buffer_c_typesupport .............   Passed    0.36 sec
+      Start  4: buffer_loan_ipc
+ 4/25 Test  #4: buffer_loan_ipc ..................   Passed    0.10 sec
+      Start  5: buffer_loan_disabled
+ 5/25 Test  #5: buffer_loan_disabled .............   Passed    0.10 sec
+      Start  6: buffer_ipc
+ 6/25 Test  #6: buffer_ipc .......................   Passed    0.15 sec
+      Start  7: buffer_pressure
+ 7/25 Test  #7: buffer_pressure ..................   Passed    0.82 sec
+      Start  8: deadline
+ 8/25 Test  #8: deadline .........................   Passed    2.20 sec
+      Start  9: rosout
+ 9/25 Test  #9: rosout ...........................   Passed   25.17 sec
+      Start 10: concurrent_clients
+10/25 Test #10: concurrent_clients ...............   Passed    0.10 sec
+      Start 11: topic_copy
+11/25 Test #11: topic_copy .......................   Passed    0.10 sec
+      Start 12: topic_loan
+12/25 Test #12: topic_loan .......................   Passed    0.10 sec
+      Start 13: topic_batch
+13/25 Test #13: topic_batch ......................   Passed    0.40 sec
+      Start 14: topic_domain
+14/25 Test #14: topic_domain .....................   Passed    0.31 sec
+      Start 15: topic_long
+15/25 Test #15: topic_long .......................   Passed    0.31 sec
+      Start 16: topics
+16/25 Test #16: topics ...........................   Passed    0.40 sec
+      Start 17: history
+17/25 Test #17: history ..........................   Passed    0.10 sec
+      Start 18: best_available
+18/25 Test #18: best_available ...................   Passed    0.10 sec
+      Start 19: lease
+19/25 Test #19: lease ............................   Passed    1.29 sec
+      Start 20: poll_default
+20/25 Test #20: poll_default .....................   Passed    0.40 sec
+      Start 21: poll_events
+21/25 Test #21: poll_events ......................   Passed    0.10 sec
+      Start 22: background_error
+22/25 Test #22: background_error .................   Passed    0.10 sec
+      Start 23: background_bad_alloc
+23/25 Test #23: background_bad_alloc .............   Passed    0.10 sec
+      Start 24: direct_error
+24/25 Test #24: direct_error .....................   Passed    0.10 sec
+      Start 25: direct_bad_alloc
+25/25 Test #25: direct_bad_alloc .................   Passed    0.10 sec
+
+100% tests passed, 0 tests failed out of 25
+
+Total Test time (real) =  33.21 sec
+Minimum host MemAvailable: 16486 MiB

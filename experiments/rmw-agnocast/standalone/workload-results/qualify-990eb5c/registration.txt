@@ -1,0 +1,28 @@
+Starting >>> rmw_agnocast
+Finished <<< rmw_agnocast [6.93s]
+
+Summary: 1 package finished [7.02s]
+variant guarded
+attempts=6 reported=6 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+attempts=1 reported=1 registration_completed_inside_admission=1 callback_on_executor=1
+variant candidate
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+Waiting for 2 Agnocast pools after payload exit
+Minimum host MemAvailable: 15234 MiB

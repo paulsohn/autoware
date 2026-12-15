@@ -1,0 +1,57 @@
+base
+limited=1 ret=0 guard=1 reader=0
+limited=0 ret=0 guard=1 reader=0
+candidate
+limited=1 ret=1 guard=1 reader=1 wait eventfd failed, at /ws/build/early/generic/qualify-990eb5c/rmw_agnocast/src/context.cpp:385
+limited=0 ret=0 guard=1 reader=0
+fixed
+limited=1 ret=0 guard=1 reader=0
+limited=0 ret=0 guard=1 reader=0
+100 rounds: two single waits, one multi wait, unrelated guard, exact take passed
+100% tests passed, 0 tests failed out of 25
+100% tests passed, 0 tests failed out of 1
+100% tests passed, 0 tests failed out of 1
+100 endpoint cycles, 4 concurrent observers, 2 local contexts, 2 domains passed
+Mixed and churn passed
+Minimum host MemAvailable: 14793 MiB
+Test project /tmp/ipc
+    Start 1: ipc
+1/1 Test #1: ipc ..............................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+held wait, retired depth-1 publisher, 16/16
+guard while notification is held: ready
+attempts=2 reported=2 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=5 reported=5 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=3 reported=3 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+attempts=1 reported=1 registration_completed_inside_admission=0 callback_on_executor=0
+burst worker 1 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 4 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 32 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 1 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 4 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 32 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 1 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 4 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 32 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 1 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 4 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+burst worker 32 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+worker live 20 20
+worker admitted 20 20
+worker idle 20 20
+worker immediate 20 20
+worker exit 5 5
+worker exit_admitted 5 5
+Minimum host MemAvailable: 15105 MiB
+poll_default passes including package suite 21
+lease passes including package suite 6
+Minimum host MemAvailable: 15185 MiB

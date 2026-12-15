@@ -1,0 +1,7 @@
+variant base
+guard while notification is held: ready
+variant race
+held wait, retired depth-1 publisher, 16/16
+guard while notification is held: blocked
+Waiting for 3 Agnocast pools after payload exit
+Minimum host MemAvailable: 16032 MiB

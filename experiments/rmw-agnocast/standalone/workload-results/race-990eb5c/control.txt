@@ -1,0 +1,5 @@
+direct hold 1: 2
+direct hold 2: 2
+direct hold 3: 2
+Waiting for 1 Agnocast pools after payload exit
+Minimum host MemAvailable: 16160 MiB

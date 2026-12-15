@@ -1,0 +1,9 @@
+tag,below4_frames,below4_cpu50,at_least4_frames,at_least4_cpu50
+pinAutoBase1,209,9.5122,76,7.2718
+pinAutoBase2,218,9.6117,67,7.41
+pinAutoFull1,222,9.5252,63,7.3356
+pinAutoFull2,222,9.5088,63,7.5111
+pinFixedBase1,285,11.8455,0,
+pinFixedBase2,285,11.8378,0,
+pinFixedFull1,285,11.8712,0,
+pinFixedFull2,285,11.8388,0,

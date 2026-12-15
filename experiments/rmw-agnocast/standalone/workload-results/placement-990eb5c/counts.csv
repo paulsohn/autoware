@@ -1,0 +1,9 @@
+tag,crc_changes,width_changes,cluster_changes,tracker_changes,objects
+cpp-coarse-freeBase1,7,0,0,0,6211
+cpp-coarse-freeBase2,9,0,0,0,6211
+cpp-coarse-freeFull1,5,0,0,0,6211
+cpp-coarse-freeFull2,8,0,0,0,6211
+cpp-coarse-pinBase1,0,0,0,0,6211
+cpp-coarse-pinBase2,9,0,0,0,6211
+cpp-coarse-pinFull1,5,0,0,0,6211
+cpp-coarse-pinFull2,11,0,0,0,6211

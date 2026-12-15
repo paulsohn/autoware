@@ -1,0 +1,9 @@
+tag,samples,within_2pct_3200,min_mhz,median_mhz,max_mhz
+pinAutoBase1,285,0,3024.1,3643.2,4965.7
+pinAutoBase2,285,1,3178.5,3643.2,5014.5
+pinAutoFull1,285,0,3400.5,3643.2,4965.8
+pinAutoFull2,285,0,2973.2,3643.2,4940.9
+pinFixedBase1,285,1,2744.9,2914.6,3177.4
+pinFixedBase2,285,0,2715.1,2914.6,3094.2
+pinFixedFull1,285,1,2800.1,2914.6,3145.1
+pinFixedFull2,285,0,2794.2,2914.6,3110.9

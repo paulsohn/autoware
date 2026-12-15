@@ -1,0 +1,4 @@
+add_executable(registration registration.cpp)
+target_include_directories(registration PRIVATE src)
+target_link_libraries(registration PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp
+  agnocastlib::agnocast rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)

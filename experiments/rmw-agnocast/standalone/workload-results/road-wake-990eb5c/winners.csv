@@ -1,0 +1,9 @@
+run,role,executor,worker,receive_to_take_us,inline_us,worker_us
+probesolo-loan-branched-10-1,filter,0,50,27.35,,27.35
+probesolo-loan-branched-10-1,filter2,0,50,28.25,,28.25
+probesolo-loan-branched-10-1,sub,0,50,29.67,,29.67
+probesolo-loan-branched-10-1,tap,0,50,26.14,,26.14
+probesolo-loan-branched-50-1,filter,0,50,27.42,,27.42
+probesolo-loan-branched-50-1,filter2,0,50,13.73,,13.73
+probesolo-loan-branched-50-1,sub,0,50,17.27,,17.27
+probesolo-loan-branched-50-1,tap,0,50,15.54,,15.54

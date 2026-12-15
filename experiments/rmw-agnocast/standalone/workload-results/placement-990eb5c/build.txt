@@ -1,0 +1,4 @@
+40278b9b7553b9c375f424a96556f2ab249437de56a052345e9135a39559a50b  base.so
+b598228c7b586f811908f5881a9cc8f3da21cb32d7eae15cd5234e48fda07872  full.so
+7e96707c90ae104d704f74a5bdbe9374b7f9c8b9c608f78e57519769fd9bb3c2  build/universe_detection_replay/libcluster.so
+CXX_FLAGS = --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -O3 -DNDEBUG -std=gnu++20 -fPIC

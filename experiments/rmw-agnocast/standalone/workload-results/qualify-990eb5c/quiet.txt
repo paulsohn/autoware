@@ -1,0 +1,110 @@
+2026-12-15T22:29:22+09:00 probecandidate:loan:10:1
+2026-12-15T22:29:34+09:00 probecandidate:loan:50:1
+2026-12-15T22:29:42+09:00 road:coarse:base:2
+view ms median/p95/max [ 3.235962  5.608701 13.74739 ]
+copy ms median/p95/max [ 3.456729   6.0982864 15.326049 ]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6211}
+cloud ms median/p95/max [10.204723  14.8460062 30.936373 ]
+cluster ms median/p95/max [23.451962  31.0282102 47.318619 ]
+tracker ms median/p95/max [26.801563 35.677204 49.998727]
+CPU seconds 10.299683
+Minimum host MemAvailable: 15262 MiB
+2026-12-15T22:30:23+09:00 road:coarse:native:2
+view ms median/p95/max [2.864083  5.0469878 9.112232 ]
+copy ms median/p95/max [3.024183  5.1818496 9.411561 ]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'tracker': 285, 'objects': 6211, 'gyro': 825, 'stop': 825}
+cloud ms median/p95/max [ 9.391604  13.4376384 18.540243 ]
+cluster ms median/p95/max [22.550499  36.1331704 42.017124 ]
+tracker ms median/p95/max [25.69141   40.7034968 46.721346 ]
+CPU seconds 11.94513
+Minimum host MemAvailable: 15180 MiB
+2026-12-15T22:31:02+09:00 road:coarse:candidate:2
+view ms median/p95/max [ 3.341285   6.8407924 11.398175 ]
+copy ms median/p95/max [ 3.538723  7.325958 12.491949]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'tracker': 285, 'objects': 6211, 'gyro': 825, 'stop': 825}
+cloud ms median/p95/max [ 8.03688   13.0409334 22.576788 ]
+cluster ms median/p95/max [21.439593  36.4008302 43.771951 ]
+tracker ms median/p95/max [24.954825 41.077319 48.951118]
+CPU seconds 10.712862
+Minimum host MemAvailable: 15175 MiB
+2026-12-15T22:31:44+09:00 road:fine:candidate:2
+view ms median/p95/max [ 2.856641   5.6151668 10.381216 ]
+copy ms median/p95/max [ 3.030766   6.2176592 11.489538 ]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6810}
+cloud ms median/p95/max [ 7.100969  10.9656732 20.433998 ]
+cluster ms median/p95/max [50.881265  73.6430918 91.399331 ]
+tracker ms median/p95/max [53.899969  77.2408428 94.759738 ]
+CPU seconds 17.829212
+Minimum host MemAvailable: 15684 MiB
+2026-12-15T22:32:25+09:00 road:fine:native:2
+view ms median/p95/max [2.647947  5.0221644 9.243104 ]
+copy ms median/p95/max [2.802647 5.355207 9.731639]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6810}
+cloud ms median/p95/max [ 9.279099  12.8350452 19.279415 ]
+cluster ms median/p95/max [52.814965  75.3063982 93.059879 ]
+tracker ms median/p95/max [55.962186 78.716209 96.185821]
+CPU seconds 19.607467
+Minimum host MemAvailable: 15209 MiB
+2026-12-15T22:33:04+09:00 road:fine:base:2
+view ms median/p95/max [ 3.122057   5.8607938 12.03938  ]
+copy ms median/p95/max [ 3.342962   6.6368928 13.360773 ]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6810}
+cloud ms median/p95/max [ 7.180585  10.8844778 23.92496  ]
+cluster ms median/p95/max [51.915054  72.8312832 91.884088 ]
+tracker ms median/p95/max [55.085212  76.0553194 95.628419 ]
+CPU seconds 18.11968
+Minimum host MemAvailable: 15186 MiB
+2026-12-15T22:33:45+09:00 road:fine:base:3
+view ms median/p95/max [ 2.977495   5.2263958 12.505017 ]
+copy ms median/p95/max [ 3.114103   5.6825786 13.826579 ]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6810}
+cloud ms median/p95/max [ 7.057971  10.4529118 24.256363 ]
+cluster ms median/p95/max [51.424637 72.459339 94.043197]
+tracker ms median/p95/max [54.54991  75.639571 97.460519]
+CPU seconds 18.022001
+Minimum host MemAvailable: 15199 MiB
+2026-12-15T22:34:26+09:00 road:fine:native:3
+view ms median/p95/max [2.584947  4.7160038 9.485856 ]
+copy ms median/p95/max [2.744664  4.9331644 9.978143 ]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6810}
+cloud ms median/p95/max [ 9.344733  16.6873228 21.907111 ]
+cluster ms median/p95/max [ 53.292164   78.7305814 105.14211  ]
+tracker ms median/p95/max [ 56.234967   82.8138902 109.421304 ]
+CPU seconds 19.741537
+Minimum host MemAvailable: 15162 MiB
+2026-12-15T22:35:06+09:00 road:fine:candidate:3
+view ms median/p95/max [ 2.889133   5.1402746 11.602921 ]
+copy ms median/p95/max [ 3.091471   5.7793598 12.679797 ]
+MCAP 285 825 graph {'cloud': 285, 'gyro': 825, 'stop': 825, 'cluster': 285, 'tracker': 285, 'objects': 6810}
+cloud ms median/p95/max [ 9.354546  17.5629792 37.388129 ]
+cluster ms median/p95/max [52.204828  77.8173268 96.299008 ]
+tracker ms median/p95/max [55.37795   80.9347006 99.348002 ]
+CPU seconds 17.991467
+Minimum host MemAvailable: 15209 MiB
+2026-12-15T22:35:47+09:00 road:coarse:candidate:3
+view ms median/p95/max [ 3.577362   6.5082908 12.248176 ]
+copy ms median/p95/max [ 3.754656  7.333947 13.330339]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'tracker': 285, 'objects': 6211, 'gyro': 825, 'stop': 825}
+cloud ms median/p95/max [ 8.8906    13.9845956 23.429399 ]
+cluster ms median/p95/max [23.523777  37.5924554 48.524562 ]
+tracker ms median/p95/max [26.811722  42.1743506 54.924812 ]
+CPU seconds 11.123316
+Minimum host MemAvailable: 15214 MiB
+2026-12-15T22:36:28+09:00 road:coarse:native:3
+view ms median/p95/max [2.888832  4.7232196 8.38205  ]
+copy ms median/p95/max [3.056185  4.9527772 8.56774  ]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'tracker': 285, 'objects': 6211, 'gyro': 825, 'stop': 825}
+cloud ms median/p95/max [ 9.973022  17.5133522 22.947597 ]
+cluster ms median/p95/max [24.231163  35.1198114 49.551095 ]
+tracker ms median/p95/max [27.604509  39.5109638 53.86817  ]
+CPU seconds 12.028178
+Minimum host MemAvailable: 15301 MiB
+2026-12-15T22:37:08+09:00 road:coarse:base:3
+view ms median/p95/max [ 3.239908   5.8384676 11.327099 ]
+copy ms median/p95/max [ 3.517135   6.2186006 12.381411 ]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'tracker': 285, 'objects': 6211, 'gyro': 825, 'stop': 825}
+cloud ms median/p95/max [ 8.199222  11.8011852 21.849829 ]
+cluster ms median/p95/max [21.143094  31.4488538 40.882408 ]
+tracker ms median/p95/max [24.028031  35.7924724 45.973461 ]
+CPU seconds 9.923101
+Minimum host MemAvailable: 15410 MiB

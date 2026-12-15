@@ -1,0 +1,9 @@
+arm,stream,mode,frames,same_address
+base,fixed,loan,240,236
+base,fixed,copy,240,0
+base,variable,loan,240,120
+base,variable,copy,240,0
+fixed,fixed,loan,240,236
+fixed,fixed,copy,240,0
+fixed,variable,loan,240,120
+fixed,variable,copy,240,0

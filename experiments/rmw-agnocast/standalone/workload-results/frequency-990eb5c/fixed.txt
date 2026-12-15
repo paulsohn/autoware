@@ -1,0 +1,36 @@
+2026-12-15T23:53:10+09:00 Fixed Base1
+view ms median/p95/max [3.022989  5.2317294 9.334143 ]
+copy ms median/p95/max [ 3.107457   6.0342944 10.179012 ]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'gyro': 825, 'tracker': 285, 'objects': 6211, 'stop': 825}
+cloud ms median/p95/max [ 7.711812  11.2566942 19.409863 ]
+cluster ms median/p95/max [26.174214 33.200488 39.493104]
+tracker ms median/p95/max [29.585508  36.6950176 43.293025 ]
+CPU seconds 10.836442
+Minimum host MemAvailable: 15228 MiB
+2026-12-15T23:53:51+09:00 Fixed Full1
+view ms median/p95/max [ 2.985188  5.422459 10.42908 ]
+copy ms median/p95/max [ 3.083182   5.9454196 11.336065 ]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'gyro': 825, 'tracker': 285, 'objects': 6211, 'stop': 825}
+cloud ms median/p95/max [ 7.047372  10.0431618 20.086868 ]
+cluster ms median/p95/max [25.468301 31.945327 39.957432]
+tracker ms median/p95/max [28.962471 35.807275 41.543195]
+CPU seconds 10.785259
+Minimum host MemAvailable: 15301 MiB
+2026-12-15T23:54:32+09:00 Fixed Full2
+view ms median/p95/max [3.009925  5.5678062 9.413945 ]
+copy ms median/p95/max [ 3.101357   5.9581898 10.51904  ]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'gyro': 825, 'tracker': 285, 'objects': 6211, 'stop': 825}
+cloud ms median/p95/max [ 6.913832 10.327138 21.664181]
+cluster ms median/p95/max [25.436211  31.2945042 41.838758 ]
+tracker ms median/p95/max [28.878735  35.3874392 43.178271 ]
+CPU seconds 10.742291
+Minimum host MemAvailable: 15240 MiB
+2026-12-15T23:55:13+09:00 Fixed Base2
+view ms median/p95/max [3.019093  5.5384052 9.43809  ]
+copy ms median/p95/max [ 3.125412  6.111705 10.470229]
+MCAP 285 825 graph {'cloud': 285, 'cluster': 285, 'gyro': 825, 'tracker': 285, 'objects': 6211, 'stop': 825}
+cloud ms median/p95/max [ 7.108045  10.4055506 19.15429  ]
+cluster ms median/p95/max [25.553299 31.558167 39.655477]
+tracker ms median/p95/max [29.046098  35.4166488 41.193121 ]
+CPU seconds 10.823959
+Minimum host MemAvailable: 15302 MiB

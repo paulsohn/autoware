@@ -1,0 +1,13 @@
+block,candidate_frequency,frames,median_cpu_delta_ms,sum_cpu_delta_ms
+pinAuto1,within5,202,0.0089,0.498
+pinAuto1,lower,47,2.3091,103.681
+pinAuto1,higher,36,-2.0757,-69.548
+pinAuto2,within5,217,-0.0402,-5.692
+pinAuto2,lower,39,2.0785,72.508
+pinAuto2,higher,29,-2.3237,-63.946
+pinFixed1,within5,278,-0.019,-14.033
+pinFixed1,higher,2,-0.6586,-1.317
+pinFixed1,lower,5,0.6307,2.047
+pinFixed2,within5,281,0.0,0.509
+pinFixed2,lower,2,0.904,1.808
+pinFixed2,higher,2,-0.7263,-1.453

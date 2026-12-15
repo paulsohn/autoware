@@ -1,0 +1,6 @@
+pin similar 402 -0.0072
+pin lower 110 2.2889
+pin higher 58 -2.3708
+free similar 228 0.0103
+free higher 123 -2.2632
+free lower 38 2.6456

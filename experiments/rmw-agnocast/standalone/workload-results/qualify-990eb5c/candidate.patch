@@ -1,0 +1,225 @@
+--- a/src/context.cpp
++++ b/src/context.cpp
+@@ -10,6 +10,7 @@
+ #include <sys/eventfd.h>
+ 
+ #include <algorithm>
++#include <optional>
+ #include <chrono>
+ #include <cstring>
+ #include <new>
+@@ -285,8 +286,9 @@
+   Context & context;
+   Context::Waiter waiter;
+ 
+-  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, std::condition_variable & changed)
+-  : context(ctx), waiter{subs, changed}
++  ScopedWaiter(Context & ctx, const rmw_subscriptions_t * subs, std::condition_variable & changed,
++               int wake_fd = -1)
++  : context(ctx), waiter{subs, changed, wake_fd, std::this_thread::get_id()}
+   {
+     std::lock_guard lock(context.signals_mutex);
+     context.waiters.push_back(&waiter);
+@@ -304,6 +306,8 @@
+ {
+   std::condition_variable changed;
+   WaitSignal signal;
++  int race_fd = -1;
++  ~LocalWaitSet() { if (race_fd >= 0) close(race_fd); }
+   /// Lazily attach one eventfd on the first wait that includes a direct reader.
+   explicit LocalWaitSet(Context * ctx) : rmw_wait_set_t{id, nullptr, ctx}, signal{*ctx} {}
+ };
+@@ -360,13 +364,23 @@
+         auto sub = subs->subscribers[i];
+         if (!sub) continue;
+         auto start = descriptors.size();
+-        append_routes(sub, descriptors);
++        if (subs->subscriber_count == 1 && (!timeout || timeout->sec || timeout->nsec)
++            && !active()) append_routes(sub, descriptors);
++        else if (is_direct_reader(sub)) append_routes(sub, descriptors);
+         if (descriptors.size() > start) starts.emplace_back(start, sub);
+       }
+     if (!starts.empty()) {
+       descriptors.push_back({-1, POLLIN, 0});
+       auto & local = *static_cast<LocalWaitSet *>(set);
+-      int fd = local.signal.attach();
++      std::optional<ScopedWaiter> interest;
++      int fd;
++      if (starts.size() == 1 && !is_direct_reader(starts.front().second)) {
++        if (local.race_fd < 0) local.race_fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
++        fd = local.race_fd;
++        if (fd >= 0) interest.emplace(*s, subs, local.changed, fd);
++      } else {
++        fd = local.signal.attach();
++      }
+       if (fd < 0) {
+         RMW_SET_ERROR_MSG("wait eventfd failed");
+         return RMW_RET_ERROR;
+@@ -426,7 +440,14 @@
+           for (size_t i = 0; i < starts.size(); ++i) {
+             size_t stop = i + 1 < starts.size() ? starts[i + 1].first : descriptors.size() - 1;
+             auto first = starts[i].first;
+-            acquire_routes(starts[i].second, descriptors.data() + first, stop - first);
++            bool readable = false;
++            for (size_t j = first; j < stop; ++j)
++              if (descriptors[j].revents & POLLIN) readable = true;
++            if (readable && !acquire_routes(starts[i].second, descriptors.data() + first, stop - first)) {
++              // Another receiver owns admission. Sleep on the queue signal for
++              // the rest of this wait instead of polling a still-readable route.
++              for (size_t j = first; j < stop; ++j) descriptors[j].fd = -1;
++            }
+           }
+         }
+         lock.lock();
+--- a/src/endpoints.hpp
++++ b/src/endpoints.hpp
+@@ -212,6 +212,7 @@
+   std::map<const void *, Loan> held;
+   // Callback registration can start a worker while an existing wait still polls the routes.
+   std::atomic<bool> direct{};
++  std::atomic<bool> worker_only{};
+   /// Register native routes for the requested QoS and configure how samples enter the reader queue.
+   Reader(
+     const rmw_node_t * owner, const rosidl_message_type_support_t * ts, const char * name,
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -154,15 +154,24 @@
+ 
+ using namespace rmw_agnocast::endpoints;
+ 
++bool rmw_agnocast::is_direct_reader(void * sub) { return static_cast<Reader *>(sub)->direct; }
+ void rmw_agnocast::append_routes(void * sub, std::vector<pollfd> & descriptors)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+-  if (reader.direct) reader.transport.append_routes(descriptors);
++  if (reader.direct || (!reader.worker_only && !reader.deadline && !reader.admission_loss))
++    reader.transport.append_routes(descriptors);
+ }
+-void rmw_agnocast::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
++bool rmw_agnocast::acquire_routes(void * sub, const pollfd * descriptors, size_t count)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+-  reader.transport.acquire_ready(descriptors, count);
++  try {
++    if (reader.worker_only) return false;
++    return reader.transport.acquire_ready(descriptors, count, !reader.direct);
++  } catch (...) {
++    if (reader.direct) throw;
++    reader.fail(std::current_exception());
++    return true;
++  }
+ }
+ bool rmw_agnocast::ready(void * sub)
+ {
+--- a/src/rmw.cpp
++++ b/src/rmw.cpp
+@@ -862,6 +862,7 @@
+       return RMW_RET_ERROR;
+     }
+   }
++  if (callback) r.worker_only = true;
+   r.callback = callback;
+   r.callback_data = data;
+   if (callback && r.unreported) {
+--- a/src/rmw_agnocast.hpp
++++ b/src/rmw_agnocast.hpp
+@@ -57,6 +57,8 @@
+   {
+     const rmw_subscriptions_t * subscriptions;
+     std::condition_variable & changed;
++    int wake_fd;
++    std::thread::id thread;
+ 
+     bool watches(const void * reader) const
+     {
+@@ -75,7 +77,13 @@
+   {
+     std::lock_guard lock(signals_mutex);
+     for (auto * waiter : waiters) {
+-      if (!reader || waiter->watches(reader)) waiter->changed.notify_one();
++      if (reader && !waiter->watches(reader)) continue;
++      if (waiter->wake_fd < 0) {
++        waiter->changed.notify_one();
++      } else if (waiter->thread != std::this_thread::get_id()) {
++        // An executor doing admission will check the queue before it can sleep.
++        while (eventfd_write(waiter->wake_fd, 1) < 0 && errno == EINTR) {}
++      }
+     }
+     for (int fd : signals) {
+       while (eventfd_write(fd, 1) == -1 && errno == EINTR) {
+@@ -105,9 +113,10 @@
+ /// Check subscription readiness with the context mutex held.
+ bool ready(void * subscription);
+ /// Append the native notification descriptors for a directly polled subscription.
++bool is_direct_reader(void * sub);
+ void append_routes(void * subscription, std::vector<pollfd> & descriptors);
+ /// Dispatch native input for the routes that poll marked readable.
+-void acquire_routes(void * subscription, const pollfd * descriptors, size_t count);
++bool acquire_routes(void * subscription, const pollfd * descriptors, size_t count);
+ /// Check the incoming RPC reader for an available request or response.
+ bool rpc_ready(void * endpoint);
+ 
+--- a/src/transport.cpp
++++ b/src/transport.cpp
+@@ -99,15 +99,24 @@
+   for (const auto & route : registrations_->routes) descriptors.push_back({route->fd(), POLLIN, 0});
+ }
+ 
+-void TransportReader::drain(const pollfd * descriptors)
++bool TransportReader::drain(const pollfd * descriptors, bool opportunistic)
+ {
+   // Several wait sets can signal the same reader. Keep receive and admission in order.
+-  std::lock_guard lock(worker_->acquire_mutex);
++  std::unique_lock lock(worker_->acquire_mutex, std::defer_lock);
++  // A new registration must not install a callback between checking
++  // eligibility and admission. Never wait for it on an executor thread.
++  std::unique_lock registration(reader_.callback_mutex, std::defer_lock);
++  if (opportunistic) {
++    if (!lock.try_lock() || !registration.try_lock() || reader_.worker_only) return false;
++  } else {
++    lock.lock();
++  }
+   const auto & routes = registrations_->routes;
+   for (size_t i = 0; i < routes.size(); ++i) {
+     if (!descriptors || (descriptors[i].revents & POLLIN))
+       routes[i]->receive([this](Loan sample) { reader_.admit(std::move(sample)); });
+   }
++  return true;
+ }
+ 
+ void TransportReader::acquire()
+@@ -115,14 +124,14 @@
+   drain(nullptr);
+ }
+ 
+-void TransportReader::acquire_ready(const pollfd * descriptors, size_t count)
++bool TransportReader::acquire_ready(const pollfd * descriptors, size_t count, bool opportunistic)
+ {
+   if (count != registrations_->routes.size()) throw std::logic_error("IPC route count mismatch");
+   for (size_t i = 0; i < count; ++i) {
+     if (descriptors[i].revents & (POLLERR | POLLHUP | POLLNVAL))
+       throw std::runtime_error("invalid IPC route descriptor");
+   }
+-  drain(descriptors);
++  return drain(descriptors, opportunistic);
+ }
+ 
+ }  // namespace rmw_agnocast::endpoints
+--- a/src/transport.hpp
++++ b/src/transport.hpp
+@@ -50,13 +50,13 @@
+   /// Probe the receiver without blocking for a direct take.
+   void acquire();
+   /// Dispatch signaled routes, including any coalesced batch continuations.
+-  void acquire_ready(const pollfd * descriptors, size_t count);
++  bool acquire_ready(const pollfd * descriptors, size_t count, bool opportunistic = false);
+ 
+ private:
+   /// Wait for signaled routes or shutdown and report worker failures to the reader.
+   void run();
+   /// Serialize admission across wait sets. A null list probes every route.
+-  void drain(const pollfd * descriptors);
++  bool drain(const pollfd * descriptors, bool opportunistic = false);
+ 
+   Reader & reader_;
+   struct Worker;

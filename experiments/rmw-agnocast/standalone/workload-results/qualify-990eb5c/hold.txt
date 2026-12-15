@@ -1,0 +1,5 @@
+variant candidate
+held wait, retired depth-1 publisher, 16/16
+guard while notification is held: ready
+Waiting for 2 Agnocast pools after payload exit
+Minimum host MemAvailable: 15887 MiB

@@ -1,0 +1,5 @@
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(hold hold.cpp)
+target_link_libraries(hold PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp dl)
+target_link_options(hold PRIVATE -rdynamic)
