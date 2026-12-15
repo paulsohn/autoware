@@ -1,8 +1,12 @@
 """Observe discovery election in a single IPC island with two simultaneous claimants."""
+import fcntl
 import json
 import os
 from pathlib import Path
+import re
+import signal
 import subprocess
+import threading
 import sys
 import time
 from contextlib import ExitStack
@@ -37,7 +41,27 @@ if len(sys.argv) == 4:
     sys.exit(0)
 
 
-def run_case(root, network, modes, compatible, node):
+def delay_native_exit(log):
+    """Keep the retiring discovery owner alive briefly after its wire publisher exits."""
+    owner = int(re.search(r"owner pid=(\d+)", log)[1])
+    children = Path(f"/proc/{owner}/task/{owner}/children").read_text().split()
+    native, = [int(pid) for pid in children
+               if b"gateway_discovery.py\x00native\x00" in Path(f"/proc/{pid}/cmdline").read_bytes()]
+    fd = os.pidfd_open(native)
+
+    def resume():
+        try:
+            signal.pidfd_send_signal(fd, signal.SIGCONT)
+        except ProcessLookupError:
+            pass
+        finally:
+            os.close(fd)
+
+    signal.pidfd_send_signal(fd, signal.SIGSTOP)
+    threading.Timer(1.5, resume).start()
+
+
+def run_case(root, network, modes, compatible, node, namespace="/race/a", delay_exit=False):
     from rmw_agnocast_discovery_msgs.msg import IslandSnapshot
     import rclpy
     root.mkdir()
@@ -53,7 +77,7 @@ def run_case(root, network, modes, compatible, node):
         stack.callback(node.destroy_subscription, sub)
         processes = {}
         for name, mode in zip(("a","b"), modes):
-            prefix = "/race/a" if compatible else "/race/" + name
+            prefix = namespace if compatible else "/race/" + name
             config = dict(dynamic_discovery=True, discovery_namespace=prefix, network_rmw=network,
                           heaphook=os.environ["TEST_HEAPHOOK"])
             (root/(name+".json")).write_text(json.dumps(config))
@@ -75,12 +99,20 @@ def run_case(root, network, modes, compatible, node):
             rclpy.spin_once(node,timeout_sec=.05)
             joined = sum((root/(n+".joined")).exists() for n in processes)
             rejected = sum(p.poll() not in (None,0) for p in processes.values())
+            if compatible and rejected:
+                raise RuntimeError(f"compatible contender rejected, see {root}/*.log")
             return visible and ((joined==2) if compatible else rejected==1)
-        until(settled, "election with observable inventory")
+        try:
+            until(settled, "election with observable inventory")
+        except TimeoutError:
+            print(root, "joined", list(root.glob("*.joined")), "status",
+                  [p.poll() for p in processes.values()], "publishers", sub.get_publisher_count(),
+                  "visible", visible, "generations", generations, flush=True)
+            raise
         owners = [n for n in processes if "owner pid=" in (root/(n+".log")).read_text()]
         assert len(owners)==1 and len(generations)==1, (owners,generations)
         winner, = owners
-        expected = "/race/a/data" if compatible else f"/race/{winner}/data"
+        expected = namespace + "/data" if compatible else f"/race/{winner}/data"
         assert visible == {expected}, visible
         if compatible:
             (root/(winner+".exit")).touch()
@@ -96,6 +128,8 @@ def run_case(root, network, modes, compatible, node):
             assert processes[loser].returncode not in (None, 0)
             assert "discovery gateway already owns ROS domain" in (root/(loser+".log")).read_text()
             assert processes[winner].poll() is None
+        if delay_exit:
+            delay_native_exit((root/(winner+".log")).read_text())
         for name, mode in zip(("a","b"),modes):
             if mode=="auto":
                 (root/(name+".exit")).touch()
@@ -107,6 +141,16 @@ def run_case(root, network, modes, compatible, node):
             rclpy.spin_once(node,timeout_sec=.05)
             return sub.get_publisher_count()==0
         until(detached, "discovery owner cleanup")
+        if delay_exit:
+            directory = Path(f"/dev/shm/agnocast-gateway-{os.getuid()}")
+            domain = int(os.getenv("ROS_DOMAIN_ID", "0"))
+            with (directory / f"discovery-{domain}").open("r") as lock:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    print("publisher gone while discovery lock still held", flush=True)
+                else:
+                    raise AssertionError("missed the shutdown overlap")
     print(root.name,winner,expected,flush=True)
 
 
@@ -144,6 +188,10 @@ with ExitStack() as stack:
     node=rclpy.create_node("race_wire_observer")
     try:
         for repeat in range(2):
+            if os.getenv("TEST_HANDOFF") == "1":
+                run_case(root/f"{repeat}-shared", network, ("auto", "auto"), True, node,
+                         namespace=("/race/a", "/race/b")[repeat], delay_exit=repeat == 0)
+                continue
             for label,modes,compatible in (("shared",("auto","auto"),True),
                     ("exclusive",("auto","auto"),False),("mixed",("manual","auto"),False)):
                 run_case(root/f"{repeat}-{label}",network,modes,compatible,node)
