@@ -1,0 +1,7 @@
+module	kernel	version	srcversion	sha256
+/lib/modules/7.0.0-44-generic/updates/dkms/agnocast.ko.zst	7.0.0-44-generic	2.4.1	34573590EB9B33A337CB03B	7bd16b13fa346ff9abcbec666b6231dbb869684bfee756c5bcbfe457a19db906
+guest/baseline/agnocast.ko	6.12.0	2.4.2	5FDA72D3AD7FC7541FC855A	57e8c1335cc23972ffc6655aed103ee0fc8cc861e913b21dcc6e9754c4882997
+guest/candidate/agnocast.ko	6.12.0	2.4.2	66C65F62E612E5AE79E6A94	eee81cbb13f1864445a85507c6c3061d12e98b3254084496e8c68db8efd3fd4a
+host/baseline/agnocast.ko	7.0.0-44-generic	2.4.2	F16E99EC1E9F90AEBDA9CDE	cd78ce0c4e9e15c7f0f78060874bb707f68a7fc74ceb64a1a01f660c10a7e918
+host/candidate/agnocast.ko	7.0.0-44-generic	2.4.2	A88A1FEBF74CCFDB8008542	81e58c8cc26d1fa23403b22174f1397a21d480047bbf76681fef0a27f541c32f
+guest/fault/agnocast.ko	6.12.0	2.4.2	982FDE564801F46B7648A35	2f979e6216ff2e4f28ca09e1999ec77133f0fa1d9ccfd7d730d89eea2a2de06e

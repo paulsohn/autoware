@@ -1,0 +1,128 @@
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+100% tests passed, 0 tests failed out of 1
+100% tests passed, 0 tests failed out of 25
+worker live 20 20
+worker admitted 20 20
+worker idle 20 20
+worker immediate 20 20
+worker exit 5 5
+worker exit_admitted 5 5
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+DRIVER candidate 66C65F62E612E5AE79E6A94
+100% tests passed, 0 tests failed out of 1
+100% tests passed, 0 tests failed out of 25
+worker live 20 20
+worker admitted 20 20
+worker idle 20 20
+worker immediate 20 20
+worker exit 5 5
+worker exit_admitted 5 5
+DRIVER candidate 66C65F62E612E5AE79E6A94
+VM_PASS
+Minimum available 14918 MiB
+DRIVER candidate 66C65F62E612E5AE79E6A94
+both readers received 1 from 0
+both readers received 17 from 100
+both readers received 17 from 200
+both readers received 17 from 300
+DRIVER candidate 66C65F62E612E5AE79E6A94
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+both readers received 1 from 0
+both readers received 17 from 100
+both readers received 17 from 200
+both readers received 17 from 300
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+VM_PASS
+Minimum available 14771 MiB
+DRIVER fault 982FDE564801F46B7648A35
+probe 8 fault True passed
+probe 9 fault True passed
+DRIVER fault 982FDE564801F46B7648A35
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+probe 8 fault False passed
+empty 8 ns 1164.4832 [1181.8518, 1455.2032, 1156.51, 1155.0132, 1214.7418, 1240.9672, 1331.2856, 1157.9006, 1156.438, 1164.4832, 1156.8046]
+probe 9 fault False passed
+empty 9 ns 1225.2518 [1194.5036, 1173.8228, 1215.858, 1307.4726, 1342.3184, 1382.5882, 1336.0886, 1261.6282, 1225.2518, 1210.614, 1184.6972]
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+DRIVER candidate 66C65F62E612E5AE79E6A94
+probe 8 fault False passed
+empty 8 ns 648.8812 [648.8812, 608.1324, 626.5892, 909.4204, 616.422, 638.6038, 623.4132, 675.5956, 705.9186, 873.679, 943.9796]
+probe 9 fault False passed
+empty 9 ns 593.3666 [946.3618, 869.982, 625.397, 601.2816, 593.3666, 593.6952, 588.0846, 591.415, 587.768, 590.3208, 586.6138]
+DRIVER candidate 66C65F62E612E5AE79E6A94
+DRIVER candidate 66C65F62E612E5AE79E6A94
+probe 8 fault False passed
+empty 8 ns 904.1622 [1179.8504, 917.2204, 974.4532, 1005.862, 993.4026, 854.9304, 828.6134, 904.1622, 745.7048, 662.1388, 645.3696]
+probe 9 fault False passed
+empty 9 ns 695.6394 [734.7082, 717.975, 837.6142, 791.514, 695.6394, 716.6626, 669.3824, 683.633, 630.9506, 660.54, 684.7552]
+DRIVER candidate 66C65F62E612E5AE79E6A94
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+probe 8 fault False passed
+empty 8 ns 1173.0436 [1202.6188, 1195.5398, 1177.2054, 1164.668, 1164.3814, 1173.0436, 1164.3916, 1152.4834, 1174.212, 1141.014, 1179.4416]
+probe 9 fault False passed
+empty 9 ns 1205.316 [1247.773, 1173.8232, 1205.316, 1203.9252, 1206.432, 1212.4412, 1175.1718, 1200.2344, 1196.321, 1263.3642, 1428.6084]
+DRIVER baseline 5FDA72D3AD7FC7541FC855A
+VM_PASS
+Minimum available 15459 MiB
+[19:51:57] Testing complete. Ran 328 tests: passed: 328
+Minimum available 14172 MiB
+[19:53:28] Testing complete. Ran 328 tests: passed: 328
+Minimum available 15274 MiB
+recheck.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+recheck.log:burst worker 1 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 1 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 1 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 1 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+recheck.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+recheck.log:burst worker 1 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 1 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 1 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 1 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 1 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 4 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:burst worker 32 3 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+recheck.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+recheck.log:VM_PASS
+recheck.log:Minimum available 14918 MiB
+readers.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+readers.log:parallel: 4 x 12 x 16 deliveries verified
+readers.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+readers.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+readers.log:parallel: 4 x 12 x 16 deliveries verified
+readers.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+readers.log:VM_PASS
+readers.log:Minimum available 13389 MiB
+bench.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+bench.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+bench.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+bench.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+bench.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+bench.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+bench.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+bench.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+bench.log:VM_PASS
+bench.log:Minimum available 14342 MiB
+reverse.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+reverse.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+reverse.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+reverse.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+reverse.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+reverse.log:DRIVER baseline 5FDA72D3AD7FC7541FC855A
+reverse.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+reverse.log:DRIVER candidate 66C65F62E612E5AE79E6A94
+reverse.log:VM_PASS
+reverse.log:Minimum available 14958 MiB

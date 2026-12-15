@@ -1,0 +1,150 @@
+diff --git a/agnocast_kmod/agnocast_ioctl.c b/agnocast_kmod/agnocast_ioctl.c
+index 3061df08..df0245e6 100644
+--- a/agnocast_kmod/agnocast_ioctl.c
++++ b/agnocast_kmod/agnocast_ioctl.c
+@@ -1314,6 +1314,13 @@ int agnocast_ioctl_receive_msg(
+   //
+   // 3. The reference bitmap update here is a single atomic test_and_set_bit. (bitmap_empty
+   //    elsewhere is NOT atomic; every one of its callers holds a write lock.)
++  // The namespace read lock prevents a publisher from setting need_mmap_update
++  // until we finish. Ask the caller for storage before claiming any entries.
++  if (!pub_shm_infos && sub_info->need_mmap_update) {
++    ret = -EAGAIN;
++    goto unlock_only_ns;
++  }
++
+   down_read(&wrapper->topic->rwsem);
+ 
+   ret = receive_msg_core(ns, wrapper, sub_info, subscriber_id, ioctl_ret);
+@@ -1356,6 +1363,13 @@ int agnocast_ioctl_take_msg(
+     goto unlock_only_ns;
+   }
+ 
++  // The namespace read lock prevents a publisher from setting need_mmap_update
++  // until we finish. Ask the caller for storage before claiming any entries.
++  if (!pub_shm_infos && sub_info->need_mmap_update) {
++    ret = -EAGAIN;
++    goto unlock_only_ns;
++  }
++
+   down_read(&wrapper->topic->rwsem);
+ 
+   // These remains 0 if no message is found to take.
+@@ -3001,15 +3015,20 @@ static long receive_msg_cmd(union ioctl_receive_msg_args __user * arg)
+     return -EINVAL;
+   }
+ 
+-  struct publisher_shm_info * pub_shm_infos =
+-    kcalloc(pub_shm_info_size, sizeof(struct publisher_shm_info), GFP_KERNEL);
+-  if (!pub_shm_infos) {
+-    return -ENOMEM;
+-  }
+-
++  struct publisher_shm_info * pub_shm_infos = NULL;
+   ret = agnocast_ioctl_receive_msg(
+-    topic_name_buf, ipc_ns, receive_msg_args.subscriber_id, pub_shm_infos, pub_shm_info_size,
++    topic_name_buf, ipc_ns, receive_msg_args.subscriber_id, NULL, pub_shm_info_size,
+     &receive_msg_args);
++  if (ret == -EAGAIN) {
++    // Allocate outside the namespace lock and repeat the lookup under the lock.
++    pub_shm_infos = kcalloc(pub_shm_info_size, sizeof(*pub_shm_infos), GFP_KERNEL);
++    if (!pub_shm_infos) {
++      return -ENOMEM;
++    }
++    ret = agnocast_ioctl_receive_msg(
++      topic_name_buf, ipc_ns, receive_msg_args.subscriber_id, pub_shm_infos, pub_shm_info_size,
++      &receive_msg_args);
++  }
+ 
+   if (ret == 0 && receive_msg_args.ret_pub_shm_num > 0) {
+     if (copy_to_user(
+@@ -3072,15 +3091,20 @@ static long take_msg_cmd(union ioctl_take_msg_args __user * arg)
+     return -EINVAL;
+   }
+ 
+-  struct publisher_shm_info * pub_shm_infos =
+-    kcalloc(pub_shm_info_size, sizeof(struct publisher_shm_info), GFP_KERNEL);
+-  if (!pub_shm_infos) {
+-    return -ENOMEM;
+-  }
+-
++  struct publisher_shm_info * pub_shm_infos = NULL;
+   ret = agnocast_ioctl_take_msg(
+-    topic_name_buf, ipc_ns, take_args.subscriber_id, take_args.allow_same_message, pub_shm_infos,
++    topic_name_buf, ipc_ns, take_args.subscriber_id, take_args.allow_same_message, NULL,
+     pub_shm_info_size, &take_args);
++  if (ret == -EAGAIN) {
++    // Allocate outside the namespace lock and repeat the lookup under the lock.
++    pub_shm_infos = kcalloc(pub_shm_info_size, sizeof(*pub_shm_infos), GFP_KERNEL);
++    if (!pub_shm_infos) {
++      return -ENOMEM;
++    }
++    ret = agnocast_ioctl_take_msg(
++      topic_name_buf, ipc_ns, take_args.subscriber_id, take_args.allow_same_message, pub_shm_infos,
++      pub_shm_info_size, &take_args);
++  }
+ 
+   if (ret == 0 && take_args.ret_pub_shm_num > 0) {
+     if (copy_to_user(
+diff --git a/agnocast_kmod/agnocast_kunit/agnocast_kunit_receive_msg.c b/agnocast_kmod/agnocast_kunit/agnocast_kunit_receive_msg.c
+index 544b2d3b..3e17800c 100644
+--- a/agnocast_kmod/agnocast_kunit/agnocast_kunit_receive_msg.c
++++ b/agnocast_kmod/agnocast_kunit/agnocast_kunit_receive_msg.c
+@@ -158,6 +158,11 @@ void test_case_receive_msg_receive_one(struct kunit * test)
+   struct publisher_shm_info pub_shm_infos[KUNIT_PUB_SHM_BUF_SIZE] = {0};
+ 
+   // Act
++  // Without mapping storage the first attempt must leave the sample available.
++  int probe = agnocast_ioctl_receive_msg(
++    TOPIC_NAME, current->nsproxy->ipc_ns, subscriber_id, NULL, KUNIT_PUB_SHM_BUF_SIZE,
++    &ioctl_receive_msg_ret);
++  KUNIT_ASSERT_EQ(test, probe, -EAGAIN);
+   int ret2 = agnocast_ioctl_receive_msg(
+     TOPIC_NAME, current->nsproxy->ipc_ns, subscriber_id, pub_shm_infos, KUNIT_PUB_SHM_BUF_SIZE,
+     &ioctl_receive_msg_ret);
+@@ -173,6 +178,14 @@ void test_case_receive_msg_receive_one(struct kunit * test)
+   KUNIT_EXPECT_EQ(test, ioctl_receive_msg_ret.ret_pub_shm_num, 1);
+   KUNIT_EXPECT_EQ(test, pub_shm_infos[0].pid, publisher_pid);
+   KUNIT_EXPECT_EQ(test, pub_shm_infos[0].shm_addr, ret_addr);
++
++  // Steady state needs no output buffer and must not deliver the sample twice.
++  probe = agnocast_ioctl_receive_msg(
++    TOPIC_NAME, current->nsproxy->ipc_ns, subscriber_id, NULL, KUNIT_PUB_SHM_BUF_SIZE,
++    &ioctl_receive_msg_ret);
++  KUNIT_EXPECT_EQ(test, probe, 0);
++  KUNIT_EXPECT_EQ(test, ioctl_receive_msg_ret.ret_pub_shm_num, 0);
++  KUNIT_EXPECT_EQ(test, ioctl_receive_msg_ret.ret_entry_num, 0);
+ }
+ 
+ void test_case_receive_msg_sub_qos_smaller_than_publish_num_smaller_than_pub_qos(
+diff --git a/agnocast_kmod/agnocast_kunit/agnocast_kunit_take_msg.c b/agnocast_kmod/agnocast_kunit/agnocast_kunit_take_msg.c
+index 0b59cb83..cc229861 100644
+--- a/agnocast_kmod/agnocast_kunit/agnocast_kunit_take_msg.c
++++ b/agnocast_kmod/agnocast_kunit/agnocast_kunit_take_msg.c
+@@ -166,6 +166,11 @@ void test_case_take_msg_take_one(struct kunit * test)
+ 
+   // Act
+   struct publisher_shm_info pub_shm_infos[KUNIT_PUB_SHM_BUF_SIZE] = {0};
++  // Without mapping storage the first attempt must leave the sample available.
++  int probe = agnocast_ioctl_take_msg(
++    TOPIC_NAME, current->nsproxy->ipc_ns, subscriber_id, false, NULL,
++    KUNIT_PUB_SHM_BUF_SIZE, &ioctl_take_msg_ret);
++  KUNIT_ASSERT_EQ(test, probe, -EAGAIN);
+   int ret2 = agnocast_ioctl_take_msg(
+     TOPIC_NAME, current->nsproxy->ipc_ns, subscriber_id, allow_same_message, pub_shm_infos,
+     KUNIT_PUB_SHM_BUF_SIZE, &ioctl_take_msg_ret);
+@@ -180,6 +185,14 @@ void test_case_take_msg_take_one(struct kunit * test)
+   KUNIT_EXPECT_EQ(test, ioctl_take_msg_ret.ret_pub_shm_num, 1);
+   KUNIT_EXPECT_EQ(test, pub_shm_infos[0].pid, publisher_pid);
+   KUNIT_EXPECT_EQ(test, pub_shm_infos[0].shm_addr, ret_addr);
++
++  // Steady state needs no output buffer and must not deliver the sample twice.
++  probe = agnocast_ioctl_take_msg(
++    TOPIC_NAME, current->nsproxy->ipc_ns, subscriber_id, false, NULL,
++    KUNIT_PUB_SHM_BUF_SIZE, &ioctl_take_msg_ret);
++  KUNIT_EXPECT_EQ(test, probe, 0);
++  KUNIT_EXPECT_EQ(test, ioctl_take_msg_ret.ret_pub_shm_num, 0);
++  KUNIT_EXPECT_EQ(test, ioctl_take_msg_ret.ret_addr, 0);
+ }
+ 
+ void test_case_take_msg_take_the_first_one_when_sub_qos_depth_is_two(struct kunit * test)
