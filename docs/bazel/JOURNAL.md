@@ -40425,3 +40425,11 @@ upstream limitation: after exhausting the descriptor limit, restoring it
 and lowering it again on the same set, the previous plugin passed all three
 calls and the candidate errored on the last ppoll. The linked review records
 the exact limit sequence, syscall and proposed fallback.
+
+A separate quiet-only repeat kept the cloud rate, size, six arm orders and
+frozen plugins fixed. All 1,080 frames verified. Host CPU idle was 98% at
+median across 31 five-second samples. The candidate reached 1.175× native
+median and 0.922× p95, passing both pooled limits and four of six individual
+rounds. Against the previous plugin the median fell 3.2% and p95 fell 18.3%.
+Retain the earlier quiet median miss alongside this pass when evaluating
+repeatability. See the [quiet-only measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-16/README.md#quiet-only-repeat).

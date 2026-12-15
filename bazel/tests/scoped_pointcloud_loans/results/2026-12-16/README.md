@@ -83,3 +83,27 @@ condition-variable wait for this opportunistic poll failure, retaining the
 remaining timeout, readiness recheck and wake registration. Explicit direct
 readers have no worker fallback. Include the three-call sequence in the
 upstream regression suite before qualifying that fix.
+
+## Quiet-only repeat
+
+Repeat the same six balanced orders with only the quiet condition. Use the
+same frozen executables, plugin hashes, 32,768 points per cloud, 10 Hz and
+default receive policy. Leave the competing callback disabled for the entire
+series. The host was on AC. In 31 five-second vmstat samples during the run,
+aggregate CPU idle was 96–99% (median 98%), excluding the initial since-boot
+sample. CPU idle is a host-wide measure; individual threads can still be delayed.
+
+| Arm | Pooled median (µs) | Pooled p95 (µs) |
+| --- | ---: | ---: |
+| Native | 401.5 | 709.3 |
+| Previous | 487.5 | 800.4 |
+| Candidate | 471.9 | 653.8 |
+
+All 1,080 clouds passed. The candidate reached **1.175× native median and
+0.922× native p95**. Four of six rounds met both limits; rounds 4 and 5
+missed on median (1.217× and 1.338×). Compared with the previous plugin,
+candidate median fell 3.2% and p95 fell 18.3%. Median favored the candidate
+in four rounds and p95 in five. The earlier quiet series missed the median
+limit at 1.233×. These independent series show that the updated default path
+can pass the pooled gate; repeatability near the median threshold remains
+open. The [repeat frame records](quiet-repeat.csv) include all warmups.
