@@ -50,13 +50,13 @@ public:
   /// Probe the receiver without blocking for a direct take.
   void acquire();
   /// Dispatch signaled routes, including any coalesced batch continuations.
-  void acquire_ready(const pollfd * descriptors, size_t count);
+  bool acquire_ready(const pollfd * descriptors, size_t count, bool opportunistic = false);
 
 private:
   /// Wait for signaled routes or shutdown and report worker failures to the reader.
   void run();
   /// Serialize admission across wait sets. A null list probes every route.
-  void drain(const pollfd * descriptors);
+  bool drain(const pollfd * descriptors, bool opportunistic = false);
 
   Reader & reader_;
   struct Worker;
