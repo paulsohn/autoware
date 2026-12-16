@@ -43,6 +43,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
 register_rmw_implementation("cpp:rosidl_typesupport_introspection_cpp")
 install(TARGETS ${PROJECT_NAME} DESTINATION lib)
+add_executable(check_runtime src/check_runtime.cpp)
+target_compile_features(check_runtime PRIVATE cxx_std_17)
+target_link_libraries(check_runtime PRIVATE agnocastlib::agnocast)
+install(TARGETS check_runtime DESTINATION lib/${PROJECT_NAME})
+
 if(BUILD_TESTING)
   enable_testing()
   add_subdirectory(test)
