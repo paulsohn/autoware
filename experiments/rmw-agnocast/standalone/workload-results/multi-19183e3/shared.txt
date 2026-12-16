@@ -1,0 +1,30 @@
+release shared 512 0
+memory 0 18059264
+anon 9101312 shmem 8192 slab 754208
+memory 1 361226240
+anon 55611392 shmem 283852800 slab 3490160
+memory 2 376975360
+anon 55746560 shmem 298180608 slab 3617584
+writer 1 sent 512 recovered 2
+writer 0 sent 512 recovered 2
+writer 2 sent 512 recovered 2
+writer 3 sent 512 recovered 2
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797381966.542676052] [multi_shared.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+slow 2 received 128 latest 512 retained 7
+fast 0 received 512 latest 512 retained 1
+slow 0 received 128 latest 512 retained 7
+fast 3 received 512 latest 512 retained 1
+fast 2 received 512 latest 512 retained 1
+slow 1 received 128 latest 512 retained 7
+slow 3 received 128 latest 512 retained 7
+fast 1 received 512 latest 512 retained 1
+386842624
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Waiting for 3 Agnocast pools after payload exit
+Minimum host MemAvailable: 13857 MiB

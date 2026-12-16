@@ -1,0 +1,35 @@
+release separate 512 0
+memory 0 18194432
+anon 15921152 shmem 8192 slab 979920
+memory 1 444166144
+anon 72142848 shmem 350347264 slab 6156144
+memory 2 450981888
+anon 71143424 shmem 352788480 slab 6793976
+writer 2 sent 512 recovered 2
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797381970.462733502] [multi_fast.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+writer 0 sent 512 recovered 2
+writer 1 sent 512 recovered 2
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797381970.474376009] [multi_fast.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797381970.478787166] [multi_slow.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+writer 3 sent 512 recovered 2
+fast 3 received 512 latest 512 retained 1
+fast 2 received 512 latest 512 retained 1
+fast 0 received 512 latest 512 retained 1
+slow 1 received 128 latest 512 retained 7
+slow 2 received 128 latest 512 retained 7
+fast 1 received 512 latest 512 retained 1
+slow 0 received 128 latest 512 retained 7
+slow 3 received 128 latest 512 retained 7
+450994176
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Waiting for 6 Agnocast pools after payload exit
+Minimum host MemAvailable: 13862 MiB

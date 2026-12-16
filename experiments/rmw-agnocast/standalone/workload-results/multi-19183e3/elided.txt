@@ -1,0 +1,41 @@
+release shared 1024 0
+memory 0 32362496
+anon 11419648 shmem 8192 slab 1321280
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  unexpected free space
+bash: line 40:    35 Aborted                    (core dumped) timeout -k 3 720 env LD_PRELOAD="$AGNOCAST_HOOK" "$bin" "$role" "$3" "$4" "$lib/librmw_agnocast.so"
+memory 1 69980160
+anon 13291520 shmem 35299328 slab 2465824
+memory 2 70397952
+anon 13094912 shmem 35299328 slab 2466648
+memory 3 71086080
+anon 13283328 shmem 35299328 slab 2463312
+memory 4 71163904
+anon 13086720 shmem 35299328 slab 2463648
+memory 5 70926336
+anon 13090816 shmem 35299328 slab 2461112
+memory 6 71434240
+anon 13119488 shmem 35299328 slab 2463040
+memory 7 71286784
+anon 13127680 shmem 35299328 slab 2463984
+memory 8 70168576
+anon 13086720 shmem 35299328 slab 2468024
+memory 9 70389760
+anon 13062144 shmem 35299328 slab 2467720
+terminate called recursively
+terminate called after throwing an instance of 'std::runtime_error'
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  progress timeout
+memory 10 70963200
+anon 13242368 shmem 35299328 slab 2463464
+bash: line 42:    33 Aborted                    (core dumped) timeout -k 3 720 env LD_PRELOAD="$AGNOCAST_HOOK" "$bin" "$role" "$3" "$4" "$lib/librmw_agnocast.so"
+bash: line 42:    34 Aborted                    (core dumped) timeout -k 3 720 env LD_PRELOAD="$AGNOCAST_HOOK" "$bin" "$role" "$3" "$4" "$lib/librmw_agnocast.so"
+109051904
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Minimum host MemAvailable: 13886 MiB

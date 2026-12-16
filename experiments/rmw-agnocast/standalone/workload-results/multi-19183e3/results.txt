@@ -1,0 +1,13 @@
+run fast slow failures last_second peak_MiB min_host_MiB
+release-shared 4096 1024 16 6 378.0 13739
+release-separate 4096 1024 16 5 445.95 13583
+ub-shared 4096 1024 16 5 375.67 13672
+ub-separate 4096 1024 16 5 445.07 13738
+control 131072 32768 0 171 370.5 13731
+seconds,median cgroup MiB,anon MiB,shmem MiB,slab MiB
+30-89 365.14 53.16 293.25 3.02
+90-149 363.17 53.16 293.25 3.04
+pressure 131072 32768 512 194 454.7 13965
+seconds,median cgroup MiB,anon MiB,shmem MiB,slab MiB
+30-89 427.05 61.15 317.47 5.92
+90-149 444.59 61.13 331.85 6.7

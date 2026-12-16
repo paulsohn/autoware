@@ -1,0 +1,51 @@
+--- initial.cpp
++++ serialized.cpp
+@@ -52,6 +52,8 @@
+
+ using View = std::shared_ptr<const std::vector<uint8_t>>;
+ namespace fs=std::filesystem;
++// Keep same-node rcl entity lifetime operations out of the traffic stress.
++std::mutex lifecycle;
+ constexpr int lanes=4;
+ constexpr int sizes[]={8,8,4,1,9,9,8,8};
+ size_t size_for(int seq) {return MiB*sizes[(seq-1)%8];}
+@@ -69,7 +71,9 @@
+ // Separate processes each fill their own pool.
+ void write_lane(rclcpp::Node & node,int lane,int frames,int period,std::barrier<> & sync,bool shared) {
+   auto key=topic(lane);
++  std::unique_lock lock(lifecycle);
+   auto pub=node.create_publisher<Image>(key,4);
++  lock.unlock();
+   auto handle=rcl_publisher_get_rmw_handle(pub->get_publisher_handle().get());
+   auto ts=rosidl_typesupport_cpp::get_message_type_support_handle<Image>();
+   consume(key+"fast_ready");
+@@ -113,6 +117,9 @@
+     if(period) std::this_thread::sleep_until(start+std::chrono::milliseconds(period));
+     if(!lane && seq%4096==0) std::cout<<"progress "<<seq<<std::endl;
+   }
++  lock.lock();
++  pub.reset();
++  lock.unlock();
+   std::osyncstream(std::cout)<<"writer "<<lane<<" sent "<<frames<<" recovered "<<failures<<std::endl;
+ }
+
+@@ -125,7 +132,9 @@
+   auto key=topic(lane);
+   rclcpp::SubscriptionOptions opts;
+   opts.acceptable_buffer_backends=agnocast_buffer::backend;
++  std::unique_lock lock(lifecycle);
+   auto sub=node.create_subscription<Image>(key,2,[](Image::ConstSharedPtr){},opts);
++  lock.unlock();
+   mark(key+role+"_ready");
+   int last=0,count=0,first=0;
+   View retained;
+@@ -146,7 +155,9 @@
+     }
+     mark(key+role);
+   }
++  lock.lock();
+   sub.reset();
++  lock.unlock();
+   until([]{return fs::exists("writers_exited");});
+   verify(retained,lane,first);
+   std::osyncstream(std::cout)<<role<<" "<<lane<<" received "<<count<<" latest "<<last

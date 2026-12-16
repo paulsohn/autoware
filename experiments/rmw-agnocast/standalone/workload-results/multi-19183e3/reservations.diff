@@ -1,0 +1,45 @@
+--- serialized.cpp
++++ probe/check.cpp
+@@ -83,11 +83,15 @@
+   std::optional<Pressure> pool;
+   for(int seq=1;seq<=frames;++seq) {
+     auto start=std::chrono::steady_clock::now();
+-    if(seq%256==2) {
++    if(seq%256==2 && !std::getenv("CONTROL")) {
++      // A failed publish consumes its loan. Keep all shared reservations
++      // alive on *other* loans until the last forced failure completes.
++      auto held=pub->borrow_loaned_message();
++      require(held.get().data.capacity()==8*MiB,"expected full reservation");
+       void * raw=nullptr;
+       require(rmw_borrow_loaned_message(handle,ts,&raw)==RMW_RET_OK,"borrow");
+       auto & data=static_cast<Image *>(raw)->data;
+-      require(data.capacity()==8*MiB,"expected full reservation");
++      require(!data.capacity(),"second loan should copy");
+       data.resize(2*MiB);
+       sync.arrive_and_wait();
+       if(!shared || lane==0) pool.emplace();
+@@ -96,6 +100,24 @@
+       rmw_reset_error();
+       heap_check();
+       sync.arrive_and_wait();
++      if(shared && seq==2 && lane==0) {
++        auto attempt=[](){
++          agnocast::increment_borrowed_publisher_num();
++          auto * volatile allocate=&std::malloc;
++          auto p=allocate(2*MiB);
++          agnocast::decrement_borrowed_publisher_num();
++          bool ok=p!=nullptr;
++          if(ok) require(agnocast::is_in_local_mempool(p,2*MiB),"wrong pool");
++          std::free(p);
++          return ok;
++        };
++        require(!attempt(),"unexpected free space");
++        {
++          auto released=std::move(held);
++        }
++        require(attempt(),"released reservation unavailable");
++        std::cout<<"2 MiB refused then admitted after one reservation returned"<<std::endl;
++      }
+       pool.reset();
+       sync.arrive_and_wait();
+       ++failures;

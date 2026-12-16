@@ -10451,3 +10451,15 @@ The [TSan investigation](../rmw-agnocast/standalone/workload-results/tsan-19183e
 isolates a conflict with the driver's address range. The guard and shutdown
 probe passed 2,000 waits. It omits shared-memory transport and cannot
 establish race freedom for the complete stack.
+
+## 2026-12-16 — Separate reusable pool pages from publisher history leaks
+
+[Four-publisher tests](../rmw-agnocast/standalone/workload-results/multi-19183e3/README.md)
+verified delivery after pressure and caught two fixture assumptions.
+The [allocator and lifetime probes](../rmw-agnocast/standalone/workload-results/retention-19183e3/README.md)
+showed stable live allocation counts during repeated exhaustion with fixed
+publishers. Recreating a publisher 32 times with eight one-MiB messages per
+lifetime left about 128 MiB allocated at depth four, including in a direct
+transport test without readers. Keep large publishers alive where possible.
+Publisher removal still needs a safe way to reclaim the final history
+while preserving outstanding subscriber views.

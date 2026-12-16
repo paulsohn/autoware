@@ -1,0 +1,35 @@
+ub shared 1024 0
+memory 0 29569024
+anon 12673024 shmem 8192 slab 1259040
+2 MiB refused then admitted after one reservation returned
+memory 1 382337024
+anon 64421888 shmem 290185216 slab 3557440
+memory 2 383619072
+anon 64905216 shmem 291786752 slab 3651664
+memory 3 389513216
+anon 64389120 shmem 296493056 slab 3722512
+memory 4 393441280
+anon 64421888 shmem 300134400 slab 3872176
+writer 0 sent 1024 recovered 4
+writer 2 sent 1024 recovered 4
+writer 1 sent 1024 recovered 4
+writer 3 sent 1024 recovered 4
+memory 5 391340032
+anon 64143360 shmem 300044288 slab 3871440
+fast 3 received 1024 latest 1024 retained 1
+slow 2 received 256 latest 1024 retained 7
+slow 1 received 256 latest 1024 retained 7
+fast 2 received 1024 latest 1024 retained 1
+fast 1 received 1024 latest 1024 retained 1
+slow 3 received 256 latest 1024 retained 7
+fast 0 received 1024 latest 1024 retained 1
+slow 0 received 256 latest 1024 retained 7
+393916416
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Minimum host MemAvailable: 13672 MiB
