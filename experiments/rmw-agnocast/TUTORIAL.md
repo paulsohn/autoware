@@ -21,7 +21,7 @@ git rev-parse --short HEAD
 cat src/core/agnocast/agnocast_kmod/version.txt
 ```
 
-Save the commit ID alongside your project's dependencies. The automated rehearsal records the exact middleware revision and application hashes for each run. The kernel module version for this recipe is **2.4.1**. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
+Save the commit ID alongside your project's dependencies. The automated rehearsal records the exact middleware revision and application hashes for each run. The released kernel module used for the compatibility example is **2.4.1**. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
 
 ```bash
 sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-zenoh-cpp ros-lyrical-rosbag2-storage-default-plugins
@@ -79,9 +79,46 @@ Keep the patched `rclcpp` overlay for C++ applications. It keeps subscription lo
 
 Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 
-## 3. Use the released hook and kernel module
+## 3. Choose a host driver and locate the heap hook
 
-Use the upstream **2.4.1** runtime for native processes. Relative to the imported Agnocast source, the kernel module is unchanged. The only addition under the heap hook is a Cargo.lock for reproducing source builds. The released hook works with this pilot. Use the agnocastlib built in step 2 alongside rmw_agnocast; it exposes the registered process domain to the middleware.
+The published checkout in step 1 is the compatibility baseline. The
+reclamation changes below apply to the experimental history branch. Build
+its middleware and module from the same revision when testing that branch.
+
+| Host driver | Expected behavior on the history branch |
+|---|---|
+| Matching patched module | The driver returns history to the publisher process for destruction. A reader may keep its view after the publisher closes. The first writer reserves a cleanup thread shared by writers in that RMW library. |
+| Stock 2.4.1 | Ordinary communication works. Closing a publisher can leave payloads allocated until the process exits. A view held across teardown can also leave a publisher slot occupied. The RMW skips the cleanup thread and warns once per library load. |
+
+**Use the matching patched module for long-running systems that recreate
+publishers.** Stock is a compatibility option for short trials. Returning
+views before publisher teardown reduces slot pressure but does not recover
+all allocations on stock. Restarting a ROS context in the same process
+does not clear its pool.
+
+Both modules can report `2.4.1`. At initialization the history branch checks
+the driver directly. The warning `Driver lacks deferred publisher history
+reclamation` means legacy behavior is active. If you expected reclamation,
+verify the loaded host module and its build revision. Changing a container
+image does not replace the host driver. Other query failures stop initialization.
+If the first publisher reports `start publisher history worker`, check the
+process and container thread limits before retrying creation.
+
+For the experimental module, use the matching kernel headers and build on
+the host from the history branch checkout. Record the source and module
+hashes. These commands only build the module.
+
+```bash
+git rev-parse HEAD
+cd src/core/agnocast/agnocast_kmod
+make -j1
+sha256sum agnocast.ko
+cd ../../../..
+```
+
+Deploy the module using your host's module management procedure during
+a maintenance window. Keep the released 2.4.1 heap hook. The package
+commands below install the **stock** driver for the compatibility example.
 
 On the **native host**, check what is already available:
 
@@ -93,7 +130,7 @@ test -w /dev/agnocast
 dpkg-query -L agnocast-heaphook-v2.4.1
 ```
 
-If the running module reports 2.4.1, the device checks succeed, and you have the matching hook, skip installation. Otherwise, on an Ubuntu host with the upstream packages available, check the candidates and install the missing components:
+For the compatibility example, skip installation if the running module reports 2.4.1, the device checks succeed and you have the matching hook. Otherwise, on an Ubuntu host with the upstream packages available, check the candidates and install the missing components:
 
 ```bash
 apt-cache policy agnocast-kmod-v2.4.1 agnocast-heaphook-v2.4.1

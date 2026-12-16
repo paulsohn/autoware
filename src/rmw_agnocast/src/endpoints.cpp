@@ -496,7 +496,7 @@ public:
 Writer::~Writer()
 {
   for (auto & entry : borrowed) cancel(std::move(entry.second));
-  if (publisher.remove_and_release([this](void * p) { destroy(p); })) {
+  if (!retirement.empty() && publisher.remove_and_release([this](void * p) { destroy(p); })) {
     try {
       HistoryReturns::instance().add(*this);
     } catch (const std::exception & error) {
@@ -515,8 +515,10 @@ Writer::Writer(
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
     transport_qos())
 {
-  HistoryReturns::instance();
-  retirement.emplace_back(*this);
+  if (state(owner->context)->deferred_history) {
+    HistoryReturns::instance();
+    retirement.emplace_back(*this);
+  }
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
     throw std::runtime_error("native publisher ID unavailable");
