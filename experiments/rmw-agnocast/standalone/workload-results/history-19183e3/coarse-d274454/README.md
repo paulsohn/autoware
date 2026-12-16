@@ -58,6 +58,40 @@ The original run had no I/O probe. Its storage state cannot be recovered.
 An instrumentation pilot exited early when its observer finished before
 teardown. Keep the observer alive through shutdown and exclude that pilot.
 
+## Matched candidate
+
+All four patched-driver runs passed with 285 live and recorded groups each.
+Each run verified ten mapped processes and the deferred history capability.
+Minimum available host memory was 11,011 MiB. The packaged driver was
+restored and its build ID and absence of deferred history were verified.
+
+| Trial in launch order | Read MiB | Prep p95 ms | Publish to track p95 ms | Total p95 ms |
+|---|---:|---:|---:|---:|
+| Prewarmed 1 | 173.82 | 3.82 | 27.01 | 28.91 |
+| Cold 1 | 920.61 | 4.08 | 31.85 | 35.74 |
+| Cold 2 | 920.60 | 4.05 | 31.87 | 35.66 |
+| Prewarmed 2 | 5.36 | 0.55 | 32.72 | 33.13 |
+
+The median of four run p95s was 34.39 ms for the candidate and 31.97 ms
+for production. Publication-to-track was 31.86 versus 30.46 ms.
+The cold trials consistently added about 1.8 ms after publication.
+Synchronized view p95 was 4.55–4.68 ms versus production 4.72–4.79 ms.
+Cloud-to-cluster observation p95 was 20.22–20.53 versus 17.77–18.14 ms.
+The clustering process used 2.45 and 2.49 CPU seconds versus 2.22 and
+2.24 for production. The two driver windows ran sequentially. We cannot
+separate frequency, scheduling and software effects from these observations.
+
+Prewarming did not ensure full residency. Compare the [184 common groups](shared-groups.csv)
+with zero source read_bytes increments in all four prewarmed runs. Candidate
+p95 was 28.12 and 28.51 ms versus 28.78 and 30.34 ms for production.
+This subset omits much of the late replay. Read accounting can include
+readahead and other files. Keep all-frame results primary.
+
+The original 40.14 ms outlier did not recur. Avoid attributing it entirely
+to storage or changing the transport based on these trials. For a tighter
+bound, record cluster thread CPU and frequency alongside the same input
+groups with verified residency across repeated driver windows.
+
 ## Replay
 
 Use the [integrated setup](../integrated-6c36e37/method.md) with the

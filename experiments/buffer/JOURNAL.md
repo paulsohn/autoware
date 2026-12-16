@@ -10783,3 +10783,11 @@ and cluster observations. Production on the packaged driver also reached
 38.72 ms p95 with cold input while its publish-to-track p95 stayed at
 30.08 ms. Record input I/O and report both timing boundaries going forward.
 The production controls do not settle the candidate's downstream tail.
+
+The matched candidate completed four more trials with all 1,140 groups
+delivered and recorded. The original 40.14 ms p95 did not recur.
+Cold publication-to-track p95 was about 1.8 ms above production, with
+longer cloud-to-cluster intervals and similar synchronized view latency.
+The [control report](../rmw-agnocast/standalone/workload-results/history-19183e3/coarse-d274454/README.md)
+records partial cache residency and the matched group sensitivity check.
+Verified restoration of the packaged driver after timing.

@@ -1,0 +1,5 @@
+arm,trial,groups_with_reads,common_groups,prep95,view95,cluster95,post95,total95
+base,warm1,0,184,0.6993,4.8486,16.4178,28.1274,28.7846
+base,warm2,1,184,0.7095,5.3395,17.399,29.8133,30.3421
+candidate,warm1,101,184,0.7481,4.7086,16.3081,27.1695,28.1203
+candidate,warm2,2,184,0.4733,4.4881,17.3128,27.9932,28.5104

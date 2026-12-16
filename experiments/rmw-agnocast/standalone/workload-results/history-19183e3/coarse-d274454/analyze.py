@@ -102,3 +102,18 @@ for arm in sys.argv[1:]:
                          round(np.median(x[:, -1]), 3), *p95(x), p95(x[190:, 1]), int(sum(prep > 5)), round(corr, 3)])
 save("controls", "arm trial srcversion processes read_mib source_cpu_ms queued_ms io_us memory_us scan total50 "
      + " ".join(labels) + " late_prep prep_over5 io_corr", controls)
+
+# Sensitivity check only. Read accounting includes readahead and other files.
+warm = {}
+for arm in sys.argv[1:]:
+    for trial in ("warm1", "warm2"):
+        p = folder / ("cpp-coarse-" + arm + trial)
+        x, sent = trace(p)
+        with (p / "source-observed.csv").open() as stream:
+            reads = np.diff([int(r["read_bytes"]) for r in csv.DictReader(stream)])
+        warm[arm, trial] = (x, reads)
+common = np.logical_and.reduce([reads == 0 for x, reads in warm.values()])
+if common.any():
+    save("shared-groups", "arm trial groups_with_reads common_groups prep95 view95 cluster95 post95 total95",
+         [[arm, trial, int(sum(reads > 0)), int(sum(common)), *p95(x[common][:, [1, 3, 6, 8, 9]])]
+          for (arm, trial), (x, reads) in warm.items()])
