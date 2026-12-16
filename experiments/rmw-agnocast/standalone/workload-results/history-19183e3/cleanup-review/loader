@@ -1,0 +1,4 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+timeout -k 1 8 env LD_DEBUG=files LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/unload pending >/tmp/trace 2>&1
+echo result "$?"
+grep -E 'librmw_agnocast|closing RMW|rmw_loaded|libfinalizer|finalizations=' /tmp/trace |tail -32

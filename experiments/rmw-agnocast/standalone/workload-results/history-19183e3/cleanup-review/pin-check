@@ -1,0 +1,6 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in module shutdown builtin module_pressure shutdown_pressure builtin_pressure;do
+ echo START "$mode"
+ timeout 10 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/cleanup "$mode"
+ echo RESULT "$mode" "$?"
+done

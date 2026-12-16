@@ -1,0 +1,26 @@
+496479 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..START drained
+closing RMW
+rmw_loaded=0
+drained finalizations=1 loaded=0
+RESULT drained 0
+START pending
+closing RMW
+Terminated
+RESULT pending 143
+START race
+closing RMW
+Terminated
+RESULT race 143
+START race
+closing RMW
+Terminated
+RESULT race 143
+START race
+closing RMW
+Terminated
+RESULT race 143
+END 0
+[   21.022783] reboot: Power down
+Minimum host MemAvailable: 9651 MiB

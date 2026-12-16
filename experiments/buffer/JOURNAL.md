@@ -10575,3 +10575,19 @@ and qualification/{limit,crash,run,all} under the existing fixture.
 All three owner cases admitted 1,024 publishers. Both sustained registration
 tests, reader reuse and capacity, six crash replacements, 16 lifetime
 cases, 25 contracts and four recovery scenarios passed.
+
+### Retain executable and plugin finalizers through publisher teardown
+
+The [cleanup review](../rmw-agnocast/standalone/workload-results/history-19183e3/cleanup-review/README.md)
+caught a lost main-executable finalizer, queue allocation failure and
+a direct dlclose hang hidden by the normal ROS dispatcher. Reserve the
+queue entry and identify the owning module during publisher creation.
+Keep the RMW resident after starting deferred cleanup. The main library
+can still unload without deferred work. Type libraries unload separately.
+
+Combined Release validation passed all six finalizer controls, eight direct
+loader cases, five dispatcher cases and five ordinary exits with a remote
+view. All 25 contracts and four recovery scenarios passed on the stock
+host and patched guest. The guest passed three owner-capacity cases,
+six crash replacements and 16 lifetime cases. No new timing comparison.
+OS thread creation failure and return-ioctl errors remain open.

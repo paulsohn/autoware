@@ -1,0 +1,9 @@
+set -eu
+z=$(dirname "$(realpath "$0")")
+h=/tmp/rmw-life
+for file in "$@"; do
+ name=$(basename "$file")
+ bash experiments/buffer/run-limited.sh bash "$h/exit-vm" "$file" > "$h/latest-$name.log" 2>&1
+ sed -E 's/\x1B\[[0-9;?]*[A-Za-z]//g;s/\x1Bc//g;s/\r$//' "$h/latest-$name.log" > "$z/$name.txt"
+ grep -E 'END |Minimum|RESULT |failure at|reopened|CONTRACT .* [^0]|STATUS .* [^0]|RECOVERY .* [^0]' "$z/$name.txt"
+done

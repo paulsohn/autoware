@@ -1,0 +1,29 @@
+496479 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..START module
+allocations refused=0
+module finalizations=1 loaded=0
+RESULT module 0
+START shutdown
+allocations refused=0
+shutdown finalizations=1 loaded=0
+RESULT shutdown 0
+START builtin
+allocations refused=0
+builtin finalizations=1 loaded=0
+RESULT builtin 0
+START module_pressure
+allocations refused=0
+module_pressure finalizations=1 loaded=0
+RESULT module_pressure 0
+START shutdown_pressure
+allocations refused=0
+shutdown_pressure finalizations=1 loaded=0
+RESULT shutdown_pressure 0
+START builtin_pressure
+allocations refused=0
+builtin_pressure finalizations=1 loaded=0
+RESULT builtin_pressure 0
+END 0
+[    1.297708] reboot: Power down
+Minimum host MemAvailable: 10076 MiB

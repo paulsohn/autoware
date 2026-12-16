@@ -1,0 +1,28 @@
+496423 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+result 0
+        93:	file=librmw_agnocast.so [0];  dynamically loaded by /lib/librcutils.so [0]
+        93:	file=librmw_agnocast.so [0];  generating link map
+        93:	calling init: /lib/librmw_agnocast.so
+        93:	opening file=/lib/librmw_agnocast.so [0]; direct_opencount=1
+        93:	file=/overlay/libfinalizer.so [0];  dynamically loaded by /overlay/unload [0]
+        93:	file=/overlay/libfinalizer.so [0];  generating link map
+        93:	calling init: /overlay/libfinalizer.so
+        93:	opening file=/overlay/libfinalizer.so [0]; direct_opencount=1
+        93:	closing file=/overlay/libfinalizer.so; direct_opencount=1
+closing RMW
+        93:	closing file=/lib/librmw_agnocast.so; direct_opencount=1
+rmw_loaded=1
+        93:	closing file=/lib/librmw_agnocast.so; direct_opencount=1
+        93:	calling fini: /overlay/libfinalizer.so [0]
+        93:	file=/overlay/libfinalizer.so [0];  destroying link map
+        93:	file=/overlay/libfinalizer.so [0];  dynamically loaded by /overlay/unload [0]
+        93:	file=/overlay/libfinalizer.so [0];  dynamically loaded by /overlay/unload [0]
+pending finalizations=1 loaded=0
+        93:	file=/overlay/libfinalizer.so [0];  dynamically loaded by /overlay/unload [0]
+        93:	closing file=/lib/librmw_agnocast.so; direct_opencount=1
+        93:	calling fini: /lib/librmw_agnocast.so [0]
+END 0
+[    1.628156] reboot: Power down
+Minimum host MemAvailable: 9977 MiB

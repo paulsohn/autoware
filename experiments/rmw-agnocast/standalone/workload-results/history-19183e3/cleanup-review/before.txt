@@ -1,0 +1,37 @@
+496361 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..START module
+allocations refused=0
+module finalizations=1 loaded=0
+RESULT module 0
+START shutdown
+allocations refused=0
+shutdown finalizations=1 loaded=0
+RESULT shutdown 0
+START builtin
+[ERROR] [1797402333.497006205] [rmw_agnocast]: Cannot defer payload cleanup: cannot retain message finalizer
+allocations refused=0
+builtin finalizations=0 loaded=0
+RESULT builtin 3
+START module_pressure
+[ERROR] [1797402334.588559751] [rmw_agnocast]: Cannot defer payload cleanup: std::bad_alloc
+allocations refused=1
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT module_pressure 134
+START shutdown_pressure
+[ERROR] [1797402334.664113979] [rmw_agnocast]: Cannot defer payload cleanup: std::bad_alloc
+allocations refused=1
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT shutdown_pressure 134
+START builtin_pressure
+[ERROR] [1797402334.734883377] [rmw_agnocast]: Cannot defer payload cleanup: std::bad_alloc
+allocations refused=1
+builtin_pressure finalizations=0 loaded=0
+RESULT builtin_pressure 3
+END 0
+[    3.683138] reboot: Power down
+Minimum host MemAvailable: 10260 MiB

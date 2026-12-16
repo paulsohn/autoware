@@ -1,0 +1,6 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in ordinary drained pending race race race race race;do
+ echo START "$mode"
+ timeout -k 1 5 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/direct "$mode"
+ echo RESULT "$mode" "$?"
+done
