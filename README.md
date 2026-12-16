@@ -8,6 +8,7 @@ A ROS 2 Lyrical middleware for same-host communication using Agnocast shared mem
 
 | Location | Contents and source |
 |---|---|
+| `src/rcl` | Patched [ros2/rcl Lyrical 10.4.6](https://github.com/ros2/rcl/tree/3266126f461b1f6774769d632f75248b4cd50179/rcl). A per-node lock protects type registrations and type-description responses. |
 | `src/rclcpp` | Patched rclcpp package from [ros2/rclcpp 32.0.3](https://github.com/ros2/rclcpp/tree/9a1e199abeea7ac07363d5c890bdf9078d2d3b3d/rclcpp), including shared ownership for retained subscription loans. |
 | `agnocast_heaphook/`, `agnocast_kmod/` | Host runtime sources from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846). These sit outside the colcon overlay. |
 | `src/agnocastlib` | IPC transport derived from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846), including the Lyrical and standalone middleware changes. |

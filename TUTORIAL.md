@@ -37,7 +37,7 @@ export XML_CATALOG_FILES="$PWD/build/schema/catalog.xml"
 
 ## 2. Build the overlay and the worked example
 
-The overlay contains the four middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+The overlay builds patched `rcl` and `rclcpp`, the middleware and its transport and Buffer packages, the gateway and its discovery messages, and two ROS examples. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
@@ -51,6 +51,7 @@ colcon build --base-paths src examples --executor sequential \
                -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 \
                -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 source install/local_setup.bash
+ros2 pkg prefix rcl
 ros2 pkg prefix rclcpp
 ros2 pkg prefix rmw_agnocast
 ros2 pkg prefix agnocastlib
@@ -58,9 +59,9 @@ ros2 pkg prefix agnocast_buffer
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect eight packages finished and all four prefixes under your checkout’s install directory. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
+Expect nine packages finished and all five prefixes under your checkout’s install directory. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
 
-Keep the patched `rclcpp` overlay for C++ applications. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
+Keep both client libraries in the overlay. The patched `rcl` protects the node’s type cache when endpoints register and unregister concurrently. This does not make every operation on the node thread-safe. The patched `rclcpp` handles C++ message ownership. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
 
 Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 
