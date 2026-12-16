@@ -1,0 +1,71 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+probe rmw_agnocast rmw
+/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+/ws/install/agnocastlib/lib/libagnocast.so
+/ws/install/rclcpp/lib/librclcpp.so
+/ws/install/rcl/lib/librcl.so
+/hook/libagnocast_heaphook.so
+sample 100 1880 510656 0
+sample 1000 1888 511904 0
+sample 2000 1888 511904 0
+sample 3000 1888 511904 0
+sample 4000 1888 511904 0
+sample 5000 1888 511904 0
+sample 6000 1888 511904 0
+sample 7000 1888 511904 0
+sample 8000 1888 511904 0
+sample 9000 1888 511904 0
+sample 10000 1888 511904 0
+sample -1 1784 434560 0
+probe rmw_agnocast pub
+/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+/ws/install/agnocastlib/lib/libagnocast.so
+/ws/install/rclcpp/lib/librclcpp.so
+/ws/install/rcl/lib/librcl.so
+/hook/libagnocast_heaphook.so
+sample 100 1900 525728 0
+sample 1000 1900 526144 0
+sample 2000 1900 526144 0
+sample 3000 1900 526080 0
+sample 4000 1900 526144 0
+sample 5000 1900 526208 0
+sample 6000 1900 525440 0
+sample 7000 1900 526144 0
+sample 8000 1900 526144 0
+sample 9000 1900 526144 0
+sample 10000 1900 526176 0
+sample -1 1804 441520 0
+probe rmw_agnocast pair
+/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+/ws/install/agnocastlib/lib/libagnocast.so
+/ws/install/rclcpp/lib/librclcpp.so
+/ws/install/rcl/lib/librcl.so
+/hook/libagnocast_heaphook.so
+sample 100 1948 536608 0
+sample 1000 1956 542096 0
+sample 2000 1964 546240 0
+sample 3000 1964 547856 0
+sample 4000 1964 547936 0
+sample 5000 1964 548528 0
+sample 6000 1964 549408 0
+sample 7000 1964 549856 0
+sample 8000 1964 549984 0
+sample 9000 1964 550224 0
+sample 10000 1964 550592 0
+sample -1 1832 453504 0
+probe rmw_cyclonedds_cpp pair
+/ws/install/rclcpp/lib/librclcpp.so
+/ws/install/rcl/lib/librcl.so
+sample 100 3308 1442240 1052672
+sample 1000 3420 1551824 1052672
+sample 2000 3476 1608336 1052672
+sample 3000 3528 1661904 1052672
+sample 4000 3584 1714880 1052672
+sample 5000 3636 1764896 1052672
+sample 6000 3688 1819456 1052672
+sample 7000 3740 1870544 1052672
+sample 8000 3788 1919344 1052672
+sample 9000 3848 1972128 1052672
+sample 10000 3896 2021936 1052672
+sample -1 3156 584272 0
+GUEST RESULT 0

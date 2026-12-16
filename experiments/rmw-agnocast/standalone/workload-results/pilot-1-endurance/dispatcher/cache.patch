@@ -1,0 +1,35 @@
+--- a/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/rmw_agnocast/src/endpoints.cpp
+@@ -20,6 +20,8 @@
+ #include <cstdlib>
+ #include <string_view>
+ #include <filesystem>
++#include <mutex>
++#include <unordered_map>
+
+ namespace rmw_agnocast::endpoints
+ {
+@@ -74,7 +76,22 @@
+   const auto path = rcpputils::path_for_library(
+     (prefix / "lib").string(), package + "__rosidl_typesupport_cpp");
+   if (path.empty()) throw std::runtime_error("missing C++ type support for " + type);
+-  library = std::make_shared<rcpputils::SharedLibrary>(path);
++  // Generated dispatch tables acquire backend libraries on first use. Unloading
++  // the dispatcher loses its table without releasing those allocations. Share
++  // one dispatcher per resolved path for the lifetime of this RMW library.
++  static std::mutex mutex;
++  static std::unordered_map<std::string, std::shared_ptr<rcpputils::SharedLibrary>> dispatchers;
++  {
++    std::lock_guard lock(mutex);
++    auto it = dispatchers.find(path);
++    if (it != dispatchers.end()) library = it->second;
++  }
++  if (!library) {
++    // Keep loader constructors and destructors outside the cache lock.
++    auto candidate = std::make_shared<rcpputils::SharedLibrary>(path);
++    std::lock_guard lock(mutex);
++    library = dispatchers.try_emplace(path, candidate).first->second;
++  }
+
+   // ROSIDL joins the package, module and type with double underscores in the C symbol.
+   const auto symbol = "rosidl_typesupport_cpp__get_message_type_support_handle__" + package +

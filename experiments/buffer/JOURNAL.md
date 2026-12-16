@@ -10832,3 +10832,13 @@ eight-hour memory stability. Endpoint churn added 8,436 KiB anonymous RSS.
 Scoped callback groups eliminated expired weak references seen on both
 RMWs but left greater growth on the pilot. Reproduce that residual without
 rclpy before extending duration. No pilot source or tag changed.
+
+### Separate Python callback references from C++ type-support retention
+
+[Controls and diagnostic patch](../rmw-agnocast/standalone/workload-results/pilot-1-endurance/dispatcher/README.md)
+reproduce growth when C clients repeatedly unload and resolve generated
+C++ type support. C++ pairs grew by 16 KiB. With scoped Python callback
+groups the baseline / cached dispatcher / baseline sequence grew by
+3,240 / 48 / 3,244 KiB. The original Python callback group independently
+retained expired references. This is a disposable overlay experiment.
+Keep both controls and review dispatcher lifetime before adoption.
