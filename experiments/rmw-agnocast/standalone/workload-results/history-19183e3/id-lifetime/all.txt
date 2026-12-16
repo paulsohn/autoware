@@ -1,0 +1,276 @@
+411674 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..BEGIN graph_api
+[WARN] [1797401330.023965099] [api_checks]: Incompatible type on topic '/contract_94', no messages will be sent to it.
+[WARN] [1797401330.026066287] [api_checks]: New publisher discovered on topic '/contract_94', offering incompatible QoS. No messages will be sent to it. Last incompatible policy: RELIABILITY_QOS_POLICY
+matched=1 incompatible_qos=1 incompatible_type=1
+graph, callbacks, content filter, serialized transport, sequence numbers and empty network flow passed
+CONTRACT graph_api 0
+BEGIN buffer_roundtrip
+CONTRACT buffer_roundtrip 0
+BEGIN buffer_c_typesupport
+CONTRACT buffer_c_typesupport 0
+BEGIN buffer_loan_ipc
+CONTRACT buffer_loan_ipc 0
+BEGIN buffer_loan_disabled
+[INFO] [1797401331.138286510] [rclcpp]: Currently used middleware can't loan messages. Local allocator will be used.
+CONTRACT buffer_loan_disabled 0
+BEGIN buffer_ipc
+CONTRACT buffer_ipc 0
+BEGIN buffer_pressure
+CONTRACT buffer_pressure 0
+BEGIN deadline
+typed takes=32 C++ new calls=0
+[WARN] [1797401332.311004584] [deadline_allocation_probe]: New publisher discovered on topic '/contract_325', offering incompatible QoS. No messages will be sent to it. Last incompatible policy: DEADLINE_QOS_POLICY
+[WARN] [1797401332.311239165] [deadline_allocation_probe]: New subscription discovered on topic '/contract_325', requesting incompatible QoS. No messages will be sent to it. Last incompatible policy: DEADLINE_QOS_POLICY
+offered=3 requested=3 pause/resume passed
+requested deadline disarmed after writer exit
+CONTRACT deadline 0
+BEGIN rosout
+[WARN] [1797401334.523079910] [rosout_native_writer]: expired /tmp/tmpr6537lrz
+[WARN] [1797401345.523338645] [rosout_native_writer]: fresh /tmp/tmpr6537lrz
+late rosout fresh=1 expired=0
+queued rosout after expiry=0
+CONTRACT rosout 0
+BEGIN concurrent_clients
+[INFO] [1797401359.763573313] [rclcpp]: signal_handler(signum=2)
+CONTRACT concurrent_clients 0
+BEGIN topic_copy
+reader success=1
+writer success=1
+CONTRACT topic_copy 0
+BEGIN topic_loan
+[WARN] [1797401360.065587713] [reader]: Retaining subscription loans requires typed subscriptions built with shared loan ownership. Legacy raw loan handlers must finish using the sample before returning.
+reader success=1
+writer success=1
+CONTRACT topic_loan 0
+BEGIN topic_batch
+reader success=1
+writer success=1
+CONTRACT topic_batch 0
+BEGIN topic_domain
+reader success=1
+writer success=1
+native reader callbacks=0 observed_matches=0
+isolated success=1
+CONTRACT topic_domain 0
+BEGIN topic_long
+reader success=1
+writer success=1
+native reader callbacks=0 observed_matches=0
+isolated success=1
+CONTRACT topic_long 0
+BEGIN topics
+raw topic isolated; QoS direction verified; 256 retained, 16 reported lost; reader recovered
+CONTRACT topics 0
+BEGIN history
+CONTRACT history 0
+BEGIN best_available
+/best_deadline_server ready=1 reply=1 server_qos=1 client_qos=1
+/best_deadline_client ready=1 reply=1 server_qos=1 client_qos=1
+/best_lease_server ready=1 reply=1 server_qos=1 client_qos=1
+/best_lease_client ready=1 reply=1 server_qos=1 client_qos=1
+CONTRACT best_available 0
+BEGIN lease
+raw RPC round trips; idle lease, stop/expiry, resume and process death verified
+CONTRACT lease 0
+BEGIN poll_default
+wait-set descriptor lifetime and stale wake checks passed
+timeout, guard, simultaneous data and guard, independent take, two-route burst, RPC, deadline and shutdown passed
+CONTRACT poll_default 0
+BEGIN poll_events
+CONTRACT poll_events 0
+BEGIN background_error
+typed admission failure, at /ws/build/early/generic/life-19183e3/rmw_agnocast/src/reader.cpp:120
+passed direct=0 alloc=0
+CONTRACT background_error 0
+BEGIN background_bad_alloc
+typed reader allocation failed, at /ws/build/early/generic/life-19183e3/rmw_agnocast/src/reader.cpp:117
+passed direct=0 alloc=1
+CONTRACT background_bad_alloc 0
+BEGIN direct_error
+typed admission failure, at /ws/build/early/generic/life-19183e3/rmw_agnocast/src/reader.cpp:120
+passed direct=1 alloc=0
+CONTRACT direct_error 0
+BEGIN direct_bad_alloc
+typed reader allocation failed, at /ws/build/early/generic/life-19183e3/rmw_agnocast/src/reader.cpp:117
+passed direct=1 alloc=1
+CONTRACT direct_bad_alloc 0
+blocks=372
+fallback=50
+recovered=50
+RECOVERY pool 0
+[WARN] [1797401365.087706838] [rclcpp]: logging was initialized more than once
+single round 1
+[WARN] [1797401365.101786641] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.114575398] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.132242009] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.144379232] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.159233138] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.175235833] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.191234962] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.207237617] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.219878877] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.231789534] [rclcpp]: logging was initialized more than once
+single round 11
+[WARN] [1797401365.247227788] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.258447598] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.270592044] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.281856417] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.293172337] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.304513203] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.315714217] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.326951319] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.338403384] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.349686272] [rclcpp]: logging was initialized more than once
+single round 21
+[WARN] [1797401365.362056072] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.374182224] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.386298327] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.398948183] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.410540071] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.421680421] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.433803778] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.446476817] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.457711745] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.472233808] [rclcpp]: logging was initialized more than once
+single round 31
+[WARN] [1797401365.485541851] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.501232049] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.517228612] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.529832562] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.545240780] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.561237494] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.573895165] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.586056112] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.598768676] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.614236165] [rclcpp]: logging was initialized more than once
+single round 41
+[WARN] [1797401365.627142082] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.639263806] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.652132002] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.664266610] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.676382833] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.687613964] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.698835827] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.710905102] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.726241125] [rclcpp]: logging was initialized more than once
+single shutdowns=50 subscriptions=250
+RECOVERY single 0
+[WARN] [1797401365.762828002] [rclcpp]: logging was initialized more than once
+multi round 1
+[WARN] [1797401365.776494548] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.790451941] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.802550431] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.817340828] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.833229409] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.845847114] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.857454872] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.868621922] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.886243669] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.898956333] [rclcpp]: logging was initialized more than once
+multi round 11
+[WARN] [1797401365.917238952] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.929588353] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.942901415] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.954874169] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.967924557] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.980558113] [rclcpp]: logging was initialized more than once
+[WARN] [1797401365.993268132] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.005939598] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.018665367] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.031286318] [rclcpp]: logging was initialized more than once
+multi round 21
+[WARN] [1797401366.043663923] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.055725193] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.068114780] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.080135834] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.092775922] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.105376375] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.116616202] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.129167012] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.141622132] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.153622197] [rclcpp]: logging was initialized more than once
+multi round 31
+[WARN] [1797401366.165829301] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.178674654] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.191794864] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.203808364] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.215755981] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.226877425] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.238857052] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.252075846] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.264127789] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.276180493] [rclcpp]: logging was initialized more than once
+multi round 41
+[WARN] [1797401366.293234052] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.306454811] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.319620937] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.332831286] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.343893870] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.357205038] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.370286595] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.382945297] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.394132225] [rclcpp]: logging was initialized more than once
+multi shutdowns=50 subscriptions=250
+RECOVERY multi 0
+[WARN] [1797401366.427891470] [rclcpp]: logging was initialized more than once
+events round 1
+[WARN] [1797401366.441658034] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.454512124] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.471230353] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.487231926] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.503255450] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.519247205] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.532008209] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.545007903] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.557850491] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.570119391] [rclcpp]: logging was initialized more than once
+events round 11
+[WARN] [1797401366.582706338] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.594998021] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.610233645] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.626232082] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.642232674] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.658244446] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.670414039] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.686248729] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.702245603] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.715296101] [rclcpp]: logging was initialized more than once
+events round 21
+[WARN] [1797401366.728414518] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.740688598] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.756232691] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.768820931] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.781559784] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.793868980] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.806041940] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.817783810] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.829825003] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.842160538] [rclcpp]: logging was initialized more than once
+events round 31
+[WARN] [1797401366.855552578] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.872245270] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.888254958] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.901246786] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.917241817] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.934237027] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.947235808] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.960184836] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.973010913] [rclcpp]: logging was initialized more than once
+[WARN] [1797401366.985842360] [rclcpp]: logging was initialized more than once
+events round 41
+[WARN] [1797401366.998228180] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.009601277] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.022394422] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.033794560] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.046516892] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.058716953] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.074235288] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.090234266] [rclcpp]: logging was initialized more than once
+[WARN] [1797401367.106239947] [rclcpp]: logging was initialized more than once
+events shutdowns=50 subscriptions=250
+RECOVERY events 0
+END 0
+[   37.795601] reboot: Power down
+Minimum host MemAvailable: 11874 MiB

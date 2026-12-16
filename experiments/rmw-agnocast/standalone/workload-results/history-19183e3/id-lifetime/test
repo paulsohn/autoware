@@ -1,0 +1,4 @@
+set -e
+ulimit -n 8192
+export LD_LIBRARY_PATH=/overlay:/lib
+timeout 60 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/readers

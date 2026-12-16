@@ -10541,3 +10541,14 @@ the pressure and executor recovery loops. Guest lifetime, deferred return and
 crash replacement probes passed. Keep this as an experimental checkpoint.
 The 1,024-record failure no longer reproduced, but the persistent-topic
 4,096-ID limit still requires closing the last endpoint before recreation.
+
+### Separate endpoint identities from subscriber reference slots
+
+The [long-lived topic controls](../rmw-agnocast/standalone/workload-results/history-19183e3/id-lifetime/README.md)
+passed with a guest-only driver change. Both 4,100-publisher runs stayed
+on the original topic. One retained message survived 8,192 successive
+readers and 8,191 rejected stale releases. The 3,072 concurrent subscriber
+cap and replacement after saturation worked. Destruction ran once.
+The guest passed 25 contracts, four recovery scenarios, 16 history cases
+and six crash replacements. Endpoint IDs remain bounded by S32_MAX.
+Measure the additional release-path lookup before considering promotion.

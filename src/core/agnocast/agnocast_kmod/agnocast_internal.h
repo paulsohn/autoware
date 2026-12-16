@@ -134,6 +134,7 @@ static inline void free_publisher_info(struct publisher_info * pub_info)
 struct subscriber_info
 {
   topic_local_id_t id;
+  unsigned int reference_slot;
   // The endpoint's ROS domain (see publisher_info::domain_id).
   uint32_t domain_id;
   pid_t pid;
@@ -176,7 +177,10 @@ struct topic_struct
   struct rb_root entries;
   DECLARE_HASHTABLE(pub_info_htable, PUB_INFO_HASH_BITS);
   DECLARE_HASHTABLE(sub_info_htable, SUB_INFO_HASH_BITS);
+  // Handles stay unique for the topic lifetime. Only the internal reference slots
+  // are recycled, under global_htables_rwsem (write).
   topic_local_id_t current_pubsub_id;
+  DECLARE_BITMAP(subscriber_slots, MAX_SUBSCRIBER_NUM);
   int64_t current_entry_id;
   uint32_t ros2_subscriber_num;  // Updated by Bridge Manager
   uint32_t ros2_publisher_num;   // Updated by Bridge Manager

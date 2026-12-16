@@ -1,0 +1,87 @@
+411544 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..RUN early 1
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+sample 93 early 4100 3552 17 17179865568 8589934560 24576 8192 24576
+sample 93 shutdown 32 0 0 17179869120 8589934560 24576 8192 24576
+STATUS early 1 0
+RUN slots 1
+sample 112 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 112 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 112 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+sample 112 slots 4100 3552 17 17179865568 8589934560 81920 65536 12288
+sample 112 shutdown 32 0 0 17179869120 8589934560 81920 65536 12288
+STATUS slots 1 0
+END 0
+[    5.226839] reboot: Power down
+Minimum host MemAvailable: 12110 MiB
