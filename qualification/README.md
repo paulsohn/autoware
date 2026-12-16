@@ -69,7 +69,11 @@ does not qualify. Start a fresh run to repeat it.
   50 ms. The reader verifies every byte and sequence from zero through
   the final sample. A third process creates a publisher and subscription,
   publishes once and destroys both on another topic about ten times per
-  second. Its counter tracks successful teardown, not delivery.
+  second. Each pair gets its own callback group. On rclpy 10.0.11 a
+  long-lived group retains expired weak references, which would confound
+  this middleware memory check. The counter tracks successful teardown,
+  not delivery. This check does not qualify client memory use with a
+  long-lived group.
 - Each minute a local recorder captures a window of the live stream.
   Readback checks every message for continuity and content and requires
   coverage across the inner test window. A verified bag is removed.
