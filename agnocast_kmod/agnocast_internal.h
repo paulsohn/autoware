@@ -81,6 +81,10 @@ static inline void agnocast_eventfd_put(struct eventfd_ctx * ctx)
 struct process_info
 {
   bool exited;
+#ifndef KUNIT_BUILD
+  u64 record_id;
+  unsigned int registered_ipc_inum;
+#endif
   enum process_role role;
   pid_t global_pid;
   pid_t local_pid;
