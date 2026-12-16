@@ -1,0 +1,40 @@
+Lost generated dispatcher after teardown: libgeometry_msgs__rosidl_typesupport_cpp.so
+fce6c0322c3ae64d9618486ee2335237ccddef62cfa4296af879290d3e865e4b  install/rmw_agnocast/lib/librmw_agnocast.so
+47c0b7946e2b2002eff45d1c844537236fd7108d8fcee0c9d5392be0b7241d46  build/rmw_agnocast/librmw_agnocast.so
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+dispatcher passed 1
+dispatcher passed 2
+dispatcher passed 3
+dispatcher passed 4
+dispatcher passed 5
+1/2 Test #1: export_sender ....................   Passed    0.09 sec
+2/2 Test #2: gateway_config ...................   Passed    0.05 sec
+100% tests passed, 0 tests failed out of 2
+ 1/26 Test  #1: graph_api ........................   Passed    0.08 sec
+ 2/26 Test  #2: buffer_roundtrip .................   Passed    0.09 sec
+ 3/26 Test  #3: buffer_c_typesupport .............   Passed    0.68 sec
+ 4/26 Test  #4: buffer_loan_ipc ..................   Passed    0.11 sec
+ 5/26 Test  #5: buffer_loan_disabled .............   Passed    0.10 sec
+ 6/26 Test  #6: buffer_ipc .......................   Passed    0.09 sec
+ 7/26 Test  #7: buffer_pressure ..................   Passed    0.76 sec
+ 8/26 Test  #8: dispatcher .......................   Passed    0.24 sec
+ 9/26 Test  #9: deadline .........................   Passed    2.15 sec
+10/26 Test #10: rosout ...........................   Passed   25.10 sec
+11/26 Test #11: concurrent_clients ...............   Passed    0.11 sec
+12/26 Test #12: topic_copy .......................   Passed    0.07 sec
+13/26 Test #13: topic_loan .......................   Passed    0.06 sec
+14/26 Test #14: topic_batch ......................   Passed    0.39 sec
+15/26 Test #15: topic_domain .....................   Passed    0.28 sec
+16/26 Test #16: topic_long .......................   Passed    0.28 sec
+17/26 Test #17: topics ...........................   Passed    0.39 sec
+18/26 Test #18: history ..........................   Passed    0.04 sec
+19/26 Test #19: best_available ...................   Passed    0.06 sec
+20/26 Test #20: lease ............................   Passed    1.26 sec
+21/26 Test #21: poll_default .....................   Passed    0.34 sec
+22/26 Test #22: poll_events ......................   Passed    0.04 sec
+23/26 Test #23: background_error .................   Passed    0.06 sec
+24/26 Test #24: background_bad_alloc .............   Passed    0.04 sec
+25/26 Test #25: direct_error .....................   Passed    0.04 sec
+26/26 Test #26: direct_bad_alloc .................   Passed    0.04 sec
+100% tests passed, 0 tests failed out of 26
+GUEST RESULT 0

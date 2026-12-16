@@ -10842,3 +10842,14 @@ groups the baseline / cached dispatcher / baseline sequence grew by
 3,240 / 48 / 3,244 KiB. The original Python callback group independently
 retained expired references. This is a disposable overlay experiment.
 Keep both controls and review dispatcher lifetime before adoption.
+
+### Retain C++ dispatchers for C endpoints
+
+[Reproduction, control matrix and raw evidence](../rmw-agnocast/standalone/workload-results/pilot-1-endurance/dispatcher/fixed/README.md)
+cover the qualification branch fix. Keep one library per resolved path
+across endpoint teardown. The new concurrent contract failed on pilot.1
+and passed with the fix. All 26 RMW and two gateway tests passed.
+Scoped Python churn grew by 36 KiB versus 3,240 KiB before. The original
+rclpy group still retains expired references. The separate scoped rehearsal
+passed all 15 rounds with 72 KiB anonymous growth. Keep the pilot tags
+unchanged pending longer validation.
