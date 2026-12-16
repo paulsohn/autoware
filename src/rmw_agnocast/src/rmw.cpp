@@ -788,8 +788,9 @@ rmw_ret_t rmw_publish_serialized_message(
       writer.publish_bytes(*msg);
       return RMW_RET_OK;
     }
+    // Ordinary typed C++ publishers only need a codec for serialized input.
+    const auto * ts = resolve_codec_support(writer.native_ts);
     auto loan = writer.borrow();
-    auto ts = writer.native_ts;
     auto ret = rmw_deserialize(msg, ts, loan.get());
     if (ret != RMW_RET_OK) {
       writer.cancel(std::move(loan));
