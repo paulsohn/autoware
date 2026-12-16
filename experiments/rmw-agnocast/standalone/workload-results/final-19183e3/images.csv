@@ -1,0 +1,9 @@
+arm,stream,mode,frames,same_storage,delivery50_us,delivery95_us,total50_us,total95_us
+base,fixed,copy,240,0,115.496,495.088,135.213,532.69
+base,fixed,loan,240,236,63.349,106.147,96.645,501.016
+base,variable,copy,240,0,95.303,523.195,114.323,571.107
+base,variable,loan,240,120,75.787,421.976,108.663,503.968
+fixed,fixed,copy,240,0,75.612,484.535,93.375,525.096
+fixed,fixed,loan,240,236,39.093,72.748,69.064,456.977
+fixed,variable,copy,240,0,71.163,465.33,87.754,513.011
+fixed,variable,loan,240,120,56.706,433.918,90.465,508.835

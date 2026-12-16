@@ -1,0 +1,5 @@
+Valid road launches 22 changed signatures 0
+monitor.log 343 86 97
+sweep.vmstat 68 96 98.0
+repeat.vmstat 32 94 96.0
+Minimum sampled available MiB 12744

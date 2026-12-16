@@ -10428,3 +10428,14 @@ All 4,800 images passed. Fixed-size images benefited at median. The
 alternating sizes lost about 7% in pooled total median and 8% in p95.
 Keep ordinary publication and the local allocation fallback available.
 These are two-process results, without a Universe pipeline replay.
+
+## 2026-12-16 — Freeze the laptop comparison at standalone 19183e39f
+
+The [four-stack qualification](../rmw-agnocast/standalone/workload-results/final-19183e3/README.md)
+records the exact fixture, binary hashes, launch results and replay procedure.
+All 25 RMW contracts passed. The comparison covers 160 payload launches,
+72 short graph launches, 40 synchronizer launches and 24 recorded road
+launches. Keep the two failed road launches visible alongside the 22 valid
+ones. The road workload preserved most of the median advantage over
+Cyclone DDS and Zenoh. Small payloads and large Image copies prevent a
+general 1.2× native claim. Use this build as the comparison reference.

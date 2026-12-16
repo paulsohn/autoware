@@ -1,0 +1,11 @@
+AssertionError: {'live': [], 'MCAP': [130, 275]}
+failed native-fine-2
+AssertionError: edge-received.csv
+failed cyclone-fine-2
+RuntimeError: [PosixPath('/ws/build/early/generic/final-19183e3/install/payload_matrix/bin/native_image'), '1', '1', '64', '50', 'rmw_cyclonedds_cpp']: exit -11
+RuntimeError: [PosixPath('/ws/build/early/generic/final-19183e3/install/payload_matrix/bin/native_image'), '1', '1', '4096', '50', 'rmw_cyclonedds_cpp']: exit -11
+RuntimeError: [PosixPath('/ws/build/early/generic/final-19183e3/install/payload_matrix/bin/native_image'), '1', '1', '65536', '50', 'rmw_cyclonedds_cpp']: exit -11
+RuntimeError: [PosixPath('/ws/build/early/generic/final-19183e3/install/payload_matrix/bin/native_image'), '1', '1', '524288', '50', 'rmw_cyclonedds_cpp']: exit -11
+RuntimeError: [PosixPath('/ws/build/early/generic/final-19183e3/install/payload_matrix/bin/native_image'), '1', '1', '4194304', '10', 'rmw_cyclonedds_cpp']: exit -11
+RuntimeError: [PosixPath('/ws/build/early/generic/final-19183e3/install/payload_matrix/bin/native_image'), '1', '1', '16777216', '10', 'rmw_cyclonedds_cpp']: exit -11
+AssertionError
