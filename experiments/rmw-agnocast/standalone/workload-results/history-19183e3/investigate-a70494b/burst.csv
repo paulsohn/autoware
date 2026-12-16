@@ -1,0 +1,9 @@
+arm,policy,phase,aligned,mixed
+base,advanced,ordered,10,0
+base,advanced,overlap,10,0
+base,naive,ordered,10,0
+base,naive,overlap,0,10
+candidate,advanced,ordered,10,0
+candidate,advanced,overlap,10,0
+candidate,naive,ordered,10,0
+candidate,naive,overlap,0,10

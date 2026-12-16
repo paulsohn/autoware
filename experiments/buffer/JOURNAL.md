@@ -10727,3 +10727,19 @@ Unpinned Path at 50 Hz cost 10 µs more at median than production.
 Fixing CPU placement narrowed that difference mostly by slowing the
 baseline. Keep the Path gap, synchronization CPU variability and
 full-stack Universe validation open. No production change.
+
+### Separate history candidate timing effects from sensor matching
+
+Use the [follow-up scripts and measurements](../rmw-agnocast/standalone/workload-results/history-19183e3/investigate-a70494b/README.md)
+with unchanged production and candidate libraries on the stock host.
+Sixteen sync launches did not reproduce the graph CPU spikes. Original
+elapsed-time outliers were visible by component instantiation. Twenty
+fresh Path launches and 32 endpoint crossovers did not isolate a single
+slower endpoint. Keep the fresh-container 50 Hz paired gap open.
+
+Overlapping two adjacent groups while preserving per-sensor order
+reproduced the original mixed-frame signature in 20/20 naive controls
+across both builds. Advanced matching passed 20/20 overlapping pairs
+and a 285-group fine road replay. All 40 ordered pairs passed. Use
+the timestamp settings only for this aligned-stamp fixture. The source
+stall remains unexplained. Minimum available memory was 11,618 MiB.

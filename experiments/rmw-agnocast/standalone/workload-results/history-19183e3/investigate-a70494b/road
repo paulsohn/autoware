@@ -1,0 +1,11 @@
+set -eu
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/investigate-a70494b
+sed '/dict(input_topics=topics/i\                            {"matching_strategy.type": "advanced",\n                             "matching_strategy.lidar_timestamp_offsets": [0.0]*3,\n                             "matching_strategy.lidar_timestamp_noise_window": [0.001]*3},' "$g/compareB/road.launch.py" > "$u/road.launch.py"
+sed -e 's|here = Path(__file__).resolve().parent|here = Path("build/early/generic/compareB").resolve()|' \
+    -e 's|here/"road.launch.py"|Path(__file__).resolve().parent/"road.launch.py"|' "$g/compareB/adopt.py" > "$u/adopt.py"
+sed -e 's|out=$g/qual-f174074|out=$g/investigate-a70494b|' \
+    -e 's|generic/compareB/adopt.py|generic/investigate-a70494b/adopt.py|' "$g/qual-f174074/road.sh" > "$u/road.sh"
+export BENCH_VARIANT=candidate
+bash "$u/road.sh" cpp-fine-advanced
+grep 'Utilize advanced matching strategy' "$u/cpp-fine-advanced/graph.log"

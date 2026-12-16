@@ -1,0 +1,26 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/investigate-a70494b
+cp "$a/burst.py" "$u/"
+export BENCH_ARM=cpp BENCH_SUBJECT=stage-c BENCH_WIRE=option-b
+for arm in base candidate;do
+ for policy in naive advanced; do
+  log=$u/burst-$arm-$policy.log
+  echo "$log"
+  export BENCH_VARIANT=$arm
+  bash "$g/qual-f174074/road-runtime.sh" --stripped timeout -k 5 30 bash -ec '
+   source build/early/generic/qual-f174074/road-env.sh
+   export LD_PRELOAD="$AGNOCAST_HOOK" SYNC_VIEW_INPUT=1 AGNOCAST_RMW_HOST_VIEW=1
+   config=$IPC_ROOT/install/universe_sync_benchmark/share/universe_sync_benchmark/config
+   "$SYNC_CIE_EXECUTABLE" --ros-args --params-file "$config/concatenate_and_time_sync_node.param.yaml" \
+    -p "input_topics:=[/sync/left,/sync/right,/sync/top]" -p is_motion_compensated:=false \
+    -p publish_synchronized_pointcloud:=false -p timeout_sec:=0.08 \
+    -p matching_strategy.type:="$1" -p "matching_strategy.lidar_timestamp_offsets:=[0.0,0.0,0.0]" \
+    -p "matching_strategy.lidar_timestamp_noise_window:=[0.001,0.001,0.001]" &
+   pid=$!
+   trap "kill -INT $pid; wait $pid" EXIT
+   python3 "$2/burst.py"
+  ' bash "$policy" "$u" > "$log" 2>&1 || { tail -12 "$log";exit 1; }
+ done
+done

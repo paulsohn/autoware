@@ -1,0 +1,36 @@
+set -eu
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/investigate-a70494b
+sed '/^    reader_env = env.copy()/a\    env["LD_LIBRARY_PATH"] = os.environ["BENCH_WRITER_LIBS"] + ":" + env["LD_LIBRARY_PATH"]
+/^        with spawn("writer", writer_mode, env) as writer:/a\            for _ in range(100):\n                maps = Path(f"/proc/{writer.pid}/maps").read_text()\n                if env["BENCH_WRITER_RMW"] in maps and env["BENCH_WRITER_TRANSPORT"] in maps:\n                    break\n                time.sleep(.002)\n            else:\n                raise RuntimeError("wrong writer libraries")\n            assert env["BENCH_EXPECTED_LIB"] in Path(f"/proc/{reader.pid}/maps").read_text()' experiments/rmw-agnocast/path-case.py > "$u/case.py"
+export BENCH_VARIANT=base
+for round in 1 2 3 4 5 6 7 8;do
+ case $round in
+ 1|8) order="bb bc cc cb";;
+ 2|7) order="bc cb bb cc";;
+ 3|6) order="cb cc bc bb";;
+ 4|5) order="cc bb cb bc";;
+ esac
+ echo "round $round"
+ bash build/early/runtime.sh --stripped timeout -k 3 45 bash -ec '
+ source build/migration-guide/install/local_setup.bash
+ source build/standalone/o3-install/local_setup.bash
+ source build/standalone/release-path/install/local_setup.bash
+ source build/standalone/release-cie/install/local_setup.bash
+ source build/early/generic/qual-f174074/env.sh
+ export PATH_BENCH_HZ=50 ROS_DOMAIN_ID=173 AGNOCAST_BRIDGE_MODE=OFF AGNOCAST_NO_DISCOVERY_AGENT=1 ROS_DISABLE_LOANED_MESSAGES=0
+ probe=/ws/build/early/generic/stage-e/regression/path
+ orig=$LD_LIBRARY_PATH
+ for pair in $2;do
+  writer=$common; reader=$common
+  if [[ $pair == c* ]];then writer=$root/life-19183e3/testinstall;fi
+  if [[ $pair == *c ]];then reader=$root/life-19183e3/testinstall;fi
+  export BENCH_WRITER_LIBS=$writer/rmw_agnocast/lib:$writer/agnocastlib/lib
+  export BENCH_WRITER_RMW=$writer/rmw_agnocast/lib/librmw_agnocast.so BENCH_WRITER_TRANSPORT=$writer/agnocastlib/lib/libagnocast.so
+  export LD_LIBRARY_PATH=$reader/rmw_agnocast/lib:$reader/agnocastlib/lib:$orig
+  export PATH_BENCH_EXPECT_RMW=$reader/rmw_agnocast/lib/librmw_agnocast.so BENCH_EXPECTED_LIB=$reader/agnocastlib/lib/libagnocast.so
+  echo "$pair $1"
+  python3 "$3/case.py" "$probe" "$AGNOCAST_HOOK" standalone-cie "$3/paths/$pair-$1"
+ done
+ ' bash "$round" "$order" "$u" > "$u/cross-$round.log" 2>&1 || { tail -15 "$u/cross-$round.log"; exit 1; }
+done

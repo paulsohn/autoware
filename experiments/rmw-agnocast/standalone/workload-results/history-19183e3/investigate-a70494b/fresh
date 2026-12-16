@@ -1,0 +1,8 @@
+set -eu
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/investigate-a70494b
+sed 's/round in 1 2/round in 1 2 3 4 5 6/
+ /^ arms=/c\ arms=(candidate base); if [[ $round == 2 || $round == 3 || $round == 6 ]];then arms=(base candidate);fi
+ /for hz in/a\ if [[ $hz == 10 && $round -gt 4 ]];then continue;fi
+ s|^r=$g/qual-f174074|r=$g/investigate-a70494b|' "$g/qual-f174074/paths.sh" > "$u/fresh.sh"
+bash "$u/fresh.sh"

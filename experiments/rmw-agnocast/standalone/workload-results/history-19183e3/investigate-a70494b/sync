@@ -1,0 +1,20 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/investigate-a70494b
+cp "$a/watch.py" "$u/"
+sed '/^ time ros2/i\ env -u LD_PRELOAD python3 build/early/generic/investigate-a70494b/watch.py > build/early/generic/investigate-a70494b/$BENCH_TAG.ticks \&\n watcher=$!\n trap "kill $watcher" EXIT' "$g/qual-f174074/sync.sh" > "$u/sync.sh"
+for i in 1 2 3 4;do
+ order="base candidate"
+ if [[ $i == 2 || $i == 3 ]]; then order="candidate base"; fi
+ for hz in double nominal;do
+ for arm in $order;do
+  export BENCH_VARIANT=$arm BENCH_TAG=$arm-$hz-$i
+  log=$u/$BENCH_TAG.log
+  echo "$BENCH_TAG"
+  bash "$u/sync.sh" cpp "$hz" > "$log" 2>&1 || { tail "$log";exit 1; }
+  grep 'verified 24 synchronized' "$log"
+  grep graph_cpu "$log"
+ done
+ done
+done
