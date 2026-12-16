@@ -38,7 +38,7 @@ const message_type_support_callbacks_t * codec(const rosidl_message_type_support
 }
 }  // namespace
 
-const rosidl_message_type_support_t * rmw_agnocast::buffer_codec_support(
+const rosidl_message_type_support_t * rmw_agnocast::resolve_codec_support(
   const rosidl_message_type_support_t * ts)
 {
   const auto * id = ts->typesupport_identifier;

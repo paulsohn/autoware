@@ -174,10 +174,13 @@ Endpoint::Endpoint(
     }
     members = static_cast<const MessageMembers *>(intro->data);
     cdr_wire = has_buffer(*members);
-    // C endpoints can exchange plain CDR without using the C++ codec.
-    // Keep their dispatch handles so unused codecs stay unloaded.
-    if (cdr_wire && native_ts == ts) {
-      application_ts = buffer_codec_support(ts);
+    // A C publisher converts to the native C++ layout during a shared loan.
+    // Resolve both codecs here so their process-lifetime allocations stay private.
+    if (library && !cdr_wire) {
+      application_ts = resolve_codec_support(ts);
+      native_ts = resolve_codec_support(native_ts);
+    } else if (cdr_wire && native_ts == ts) {
+      application_ts = resolve_codec_support(ts);
       native_ts = application_ts;
     }
     type = std::string(members->message_namespace_) + "/" + members->message_name_;
