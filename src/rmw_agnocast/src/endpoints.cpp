@@ -7,12 +7,13 @@
 
 #include <rcutils/sha256.h>
 #include <rosidl_runtime_c/type_description/type_description__struct.h>
-#include <sys/random.h>
 #include <dlfcn.h>
+#include <link.h>
+#include <pthread.h>
+#include <sys/random.h>
 
 #include <condition_variable>
-#include <list>
-#include <thread>
+#include <system_error>
 
 #include <algorithm>
 #include <charconv>
@@ -363,19 +364,20 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
   if (deadline) deadline->sample();
 }
 
-namespace
-{
 // An endpoint can disappear before a remote reader returns a sample. Retain
 // only the transport registration and the code needed to destroy its payload.
 struct RetiredWriter
 {
   using Finalizer = void (*)(void *);
-  std::shared_ptr<void> module;
+  struct CloseModule
+  {
+    void operator()(void * handle) const { dlclose(handle); }
+  };
+  std::unique_ptr<void, CloseModule> module;
   Finalizer finalize;
-  agnocast::TypeErasedPublisher publisher;
+  std::optional<agnocast::TypeErasedPublisher> publisher;
 
-  explicit RetiredWriter(Writer & writer)
-  : finalize(nullptr), publisher(std::move(writer.publisher))
+  explicit RetiredWriter(const Writer & writer)
   {
     if (writer.internal) {
       finalize = [](void * p) { std::destroy_at(static_cast<RpcFrame *>(p)); };
@@ -385,23 +387,29 @@ struct RetiredWriter
       // The application can unload its type support as soon as the writer closes.
       finalize = writer.members->fini_function;
       Dl_info info{};
-      if (!dladdr(reinterpret_cast<void *>(finalize), &info))
+      void * map = nullptr;
+      if (!dladdr1(reinterpret_cast<void *>(finalize), &info, &map, RTLD_DL_LINKMAP))
         throw std::runtime_error("cannot locate message finalizer");
-      auto * handle = dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD);
+      // The main executable has an empty link-map name and cannot be unloaded.
+      // A failed lookup for a shared object must never be treated as equivalent.
+      if (static_cast<const link_map *>(map)->l_name[0] == '\0') return;
+      auto * handle = dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD);
       if (!handle) throw std::runtime_error("cannot retain message finalizer");
-      module = std::shared_ptr<void>(handle, dlclose);
+      module.reset(handle);
     }
   }
 
   bool pending()
   {
-    return publisher.remove_and_release([this](void * p) {
+    return publisher->remove_and_release([this](void * p) {
       finalize(p);
       ::operator delete(p);
     });
   }
 };
 
+namespace
+{
 // Start only on the first outstanding loan. Sleep indefinitely when idle.
 // Never hold the queue mutex across an ioctl or a user message destructor.
 class HistoryReturns
@@ -410,7 +418,8 @@ class HistoryReturns
   std::condition_variable changed_;
   std::list<RetiredWriter> incoming_;
   bool stopping_{};
-  std::thread worker_{[this] { run(); }};
+  pthread_t worker_{};
+  inline static const char anchor_{};
 
   void run()
   {
@@ -430,13 +439,32 @@ class HistoryReturns
   }
 
 public:
+  HistoryReturns()
+  {
+    // A remote reader can outlive the last local context. Once cleanup is
+    // asynchronous, keep this worker's code resident until process exit.
+    // Joining it from dlclose can deadlock when it releases a type library.
+    Dl_info info{};
+    if (!dladdr(&anchor_, &info))
+      throw std::runtime_error("cannot locate history cleanup library");
+    auto * handle = dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
+    if (!handle) throw std::runtime_error("cannot retain history cleanup library");
+    dlclose(handle);
+
+    // std::thread allocates its callable with operator new on the closing thread.
+    const int rc = pthread_create(&worker_, nullptr, [](void * self) -> void * {
+      static_cast<HistoryReturns *>(self)->run();
+      return nullptr;
+    }, this);
+    if (rc) throw std::system_error(rc, std::generic_category(), "start history cleanup");
+  }
+
   void add(Writer & writer)
   {
-    std::list<RetiredWriter> item;
-    item.emplace_back(writer);
     {
       std::lock_guard lock(mutex_);
-      incoming_.splice(incoming_.end(), item);
+      writer.retirement.front().publisher.emplace(std::move(writer.publisher));
+      incoming_.splice(incoming_.end(), writer.retirement);
     }
     changed_.notify_one();
   }
@@ -448,7 +476,7 @@ public:
       stopping_ = true;
     }
     changed_.notify_one();
-    worker_.join();
+    pthread_join(worker_, nullptr);
   }
 };
 }  // namespace
@@ -476,6 +504,7 @@ Writer::Writer(
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
     transport_qos())
 {
+  retirement.emplace_back(*this);
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
     throw std::runtime_error("native publisher ID unavailable");

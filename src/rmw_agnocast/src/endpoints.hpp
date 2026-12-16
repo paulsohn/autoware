@@ -12,6 +12,7 @@
 #include <chrono>
 #include <deque>
 #include <exception>
+#include <list>
 #include <map>
 #include <optional>
 
@@ -146,8 +147,12 @@ struct BufferLoan
   size_t capacity{};
 };
 
+struct RetiredWriter;
+
 struct Writer : Endpoint
 {
+  // Reserve one queue node while creation can still fail cleanly.
+  std::list<RetiredWriter> retirement;
   agnocast::TypeErasedPublisher publisher;
   rmw_gid_t gid{};
   std::mutex send_mutex;
