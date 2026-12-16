@@ -51,6 +51,7 @@ inline bool valid_ros_topic(const char * name)
 struct GraphCache;
 struct Context
 {
+  bool deferred_history{};
   std::shared_ptr<GraphCache> graph_cache;
   std::mutex mutex;
   struct Waiter

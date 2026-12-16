@@ -10,6 +10,7 @@
 #include <sys/eventfd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cstring>
 #include <new>
@@ -114,6 +115,28 @@ rmw_ret_t rmw_init(const rmw_init_options_t * o, rmw_context_t * ctx)
   if (o->security_options.enforce_security) return RMW_RET_UNSUPPORTED;
   auto local = std::unique_ptr<Context>(new (std::nothrow) Context);
   if (!local) return RMW_RET_BAD_ALLOC;
+  // Stock and patched modules may report the same version. Only reserve
+  // cleanup capacity for the driver that can return outstanding history.
+  int rc;
+  do {
+    rc = ioctl(agnocast::agnocast_fd, AGNOCAST_HAS_DEFERRED_HISTORY_CMD, 0);
+  } while (rc < 0 && errno == EINTR);
+  if (rc < 0) {
+    const int error = errno;
+    if (error != EINVAL && error != ENOTTY) {
+      RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
+        "rmw_agnocast: cannot query publisher history support (errno %d)", error);
+      return RMW_RET_ERROR;
+    }
+    static std::once_flag warning;
+    std::call_once(warning, [] {
+      RCUTILS_LOG_WARN_NAMED(
+        "rmw_agnocast", "Driver lacks deferred publisher history reclamation. "
+        "Repeated publisher teardown can exhaust shared memory. Use the matching patched module.");
+    });
+  } else {
+    local->deferred_history = true;
+  }
   try {
     local->graph_cache = make_graph_cache();
   } catch (const std::bad_alloc &) {
