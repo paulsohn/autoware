@@ -177,6 +177,7 @@ static int add_topic(
     hash_init((*wrapper)->topic->pub_info_htable);
     hash_init((*wrapper)->topic->sub_info_htable);
     (*wrapper)->topic->current_pubsub_id = 0;
+    bitmap_zero((*wrapper)->topic->subscriber_slots, MAX_SUBSCRIBER_NUM);
     (*wrapper)->topic->current_entry_id = 0;
     (*wrapper)->topic->ros2_subscriber_num = 0;
     (*wrapper)->topic->ros2_publisher_num = 0;
@@ -318,6 +319,7 @@ void agnocast_unlink_subscriber_info(
   struct topic_wrapper * wrapper, struct subscriber_info * sub_info)
 {
   const bool was_notifiable = sub_info->notify_ctx;
+  __clear_bit(sub_info->reference_slot, wrapper->topic->subscriber_slots);
   hash_del(&sub_info->node);
 
   // Take subs are in no list, so rebuilding for one would land on the same result. Otherwise this
@@ -347,15 +349,11 @@ static int insert_subscriber_info(
     return -ENOBUFS;
   }
 
-  if (wrapper->topic->current_pubsub_id >= MAX_TOPIC_LOCAL_ID) {
-    dev_warn(
-      agnocast_device,
-      "current_pubsub_id (%d) for the topic (topic_name=%s) reached the upper "
-      "bound (MAX_TOPIC_LOCAL_ID=%d), so no new subscriber can be "
-      "added. (%s)\n",
-      wrapper->topic->current_pubsub_id, wrapper->key, MAX_TOPIC_LOCAL_ID, __func__);
-    return -ENOSPC;
-  }
+  if (wrapper->topic->current_pubsub_id == S32_MAX) return -ENOSPC;
+
+  const unsigned int slot =
+    find_first_zero_bit(wrapper->topic->subscriber_slots, MAX_SUBSCRIBER_NUM);
+  if (WARN_ON_ONCE(slot == MAX_SUBSCRIBER_NUM)) return -ENOBUFS;
 
   *new_info = kmalloc(sizeof(struct subscriber_info), GFP_KERNEL);
   if (!*new_info) {
@@ -383,6 +381,8 @@ static int insert_subscriber_info(
   const topic_local_id_t new_id = wrapper->topic->current_pubsub_id;
   wrapper->topic->current_pubsub_id++;
 
+  __set_bit(slot, wrapper->topic->subscriber_slots);
+  (*new_info)->reference_slot = slot;
   (*new_info)->id = new_id;
   (*new_info)->domain_id = wrapper->domain_id;
   (*new_info)->pid = subscriber_pid;
@@ -491,15 +491,7 @@ static int insert_publisher_info(
     return -ENOBUFS;
   }
 
-  if (wrapper->topic->current_pubsub_id >= MAX_TOPIC_LOCAL_ID) {
-    dev_warn(
-      agnocast_device,
-      "current_pubsub_id (%d) for the topic (topic_name=%s) reached the upper "
-      "bound (MAX_TOPIC_LOCAL_ID=%d), so no new publisher can be "
-      "added. (%s)\n",
-      wrapper->topic->current_pubsub_id, wrapper->key, MAX_TOPIC_LOCAL_ID, __func__);
-    return -ENOSPC;
-  }
+  if (wrapper->topic->current_pubsub_id == S32_MAX) return -ENOSPC;
 
   *new_info = kmalloc(sizeof(struct publisher_info), GFP_KERNEL);
   if (!*new_info) {
@@ -580,20 +572,15 @@ static int insert_publisher_info(
 // agnocast_ioctl_release_message_entry_reference holds only the topic read lock, so it can clear
 // this bit at any point and a separate test would already be stale by the time the set ran.
 static int add_subscriber_reference(
-  struct entry_node * en, const topic_local_id_t id, const bool allow_existing)
+  struct entry_node * en, const struct subscriber_info * sub_info, const bool allow_existing)
 {
-  if (id < 0 || id >= MAX_TOPIC_LOCAL_ID) {
-    pr_err("subscriber id %d out of range [0, %d). (%s)\n", id, MAX_TOPIC_LOCAL_ID, __func__);
-    return -EINVAL;
-  }
-
-  if (test_and_set_bit(id, en->referencing_subscribers)) {
+  if (test_and_set_bit(sub_info->reference_slot, en->referencing_subscribers)) {
     if (!allow_existing) {
       dev_warn(
         agnocast_device,
         "subscriber id=%d already holds a reference for entry_id=%lld. "
         "(%s)\n",
-        id, en->entry_id, __func__);
+        sub_info->id, en->entry_id, __func__);
     }
     return -EALREADY;
   }
@@ -658,15 +645,14 @@ int agnocast_ioctl_release_message_entry_reference(
     goto unlock_all;
   }
 
-  if (pubsub_id < 0 || pubsub_id >= MAX_TOPIC_LOCAL_ID) {
-    dev_warn(
-      agnocast_device, "pubsub_id %d out of range [0, %d). (%s)\n", pubsub_id, MAX_TOPIC_LOCAL_ID,
-      __func__);
+  // A late release from a removed subscriber must never clear its successor's bit.
+  const struct subscriber_info * sub_info = find_subscriber_info(wrapper, pubsub_id);
+  if (!sub_info) {
     ret = -EINVAL;
     goto unlock_all;
   }
 
-  if (!test_and_clear_bit(pubsub_id, en->referencing_subscribers)) {
+  if (!test_and_clear_bit(sub_info->reference_slot, en->referencing_subscribers)) {
     dev_warn(
       agnocast_device,
       "pubsub_id %d does not hold a reference for entry (topic_name=%s entry_id=%lld). "
@@ -1221,7 +1207,7 @@ static int is_entry_deliverable(
 
 static int receive_msg_core(
   struct topic_wrapper * wrapper, struct subscriber_info * sub_info,
-  const topic_local_id_t subscriber_id, union ioctl_receive_msg_args * ioctl_ret)
+  union ioctl_receive_msg_args * ioctl_ret)
 {
   ioctl_ret->ret_entry_num = 0;
   ioctl_ret->ret_call_again = false;
@@ -1275,7 +1261,7 @@ static int receive_msg_core(
       continue;
     }
 
-    ret = add_subscriber_reference(en, subscriber_id, false);
+    ret = add_subscriber_reference(en, sub_info, false);
     if (ret < 0) {
       return ret;
     }
@@ -1351,7 +1337,7 @@ int agnocast_ioctl_receive_msg(
     goto unlock_all;
   }
 
-  ret = receive_msg_core(wrapper, sub_info, subscriber_id, ioctl_ret);
+  ret = receive_msg_core(wrapper, sub_info, ioctl_ret);
   if (ret < 0) {
     goto unlock_all;
   }
@@ -1443,7 +1429,7 @@ int agnocast_ioctl_take_msg(
     // Claim the reference. test_and_set_bit reports -EALREADY when this subscriber already holds
     // one, which allow_same_message makes an expected outcome rather than a failure: the existing
     // reference is reused instead of a second being taken.
-    ret = add_subscriber_reference(candidate_en, subscriber_id, allow_same_message);
+    ret = add_subscriber_reference(candidate_en, sub_info, allow_same_message);
     if (ret < 0 && !(allow_same_message && ret == -EALREADY)) {
       goto unlock_all;
     }
@@ -2288,19 +2274,12 @@ int agnocast_ioctl_remove_subscriber(
     goto unlock;
   }
 
+  const unsigned int slot = sub_info->reference_slot;
   agnocast_unlink_subscriber_info(wrapper, sub_info);
 
   if (!is_parameter_service_topic(topic_name)) {
     dev_info(
       agnocast_device, "Subscriber (id=%d) removed from topic %s.\n", subscriber_id, topic_name);
-  }
-
-  if (subscriber_id < 0 || subscriber_id >= MAX_TOPIC_LOCAL_ID) {
-    dev_warn(
-      agnocast_device, "subscriber_id %d out of range [0, %d). (%s)\n", subscriber_id,
-      MAX_TOPIC_LOCAL_ID, __func__);
-    ret = -EINVAL;
-    goto unlock;
   }
 
   struct rb_root * root = &wrapper->topic->entries;
@@ -2311,7 +2290,7 @@ int agnocast_ioctl_remove_subscriber(
     node = rb_next(node);
 
     // The subscriber may not have referenced this entry, so the bit may already be 0.
-    clear_bit(subscriber_id, en->referencing_subscribers);
+    clear_bit(slot, en->referencing_subscribers);
 
     if (agnocast_is_referenced(en)) continue;
 
@@ -3927,7 +3906,8 @@ int agnocast_increment_message_entry_rc(
   }
 
   // Adding reference is allowed only for subscribers
-  if (!find_subscriber_info(wrapper, pubsub_id)) {
+  const struct subscriber_info * sub_info = find_subscriber_info(wrapper, pubsub_id);
+  if (!sub_info) {
     dev_warn(
       agnocast_device,
       "Subscriber (id=%d) not found in the topic (topic_name=%s). (increment_message_entry_rc)\n",
@@ -3936,7 +3916,7 @@ int agnocast_increment_message_entry_rc(
     goto unlock_all;
   }
 
-  ret = add_subscriber_reference(en, pubsub_id, false);
+  ret = add_subscriber_reference(en, sub_info, false);
   if (ret < 0) {
     goto unlock_all;
   }
@@ -4043,11 +4023,12 @@ int agnocast_get_entry_rc(
     return -1;
   }
 
-  if (pubsub_id < 0 || pubsub_id >= MAX_TOPIC_LOCAL_ID) {
+  if (pubsub_id < 0 || pubsub_id >= wrapper->topic->current_pubsub_id) {
     return -1;
   }
 
-  return test_bit(pubsub_id, en->referencing_subscribers) ? 1 : 0;
+  const struct subscriber_info * sub_info = find_subscriber_info(wrapper, pubsub_id);
+  return sub_info && test_bit(sub_info->reference_slot, en->referencing_subscribers);
 }
 
 int64_t agnocast_get_latest_received_entry_id(
