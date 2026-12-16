@@ -15,6 +15,11 @@ public:
   TypeErasedPublisher(
     const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos);
   ~TypeErasedPublisher();
+  TypeErasedPublisher(TypeErasedPublisher && other) noexcept
+  : topic_name_(std::move(other.topic_name_)), id_(other.id_)
+  {
+    other.id_ = -1;
+  }
   TypeErasedPublisher(const TypeErasedPublisher &) = delete;
   TypeErasedPublisher & operator=(const TypeErasedPublisher &) = delete;
 
@@ -70,7 +75,24 @@ public:
     message.reset();
   }
 
+  /// Drain unreferenced history. True means retry later with the same deleter
+  /// because readers still hold loans. Destruction abandons any pending return.
+  template <typename Deleter>
+  bool remove_and_release(Deleter && deleter)
+  {
+    while (id_ >= 0) {
+      ioctl_remove_publisher_and_release_args batch{};
+      if (!remove_publisher_batch(batch)) return false;
+      for (uint32_t i = 0; i < batch.ret_released_num; ++i) {
+        deleter(reinterpret_cast<void *>(batch.ret_released_addrs[i]));
+      }
+      if (batch.ret_pending) return true;
+    }
+    return false;
+  }
+
 private:
+  bool remove_publisher_batch(ioctl_remove_publisher_and_release_args & batch);
   /// Submit a shared address and return the kernel reclamation list.
   ioctl_publish_msg_args publish_core(uint64_t msg_virtual_address);
   std::string topic_name_;
