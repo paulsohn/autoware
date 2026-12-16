@@ -1,0 +1,39 @@
+inspecting rmw_agnocast Namespace(trace=True, separate=False, stop=PosixPath('/tmp/STOP'))
+sample 100 30316 509 500 141171
+sample 500 31068 2509 2500 417131
+sample 1000 32208 5009 5000 1016575
+sample 1500 32784 7509 7500 1217669
+sample 2000 33352 10009 10000 1421440
+/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/callback_groups.py:51: size=1293 KiB (+1222 KiB), count=10001 (+9500), average=132 B
+inspecting rmw_cyclonedds_cpp Namespace(trace=True, separate=False, stop=PosixPath('/tmp/STOP'))
+sample 100 31040 509 500 152712
+sample 500 31720 2509 2500 422518
+sample 1000 32752 5009 5000 1020410
+sample 1500 33220 7509 7500 1223716
+sample 2000 33624 10009 10000 1426749
+/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/callback_groups.py:51: size=1293 KiB (+1222 KiB), count=10001 (+9500), average=132 B
+inspecting rmw_agnocast Namespace(trace=True, separate=True, stop=PosixPath('/tmp/STOP'))
+sample 100 30224 9 0 79622
+sample 500 30488 9 0 95154
+sample 1000 30668 9 0 99317
+sample 1500 30832 9 0 100515
+sample 2000 31004 9 0 102657
+inspecting rmw_agnocast Namespace(trace=False, separate=False, stop=PosixPath('/tmp/STOP'))
+sample 100 30148 509 500 0
+sample 500 30532 2509 2500 0
+sample 1000 31400 5009 5000 0
+sample 1500 31648 7509 7500 0
+sample 2000 32008 10009 10000 0
+inspecting rmw_cyclonedds_cpp Namespace(trace=False, separate=False, stop=PosixPath('/tmp/STOP'))
+sample 100 30864 509 500 0
+sample 500 31188 2509 2500 0
+sample 1000 31956 5009 5000 0
+sample 1500 32160 7509 7500 0
+sample 2000 32360 10009 10000 0
+inspecting rmw_agnocast Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'))
+sample 100 30120 9 0 0
+sample 500 30212 9 0 0
+sample 1000 30384 9 0 0
+sample 1500 30552 9 0 0
+sample 2000 30724 9 0 0
+GUEST RESULT 0

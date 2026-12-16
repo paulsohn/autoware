@@ -1,0 +1,45 @@
+inspecting rmw_agnocast Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'))
+sample 100 30116 9 0 0
+sample 500 30212 9 0 0
+sample 1000 30384 9 0 0
+sample 1500 30556 9 0 0
+sample 2000 30720 9 0 0
+sample 2500 30892 9 0 0
+sample 3000 31060 9 0 0
+sample 3500 31224 9 0 0
+sample 4000 31388 9 0 0
+sample 4500 31556 9 0 0
+sample 5000 31716 9 0 0
+sample 5500 31884 9 0 0
+sample 6000 32048 9 0 0
+sample 6500 32212 9 0 0
+sample 7000 32376 9 0 0
+sample 7500 32540 9 0 0
+sample 8000 32704 9 0 0
+sample 8500 32868 9 0 0
+sample 9000 33032 9 0 0
+sample 9500 33196 9 0 0
+sample 10000 33360 9 0 0
+inspecting rmw_cyclonedds_cpp Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'))
+sample 100 30768 9 0 0
+sample 500 30832 9 0 0
+sample 1000 30896 9 0 0
+sample 1500 30928 9 0 0
+sample 2000 30968 9 0 0
+sample 2500 30992 9 0 0
+sample 3000 31032 9 0 0
+sample 3500 31056 9 0 0
+sample 4000 31088 9 0 0
+sample 4500 31116 9 0 0
+sample 5000 31144 9 0 0
+sample 5500 31172 9 0 0
+sample 6000 31196 9 0 0
+sample 6500 31220 9 0 0
+sample 7000 31252 9 0 0
+sample 7500 31280 9 0 0
+sample 8000 31300 9 0 0
+sample 8500 31328 9 0 0
+sample 9000 31356 9 0 0
+sample 9500 31384 9 0 0
+sample 10000 31408 9 0 0
+GUEST RESULT 0

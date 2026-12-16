@@ -10821,3 +10821,14 @@ qualified sources to the clean build inputs. No implementation change
 beyond the previously tested standalone deployment branch. Historical
 timings belong to their original revisions and drivers. This is an
 evaluation candidate, with endurance qualification pending.
+
+### Pilot.1 standalone endurance rehearsal
+
+[Run instructions, controls and raw events](../rmw-agnocast/standalone/workload-results/pilot-1-endurance/README.md)
+cover the 900-second KVM run using standalone harness c689e1c and the
+matching patched guest stack. All 17,824 messages and 15 rounds passed.
+An independent interruption drained 114 messages. Neither run qualifies
+eight-hour memory stability. Endpoint churn added 8,436 KiB anonymous RSS.
+Scoped callback groups eliminated expired weak references seen on both
+RMWs but left greater growth on the pilot. Reproduce that residual without
+rclpy before extending duration. No pilot source or tag changed.

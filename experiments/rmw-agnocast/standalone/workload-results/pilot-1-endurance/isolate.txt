@@ -1,0 +1,50 @@
+inspecting rmw_agnocast Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'), count=5000, interval=0.001, only='reader')
+sample 100 30096 9 0 0
+sample 500 30180 9 0 0
+sample 1000 30356 9 0 0
+sample 1500 30532 9 0 0
+sample 2000 30708 9 0 0
+sample 2500 30880 9 0 0
+sample 3000 31052 9 0 0
+sample 3500 31224 9 0 0
+sample 4000 31400 9 0 0
+sample 4500 31572 9 0 0
+sample 5000 31744 9 0 0
+inspecting rmw_agnocast Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'), count=5000, interval=0.001, only='writer')
+sample 100 30112 9 0 0
+sample 500 30204 9 0 0
+sample 1000 30380 9 0 0
+sample 1500 30552 9 0 0
+sample 2000 30728 9 0 0
+sample 2500 30900 9 0 0
+sample 3000 31072 9 0 0
+sample 3500 31244 9 0 0
+sample 4000 31416 9 0 0
+sample 4500 31592 9 0 0
+sample 5000 31764 9 0 0
+inspecting rmw_agnocast Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'), count=5000, interval=0.001, only='empty')
+sample 100 30124 9 0 0
+sample 500 30208 9 0 0
+sample 1000 30376 9 0 0
+sample 1500 30544 9 0 0
+sample 2000 30708 9 0 0
+sample 2500 30876 9 0 0
+sample 3000 31040 9 0 0
+sample 3500 31204 9 0 0
+sample 4000 31372 9 0 0
+sample 4500 31536 9 0 0
+sample 5000 31700 9 0 0
+poll
+inspecting rmw_agnocast Namespace(trace=False, separate=True, stop=PosixPath('/tmp/STOP'), count=5000, interval=0.001, only=None)
+sample 100 30124 9 0 0
+sample 500 30212 9 0 0
+sample 1000 30388 9 0 0
+sample 1500 30556 9 0 0
+sample 2000 30720 9 0 0
+sample 2500 30884 9 0 0
+sample 3000 31048 9 0 0
+sample 3500 31216 9 0 0
+sample 4000 31380 9 0 0
+sample 4500 31548 9 0 0
+sample 5000 31712 9 0 0
+GUEST RESULT 0
