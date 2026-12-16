@@ -1,6 +1,6 @@
 # rmw_agnocast
 
-A ROS 2 Lyrical middleware for same-host communication using Agnocast shared memory. Ordinary ROS applications select it with `RMW_IMPLEMENTATION=rmw_agnocast`. The native host needs the released Agnocast 2.4.1 kernel module and heap hook. An optional gateway connects selected topics to a Cyclone DDS or Zenoh network.
+A ROS 2 Lyrical middleware for same-host communication using Agnocast shared memory. Ordinary ROS applications select it with `RMW_IMPLEMENTATION=rmw_agnocast`. Use the released Agnocast 2.4.1 heap hook and the patched kernel module in this checkout. The stock driver supports short compatibility tests but can retain publisher history until process exit. An optional gateway connects selected topics to a Cyclone DDS or Zenoh network.
 
 [Build the overlay, run the examples, record locally, and configure a gateway](TUTORIAL.md).
 
@@ -10,7 +10,7 @@ A ROS 2 Lyrical middleware for same-host communication using Agnocast shared mem
 |---|---|
 | `src/rcl` | Patched [ros2/rcl Lyrical 10.4.6](https://github.com/ros2/rcl/tree/3266126f461b1f6774769d632f75248b4cd50179/rcl). A per-node lock protects type registrations and type-description responses. |
 | `src/rclcpp` | Patched rclcpp package from [ros2/rclcpp 32.0.3](https://github.com/ros2/rclcpp/tree/9a1e199abeea7ac07363d5c890bdf9078d2d3b3d/rclcpp), including shared ownership for retained subscription loans. |
-| `agnocast_heaphook/`, `agnocast_kmod/` | Host runtime sources from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846). These sit outside the colcon overlay. |
+| `agnocast_heaphook/`, `agnocast_kmod/` | Host runtime sources from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846). The kernel module includes local patches for publisher history reclamation. Both host components sit outside the colcon overlay. |
 | `src/agnocastlib` | IPC transport derived from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846), including the Lyrical and standalone middleware changes. |
 | `src/agnocast_buffer` | Optional read-only access to shared ROS Buffer payloads for C++ subscribers. |
 | `src/rmw_agnocast` | Native RMW implementation. |
