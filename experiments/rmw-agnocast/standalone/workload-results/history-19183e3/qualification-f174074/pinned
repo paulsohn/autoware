@@ -1,0 +1,9 @@
+set -eu
+cd ~/workspace/autoware-buffer-clean
+source build/early/generic/final-19183e3/host.sh
+u=$g/qual-f174074
+export PATH_BENCH_READER_CPU=4 PATH_BENCH_WRITER_CPU=5
+sed 's/round in 1 2/round in 7 8 9 10/
+ /^ arms=/c\ arms=(candidate base); if [[ $round == 8 || $round == 9 ]];then arms=(base candidate);fi
+ s/for hz in 10 50/for hz in 50/' "$u/paths.sh" > "$u/pinned.sh"
+bash "$u/pinned.sh"

@@ -1,0 +1,16 @@
+set -eu
+p=$(dirname "$(realpath "$0")")
+h=/tmp/rmw-life
+mkdir -p "$p/driver-data"
+i=0
+for order in 'stockvm deploy-vm' 'deploy-vm stockvm' 'deploy-vm stockvm' 'stockvm deploy-vm';do
+ i=$((i+1))
+ for vm in $order;do
+  file=$p/driver-data/$i-$vm.txt
+  log=$h/stage3-$i-$vm.log
+  bash experiments/buffer/run-limited.sh bash "$h/$vm" "$p/../driver-review/run" >"$log" 2>&1
+  grep -q '^END 0' "$log" && test "$(grep -c 'DATA ' "$log")" = 6 || { tail "$log"; exit 1; }
+  sed -nE 's/^.*DATA /DATA /;s/\r$//; /^(DATA |END |Minimum )/p' "$log" >"$file"
+  echo "$i $vm"
+ done
+done

@@ -1,0 +1,8 @@
+DATA loop1 n=30000 cpu=2594 publish=601,661 acquire=1413,1543 release=361,390 delivery=2034,2404
+DATA source1 n=1500 cpu=9400 publish=2685,5310
+DATA sink1 n=1500 cpu=8961 release=511,781 delivery=13685,22523
+DATA loop4 n=30000 cpu=8120 publish=712,741 acquire=1373,1423 release=341,361 delivery=5651,7534
+DATA source4 n=1500 cpu=10847 publish=3476,6302
+DATA sink4 n=1500 cpu=17799 release=401,742 delivery=19396,37260
+END 0
+Minimum host MemAvailable: 10933 MiB

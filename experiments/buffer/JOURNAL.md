@@ -10705,3 +10705,25 @@ Use stock for compatibility checks only. Require the matching driver for
 the tested long-lived teardown guarantees. The laptop's module stayed
 stock. Neither performance qualification nor production promotion was
 part of this step.
+
+### Qualify publisher history latency and CPU across stock and matched drivers
+
+Compare production 63b5ad9 with f17407482 and native Agnocast using
+the [stage 3 scripts and measurements](../rmw-agnocast/standalone/workload-results/history-19183e3/qualification-f174074/README.md).
+The linked method records the exact serial Docker and KVM commands,
+Release overlays and reproduction prerequisites. Leave host 2.4.1 in
+place. Minimum observed available memory was 10,671 MiB.
+
+All 17 guest boots passed. The matched stack reclaimed all measured
+history after churn versus 67,286,016 live bytes on either stock arm.
+The host completed 32 Path, six crop and 12 synchronization runs.
+Twelve of 13 road launches passed the full 285-frame check. Preserve
+the failed fine candidate attempt. Reconstructing both MCAP payloads
+showed adjacent groups exchanged left inputs after a source stall.
+A repeat passed unchanged. The stall cause remains open.
+
+Road and synchronization met the native latency milestone on stock.
+Unpinned Path at 50 Hz cost 10 µs more at median than production.
+Fixing CPU placement narrowed that difference mostly by slowing the
+baseline. Keep the Path gap, synchronization CPU variability and
+full-stack Universe validation open. No production change.

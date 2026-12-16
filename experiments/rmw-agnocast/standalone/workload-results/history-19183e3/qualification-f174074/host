@@ -1,0 +1,27 @@
+set -eu
+cd ~/workspace/autoware-buffer-clean
+source build/early/generic/final-19183e3/host.sh
+u=$g/qual-f174074
+for case in "$@"; do
+ if [[ $case == paths ]]; then bash "$u/paths.sh";continue;fi
+ for round in 1 2;do
+ order="base candidate native"
+ if [[ $round == 2 ]];then order="native candidate base";fi
+ for arm in $order;do
+  while (( $(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)<6500 ));do sleep 4;done
+  export BENCH_VARIANT=$arm
+  mode=cpp
+  if [[ $arm == native ]];then mode=native;fi
+  tag=$arm$round
+  echo "$(date -Iseconds) $case $tag"
+  case "$case" in
+   nominal|double) log=$u/sync/$tag-$case.log
+    bash "$u/sync.sh" "$mode" "$case" >"$log" 2>&1 || { tail -14 "$log"; exit 1; };;
+   fine|coarse) bash "$u/road.sh" "$mode-$case-$tag";;
+   straight) log=$u/crop/$tag.log
+    if [[ -s "$u/crop/view-straight-50-$tag-resources.csv" ]];then continue;fi
+    BENCH_DETAIL=view bash "$u/view.sh" "$mode" straight 50 "$tag" >"$log" 2>&1 || { tail -14 "$log";exit 1; };;
+  esac
+ done
+ done
+done

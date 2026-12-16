@@ -1,0 +1,7 @@
+set -eu
+p=$(dirname "$(realpath "$0")")
+cd ~/workspace/autoware-buffer-clean
+source build/early/generic/final-19183e3/host.sh
+u=$g/qual-f174074
+cp "$p/mixed.py" "$u/"
+bash build/early/runtime.sh python3 "$u/mixed.py" "$u/cpp-fine-candidate2"

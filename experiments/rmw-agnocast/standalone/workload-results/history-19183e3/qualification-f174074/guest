@@ -1,0 +1,31 @@
+set -eu
+p=$(dirname "$(realpath "$0")")
+h=/tmp/rmw-life
+g=$HOME/workspace/autoware-buffer-clean/build/early/generic
+x=$g/life-19183e3
+guard=experiments/buffer/run-limited.sh
+base=$g/rcl-cache/standalone/install
+cp "$p/life.cpp" "$p/../probe/snapshot.hpp" "$x/cleanup/"
+if ! grep -q '^add_executable(life ' "$x/cleanup/CMakeLists.txt";then
+ sed -n '/^add_executable(check /,/^install(TARGETS check /p' "$x/cleanup/CMakeLists.txt" |sed 's/check/life/g' > "$h/life.cmake"
+ cat "$h/life.cmake" >> "$x/cleanup/CMakeLists.txt"
+fi
+bash "$guard" bash "$h/cleanup-build"
+cp "$x/cleanupinstall/loan_reliability/bin/life" "$h/guest/overlay/"
+cmp "$h/guest/overlay/librcl.so" "$base/rcl/lib/librcl.so"
+sed '/^cp stock-module/a cp -L ~/workspace/autoware-buffer-clean/build/early/generic/rcl-cache/standalone/install/{rmw_agnocast/lib/librmw_agnocast.so,agnocastlib/lib/libagnocast.so} "$r/lib/"' "$h/stockvm" > "$h/baseline-vm"
+i=0
+for order in 'baseline-vm stockvm deploy-vm' 'deploy-vm baseline-vm stockvm' 'stockvm deploy-vm baseline-vm';do
+ i=$((i+1))
+ for vm in $order;do
+  log=$h/life-$i-$vm.log
+  echo "$i $vm"
+  bash "$guard" bash "$h/$vm" "$p/life" >"$log" 2>&1
+  prefix=$x/testinstall
+  if [[ $vm == baseline-vm ]];then prefix=$base;fi
+  cmp "$h/guest/lib/librmw_agnocast.so" "$prefix/rmw_agnocast/lib/librmw_agnocast.so"
+  cmp "$h/guest/lib/libagnocast.so" "$prefix/agnocastlib/lib/libagnocast.so"
+  grep -q '^END 0' "$log" && test "$(grep -c '^LIFE ' "$log")" = 3 || { tail -18 "$log"; exit 1; }
+  sed -nE 's/\r$//; /^(STREAM |LIFE |sample |END |Minimum )/p' "$log" > "$p/driver-data/life-$i-$vm.txt"
+ done
+done

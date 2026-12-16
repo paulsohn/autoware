@@ -1,0 +1,6 @@
+set -e
+export LD_LIBRARY_PATH=/overlay:/lib
+timeout 30 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/life
+for bytes in 8 524288;do
+ timeout 30 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/life "$bytes"
+done

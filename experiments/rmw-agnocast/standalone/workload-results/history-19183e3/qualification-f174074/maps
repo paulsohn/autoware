@@ -1,0 +1,16 @@
+set -eu
+cd ~/workspace/autoware-buffer-clean
+u=build/early/generic/qual-f174074
+for grid in fine coarse;do
+ for tag in cpp-base1 cpp-candidate1 native-native1 native-native2 cpp-candidate2 cpp-base2; do
+  f=$u/${tag%-*}-$grid-${tag#*-}
+  for i in {1..120};do
+    if [[ -e $f.log && -s $u/cid ]];then
+      docker --context default exec "$(cat "$u/cid")" bash -c "grep -hsE '/libuniverse_|/librmw_agnocast[.]so|/libagnocast[.]so|/librcl(cpp)?[.]so' /proc/[0-9]*/maps" 2>/dev/null | awk '!a[$5]++{print $5,$6}' > "$f.maps" || :
+      if grep -q 'libuniverse_crop.so' "$f.maps" && grep -q 'libuniverse_sync.so' "$f.maps";then echo "$f";break;fi
+    fi
+    if [[ -e $f.check ]];then break;fi
+    sleep 1
+  done
+ done
+done

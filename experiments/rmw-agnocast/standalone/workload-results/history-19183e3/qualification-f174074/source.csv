@@ -1,0 +1,14 @@
+run,sent,checked,max_late_ms,max_prep_ms,max_publish_ms,min_gap_ms
+cpp-coarse-base1,285,1,0.0835,2.9801,2.2588,64.5877
+cpp-coarse-base2,285,1,0.0765,9.6364,2.127,64.5626
+cpp-coarse-candidate1,285,1,0.6039,5.7306,2.1713,64.7716
+cpp-coarse-candidate2,285,1,0.4412,12.1499,2.0845,65.3066
+cpp-fine-base1,285,1,0.0767,9.9241,1.9758,62.8512
+cpp-fine-base2,285,1,0.5932,8.0722,2.0497,64.5406
+cpp-fine-candidate1,285,1,0.7709,1.9333,2.3311,64.5267
+cpp-fine-candidate2,164,0,269.4001,229.3197,3.1926,0.3836
+cpp-fine-candidate3,285,1,0.0791,13.341,1.9086,63.4491
+native-coarse-native1,285,1,0.2367,13.0013,2.1998,63.1058
+native-coarse-native2,285,1,0.077,9.3396,2.1076,64.6228
+native-fine-native1,285,1,0.0762,7.827,2.3067,64.8524
+native-fine-native2,285,1,0.0755,16.4969,2.0917,64.3019

@@ -1,0 +1,19 @@
+set -eu
+p=$(realpath "$(dirname "$0")")
+cd ~/workspace/autoware-buffer-clean/build/early/generic
+u=qual-f174074
+mkdir -p -m775 "$u"/{crop,sync,paths}
+cp "$p/env.sh" "$u/"
+echo 'source build/early/a2/environment.sh
+source build/early/generic/qual-f174074/env.sh' > "$u/road-env.sh"
+for file in sync.sh road.sh road-runtime.sh view.sh view-runtime.sh run_detail.py plain.py;do
+ sed '/fixed\.so/d;s/final-19183e3/qual-f174074/g' final-19183e3/"$file" > "$u/$file"
+done
+sed 's/final-19183e3/qual-f174074/g
+/^ arms=/c\ arms=(base candidate native); if [[ $round == 2 ]];then arms=(native candidate base); fi
+/for arm in/a\  export BENCH_VARIANT=$arm
+s/== \[ed\]\*/!= native/
+/dpoll|epoll|e)/,/hook="\$AGNOCAST_HOOK"/c\   base|candidate)\n    source build/early/generic/qual-f174074/env.sh\n    hook="$AGNOCAST_HOOK"
+s/|| tail -9 "$prefix.log"/|| { tail -12 "$prefix.log"; exit 1; }/' final-19183e3/paths.sh > "$u/paths.sh"
+sed -i '/^bash "\$f\/view-runtime.sh"/i runtime=view-runtime.sh; if [[ $1 == native ]];then runtime=road-runtime.sh;fi
+s/^bash "\$f\/view-runtime.sh"/bash "$f\/$runtime"/' "$u/view.sh"

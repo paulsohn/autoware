@@ -1,0 +1,13 @@
+case,arm,trial,views,copies,p50_ms,p95_ms,cpu_s
+double,base,1,60,0,2.6924,9.7749,1.349
+nominal,base,1,60,0,2.3764,9.8748,1.341
+double,base,2,60,0,2.6677,9.3005,1.323
+nominal,base,2,60,0,2.6636,10.0151,1.378
+double,candidate,1,60,0,2.7136,11.5539,1.923
+nominal,candidate,1,60,0,2.4409,9.1802,1.304
+double,candidate,2,60,0,2.804,9.6533,1.352
+nominal,candidate,2,60,0,2.8759,11.2115,1.816
+double,native,1,60,0,2.6491,10.7424,2.639
+nominal,native,1,60,0,2.4617,11.3286,2.103
+double,native,2,60,0,2.6029,10.1985,2.171
+nominal,native,2,60,0,3.7788,12.1129,2.195

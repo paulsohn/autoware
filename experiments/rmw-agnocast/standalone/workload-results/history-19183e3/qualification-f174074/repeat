@@ -1,0 +1,8 @@
+set -eu
+cd ~/workspace/autoware-buffer-clean
+source build/early/generic/final-19183e3/host.sh
+u=$g/qual-f174074
+sed 's/round in 1 2/round in 3 4 5 6/
+ /^ arms=/c\ arms=(candidate base); if [[ $round == 4 || $round == 5 ]];then arms=(base candidate);fi
+ /for hz in/a\ if [[ $hz == 10 && $round -gt 4 ]];then continue;fi' "$u/paths.sh" > "$u/repeat.sh"
+bash "$u/repeat.sh"

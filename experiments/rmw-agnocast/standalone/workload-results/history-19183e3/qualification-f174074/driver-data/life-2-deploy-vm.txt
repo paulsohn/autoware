@@ -1,0 +1,10 @@
+sample 93 after 0 0 0 17179869120 8589934560 16384 0 16384
+LIFE bytes=0 n=1000 cpu=48297 used=0 live=0 create=25959,49433 publish=20,31 close=9928,16662
+sample 93 after 8 0 0 17179869120 8589934560 16384 0 16384
+LIFE bytes=8 n=1000 cpu=40069 used=0 live=0 create=23253,32972 publish=892,1172 close=8926,11061
+sample 93 after 262144 0 0 17179869120 8589934560 278528 262144 8192
+LIFE bytes=262144 n=256 cpu=72073 used=0 live=0 create=38943,54953 publish=8265,9708 close=13836,18345
+STREAM bytes=8 n=5000 cpu=7441 mean=6030 delivery=5811,6362
+STREAM bytes=524288 n=512 cpu=32066 mean=29349 delivery=29836,34415
+END 0
+Minimum host MemAvailable: 11556 MiB
