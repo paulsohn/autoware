@@ -1,0 +1,6 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in ordinary pending persistent recover create;do
+ echo START "$mode"
+ timeout -k 1 6 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/startup "$mode"
+ echo RESULT "$mode" "$?"
+done

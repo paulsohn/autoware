@@ -1,0 +1,125 @@
+--- unload.cpp
++++ startup.cpp
+@@ -8,6 +8,22 @@
+ #include <dlfcn.h>
+ #include <iostream>
+ #include <thread>
++#include <atomic>
++#include <sys/mman.h>
++#include <vector>
++static thread_local pthread_t latest;
++static std::atomic<bool> deny{};
++static std::atomic<int> attempts{}, denied{};
++extern "C" int pthread_create(pthread_t * t, const pthread_attr_t * a,
++  void * (*entry)(void *), void * arg) noexcept
++{
++  static auto real = reinterpret_cast<decltype(&pthread_create)>(dlsym(RTLD_NEXT, "pthread_create"));
++  ++attempts;
++  if (deny.load()) { ++denied; return EAGAIN; }
++  const int rc = real(t, a, entry, arg);
++  if (!rc) latest = *t;
++  return rc;
++}
+ using namespace std::chrono_literals;
+ using Message = std_msgs::msg::UInt64;
+ using Members = rosidl_typesupport_introspection_cpp::MessageMembers;
+@@ -49,8 +65,68 @@
+     }
+     auto qos=rmw_qos_profile_default; qos.depth=1;
+     rmw_publisher_options_t opts{};
++    attempts=0;
++    if (mode=="exhaust") {
++      agnocast::IpcSubscription anchor("/anchor","/_rmw_agnocast/v4/d87/pin/std_msgs/msg/UInt64/r/v",qos,false);
++      deny=true;
++      for(int n=0;n<1025;++n) {
++        if(API(rmw_create_publisher)(owner,&ts,"/pin",&qos,&opts)) return 23;
++        if(!rmw_error_is_set() || denied.load()!=n+1) return 24;
++        rmw_reset_error();
++      }
++      std::cout<<"rejected="<<denied.load()<<std::endl;
++    }
++    deny=mode=="create";
+     auto * pub=API(rmw_create_publisher)(owner,&ts,"/pin",&qos,&opts);
++    deny=false;
++    if (mode=="create") {
++      std::cout<<"first_created="<<bool(pub)<<" denied="<<denied.load()<<std::endl;
++      if (pub || !denied || !rmw_error_is_set()) return 21;
++      std::cout<<"creation_error="<<rmw_get_error_string().str<<std::endl;
++      rmw_reset_error();
++      pub=API(rmw_create_publisher)(owner,&ts,"/pin",&qos,&opts);
++    }
++    std::cout<<"creation_attempts="<<attempts.load()<<std::endl;
+     if(!pub) throw std::runtime_error(rmw_get_error_string().str);
++    if (mode=="idle") {
++      if (attempts.load()!=1) return 30;
++      pthread_attr_t attr;
++      void * stack{};
++      size_t bytes{};
++      clockid_t id;
++      if (pthread_getattr_np(latest, &attr) || pthread_attr_getstack(&attr, &stack, &bytes) ||
++          pthread_getcpuclockid(latest, &id)) return 31;
++      pthread_attr_destroy(&attr);
++      std::this_thread::sleep_for(100ms);
++      timespec before{}, after{};
++      if (clock_gettime(id,&before)) return 32;
++      std::this_thread::sleep_for(1s);
++      if (clock_gettime(id,&after)) return 33;
++      const long page = sysconf(_SC_PAGESIZE);
++      std::vector<unsigned char> vec((bytes + page - 1) / page);
++      if (mincore(stack,bytes,vec.data())) return 34;
++      size_t resident=0;
++      for (auto bit : vec) if (bit & 1) resident += page;
++      std::cout<<"reserved="<<bytes<<" resident="<<resident<<" idle_cpu_ns="
++               <<(after.tv_sec-before.tv_sec)*1000000000L+after.tv_nsec-before.tv_nsec<<std::endl;
++    }
++    if(mode=="quick") {
++      if(API(rmw_destroy_publisher)(owner,pub)) return 25;
++      dlclose(module);
++      if(API(rmw_destroy_node)(owner) || API(rmw_shutdown)(&ctx) || API(rmw_context_fini)(&ctx)) return 26;
++      if(dlclose(impl) || dlopen(library,RTLD_NOW|RTLD_NOLOAD) || loaded()) return 27;
++      return 0;
++    }
++    if(mode=="many") {
++      attempts=0;
++      deny=true;
++      for (int n=0; n<256; ++n) {
++        auto * extra=API(rmw_create_publisher)(owner,&ts,"/pin",&qos,&opts);
++        if (!extra || API(rmw_destroy_publisher)(owner,extra)) return 28;
++      }
++      std::cout<<"additional=256 starts="<<attempts.load()<<std::endl;
++      if(attempts.load()) return 29;
++    }
+     agnocast::IpcSubscription sub("/reader","/_rmw_agnocast/v4/d87/pin/std_msgs/msg/UInt64/r/v",qos,false);
+     Message msg;
+     msg.data=123;
+@@ -59,7 +135,10 @@
+     sub.receive([&](auto loan){view=std::move(loan);});
+     if(!view.get()) throw std::runtime_error("no view");
+     if(mode=="ordinary") view.reset();
++    deny=mode=="persistent" || mode=="recover" || mode=="ordinary";
++    attempts=0;
+     if(API(rmw_destroy_publisher)(owner,pub)) return 14;
++    std::cout<<"close_attempts="<<attempts.load()<<std::endl;
+     dlclose(module);
+     if(API(rmw_destroy_node)(owner) || API(rmw_shutdown)(&ctx) || API(rmw_context_fini)(&ctx)) return 15;
+     auto unload=[&] {
+@@ -70,7 +149,9 @@
+       if(still) dlclose(still);
+       if(bool(still) != (mode!="ordinary")) throw std::runtime_error("unexpected RMW residency");
+     };
+-    if(mode=="pending") unload();
++    if(mode=="pending" || mode=="persistent" || mode=="recover") unload();
++    if(mode=="recover") deny=false;
++    if(view.get() && (!loaded() || __atomic_load_n(&calls,__ATOMIC_SEQ_CST))) return 22;
+     if(view.get() && static_cast<const Message *>(view.get())->data!=123) return 16;
+     view.reset();
+     if(mode=="race") unload();
+@@ -78,7 +159,7 @@
+       if(__atomic_load_n(&calls,__ATOMIC_SEQ_CST) && !loaded()) break;
+       std::this_thread::sleep_for(5ms);
+     }
+-    if(mode=="drained" || mode=="ordinary") unload();
++    if(mode=="idle" || mode=="drained" || mode=="ordinary" || mode=="create" || mode=="many" || mode=="exhaust") unload();
+     std::cout<<mode<<" finalizations="<<__atomic_load_n(&calls,__ATOMIC_SEQ_CST)<<" loaded="<<loaded()<<std::endl;
+     if(__atomic_load_n(&calls,__ATOMIC_SEQ_CST)!=1 || loaded()) return 3;
+   }

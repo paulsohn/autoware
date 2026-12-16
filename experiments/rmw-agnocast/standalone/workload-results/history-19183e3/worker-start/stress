@@ -1,0 +1,13 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in exhaust many idle idle idle;do
+ timeout -k 1 20 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/startup "$mode"
+ echo RESULT "$mode" "$?"
+done
+for i in $(seq 1 50);do
+ timeout -k 1 5 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/startup quick || exit 1
+done
+echo PASS quick 50
+for mode in initial worker;do
+ timeout -k 1 6 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/fault "$mode"
+ echo RESULT "$mode" "$?"
+done

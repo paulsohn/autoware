@@ -10656,3 +10656,20 @@ replacements, 16 lifetime cases, 25 contracts and four recovery scenarios.
 No host driver or production change. Verified and pushed the counterpart
 to paulsohn/agnocast fix/reclaim-publisher-history at ee75036e. This fixes
 the proposed ioctl on that branch. AWF main c6eef4de lacks the ioctl.
+
+### Reserve one history worker before the first writer becomes usable
+
+The [startup controls](../rmw-agnocast/standalone/workload-results/history-19183e3/worker-start/README.md)
+showed that denying both lazy starts left an unserviced queue even after
+resources recovered. Start a sleeping worker during first writer creation
+and retain lazy RMW pinning. After 1,025 forced failures a retry succeeded.
+Another 256 publishers needed no additional thread. All 50 immediate
+unloads and both post-close exhaustion checks passed. Three one-second
+idle checks showed 16 KiB resident in an 8 MiB stack and zero measured
+thread CPU time. Budget one thread even on legacy modules.
+
+Stock host and patched guest passed 25 contracts and four recovery checks
+each. The guest also passed 16 lifetime cases, six crash replacements,
+three owner cases, six finalizer cases, 13 loader cases and five normal
+process exits. Keep the change experimental until the deployment driver
+and supported cleanup guarantee are decided. No hot-path timing rerun.

@@ -1,0 +1,38 @@
+497156 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+START ordinary
+creation_attempts=0
+close_attempts=0
+closing RMW
+rmw_loaded=0
+ordinary finalizations=1 loaded=0
+RESULT ordinary 0
+START pending
+creation_attempts=0
+close_attempts=1
+closing RMW
+rmw_loaded=1
+pending finalizations=1 loaded=0
+RESULT pending 0
+START persistent
+creation_attempts=0
+[ERROR] [1797406099.332314992] [rmw_agnocast]: History worker start failed (11). Cleanup queued until next deferred return.
+close_attempts=2
+closing RMW
+rmw_loaded=1
+persistent finalizations=0 loaded=1
+RESULT persistent 3
+START recover
+creation_attempts=0
+[ERROR] [1797406100.359586979] [rmw_agnocast]: History worker start failed (11). Cleanup queued until next deferred return.
+close_attempts=2
+closing RMW
+rmw_loaded=1
+recover finalizations=0 loaded=1
+RESULT recover 3
+START create
+first_created=1 denied=0
+RESULT create 21
+END 0
+[    3.074881] reboot: Power down
+Minimum host MemAvailable: 10632 MiB

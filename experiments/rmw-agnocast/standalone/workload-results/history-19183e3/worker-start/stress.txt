@@ -1,0 +1,101 @@
+497157 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+rejected=1025
+creation_attempts=1026
+close_attempts=0
+closing RMW
+rmw_loaded=1
+exhaust finalizations=1 loaded=0
+RESULT exhaust 0
+creation_attempts=1
+additional=256 starts=0
+close_attempts=0
+closing RMW
+rmw_loaded=1
+many finalizations=1 loaded=0
+RESULT many 0
+creation_attempts=1
+reserved=8388608 resident=16384 idle_cpu_ns=0
+close_attempts=0
+closing RMW
+rmw_loaded=1
+idle finalizations=1 loaded=0
+RESULT idle 0
+creation_attempts=1
+reserved=8388608 resident=16384 idle_cpu_ns=0
+close_attempts=0
+closing RMW
+rmw_loaded=1
+idle finalizations=1 loaded=0
+RESULT idle 0
+creation_attempts=1
+reserved=8388608 resident=16384 idle_cpu_ns=0
+close_attempts=0
+closing RMW
+rmw_loaded=1
+idle finalizations=1 loaded=0
+RESULT idle 0
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+creation_attempts=1
+PASS quick 50
+injected=1
+allocations refused=0
+held loaded=1 calls=0 value=123
+initial finalizations=1 loaded=0
+RESULT initial 0
+injected=1
+allocations refused=0
+held loaded=1 calls=0 value=123
+worker finalizations=1 loaded=0
+RESULT worker 0
+END 0
+[    4.774104] reboot: Power down
+Minimum host MemAvailable: 11014 MiB

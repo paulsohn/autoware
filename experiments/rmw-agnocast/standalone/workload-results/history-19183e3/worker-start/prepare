@@ -1,0 +1,8 @@
+set -eu
+here=$(dirname "$(realpath "$0")")
+x=$1
+cd "$x/cleanup"
+patch -s -o startup.cpp "$here/../cleanup-review/cleanup/unload.cpp" <"$here/startup.patch"
+if ! grep -q 'add_executable(startup ' CMakeLists.txt;then
+ sed -n '/^add_executable(direct /,/^install(TARGETS direct /p' CMakeLists.txt|sed 's/direct/startup/g;s/unload.cpp/startup.cpp/g' >>CMakeLists.txt
+fi
