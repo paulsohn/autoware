@@ -1,0 +1,6 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in control thread thread_pressure initial worker retry; do
+ echo START "$mode"
+ timeout 10 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/fault "$mode"
+ echo RESULT "$mode" "$?"
+done

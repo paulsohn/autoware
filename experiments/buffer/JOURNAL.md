@@ -10623,3 +10623,20 @@ experiment build. No host kernel module was replaced.
   Prior controlled Rolling shutdown trials returned early 5/5 before and
   0/5 after. Timer removal passed on rerun. The transient-local EventsExecutor
   control failed on both libraries. No ROS tests were rerun for this documentation.
+
+### Preserve deferred work across transient startup and return failures
+
+The [fault fixture](../rmw-agnocast/standalone/workload-results/history-19183e3/return-errors/README.md)
+caught a lost finalizer module in five injected cases on c396d7645. The held
+value was intact and no destructor had run. Queue the reserved item before
+starting the worker. Retry EAGAIN once, then retain the queue for the next
+deferred writer. Retry EINTR on the experimental return ioctl. Both changes
+are specific to this experiment relative to AWF main c6eef4de.
+
+With the guest driver at 1db3731d0, all six fault controls, six finalizer
+checks, eight direct loader cases, five process exits and 16 lifetime cases
+passed. Both guest and stock 2.4.1 host passed 25 contracts and four recovery
+scenarios in the Lyrical Release overlay. No timing run. Repeated startup
+failure with no later deferred writer can still delay cleanup until process
+exit. EINTR was synthetic. A failed result copy after kernel removal remains
+unresolved and cannot safely be treated like an interrupted call.

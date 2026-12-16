@@ -1,0 +1,54 @@
+497000 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..START control
+injected=0
+allocations refused=0
+held loaded=1 calls=0 value=123
+control finalizations=1 loaded=0
+RESULT control 0
+START thread
+[ERROR] [1797404613.337465078] [rmw_agnocast]: Cannot defer payload cleanup: start history cleanup: Resource temporarily unavailable
+injected=1
+allocations refused=0
+held loaded=0 calls=0 value=123
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT thread 134
+START thread_pressure
+[ERROR] [1797404613.412792148] [rmw_agnocast]: Cannot defer payload cleanup: std::bad_alloc
+injected=1
+allocations refused=1
+held loaded=0 calls=0 value=123
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT thread_pressure 134
+START initial
+injected=1
+allocations refused=0
+held loaded=0 calls=0 value=123
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT initial 134
+START worker
+injected=1
+allocations refused=0
+held loaded=0 calls=0 value=123
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT worker 134
+START retry
+[ERROR] [1797404613.634565104] [rmw_agnocast]: Cannot defer payload cleanup: start history cleanup: Resource temporarily unavailable
+injected=1
+allocations refused=0
+held loaded=0 calls=0 value=123
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  early finalization
+Aborted
+RESULT retry 134
+END 0
+[    1.538101] reboot: Power down
+Minimum host MemAvailable: 10525 MiB

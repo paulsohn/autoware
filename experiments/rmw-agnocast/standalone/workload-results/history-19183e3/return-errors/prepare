@@ -1,0 +1,8 @@
+set -eu
+p=$(dirname "$(realpath "$0")")
+x=$1
+cp "$p/fault.inc" "$x/cleanup/"
+patch -o "$x/cleanup/fault.cpp" "$p/../cleanup-review/cleanup/check.cpp" < "$p/fixture.patch"
+if ! grep -q 'add_executable(fault ' "$x/cleanup/CMakeLists.txt";then
+ sed -n '/^add_executable(check /,/^install(TARGETS check /p' "$x/cleanup/CMakeLists.txt"|sed 's/check/fault/g' >>"$x/cleanup/CMakeLists.txt"
+fi

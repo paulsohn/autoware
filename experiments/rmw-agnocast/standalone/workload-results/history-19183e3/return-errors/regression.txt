@@ -1,0 +1,82 @@
+pin-check
+RESULT module 0
+RESULT shutdown 0
+RESULT builtin 0
+RESULT module_pressure 0
+RESULT shutdown_pressure 0
+RESULT builtin_pressure 0
+Minimum host MemAvailable: 10521 MiB
+direct-check
+RESULT ordinary 0
+RESULT drained 0
+RESULT pending 0
+RESULT race 0
+RESULT race 0
+RESULT race 0
+RESULT race 0
+RESULT race 0
+Minimum host MemAvailable: 10595 MiB
+exit-check
+PASS 1
+PASS 2
+PASS 3
+PASS 4
+PASS 5
+Minimum host MemAvailable: 10521 MiB
+run
+STATUS ordinary 4 0
+STATUS ordinary 1 0
+STATUS loan 4 0
+STATUS loan 1 0
+STATUS take 4 0
+STATUS take 1 0
+STATUS native 4 0
+STATUS native 1 0
+STATUS cancel 4 0
+STATUS cancel 1 0
+STATUS steady 4 0
+STATUS steady 1 0
+STATUS held 4 0
+STATUS held 1 0
+STATUS rpc 4 0
+STATUS rpc 1 0
+Minimum host MemAvailable: 10324 MiB
+all
+CONTRACT graph_api 0
+CONTRACT buffer_roundtrip 0
+CONTRACT buffer_c_typesupport 0
+CONTRACT buffer_loan_ipc 0
+CONTRACT buffer_loan_disabled 0
+CONTRACT buffer_ipc 0
+CONTRACT buffer_pressure 0
+CONTRACT deadline 0
+CONTRACT rosout 0
+CONTRACT concurrent_clients 0
+CONTRACT topic_copy 0
+CONTRACT topic_loan 0
+CONTRACT topic_batch 0
+CONTRACT topic_domain 0
+CONTRACT topic_long 0
+CONTRACT topics 0
+CONTRACT history 0
+CONTRACT best_available 0
+CONTRACT lease 0
+CONTRACT poll_default 0
+CONTRACT poll_events 0
+CONTRACT background_error 0
+CONTRACT background_bad_alloc 0
+CONTRACT direct_error 0
+CONTRACT direct_bad_alloc 0
+RECOVERY pool 0
+RECOVERY single 0
+RECOVERY multi 0
+RECOVERY events 0
+Minimum host MemAvailable: 10279 MiB
+host
+100% tests passed, 0 tests failed out of 25
+recovered=50
+single shutdowns=50 subscriptions=250
+multi shutdowns=50 subscriptions=250
+events shutdowns=50 subscriptions=250
+Minimum host MemAvailable: 10895 MiB
+Minimum host MemAvailable: 10886 MiB

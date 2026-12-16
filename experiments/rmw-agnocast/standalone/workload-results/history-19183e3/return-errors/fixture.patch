@@ -1,0 +1,49 @@
+--- check.cpp
++++ fault.cpp
+@@ -6,6 +6,7 @@
+ #include <iostream>
+ #include <thread>
+ // This binary only. Refuse C++ allocations on the closing thread, never on the worker.
++#include "fault.inc"
+ static thread_local bool refuse;
+ static thread_local unsigned attempts;
+ void * operator new(std::size_t n) {
+@@ -72,22 +73,37 @@
+     sub.receive([&](auto loan){view=std::move(loan);});
+     if(!view.get()) throw std::runtime_error("no view");
+     refuse=mode.ends_with("pressure");
++    const bool retry = mode == "retry";
++    starts = retry ? 2 : mode.starts_with("thread") ? 1 : 0;
++    returns = mode=="initial" ? 1 : mode=="worker" ? 2 : 0;
+     auto rc=rmw_destroy_publisher(owner,pub);
+     refuse=false;
++    std::cout<<"injected="<<injected.load()<<std::endl;
+     std::cout<<"allocations refused="<<attempts<<std::endl;
+     if(rc) throw std::runtime_error("destroy");
+     if(module) dlclose(module);
+     if(mode.starts_with("shutdown")) rclcpp::shutdown();
+     std::this_thread::sleep_for(50ms);
++    std::cout << "held loaded=" << loaded() << " calls=" << __atomic_load_n(&calls,__ATOMIC_SEQ_CST)
++              << " value=" << static_cast<const Message *>(view.get())->data << std::endl;
+     if((module && !loaded()) || __atomic_load_n(&calls,__ATOMIC_SEQ_CST) ||
+        static_cast<const Message *>(view.get())->data!=123) throw std::runtime_error("early finalization");
+     view.reset();
++    if (retry) {
++      if (injected.load() != 2) return 5;
++      auto * second = rmw_create_publisher(owner,&ts,"/pin",&qos,&opts);
++      if (!second || rmw_publish(second,&msg,nullptr)) return 6;
++      sub.receive([&](auto loan){view=std::move(loan);});
++      if (!view.get() || rmw_destroy_publisher(owner,second)) return 7;
++      view.reset();
++    }
+     for(int i=0;i<200;++i) {
+       if(__atomic_load_n(&calls,__ATOMIC_SEQ_CST) && !loaded()) break;
+       std::this_thread::sleep_for(5ms);
+     }
+     std::cout<<mode<<" finalizations="<<__atomic_load_n(&calls,__ATOMIC_SEQ_CST)<<" loaded="<<loaded()<<std::endl;
+-    if(__atomic_load_n(&calls,__ATOMIC_SEQ_CST)!=1 || loaded()) return 3;
++    if(injected.load() != (retry ? 2 : mode=="control" ? 0 : 1)) return 4;
++    if(__atomic_load_n(&calls,__ATOMIC_SEQ_CST)!=(retry ? 2 : 1) || loaded()) return 3;
+   }
+   if(!mode.starts_with("shutdown")) rclcpp::shutdown();
+ }

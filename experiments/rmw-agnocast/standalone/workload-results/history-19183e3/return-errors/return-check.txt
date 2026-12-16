@@ -1,0 +1,42 @@
+497001 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..START control
+injected=0
+allocations refused=0
+held loaded=1 calls=0 value=123
+control finalizations=1 loaded=0
+RESULT control 0
+START thread
+injected=1
+allocations refused=0
+held loaded=1 calls=0 value=123
+thread finalizations=1 loaded=0
+RESULT thread 0
+START thread_pressure
+injected=1
+allocations refused=0
+held loaded=1 calls=0 value=123
+thread_pressure finalizations=1 loaded=0
+RESULT thread_pressure 0
+START initial
+injected=1
+allocations refused=0
+held loaded=1 calls=0 value=123
+initial finalizations=1 loaded=0
+RESULT initial 0
+START worker
+injected=1
+allocations refused=0
+held loaded=1 calls=0 value=123
+worker finalizations=1 loaded=0
+RESULT worker 0
+START retry
+[ERROR] [1797404653.701121427] [rmw_agnocast]: History worker start failed (11). Cleanup queued until next deferred return.
+injected=2
+allocations refused=0
+held loaded=1 calls=0 value=123
+retry finalizations=2 loaded=0
+RESULT retry 0
+END 0
+[    1.551820] reboot: Power down
+Minimum host MemAvailable: 10524 MiB
