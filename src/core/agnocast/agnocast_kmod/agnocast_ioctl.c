@@ -3821,6 +3821,8 @@ static long discovery_agent_exists_cmd(struct ioctl_discovery_agent_exists_args 
 long agnocast_ioctl(struct file * file, unsigned int cmd, unsigned long arg)
 {
   switch (cmd) {
+    case AGNOCAST_HAS_DEFERRED_HISTORY_CMD:
+      return 0;
     case AGNOCAST_GET_VERSION_CMD:
       return get_version_cmd((struct ioctl_get_version_args __user *)arg);
     case AGNOCAST_ADD_PROCESS_CMD:
