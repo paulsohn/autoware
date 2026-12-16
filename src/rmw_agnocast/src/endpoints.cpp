@@ -13,7 +13,7 @@
 #include <sys/random.h>
 
 #include <condition_variable>
-#include <cerrno>
+#include <system_error>
 
 #include <algorithm>
 #include <charconv>
@@ -410,7 +410,8 @@ struct RetiredWriter
 
 namespace
 {
-// Start only on the first outstanding loan. Sleep indefinitely when idle.
+// Reserve one sleeping worker before the first writer can hand out a loan.
+// Resource exhaustion can then fail creation instead of stranding a finalizer.
 // Never hold the queue mutex across an ioctl or a user message destructor.
 class HistoryReturns
 {
@@ -419,7 +420,7 @@ class HistoryReturns
   std::list<RetiredWriter> incoming_;
   bool stopping_{};
   pthread_t worker_{};
-  bool started_{};
+  std::once_flag pin_;
   inline static const char anchor_{};
 
   void run()
@@ -439,8 +440,7 @@ class HistoryReturns
     }
   }
 
-public:
-  HistoryReturns()
+  static void pin_library()
   {
     // A remote reader can outlive the last local context. Once cleanup is
     // asynchronous, keep this worker's code resident until process exit.
@@ -453,31 +453,30 @@ public:
     dlclose(handle);
   }
 
+  HistoryReturns()
+  {
+    const int rc = pthread_create(&worker_, nullptr, [](void * self) -> void * {
+      static_cast<HistoryReturns *>(self)->run();
+      return nullptr;
+    }, this);
+    if (rc) throw std::system_error(rc, std::generic_category(), "start publisher history worker");
+  }
+
+public:
+  static HistoryReturns & instance()
+  {
+    static HistoryReturns returns;
+    return returns;
+  }
+
   void add(Writer & writer)
   {
-    int rc = 0;
+    // Ordinary writers still allow the RMW to unload once they close.
+    std::call_once(pin_, pin_library);
     {
       std::lock_guard lock(mutex_);
       writer.retirement.front().publisher.emplace(std::move(writer.publisher));
       incoming_.splice(incoming_.end(), writer.retirement);
-      if (!started_) {
-        // Queue first so a failed start cannot discard the finalizer. Avoid
-        // std::thread here because it allocates on the closing thread.
-        auto start = [this] {
-          return pthread_create(&worker_, nullptr, [](void * self) -> void * {
-            static_cast<HistoryReturns *>(self)->run();
-            return nullptr;
-          }, this);
-        };
-        rc = start();
-        if (rc == EAGAIN) rc = start();
-        started_ = rc == 0;
-      }
-    }
-    if (rc) {
-      RCUTILS_LOG_ERROR_NAMED(
-        "rmw_agnocast", "History worker start failed (%d). Cleanup queued until next deferred return.", rc);
-      return;
     }
     changed_.notify_one();
   }
@@ -489,7 +488,7 @@ public:
       stopping_ = true;
     }
     changed_.notify_one();
-    if (started_) pthread_join(worker_, nullptr);
+    pthread_join(worker_, nullptr);
   }
 };
 }  // namespace
@@ -499,8 +498,7 @@ Writer::~Writer()
   for (auto & entry : borrowed) cancel(std::move(entry.second));
   if (publisher.remove_and_release([this](void * p) { destroy(p); })) {
     try {
-      static HistoryReturns returns;
-      returns.add(*this);
+      HistoryReturns::instance().add(*this);
     } catch (const std::exception & error) {
       RCUTILS_LOG_ERROR_NAMED("rmw_agnocast", "Cannot defer payload cleanup: %s", error.what());
     }
@@ -517,6 +515,7 @@ Writer::Writer(
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
     transport_qos())
 {
+  HistoryReturns::instance();
   retirement.emplace_back(*this);
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
