@@ -110,6 +110,8 @@ struct publisher_info
   uint32_t qos_depth;
   bool qos_is_transient_local;
   uint32_t entries_num;
+  bool removed;
+  bool awaiting_owner;  // Preserve addresses until the owner drains them.
   bool is_bridge;
   // The eventfd contexts PUBLISH signals, in no particular order. Membership depends only on the
   // endpoints, never on the message, so the list is built as endpoints register and publish only
