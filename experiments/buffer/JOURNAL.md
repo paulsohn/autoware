@@ -10802,3 +10802,22 @@ Use the integrated verification above for this source revision. The
 promotion adds documentation only beyond those verified sources.
 Stock 2.4.1 remains a compatibility configuration. The coarse-grid
 downstream latency variation is an open measurement question.
+
+### Freeze rmw-agnocast-v0.1.0-pilot.1
+
+The matching standalone tag v0.1.0-pilot.1 selects 5735c688b84217f207f9d40ddb261b1f31ba4118.
+Use that checkout for independent qualification. Git tree IDs match for
+agnocast_kmod, agnocastlib, agnocast_buffer, rmw_agnocast, its gateway and
+discovery messages, and the inner rclcpp package. The patched Lyrical rcl
+overlay comes from standalone src/rcl (tree dadfa7ac5f14a72b7cd69ce2d517103342a58030).
+The experiment carries an additional Cargo.lock. Both use the released
+2.4.1 hook SHA-256 cedeec37b527823fa1340e5b5ad3250562d2382ad37cbb1b367077471a502634.
+
+The deployment check used GCC 15.2.0, colcon Release (-O3 -DNDEBUG),
+one build job, Ubuntu 26.04 Lyrical userspace, Ubuntu 24.04 DKMS package
+2.4.1+rmw.1-1, protocol 2.4.1 and guest kernels 7.0.0-43/44-generic.
+See standalone DEPLOYMENT_TESTS.md for checks and limits. Compared
+qualified sources to the clean build inputs. No implementation change
+beyond the previously tested standalone deployment branch. Historical
+timings belong to their original revisions and drivers. This is an
+evaluation candidate, with endurance qualification pending.
