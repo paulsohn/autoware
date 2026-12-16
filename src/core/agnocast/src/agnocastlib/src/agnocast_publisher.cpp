@@ -4,6 +4,7 @@
 #define TRACEPOINT_DEFINE
 #include "agnocast/agnocast_tracepoint_call.h"
 
+#include <cerrno>
 #include <system_error>
 
 namespace agnocast
@@ -60,7 +61,8 @@ bool TypeErasedPublisher::remove_publisher_batch(ioctl_remove_publisher_and_rele
 {
   batch.publisher.topic_name = {topic_name_.c_str(), topic_name_.size()};
   batch.publisher.publisher_id = id_;
-  if (ioctl(agnocast_fd, AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD, &batch) < 0) {
+  while (ioctl(agnocast_fd, AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD, &batch) < 0) {
+    if (errno == EINTR) continue;
     // Older drivers only support unregistering in the destructor.
     return false;
   }
