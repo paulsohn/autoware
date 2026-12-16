@@ -8,6 +8,11 @@
 #include <rcutils/sha256.h>
 #include <rosidl_runtime_c/type_description/type_description__struct.h>
 #include <sys/random.h>
+#include <dlfcn.h>
+
+#include <condition_variable>
+#include <list>
+#include <thread>
 
 #include <algorithm>
 #include <charconv>
@@ -358,9 +363,107 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
   if (deadline) deadline->sample();
 }
 
+namespace
+{
+// An endpoint can disappear before a remote reader returns a sample. Retain
+// only the transport registration and the code needed to destroy its payload.
+struct RetiredWriter
+{
+  using Finalizer = void (*)(void *);
+  std::shared_ptr<void> module;
+  Finalizer finalize;
+  agnocast::TypeErasedPublisher publisher;
+
+  explicit RetiredWriter(Writer & writer)
+  : finalize(nullptr), publisher(std::move(writer.publisher))
+  {
+    if (writer.internal) {
+      finalize = [](void * p) { std::destroy_at(static_cast<RpcFrame *>(p)); };
+    } else if (writer.cdr_wire) {
+      finalize = [](void * p) { std::destroy_at(static_cast<BufferFrame *>(p)); };
+    } else {
+      // The application can unload its type support as soon as the writer closes.
+      finalize = writer.members->fini_function;
+      Dl_info info{};
+      if (!dladdr(reinterpret_cast<void *>(finalize), &info))
+        throw std::runtime_error("cannot locate message finalizer");
+      auto * handle = dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD);
+      if (!handle) throw std::runtime_error("cannot retain message finalizer");
+      module = std::shared_ptr<void>(handle, dlclose);
+    }
+  }
+
+  bool pending()
+  {
+    return publisher.remove_and_release([this](void * p) {
+      finalize(p);
+      ::operator delete(p);
+    });
+  }
+};
+
+// Start only on the first outstanding loan. Sleep indefinitely when idle.
+// Never hold the queue mutex across an ioctl or a user message destructor.
+class HistoryReturns
+{
+  std::mutex mutex_;
+  std::condition_variable changed_;
+  std::list<RetiredWriter> incoming_;
+  bool stopping_{};
+  std::thread worker_{[this] { run(); }};
+
+  void run()
+  {
+    std::list<RetiredWriter> pending;
+    std::unique_lock lock(mutex_);
+    while (!stopping_) {
+      if (pending.empty()) {
+        changed_.wait(lock, [this] { return stopping_ || !incoming_.empty(); });
+      } else {
+        changed_.wait_for(lock, std::chrono::milliseconds(5), [this] { return stopping_; });
+      }
+      pending.splice(pending.end(), incoming_);
+      lock.unlock();
+      pending.remove_if([](RetiredWriter & item) { return !item.pending(); });
+      lock.lock();
+    }
+  }
+
+public:
+  void add(Writer & writer)
+  {
+    std::list<RetiredWriter> item;
+    item.emplace_back(writer);
+    {
+      std::lock_guard lock(mutex_);
+      incoming_.splice(incoming_.end(), item);
+    }
+    changed_.notify_one();
+  }
+
+  ~HistoryReturns()
+  {
+    {
+      std::lock_guard lock(mutex_);
+      stopping_ = true;
+    }
+    changed_.notify_one();
+    worker_.join();
+  }
+};
+}  // namespace
+
 Writer::~Writer()
 {
   for (auto & entry : borrowed) cancel(std::move(entry.second));
+  if (publisher.remove_and_release([this](void * p) { destroy(p); })) {
+    try {
+      static HistoryReturns returns;
+      returns.add(*this);
+    } catch (const std::exception & error) {
+      RCUTILS_LOG_ERROR_NAMED("rmw_agnocast", "Cannot defer payload cleanup: %s", error.what());
+    }
+  }
 }
 
 Writer::Writer(
