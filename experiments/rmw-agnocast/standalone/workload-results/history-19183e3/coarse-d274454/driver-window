@@ -1,0 +1,49 @@
+#!/bin/bash
+# Run as your login user. Only module management runs under sudo.
+set -eu
+z=$(dirname "$(realpath "$0")")
+cd ~/workspace/autoware-buffer-clean/build/early/generic/coarse-d274454
+echo "Waiting for stock checks. Leave this terminal open."
+deadline=$((SECONDS+2400))
+until grep -qs 'CPU seconds' cpp-coarse-basecold2.check; do
+ [[ $SECONDS -lt $deadline ]] || exit 1
+ sleep 2
+done
+bash "$z/paired" &
+runner=$!
+until [[ -f switch-ready ]];do
+ kill -0 "$runner" || exit 1
+ [[ ! -e stop && $SECONDS -lt $deadline ]] || exit 1
+ sleep 2
+done
+sudo /bin/bash -eu -c '
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+slot=$(mktemp -d /run/agnocast-qual.XXXXXXXX)
+stock=34573590EB9B33A337CB03B
+candidate=497E2D4063FA0B7A9BA6D36
+restore(){
+  set +e
+  if [[ $(cat /sys/module/agnocast/srcversion 2>/dev/null) == "$candidate" ]]; then
+    for i in {1..60}; do rmmod agnocast && break; sleep 1; done
+  fi
+  if [[ ! -d /sys/module/agnocast ]];then modprobe agnocast; fi
+  rm -f "$slot/agnocast.ko"
+  rmdir "$slot"
+  if [[ $(cat /sys/module/agnocast/srcversion) != "$stock" ]];then echo "RESTORE FAILED";exit 1;fi
+  echo "Packaged driver restored."
+}
+trap restore EXIT
+trap "exit 1" INT TERM HUP
+cp /tmp/rmw-life/deploy-module/agnocast.ko "$slot/agnocast.ko"
+echo "a9417d31068095ed82a89c379bf60b2de09c3e8c647343c33b896a88d6dd32ba  $slot/agnocast.ko" | sha256sum -c -
+[[ $(modinfo -F srcversion agnocast) == "$stock" && $(cat /sys/module/agnocast/srcversion) == "$stock" ]]
+[[ $(cat /sys/module/agnocast/refcnt) == 0 && ! -e stop ]]
+rmmod agnocast
+insmod "$slot/agnocast.ko"
+[[ $(cat /sys/module/agnocast/srcversion) == "$candidate" ]]
+echo "Candidate active for at most 30 minutes. Ctrl-C restores early."
+for i in {1..1800};do [[ ! -e stop ]] || break; sleep 1; done
+'
+wait "$runner"
+OPENBLAS_NUM_THREADS=1 python3 "$z/analyze.py" base candidate
+cat "$z/controls.csv"

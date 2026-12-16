@@ -10774,3 +10774,12 @@ all live allocations after every one of 1,000 mixed lifetime cycles.
 All eight RMW road launches passed live and recorded checks. Keep two
 incomplete native reference trials in the reliability evidence. The
 packaged module was restored and checked before launching native trials.
+
+### Localize the coarse-grid tail
+
+Use the [matched frame analysis and cache controls](../rmw-agnocast/standalone/workload-results/history-19183e3/coarse-d274454/README.md).
+The slow trial accumulated delay both before publish and between cloud
+and cluster observations. Production on the packaged driver also reached
+38.72 ms p95 with cold input while its publish-to-track p95 stayed at
+30.08 ms. Record input I/O and report both timing boundaries going forward.
+The production controls do not settle the candidate's downstream tail.

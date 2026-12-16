@@ -1,0 +1,31 @@
+set -eu
+z=$(dirname "$(realpath "$0")")
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/integrated-6c36e37
+v=$g/coarse-d274454
+mkdir -p -m775 "$v"
+cp "$z/watch.py" "$v/"
+cp "$z"/../integrated-6c36e37/{manifest,guard.py} "$v/"
+for file in road.sh road-runtime.sh road-env.sh env.sh adopt.py road.launch.py; do
+ sed 's/integrated-6c36e37/coarse-d274454/g' "$u/$file" > "$v/$file"
+done
+sed -i '/^    cluster_start =/i\    start("observer", sys.executable, Path(__file__).with_name("watch.py"), out, str(procs["road_lidar"].pid))' "$v/adopt.py"
+export BENCH_VARIANT=$1 BENCH_MIN_PROCS=5
+shift
+sed -i '/^environment=(/i mounts+=(-v "$ws/$file:/ws/build/road/clouds.bin:ro")' "$v/road-runtime.sh"
+for trial in "$@";do
+ test "$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)" -gt 6500
+ export BENCH_TAG=coarse-$BENCH_VARIANT-$trial
+ python3 "$v/guard.py" check
+ export file=$v/private-clouds.bin
+ if [[ ! -e "$file" ]]; then
+  cp --reflink=never build/road/clouds.bin "$file"
+ fi
+ cmp build/road/clouds.bin "$file"
+ python3 "$z/cache.py" "$file" "$trial"
+ tag=cpp-coarse-$BENCH_VARIANT$trial
+ bash "$v/road.sh" "$tag"
+ test -s "$v/$BENCH_TAG.mapped"
+ test "$(wc -l < "$v/$tag/source-observed.csv")" -eq 287
+ grep 'Utilize advanced matching strategy' "$v/$tag/graph.log"
+done

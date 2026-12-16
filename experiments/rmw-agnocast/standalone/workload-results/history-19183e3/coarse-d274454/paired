@@ -1,0 +1,30 @@
+set -eu
+z=$(dirname "$(realpath "$0")")
+v=$HOME/workspace/autoware-buffer-clean/build/early/generic/coarse-d274454
+cd "$v"
+test ! -e stop
+test ! -e switch-ready
+for trial in cold1 warm1 warm2 cold2;do
+ test -s "coarse-base-$trial.mapped"
+ grep -q 'CPU seconds' "cpp-coarse-base$trial.check"
+done
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+touch switch-ready
+# Restore on failure as well as on success.
+trap 'touch stop' EXIT
+for i in {1..300};do
+ if [[ $(cat /sys/module/agnocast/srcversion 2>/dev/null) == 497E2D4063FA0B7A9BA6D36 && -w /dev/agnocast ]];then
+  bash "$z/run" candidate warm1 cold1 cold2 warm2
+  touch stop
+  for j in {1..90};do
+   if [[ $(cat /sys/module/agnocast/srcversion 2>/dev/null) == 34573590EB9B33A337CB03B && -w /dev/agnocast ]]; then
+    BENCH_VARIANT=base python3 guard.py check
+    exit 0
+   fi
+   sleep 1
+  done
+  break
+ fi
+ sleep 1
+done
+exit 1
