@@ -1,0 +1,28 @@
+fine-native-2 native 34573590EB9B33A337CB03B 5 libagnocast.so libagnocast_heaphook.so librcl.so librclcpp.so libuniverse_crop.so libuniverse_sync.so
+DRIVER native 34573590EB9B33A337CB03B 3b2106d7bc492fae22ce97bca1572e4de7d1556b deferred 0
+source hook False
+cluster hook False
+cluster CPU seconds 10.98
+Counter({'objects': 6788, 'gyro': 825, 'stop': 825, 'cloud': 284, 'cluster': 284, 'tracker': 284}) CPU us 22331266
+DRIVER native 34573590EB9B33A337CB03B 3b2106d7bc492fae22ce97bca1572e4de7d1556b deferred 0
+Minimum host MemAvailable: 11558 MiB
+MCAP 285 825 graph {'cloud': 284, 'gyro': 825, 'stop': 825, 'cluster': 284, 'tracker': 284, 'objects': 6788}
+AssertionError: {'live': [199], 'MCAP': []}
+edge-sent.csv
+1797413432326902935,1797413432326974117,1797413432327341504,1797413432327512573
+edge-received.csv
+1797413432326902935,1797413432329297850,1797413432329375184,1797413432330856894
+coarse-native-2 native 34573590EB9B33A337CB03B 5 libagnocast.so libagnocast_heaphook.so librcl.so librclcpp.so libuniverse_crop.so libuniverse_sync.so
+DRIVER native 34573590EB9B33A337CB03B 3b2106d7bc492fae22ce97bca1572e4de7d1556b deferred 0
+source hook False
+cluster hook False
+cluster CPU seconds 2.33
+Counter({'objects': 6211, 'gyro': 825, 'stop': 825, 'cloud': 285, 'cluster': 285, 'tracker': 285}) CPU us 14460782
+DRIVER native 34573590EB9B33A337CB03B 3b2106d7bc492fae22ce97bca1572e4de7d1556b deferred 0
+Minimum host MemAvailable: 11522 MiB
+MCAP 284 825 graph {'cloud': 285, 'cluster': 285, 'tracker': 285, 'objects': 6211, 'gyro': 825, 'stop': 825}
+AssertionError: {'live': [], 'MCAP': [239]}
+edge-sent.csv
+1797413540048408493,1797413540048470630,1797413540048987355,1797413540049184123
+edge-received.csv
+1797413540048408493,1797413540051555645,1797413540051748045,1797413540053646753

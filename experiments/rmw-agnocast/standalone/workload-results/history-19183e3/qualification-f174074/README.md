@@ -1,5 +1,7 @@
 # Publisher history performance qualification at f17407482
 
+> Compatibility results only. Use the [integrated host replay](../integrated-6c36e37/README.md) for the deferred history candidate.
+
 This is a paired reliability-candidate comparison against production
 63b5ad9. Native Agnocast is an additional reference. See the
 [method](method.md) and [preceding deployment soak](../deployment-soak/README.md).

@@ -1,0 +1,18 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+u=$HOME/workspace/autoware-buffer-clean/build/early/generic/integrated-6c36e37
+flock "$HOME/workspace/autoware-buffer-clean/build/standalone-comprehensive.lock" true
+test "$(find "$u" -name '*-base-*.ok' |wc -l)" -eq 22
+test ! -e "$u/stop"
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+echo "Ready for verified driver window"
+touch "$u/switch-ready"
+for i in {1..900};do
+ if [[ $(cat /sys/module/agnocast/srcversion 2>/dev/null) == 497E2D4063FA0B7A9BA6D36 && -w /dev/agnocast ]];then
+   bash "$a/suite" candidate life path50 path10 straight nominal double fine coarse contracts crash soak
+   touch "$u/stop"
+   exit 0
+ fi
+ sleep 1
+done
+exit 1

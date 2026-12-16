@@ -1,0 +1,52 @@
+set -eu
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/integrated-6c36e37
+export BENCH_VARIANT=$1
+arm=$1
+shift
+for item in "$@";do
+ case $item in
+  path50) rounds=6;;
+  path10) rounds=4;;
+  life|contracts|soak|crash) rounds=1;;
+  *) rounds=2;;
+ esac
+ for ((i=1; i<=rounds; i++));do
+  while (( $(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)<6500 ));do sleep 4;done
+  export BENCH_TAG=$item-$arm-$i BENCH_MIN_PROCS=1
+  key=$BENCH_TAG
+  log=$u/$key.log
+  if [[ -e $u/$key.ok ]];then continue;fi
+  test ! -e "$u/$key.finished"
+  echo "$(date -Iseconds) $key"
+  python3 "$u/guard.py" check
+  case $item in
+   life|contracts|soak|crash)
+    bash "$u/runtime.sh" --stripped bash "$u/verify" "$item" > "$log" 2>&1 || { tail -14 "$log";exit 1; };;
+   path*)
+    export BENCH_MIN_PROCS=2
+    bash "$u/paths.sh" "$arm" "$i" "${item#path}"
+    log=$u/paths/$arm-${item#path}-$i.log;;
+   straight)
+    export BENCH_MIN_PROCS=3
+    log=$u/crop/$arm$i.log
+    BENCH_DETAIL=view bash "$u/view.sh" cpp straight 50 "$arm$i" > "$log" 2>&1 || { tail -12 "$log";exit 1; };;
+   nominal|double)
+    export BENCH_MIN_PROCS=4
+    log=$u/sync/$arm$i-$item.log
+    bash "$u/sync.sh" cpp "$item" > "$log" 2>&1 || { tail -12 "$log";exit 1; }
+    grep 'verified 24 synchronized' "$log";;
+   fine|coarse)
+    export BENCH_MIN_PROCS=5
+    out=$u/cpp-$item-$arm$i
+    log=$out.log
+    bash "$u/road.sh" cpp-$item-$arm$i
+    grep 'Utilize advanced matching strategy' "$out/graph.log";;
+   *) exit 2;;
+  esac
+  test "$(grep -c "^DRIVER $arm " "$log")" = 2
+  test -s "$u/$key.mapped"
+  if [[ $arm == candidate ]] && grep -q 'Driver lacks deferred' "$log";then exit 1;fi
+  touch "$u/$key.ok"
+ done
+done

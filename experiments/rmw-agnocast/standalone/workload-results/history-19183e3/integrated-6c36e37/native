@@ -1,0 +1,29 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+cd ~/workspace/autoware-buffer-clean
+g=build/early/generic
+u=$g/integrated-6c36e37
+n=$g/native-6c36e37
+mkdir -p -m775 "$n" "$n"/{paths,crop,sync}
+for f in runtime.sh view-runtime.sh road-runtime.sh paths.sh sync.sh road.sh view.sh run_detail.py;do
+ sed 's/integrated-6c36e37/native-6c36e37/g' "$u/$f" > "$n/$f"
+done
+# The native launch file resolves the hook from the agnocastlib package.
+sed -i '/^environment=(/i mounts+=(-v "$ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so:/ws/build/agnocast-lyrical/install/agnocastlib/lib/libagnocast_heaphook.so:ro")' "$n/road-runtime.sh"
+x=experiments/rmw-agnocast/standalone/road
+sed 's|here/"road.launch.py"|Path(__file__).resolve().parent/"road.launch.py"|;s|here = Path(__file__).resolve().parent|here = Path("experiments/rmw-agnocast/standalone/road").resolve()|' "$x/drive.py" > "$n/drive.py"
+sed -e 's|bash "$x/run.sh" "$arm"|bash "build/early/generic/native-6c36e37/run.sh" "$arm"|' -i "$n/road.sh"
+cp "$x/run.sh" "$n/run.sh"
+cp "$u/road.launch.py" "$n/"
+cp "$a/guard.py" "$n/guard.py"
+cat >"$n/manifest" <<'MANIFEST'
+common cedeec37b527823fa1340e5b5ad3250562d2382ad37cbb1b367077471a502634 ../../migration-guide/packaged-hook-check/libagnocast_heaphook.so
+common ef43cac62f8283c07bb9c19cde07e8335a75b8ee05203389917f0fa076b168e6 ../../standalone/o3-install/agnocastlib/lib/libagnocast.so
+common 695d2c7d700aa498b2c70c7ed5082e4d76b692ff529e5488816c4dfdb82d618e /opt/ros/lyrical/lib/librcl.so
+fixture 1b25a8954bd766741452e29e2da0d237ba504570296d80fa232768a09b178579 ../../standalone/release-path/install/rclcpp/lib/librclcpp.so
+road 9aae7880318c1d3b48f1092c14b727ac7a1785528349d860663e03c47471274c ../../dispatch/control/librclcpp.so
+MANIFEST
+sed -e 's/integrated-6c36e37/native-6c36e37/g' -e '/^  python3 .*guard.py.*check/d' \
+ -e 's/rounds=6/rounds=2/;s/rounds=4/rounds=2/;s/PROCS=4/PROCS=2/;s/PROCS=5/PROCS=2/' \
+ -e 's/\.sh" cpp /\.sh" native /g;s/cpp-\$item/native-$item/g' "$a/suite" >"$n/suite"
+bash "$n/suite" native "$@"

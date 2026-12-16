@@ -1,0 +1,14 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+u=$HOME/workspace/autoware-buffer-clean/build/early/generic/integrated-6c36e37
+until [[ -e "$u/stop" ]];do sleep 3;done
+for i in {1..90};do
+ if [[ $(cat /sys/module/agnocast/srcversion 2>/dev/null) == 34573590EB9B33A337CB03B && -w /dev/agnocast ]];then
+   bash "$a/negative" > "$a/negative.txt"
+   cat "$a/negative.txt"
+   bash "$a/native" path50 path10 straight nominal double fine coarse
+   exit 0
+ fi
+ sleep 1
+done
+exit 1

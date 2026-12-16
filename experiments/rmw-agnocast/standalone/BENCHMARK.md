@@ -1,5 +1,23 @@
 # Replay the four-stack colcon benchmark
 
+## Production qualification
+
+For the publisher-history candidate use the [integrated replay](workload-results/history-19183e3/integrated-6c36e37/README.md).
+The historical commands below exercise other configurations. The earlier
+[stock-driver comparison](workload-results/history-19183e3/qualification-f174074/README.md)
+measured a compatibility path with reclamation disabled. Its guest probes
+cannot establish Universe performance with deferred history enabled.
+
+Freeze each arm before launching. Require the expected driver build ID,
+source version and capability as well as the hashes and runtime mappings
+of the heap hook, agnocastlib, rmw_agnocast, rcl and rclcpp. Require the
+same identities on publisher and subscriber. Reject a fallback warning
+in a candidate run. Retain failed trials and separate the native reference
+from RMW trials. An integrated comparison requires integrated runs of
+the workloads being claimed.
+
+## Historical replay
+
 For a comprehensive replay with generic Buffers, [record ownership at each edge](#buffer-ownership-in-comprehensive-replays). The historical runner below predates that comparison.
 
 Run these commands from the **Autoware colcon experiment checkout** on the provisioned laptop, as your normal login user. Pass the separate standalone Git repository as the subject. The runner resolves its HEAD (or the optional last argument) to a commit and builds that source with colcon, Release optimization and one build job. Uncommitted changes to the subject are excluded.

@@ -10755,3 +10755,22 @@ equalized that stage by slowing production. Worker handoff times were
 similar across revisions. Do not attribute the gap to the deferred
 history worker, which is inactive on this host, or infer pure scheduling
 delay from userspace timestamps. No implementation change.
+
+### Repeat publisher history qualification on a matched physical host
+
+The earlier host replay used a packaged driver that disabled deferred
+history. The separate guest result could not verify Universe on that
+combination. Mark the old host results as compatibility evidence. The
+[guarded procedure](../rmw-agnocast/standalone/workload-results/history-19183e3/integrated-6c36e37/method.md)
+pins kernel identity, capability and userspace binaries for each arm.
+Reject missing mappings, mixed drivers and fallback before reporting.
+Both modules advertise 2.4.1. A native sync launch also selected an
+unexpected package-local heap hook. Reject the trial and bind the
+pinned hook over that path inside the reference container.
+
+The [integrated replay](../rmw-agnocast/standalone/workload-results/history-19183e3/integrated-6c36e37/README.md)
+verified production and candidate on the laptop. The candidate reclaimed
+all live allocations after every one of 1,000 mixed lifetime cycles.
+All eight RMW road launches passed live and recorded checks. Keep two
+incomplete native reference trials in the reliability evidence. The
+packaged module was restored and checked before launching native trials.

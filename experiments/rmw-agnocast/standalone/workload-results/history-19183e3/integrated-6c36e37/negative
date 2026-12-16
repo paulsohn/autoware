@@ -1,0 +1,22 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+cd ~/workspace/autoware-buffer-clean/build/early/generic
+export BENCH_VARIANT=base
+tmp=$(mktemp -d ./integrated-negative.XXXXXX)
+cp "$a/guard.py" "$a/manifest" "$tmp/"
+trap 'rm -f "$tmp/guard.py" "$tmp/manifest" "$tmp/out"; rmdir "$tmp"' EXIT
+reject(){
+ if python3 "$tmp/guard.py" check >"$tmp/out" 2>&1;then
+   echo "unexpected success"; exit 1
+ fi
+ grep -F "$1" "$tmp/out"|tail -1
+}
+python3 "$tmp/guard.py" check
+BENCH_VARIANT=candidate reject 'candidate requires'
+sed -i '/^common .*libagnocast_heaphook.so$/s/ cede/ 0000/' "$tmp/manifest"
+reject 'hash mismatch'
+sed -i '/libagnocast_heaphook.so/d' "$tmp/manifest"
+reject 'incomplete userspace manifest'
+cp "$a/manifest" "$tmp/"
+sed -i 's/3b2106d7/00000000/' "$tmp/guard.py"
+reject 'driver build ID'

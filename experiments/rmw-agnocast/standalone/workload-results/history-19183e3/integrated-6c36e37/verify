@@ -1,0 +1,29 @@
+set -e
+source build/early/generic/integrated-6c36e37/road-env.sh
+export ROS_DISABLE_LOANED_MESSAGES=0
+x=/ws/build/early/generic/life-19183e3
+export AGNOCAST_HOOK
+hook=$AGNOCAST_HOOK
+lib=$PATH_BENCH_EXPECT_RMW
+cd /tmp
+run(){ timeout -k 4 360 env LD_PRELOAD="$hook" "$@"; }
+case $1 in
+ life)
+  for i in 1 2 3; do
+    run "$x/cleanupinstall/loan_reliability/bin/life"
+    run "$x/cleanupinstall/loan_reliability/bin/life" 8
+    run "$x/cleanupinstall/loan_reliability/bin/life" 524288
+  done;;
+ crash)
+  bash /ws/build/early/generic/integrated-6c36e37/crash;;
+ contracts)
+  source "$x/contracts"
+  if grep -E "Skipped|Not Run" /tmp/contracts/Testing/Temporary/LastTest.log;then exit 1;fi
+  source "$x/recovery";;
+ soak)
+  if [[ $BENCH_VARIANT == candidate ]];then
+    run "$x/soakinstall/loan_reliability/bin/check" 1000 1 2
+  else
+    run "$x/soakinstall/loan_reliability/bin/check" 100 0 0
+  fi;;
+esac

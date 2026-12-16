@@ -1,0 +1,26 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+cd ~/workspace/autoware-buffer-clean
+g=build/early/generic
+u=$g/integrated-6c36e37
+if compgen -G "$g/native-6c36e37/*.ok" >/dev/null || [[ -e "$u/switch-ready" || -e "$u/stop" ]] || compgen -G "$u/*.ok" >/dev/null;then
+ echo "Use a fresh output directory. A previous qualification is present." >&2
+ exit 1
+fi
+mkdir -p -m775 "$u"
+mkdir -p -m775 "$u"/{paths,crop,sync}
+cp "$a"/{guard.py,manifest,verify} "$u/"
+for file in sync.sh view.sh view-runtime.sh road-runtime.sh road.sh paths.sh env.sh road-env.sh run_detail.py;do
+ sed 's/qual-f174074/integrated-6c36e37/g' "$g/qual-f174074/$file" > "$u/$file"
+done
+cp build/early/runtime.sh "$u/runtime.sh"
+for file in "$u"/{runtime,road-runtime,view-runtime}.sh;do
+ sed -i '/^  status=0$/a\  u=/ws/build/early/generic/integrated-6c36e37\n  python3 "$u/guard.py" check || exit 91\n  python3 "$u/guard.py" observe \&\n  monitor=$!
+ /^  "\$@" || status=\$?$/a\  touch "$u/$BENCH_TAG.finished"\n  wait "$monitor" || exit 92\n  python3 "$u/guard.py" check || exit 93' "$file"
+done
+sed -i 's|build/early/runtime.sh|build/early/generic/integrated-6c36e37/runtime.sh|;s/for round in 1 2;/for round in "$2";/;s/^ arms=.*/ arms=("$1")/;s/for hz in 10 50;/for hz in "$3";/' "$u/paths.sh"
+sed -i 's|generic/compareB/adopt.py|generic/integrated-6c36e37/adopt.py|' "$u/road.sh"
+sed -n '/^sed .*dict(input_topics/,/^sed .*out=/p' "$a/../investigate-a70494b/road" |head -n -1 > "$u/advanced.sh"
+source "$u/advanced.sh"
+echo 'touch "/ws/build/early/generic/integrated-6c36e37/$BENCH_TAG.ready"' >> "$u/env.sh"
+sed '1d;s|/lib/libagnocast_heaphook.so|"$AGNOCAST_HOOK"|;s|/overlay/traffic|/ws/build/early/generic/life-19183e3/soakinstall/loan_reliability/bin/traffic|;s|/lib/librmw_agnocast.so|"$PATH_BENCH_EXPECT_RMW"|' "$a/../deployment-soak/crash" > "$u/crash"

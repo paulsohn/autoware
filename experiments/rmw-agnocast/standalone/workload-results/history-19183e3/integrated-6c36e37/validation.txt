@@ -1,0 +1,35 @@
+contracts-candidate-1
+100% tests passed, 0 tests failed out of 25
+fallback=50
+recovered=50
+single shutdowns=50 subscriptions=250
+multi shutdowns=50 subscriptions=250
+events shutdowns=50 subscriptions=250
+crash-candidate-1
+PASS reader crash 1
+PASS writer crash 1
+PASS reader crash 2
+PASS writer crash 2
+PASS reader crash 3
+PASS writer crash 3
+PASS reader crash 4
+PASS writer crash 4
+PASS reader crash 5
+PASS writer crash 5
+PASS reader crash 6
+PASS writer crash 6
+PASS reader crash 7
+PASS writer crash 7
+PASS reader crash 8
+PASS writer crash 8
+PASS reader crash 9
+PASS writer crash 9
+PASS reader crash 10
+PASS writer crash 10
+soak-base-1
+sample 97 cycle 100 99478400 52900 17080390720 8589934560 99495936 0 8192
+completed=100 samples=12800
+soak-candidate-1
+sample 100 cycle 100 0 0 17179869120 8589934560 4272128 4255744 12288
+sample 100 cycle 1000 0 0 17179869120 8589934560 4276224 4259840 12288
+completed=1000 samples=128000
