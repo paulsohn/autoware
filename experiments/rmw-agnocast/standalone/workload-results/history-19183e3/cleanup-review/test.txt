@@ -1,0 +1,12 @@
+496277 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+readers=8192 rejected=8191 last_id=8193
+capacity=3072 replacement=ok deleted=1
+sample 93 shutdown 0 0 0 17179869120 8589934560 24576 8192 24576
+END 0
+[    1.576380] reboot: Power down
+Minimum host MemAvailable: 10482 MiB

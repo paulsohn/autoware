@@ -101,6 +101,10 @@ static void pre_handler_publisher_exit(struct topic_wrapper * wrapper, const pid
     if (pub_info->pid != pid) continue;
 
     const topic_local_id_t publisher_id = pub_info->id;
+    // No owner can retry after exit. Permit the pressure sweep to retire this
+    // record once the last outstanding subscriber reference has gone.
+    pub_info->removed = true;
+    pub_info->awaiting_owner = false;
 
     // Publisher-side handles do not participate in reference counting, so we don't need
     // to remove publisher references. Just clean up entries that have no subscriber references.

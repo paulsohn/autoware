@@ -10563,3 +10563,15 @@ can leave a publisher record behind after a late return. A guest-only
 candidate restored capacity in nine controls. A main-executable finalizer
 also failed to run after deferred destruction, while the shared-object
 case passed before and after context shutdown.
+
+### Retire outstanding history after the publisher process exits
+
+Applied driver-review/exit.patch. A dead owner cannot drain its own history.
+Mark its publisher records retired and eligible for the existing pressure
+sweep. A live reader keeps the entry until release. The [guest replay](../rmw-agnocast/standalone/workload-results/history-19183e3/cleanup-review/)
+uses the driver-review exit-module and unchanged 34fe66e52 userspace.
+Run bash replay with absolute paths to driver-review/owners, id-lifetime/test
+and qualification/{limit,crash,run,all} under the existing fixture.
+All three owner cases admitted 1,024 publishers. Both sustained registration
+tests, reader reuse and capacity, six crash replacements, 16 lifetime
+cases, 25 contracts and four recovery scenarios passed.

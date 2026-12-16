@@ -1,0 +1,17 @@
+496278 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+CASE graceful
+admitted=1024
+RESULT graceful 0
+CASE active
+Killed
+admitted=1024
+RESULT active 0
+CASE pending
+Killed
+admitted=1024
+RESULT pending 0
+END 0
+[    1.786991] reboot: Power down
+Minimum host MemAvailable: 10610 MiB
