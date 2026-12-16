@@ -13,7 +13,7 @@
 #include <sys/random.h>
 
 #include <condition_variable>
-#include <system_error>
+#include <cerrno>
 
 #include <algorithm>
 #include <charconv>
@@ -419,6 +419,7 @@ class HistoryReturns
   std::list<RetiredWriter> incoming_;
   bool stopping_{};
   pthread_t worker_{};
+  bool started_{};
   inline static const char anchor_{};
 
   void run()
@@ -450,21 +451,33 @@ public:
     auto * handle = dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
     if (!handle) throw std::runtime_error("cannot retain history cleanup library");
     dlclose(handle);
-
-    // std::thread allocates its callable with operator new on the closing thread.
-    const int rc = pthread_create(&worker_, nullptr, [](void * self) -> void * {
-      static_cast<HistoryReturns *>(self)->run();
-      return nullptr;
-    }, this);
-    if (rc) throw std::system_error(rc, std::generic_category(), "start history cleanup");
   }
 
   void add(Writer & writer)
   {
+    int rc = 0;
     {
       std::lock_guard lock(mutex_);
       writer.retirement.front().publisher.emplace(std::move(writer.publisher));
       incoming_.splice(incoming_.end(), writer.retirement);
+      if (!started_) {
+        // Queue first so a failed start cannot discard the finalizer. Avoid
+        // std::thread here because it allocates on the closing thread.
+        auto start = [this] {
+          return pthread_create(&worker_, nullptr, [](void * self) -> void * {
+            static_cast<HistoryReturns *>(self)->run();
+            return nullptr;
+          }, this);
+        };
+        rc = start();
+        if (rc == EAGAIN) rc = start();
+        started_ = rc == 0;
+      }
+    }
+    if (rc) {
+      RCUTILS_LOG_ERROR_NAMED(
+        "rmw_agnocast", "History worker start failed (%d). Cleanup queued until next deferred return.", rc);
+      return;
     }
     changed_.notify_one();
   }
@@ -476,7 +489,7 @@ public:
       stopping_ = true;
     }
     changed_.notify_one();
-    pthread_join(worker_, nullptr);
+    if (started_) pthread_join(worker_, nullptr);
   }
 };
 }  // namespace
