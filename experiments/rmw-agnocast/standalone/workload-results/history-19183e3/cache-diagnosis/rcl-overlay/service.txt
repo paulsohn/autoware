@@ -1,0 +1,17 @@
+Running main() from ./googletest/src/gtest_main.cc
+[==========] Running 3 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 3 tests from TestGetTypeDescSrvFixture
+[ RUN      ] TestGetTypeDescSrvFixture.test_service_init_and_fini_functions
+[       OK ] TestGetTypeDescSrvFixture.test_service_init_and_fini_functions (5 ms)
+[ RUN      ] TestGetTypeDescSrvFixture.test_service_nominal
+[       OK ] TestGetTypeDescSrvFixture.test_service_nominal (5 ms)
+[ RUN      ] TestGetTypeDescSrvFixture.test_service_invalid_hash
+[ERROR] [1797398383.599299069] [rcl]: Failed to parse type hash 'foo'
+[       OK ] TestGetTypeDescSrvFixture.test_service_invalid_hash (5 ms)
+[----------] 3 tests from TestGetTypeDescSrvFixture (16 ms total)
+
+[----------] Global test environment tear-down
+[==========] 3 tests from 1 test suite ran. (16 ms total)
+[  PASSED  ] 3 tests.
+Minimum host MemAvailable: 14130 MiB

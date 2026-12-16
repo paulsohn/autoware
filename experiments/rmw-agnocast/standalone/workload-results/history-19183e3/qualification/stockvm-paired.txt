@@ -1,0 +1,91 @@
+411508 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..c[?7l[2Jloaded /overlay/librcl.so
+implementation rmw_agnocast mode ordered traffic 0
+sample 94 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 94 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 94 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 94 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 94 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT ordered 3
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 113 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 113 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 113 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x5d2e02cb68d8
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x5d2e02cb68d8
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x5d2e02cb68d8
+registration count read 3
+cache write lane 2 rc 0
+sample 113 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 113 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT force 3
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode once traffic 0
+sample 132 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 132 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 132 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797399738.207694971] [cache0]: test error 0[0m
+sample 132 shutdown 0 3904 19 17179865216 8589934560 24576 4096 24576
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 132 late 0 3904 19 17179865216 8589934560 24576 4096 24576
+RESULT once 3
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode serialized traffic 0
+sample 147 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 147 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 147 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 147 shutdown 0 3680 18 17179865440 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 147 late 0 3680 18 17179865440 8589934560 20480 4096 20480
+RESULT serialized 3
+END 0
+[   10.482019] reboot: Power down
+Minimum host MemAvailable: 13879 MiB

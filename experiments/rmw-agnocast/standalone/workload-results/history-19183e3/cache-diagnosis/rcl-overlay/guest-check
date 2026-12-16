@@ -1,0 +1,10 @@
+cd /tmp
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in force force force shared shared shared separate;do
+ pre=/lib/libagnocast_heaphook.so
+ arg=traffic
+ if [ "$mode" = force ];then pre=$pre:/overlay/libinterleave.so;arg=;fi
+ echo START "$mode"
+ timeout -k 1 25 env LD_PRELOAD=$pre /overlay/check "$mode" $arg
+ echo RESULT "$mode" "$?"
+done

@@ -1,0 +1,6 @@
+cd /tmp
+export LD_LIBRARY_PATH=/overlay:/lib
+for mode in ordered force once serialized; do
+  timeout 15 env LD_PRELOAD=/lib/libagnocast_heaphook.so:/overlay/libinterleave.so /overlay/check "$mode"
+  echo RESULT "$mode" "$?"
+done

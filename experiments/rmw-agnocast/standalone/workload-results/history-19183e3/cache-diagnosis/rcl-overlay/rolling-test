@@ -1,0 +1,10 @@
+set -e
+export CC=/usr/bin/clang-21 CXX=/usr/bin/clang++-21 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp RMW_IMPLEMENTATIONS=rmw_cyclonedds_cpp XML_CATALOG_FILES=/ws/build/agnocast-lyrical/catalog.xml
+v=/ws/build/early/generic/rcl-cache/rolling
+deps=/ws/build/rehearsal-confirm/test-dependencies
+ros=$deps/opt/ros/lyrical
+export AMENT_PREFIX_PATH="$ros:$AMENT_PREFIX_PATH" CMAKE_PREFIX_PATH="$ros:$ros/opt/mimick_vendor:$deps/usr:$CMAKE_PREFIX_PATH" LD_LIBRARY_PATH="$ros/lib:$ros/opt/mimick_vendor/lib:$deps/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+export LD_LIBRARY_PATH="$v/obj/rcl:$LD_LIBRARY_PATH" ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ulimit -c 0
+cd /tmp
+"$v/obj/rcl/test/$1" "${@:2}"

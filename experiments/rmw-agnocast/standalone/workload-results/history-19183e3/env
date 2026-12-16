@@ -1,0 +1,7 @@
+source build/standalone/release-path/install/local_setup.bash
+x=/ws/build/early/generic/life-19183e3
+source "$x/testinstall/local_setup.bash"
+export RMW_IMPLEMENTATION=rmw_agnocast ROS_DISABLE_LOANED_MESSAGES=0
+lib=$x/testinstall/rmw_agnocast/lib/librmw_agnocast.so
+check=$x/install/loan_reliability/bin/check
+hook=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so

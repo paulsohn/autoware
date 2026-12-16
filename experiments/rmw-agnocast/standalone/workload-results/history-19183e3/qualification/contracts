@@ -1,0 +1,5 @@
+export AGNOCAST_HOOK=$hook
+mkdir -p /tmp/contracts
+sed "s|\"$x/testobj/rmw_agnocast\")|\"${lib%/*}\")|" "$x/testobj/rmw_agnocast/test/CTestTestfile.cmake" >/tmp/contracts/CTestTestfile.cmake
+set -o pipefail
+ctest --test-dir /tmp/contracts --output-on-failure -j1

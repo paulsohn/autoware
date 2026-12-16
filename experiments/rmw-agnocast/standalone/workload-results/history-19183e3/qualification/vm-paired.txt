@@ -1,0 +1,43 @@
+411537 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..c[?7l[2Jloaded /overlay/librcl.so
+implementation rmw_agnocast mode ordered traffic 0
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 93 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT ordered 0
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 112 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 112 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 112 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x5eaa43ebf8d8
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x5eaa43ebf8d8
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x5eaa43ebf8d8
+registration count read 3
+cache write lane 2 rc 0
+sample 112 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT force 0
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode once traffic 0
+sample 131 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 131 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 131 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797399746.973193743] [cache0]: test error 0[0m
+sample 131 shutdown 0 0 0 17179869120 8589934560 24576 8192 24576
+RESULT once 0
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode serialized traffic 0
+sample 146 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 146 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 146 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 146 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT serialized 0
+END 0
+[    2.188731] reboot: Power down
+Minimum host MemAvailable: 14019 MiB

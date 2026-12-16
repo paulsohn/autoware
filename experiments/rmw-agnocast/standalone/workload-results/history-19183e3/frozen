@@ -1,0 +1,5 @@
+lib=/ws/build/early/generic/review-990eb5c/install/rmw_agnocast/lib/librmw_agnocast.so
+cmp "$lib" /ws/build/early/generic/final-19183e3/fixed.so
+export LD_LIBRARY_PATH="${lib%/*}:/ws/build/early/generic/select-wait/testinstall/agnocastlib/lib:$LD_LIBRARY_PATH"
+ldd "$check"|grep libagnocast.so
+source "$x/slotstock"

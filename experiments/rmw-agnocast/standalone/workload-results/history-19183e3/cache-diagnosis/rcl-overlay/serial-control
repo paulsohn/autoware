@@ -1,0 +1,23 @@
+set -e
+v=/ws/build/early/generic/rcl-cache
+i=$v/standalone/install
+source "$i/local_setup.bash"
+for pkg in rcl rclcpp rmw_agnocast agnocastlib agnocast_buffer; do
+  path=$(ros2 pkg prefix "$pkg")
+  echo "$pkg $path"
+  test "$path" = "$i/$pkg"
+done
+pub=$i/examples_rclcpp_minimal_publisher/lib/examples_rclcpp_minimal_publisher/publisher_member_function
+sub=$i/examples_rclcpp_minimal_subscriber/lib/examples_rclcpp_minimal_subscriber/subscriber_member_function
+ldd "$pub" | grep -F "librcl.so => $i/rcl/lib/librcl.so"
+ldd "$sub" | grep -F "librclcpp.so => $i/rclcpp/lib/librclcpp.so"
+export RMW_IMPLEMENTATION=rmw_agnocast
+hook=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+cd /tmp
+for lib in /opt/ros/lyrical/lib "$v/standalone/install/rcl/lib"; do
+ for i in 1;do
+  rc=0
+  timeout 15 env LD_LIBRARY_PATH="$lib:$LD_LIBRARY_PATH" LD_PRELOAD="$hook:$v/cacheinstall/loan_reliability/lib/libinterleave.so" "$v/cacheinstall/loan_reliability/bin/check" ordered || rc=$?
+  echo "RESULT $lib $i $rc"
+ done
+done

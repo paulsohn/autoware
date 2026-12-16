@@ -1,0 +1,10 @@
+cd /tmp
+for round in 1 2 3; do
+ for mode in shared locked separate serial close; do
+  pre=/lib/libagnocast_heaphook.so
+  if [ "$mode" = locked ]; then pre=$pre:/libcache_lock.so; fi
+  echo "START $round $mode"
+  timeout -k 1 22 env LD_PRELOAD=$pre /cache $mode traffic
+  echo "RESULT $round $mode $?"
+ done
+done

@@ -1,0 +1,4 @@
+cd /tmp
+for mode in pool single multi events;do
+  timeout -k 2 95 env LD_PRELOAD="$hook" /ws/build/early/generic/recovery-19183e3/install/loan_reliability/bin/check "$mode" 50 "$lib"
+done

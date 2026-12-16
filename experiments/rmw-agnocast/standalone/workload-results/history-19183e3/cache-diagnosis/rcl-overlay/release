@@ -1,0 +1,5 @@
+set -e
+export CC=/usr/bin/clang-21 CXX=/usr/bin/clang++-21 RMW_IMPLEMENTATION=rmw_zenoh_cpp XML_CATALOG_FILES=/ws/build/agnocast-lyrical/catalog.xml
+v=/ws/build/early/generic/rcl-cache
+cd "$v/standalone"
+colcon build --base-paths src examples --executor sequential "$@" --cmake-args -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_POLICY_VERSION_MINIMUM=3.5

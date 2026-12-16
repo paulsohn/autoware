@@ -1,0 +1,8 @@
+cd /tmp
+ulimit -c 0
+for mode in early slots;do
+ echo "RUN $mode"
+ rc=0
+ timeout -k 2 60 env LD_PRELOAD="$hook" "$check" "$mode" 1 "$lib" || rc=$?
+ echo "STATUS $mode $rc"
+done

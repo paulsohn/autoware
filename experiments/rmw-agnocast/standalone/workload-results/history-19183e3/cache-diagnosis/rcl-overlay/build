@@ -1,0 +1,7 @@
+set -e
+export CC=/usr/bin/clang-21 CXX=/usr/bin/clang++-21 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp RMW_IMPLEMENTATIONS=rmw_cyclonedds_cpp XML_CATALOG_FILES=/ws/build/agnocast-lyrical/catalog.xml
+v=/ws/build/early/generic/rcl-cache
+deps=/ws/build/rehearsal-confirm/test-dependencies
+ros=$deps/opt/ros/lyrical
+export AMENT_PREFIX_PATH="$ros:$AMENT_PREFIX_PATH" CMAKE_PREFIX_PATH="$ros:$ros/opt/mimick_vendor:$deps/usr:$CMAKE_PREFIX_PATH" LD_LIBRARY_PATH="$ros/lib:$ros/opt/mimick_vendor/lib:$deps/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+colcon --log-base "$v/log" build --build-base "$v/obj" --install-base "$v/install" --paths "$v/rcl" --executor sequential --cmake-target "$1" --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DRMW_IMPLEMENTATION=rmw_cyclonedds_cpp -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_POLICY_VERSION_MINIMUM=3.5

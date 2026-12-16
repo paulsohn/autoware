@@ -1,0 +1,6 @@
+cd /tmp
+for mode in serialized ordered force nolog once many warmc warmcpp warmboth; do
+ echo START "$mode"
+ timeout -k 1 12 env LD_PRELOAD=/lib/libagnocast_heaphook.so:/libinterleave.so /cache "$mode"
+ echo RESULT "$mode" "$?"
+done

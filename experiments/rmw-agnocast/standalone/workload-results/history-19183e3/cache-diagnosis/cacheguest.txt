@@ -1,0 +1,132 @@
+309247 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..c[?7l[2JSTART 1 shared
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode shared traffic 1
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 93 shutdown 0 0 0 17179869120 8589934560 126976 110592 12288
+RESULT 1 shared 0
+START 1 locked
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode locked traffic 1
+sample 1140 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 1140 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 1140 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 1140 shutdown 0 0 0 17179869120 8589934560 126976 110592 12288
+cache adds=2057 drops=2057 failures=0
+RESULT 1 locked 0
+START 1 separate
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode separate traffic 1
+sample 2184 start 0 14208 68 17179854912 8589934560 28672 0 28672
+sample 2184 held 0 8402880 69 17171466240 8589934560 32768 0 32768
+sample 2184 freed 0 14208 68 17179854912 8589934560 32768 4096 32768
+sample 2184 shutdown 0 0 0 17179869120 8589934560 135168 118784 12288
+RESULT 1 separate 0
+START 1 serial
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode serial traffic 1
+sample 3252 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 3252 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 3252 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 3252 shutdown 0 0 0 17179869120 8589934560 122880 106496 12288
+RESULT 1 serial 0
+START 1 close
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode close traffic 1
+sample 4296 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 4296 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 4296 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 4296 shutdown 0 0 0 17179869120 8589934560 126976 110592 12288
+RESULT 1 close 0
+START 2 shared
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode shared traffic 1
+sample 5340 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 5340 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 5340 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[31m[ERROR] [1797392845.349150331] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[0m
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[31m[ERROR] [1797392845.353962141] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[0m
+sample 5340 shutdown 0 1216 6 17179867904 8589934560 131072 106496 12288
+sample 5340 late 0 1216 6 17179867904 8589934560 131072 106496 12288
+RESULT 2 shared 3
+START 2 locked
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode locked traffic 1
+sample 6384 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 6384 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 6384 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 6384 shutdown 0 0 0 17179869120 8589934560 131072 114688 12288
+cache adds=2057 drops=2057 failures=0
+RESULT 2 locked 0
+START 2 separate
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode separate traffic 1
+sample 7428 start 0 14208 68 17179854912 8589934560 28672 0 28672
+sample 7428 held 0 8402880 69 17171466240 8589934560 32768 0 32768
+sample 7428 freed 0 14208 68 17179854912 8589934560 32768 4096 32768
+sample 7428 shutdown 0 0 0 17179869120 8589934560 139264 122880 12288
+RESULT 2 separate 0
+START 2 serial
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode serial traffic 1
+sample 8496 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 8496 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 8496 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 8496 shutdown 0 0 0 17179869120 8589934560 122880 106496 12288
+RESULT 2 serial 0
+START 2 close
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode close traffic 1
+sample 9540 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 9540 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 9540 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 9540 shutdown 0 0 0 17179869120 8589934560 139264 122880 12288
+RESULT 2 close 0
+START 3 shared
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode shared traffic 1
+sample 10584 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 10584 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 10584 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 10584 shutdown 0 0 0 17179869120 8589934560 114688 98304 12288
+RESULT 3 shared 0
+START 3 locked
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode locked traffic 1
+sample 11628 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 11628 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 11628 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 11628 shutdown 0 0 0 17179869120 8589934560 126976 110592 12288
+cache adds=2057 drops=2057 failures=0
+RESULT 3 locked 0
+START 3 separate
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode separate traffic 1
+sample 12672 start 0 14208 68 17179854912 8589934560 28672 0 28672
+sample 12672 held 0 8402880 69 17171466240 8589934560 32768 0 32768
+sample 12672 freed 0 14208 68 17179854912 8589934560 32768 4096 32768
+sample 12672 shutdown 0 0 0 17179869120 8589934560 135168 118784 12288
+RESULT 3 separate 0
+START 3 serial
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode serial traffic 1
+sample 13741 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 13741 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 13741 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 13741 shutdown 0 0 0 17179869120 8589934560 126976 110592 12288
+RESULT 3 serial 0
+START 3 close
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode close traffic 1
+sample 14785 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 14785 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 14785 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 14785 shutdown 0 0 0 17179869120 8589934560 126976 110592 12288
+RESULT 3 close 0
+END 0
+[   12.088255] reboot: Power down
+Minimum host MemAvailable: 12321 MiB

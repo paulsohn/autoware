@@ -1,0 +1,78 @@
+START ordered
+implementation rmw_cyclonedds_cpp mode ordered traffic 0
+RESULT ordered 0
+START force
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 0 rc 0 map 0x5aa850b0c9e8
+registration count read 1
+cache read lane 2 rc 0 map 0x5aa850b0c9e8
+registration count read 1
+cache read lane 1 rc 0 map 0x5aa850b0c9e8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797393367.651860285] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797393367.652012440] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+RESULT force 0
+START nolog
+implementation rmw_cyclonedds_cpp mode nolog traffic 0
+cache read lane 1 rc 0 map 0x5ef7c916d9e8
+registration count read 1
+cache read lane 2 rc 0 map 0x5ef7c916d9e8
+registration count read 1
+cache read lane 0 rc 0 map 0x5ef7c916d9e8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+>>> [rcutils|error_handling.c:109] rcutils_set_error_state()
+This error state is being overwritten:
+
+  'Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219'
+
+with this new error message:
+
+  'Failed to get logger entry for 'cache0'., at ./src/rcl/logging_rosout.c:416'
+
+rcutils_reset_error() should be called after error handling to avoid this.
+<<<
+[ERROR] [1797393367.713197390] [cache0.rclcpp]: Error in destruction of rcl publisher handle: error not set
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+
+>>> [rcutils|error_handling.c:109] rcutils_set_error_state()
+This error state is being overwritten:
+
+  'Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219'
+
+with this new error message:
+
+  'Failed to get logger entry for 'cache0'., at ./src/rcl/logging_rosout.c:416'
+
+rcutils_reset_error() should be called after error handling to avoid this.
+<<<
+[ERROR] [1797393367.713408685] [cache0.rclcpp]: Error in destruction of rcl subscription handle: error not set
+RESULT nolog 0
+START logonly
+implementation rmw_cyclonedds_cpp mode logonly traffic 0
+[ERROR] [1797393367.778852345] [cache0]: test error 0
+[ERROR] [1797393367.778914651] [cache0]: test error 1
+RESULT logonly 0
+START force
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 0 rc 0 map 0x59482fb839e8
+registration count read 1
+cache read lane 2 rc 0 map 0x59482fb839e8
+registration count read 1
+cache read lane 1 rc 0 map 0x59482fb839e8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797393367.841661641] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797393367.841849703] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+RESULT force 0
+Minimum host MemAvailable: 12664 MiB

@@ -1,0 +1,30 @@
+set -e
+v=/ws/build/early/generic/rcl-cache
+i=$v/standalone/install
+source "$i/local_setup.bash"
+for pkg in rcl rclcpp rmw_agnocast agnocastlib agnocast_buffer; do
+  path=$(ros2 pkg prefix "$pkg")
+  echo "$pkg $path"
+  test "$path" = "$i/$pkg"
+done
+pub=$i/examples_rclcpp_minimal_publisher/lib/examples_rclcpp_minimal_publisher/publisher_member_function
+sub=$i/examples_rclcpp_minimal_subscriber/lib/examples_rclcpp_minimal_subscriber/subscriber_member_function
+ldd "$pub" | grep -F "librcl.so => $i/rcl/lib/librcl.so"
+ldd "$sub" | grep -F "librclcpp.so => $i/rclcpp/lib/librclcpp.so"
+export RMW_IMPLEMENTATION=rmw_agnocast
+hook=/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so
+cd /tmp
+for i in 1 2 3; do
+  timeout 12 env LD_PRELOAD="$hook:$v/cacheinstall/loan_reliability/lib/libinterleave.so" "$v/cacheinstall/loan_reliability/bin/check" force
+done
+env LD_PRELOAD="$hook" "$sub" >listener.log 2>&1 &
+s=$!
+env LD_PRELOAD="$hook" "$pub" >talker.log 2>&1 &
+p=$!
+for i in {1..80};do if grep -q 'I heard' listener.log;then break;fi;sleep 0.1;done
+kill -INT "$p" "$s"
+wait "$p"
+wait "$s"
+head -5 talker.log
+head -5 listener.log
+grep -q 'I heard' listener.log

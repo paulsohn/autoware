@@ -1,0 +1,14 @@
+set -e
+v=/ws/build/early/generic/rcl-cache
+x=/ws/build/early/generic/life-19183e3
+source build/standalone/release-path/install/local_setup.bash
+source "$x/testinstall/local_setup.bash"
+cd /tmp
+ulimit -c 0
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+for lib in /opt/ros/lyrical/lib "$v/standalone/install/rcl/lib";do
+ for i in 1 2 3; do
+  echo "RUN $lib $i"
+  timeout 15 env LD_LIBRARY_PATH="$lib:$LD_LIBRARY_PATH" LD_PRELOAD="$v/cacheinstall/loan_reliability/lib/libinterleave.so" "$v/cacheinstall/loan_reliability/bin/check" force
+ done
+done

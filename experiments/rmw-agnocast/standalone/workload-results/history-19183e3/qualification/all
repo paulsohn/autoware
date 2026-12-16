@@ -1,0 +1,13 @@
+cp /overlay/librcl.so /lib/librcl.so || exit 1
+export PYTHONHOME=/usr PYTHONPATH=/site:/usr/lib/python3/dist-packages PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+export AGNOCAST_HOOK=/lib/libagnocast_heaphook.so
+cd /tmp
+while read bin scenario; do
+  echo BEGIN "$scenario"
+  timeout -k 2 55 /lib/python3.14 /lib/run.py /lib/$bin "$scenario" /lib
+  echo CONTRACT "$scenario" "$?"
+done </lib/scenarios
+for mode in pool single multi events; do
+  timeout -k 2 85 env LD_PRELOAD=$AGNOCAST_HOOK /lib/recovery "$mode" 50 /lib/librmw_agnocast.so
+  echo RECOVERY "$mode" "$?"
+done

@@ -1,0 +1,287 @@
+diff --git a/src/core/agnocast/agnocast_kmod/agnocast.h b/src/core/agnocast/agnocast_kmod/agnocast.h
+index 1fd2e5c9b..8953e1a17 100644
+--- a/src/core/agnocast/agnocast_kmod/agnocast.h
++++ b/src/core/agnocast/agnocast_kmod/agnocast.h
+@@ -241,6 +241,16 @@ struct ioctl_remove_publisher_args
+   topic_local_id_t publisher_id;
+ };
+
++// Repeat with the same publisher ID while ret_more is set. The final batch
++// unregisters the publisher. Addresses still held by readers are never returned.
++struct ioctl_remove_publisher_and_release_args
++{
++  struct ioctl_remove_publisher_args publisher;
++  uint32_t ret_released_num;
++  uint32_t ret_more;
++  uint64_t ret_released_addrs[MAX_RELEASE_NUM];
++};
++
+ struct ioctl_add_bridge_args
+ {
+   struct
+@@ -344,6 +354,8 @@ struct ioctl_add_domain_bridge_prefix_args
+ #define AGNOCAST_GET_PUBLISHER_NUM_CMD _IOWR(0xA6, 16, union ioctl_get_publisher_num_args)
+ #define AGNOCAST_REMOVE_SUBSCRIBER_CMD _IOW(0xA6, 17, struct ioctl_remove_subscriber_args)
+ #define AGNOCAST_REMOVE_PUBLISHER_CMD _IOW(0xA6, 18, struct ioctl_remove_publisher_args)
++#define AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD \
++  _IOWR(0xA6, 35, struct ioctl_remove_publisher_and_release_args)
+ #define AGNOCAST_CHECK_AND_REQUEST_BRIDGE_SHUTDOWN_CMD \
+   _IOR(0xA6, 19, struct ioctl_check_and_request_bridge_shutdown_args)
+ #define AGNOCAST_SET_ROS2_SUBSCRIBER_NUM_CMD \
+diff --git a/src/core/agnocast/agnocast_kmod/agnocast_internal.h b/src/core/agnocast/agnocast_kmod/agnocast_internal.h
+index 0b35d864b..777c2933c 100644
+--- a/src/core/agnocast/agnocast_kmod/agnocast_internal.h
++++ b/src/core/agnocast/agnocast_kmod/agnocast_internal.h
+@@ -110,6 +110,7 @@ struct publisher_info
+   uint32_t qos_depth;
+   bool qos_is_transient_local;
+   uint32_t entries_num;
++  bool removed;
+   bool is_bridge;
+   // The eventfd contexts PUBLISH signals, in no particular order. Membership depends only on the
+   // endpoints, never on the message, so the list is built as endpoints register and publish only
+diff --git a/src/core/agnocast/agnocast_kmod/agnocast_ioctl.c b/src/core/agnocast/agnocast_kmod/agnocast_ioctl.c
+index b8ef108b5..31920bc2d 100644
+--- a/src/core/agnocast/agnocast_kmod/agnocast_ioctl.c
++++ b/src/core/agnocast/agnocast_kmod/agnocast_ioctl.c
+@@ -449,13 +449,39 @@ static struct publisher_info * find_publisher_info(
+   return NULL;
+ }
+
++// A subscriber can release its last reference after REMOVE_PUBLISHER. Revisit
++// those entries only under registration pressure, with the global write lock
++// already held. The release path can keep clearing bits under shared locks.
++static bool reclaim_released_publishers(struct topic_wrapper * wrapper)
++{
++  bool reclaimed = false;
++  struct rb_node * node = rb_first(&wrapper->topic->entries);
++
++  while (node) {
++    struct entry_node * en = rb_entry(node, struct entry_node, node);
++    node = rb_next(node);
++
++    struct publisher_info * pub_info = find_publisher_info(wrapper, en->publisher_id);
++    if (!pub_info || !pub_info->removed || agnocast_is_referenced(en)) continue;
++
++    agnocast_remove_entry_node(wrapper, en);
++    if (--pub_info->entries_num == 0) {
++      hash_del(&pub_info->node);
++      free_publisher_info(pub_info);
++      reclaimed = true;
++    }
++  }
++
++  return reclaimed;
++}
++
+ static int insert_publisher_info(
+   struct topic_wrapper * wrapper, const char * node_name, const pid_t publisher_pid,
+   const uint32_t qos_depth, const bool qos_is_transient_local, const bool is_bridge,
+   struct publisher_info ** new_info)
+ {
+   int count = agnocast_get_size_pub_info_htable(wrapper);
+-  if (count == MAX_PUBLISHER_NUM) {
++  if (count == MAX_PUBLISHER_NUM && !reclaim_released_publishers(wrapper)) {
+     dev_warn(
+       agnocast_device,
+       "The number of publishers for the topic (topic_name=%s) reached the upper "
+@@ -496,6 +522,7 @@ static int insert_publisher_info(
+   (*new_info)->qos_depth = qos_depth;
+   (*new_info)->qos_is_transient_local = qos_is_transient_local;
+   (*new_info)->entries_num = 0;
++  (*new_info)->removed = false;
+   (*new_info)->is_bridge = is_bridge;
+   (*new_info)->notify_ctxs = NULL;
+   (*new_info)->notify_num = 0;
+@@ -2318,8 +2345,9 @@ unlock:
+   return ret;
+ }
+
+-int agnocast_ioctl_remove_publisher(
+-  const char * topic_name, const struct ipc_namespace * ipc_ns, topic_local_id_t publisher_id)
++static int remove_publisher(
++  const char * topic_name, const struct ipc_namespace * ipc_ns, topic_local_id_t publisher_id,
++  struct ioctl_remove_publisher_and_release_args * released)
+ {
+   int ret = 0;
+
+@@ -2337,6 +2365,12 @@ int agnocast_ioctl_remove_publisher(
+     goto unlock;
+   }
+
++  // Returned addresses are meaningful only in the publisher's process.
++  if (released && pub_info->pid != current->tgid) {
++    ret = -EPERM;
++    goto unlock;
++  }
++
+   // Publisher-side handles do not participate in reference counting, so we don't need
+   // to remove publisher references. Just clean up entries that have no subscriber references.
+   struct rb_root * root = &wrapper->topic->entries;
+@@ -2351,6 +2385,14 @@ int agnocast_ioctl_remove_publisher(
+     if (en->publisher_id != publisher_id) continue;
+
+     if (!agnocast_is_referenced(en)) {
++      if (released) {
++        if (released->ret_released_num == MAX_RELEASE_NUM) {
++          // Keep the ID registered until the caller drains the remaining batches.
++          released->ret_more = true;
++          goto unlock;
++        }
++        released->ret_released_addrs[released->ret_released_num++] = en->msg_virtual_address;
++      }
+       pub_info->entries_num--;
+       agnocast_remove_entry_node(wrapper, en);
+     }
+@@ -2364,6 +2406,8 @@ int agnocast_ioctl_remove_publisher(
+       dev_info(
+         agnocast_device, "Publisher (id=%d) removed from topic %s.\n", publisher_id, topic_name);
+     }
++  } else {
++    pub_info->removed = true;
+   }
+
+   if (!agnocast_wrapper_has_domain_endpoints(wrapper)) {
+@@ -2376,6 +2420,12 @@ unlock:
+   return ret;
+ }
+
++int agnocast_ioctl_remove_publisher(
++  const char * topic_name, const struct ipc_namespace * ipc_ns, topic_local_id_t publisher_id)
++{
++  return remove_publisher(topic_name, ipc_ns, publisher_id, NULL);
++}
++
+ static struct bridge_info * find_bridge_info(
+   const char * topic_name, const struct ipc_namespace * ipc_ns)
+ {
+@@ -3558,7 +3608,7 @@ static long remove_subscriber_cmd(struct ioctl_remove_subscriber_args __user * a
+   return ret;
+ }
+
+-static long remove_publisher_cmd(struct ioctl_remove_publisher_args __user * arg)
++static long remove_publisher_cmd(void __user * arg, bool release_history)
+ {
+   int ret = 0;
+   const struct ipc_namespace * ipc_ns = current->nsproxy->ipc_ns;
+@@ -3573,7 +3623,14 @@ static long remove_publisher_cmd(struct ioctl_remove_publisher_args __user * arg
+     copy_name_from_user(topic_name_buf, sizeof(topic_name_buf), &remove_publisher_args.topic_name);
+   if (ret) return ret;
+
+-  ret = agnocast_ioctl_remove_publisher(topic_name_buf, ipc_ns, remove_publisher_args.publisher_id);
++  if (!release_history) {
++    return agnocast_ioctl_remove_publisher(
++      topic_name_buf, ipc_ns, remove_publisher_args.publisher_id);
++  }
++
++  struct ioctl_remove_publisher_and_release_args result = {.publisher = remove_publisher_args};
++  ret = remove_publisher(topic_name_buf, ipc_ns, remove_publisher_args.publisher_id, &result);
++  if (!ret && copy_to_user(arg, &result, sizeof(result))) return -EFAULT;
+   return ret;
+ }
+
+@@ -3794,7 +3851,9 @@ long agnocast_ioctl(struct file * file, unsigned int cmd, unsigned long arg)
+     case AGNOCAST_REMOVE_SUBSCRIBER_CMD:
+       return remove_subscriber_cmd((struct ioctl_remove_subscriber_args __user *)arg);
+     case AGNOCAST_REMOVE_PUBLISHER_CMD:
+-      return remove_publisher_cmd((struct ioctl_remove_publisher_args __user *)arg);
++    case AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD:
++      return remove_publisher_cmd(
++        (void __user *)arg, cmd == AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD);
+     case AGNOCAST_ADD_BRIDGE_CMD:
+       return add_bridge_cmd((struct ioctl_add_bridge_args __user *)arg);
+     case AGNOCAST_REMOVE_BRIDGE_CMD:
+diff --git a/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp b/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp
+index 5d843f6a5..a6729c92c 100644
+--- a/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp
++++ b/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp
+@@ -315,6 +315,16 @@ struct ioctl_remove_publisher_args
+   topic_local_id_t publisher_id;
+ };
+
++// Repeat with the same publisher ID while ret_more is set. The final batch
++// unregisters the publisher. Addresses still held by readers are never returned.
++struct ioctl_remove_publisher_and_release_args
++{
++  struct ioctl_remove_publisher_args publisher;
++  uint32_t ret_released_num;
++  uint32_t ret_more;
++  uint64_t ret_released_addrs[MAX_RELEASE_NUM];
++};
++
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wpedantic"
+ struct ioctl_add_bridge_args
+@@ -382,6 +392,8 @@ struct ioctl_add_discovery_agent_args
+ #define AGNOCAST_GET_PUBLISHER_NUM_CMD _IOWR(0xA6, 16, union ioctl_get_publisher_num_args)
+ #define AGNOCAST_REMOVE_SUBSCRIBER_CMD _IOW(0xA6, 17, struct ioctl_remove_subscriber_args)
+ #define AGNOCAST_REMOVE_PUBLISHER_CMD _IOW(0xA6, 18, struct ioctl_remove_publisher_args)
++#define AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD \
++  _IOWR(0xA6, 35, struct ioctl_remove_publisher_and_release_args)
+ #define AGNOCAST_CHECK_AND_REQUEST_BRIDGE_SHUTDOWN_CMD \
+   _IOR(0xA6, 19, struct ioctl_check_and_request_bridge_shutdown_args)
+ #define AGNOCAST_GET_TOPIC_SUBSCRIBER_INFO_CMD _IOWR(0xA6, 21, union ioctl_topic_info_args)
+diff --git a/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_publisher.hpp b/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_publisher.hpp
+index 711a955d1..0e125de62 100644
+--- a/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_publisher.hpp
++++ b/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_publisher.hpp
+@@ -70,7 +70,21 @@ public:
+     message.reset();
+   }
+
++  /// Drain the history after the last publish, while the payload deleter is valid.
++  template <typename Deleter>
++  void remove_and_release(Deleter && deleter)
++  {
++    while (id_ >= 0) {
++      ioctl_remove_publisher_and_release_args batch{};
++      if (!remove_publisher_batch(batch)) return;
++      for (uint32_t i = 0; i < batch.ret_released_num; ++i) {
++        deleter(reinterpret_cast<void *>(batch.ret_released_addrs[i]));
++      }
++    }
++  }
++
+ private:
++  bool remove_publisher_batch(ioctl_remove_publisher_and_release_args & batch);
+   /// Submit a shared address and return the kernel reclamation list.
+   ioctl_publish_msg_args publish_core(uint64_t msg_virtual_address);
+   std::string topic_name_;
+diff --git a/src/core/agnocast/src/agnocastlib/src/agnocast_publisher.cpp b/src/core/agnocast/src/agnocastlib/src/agnocast_publisher.cpp
+index 7fa66f23b..ea1490cd1 100644
+--- a/src/core/agnocast/src/agnocastlib/src/agnocast_publisher.cpp
++++ b/src/core/agnocast/src/agnocastlib/src/agnocast_publisher.cpp
+@@ -56,8 +56,21 @@ TypeErasedPublisher::TypeErasedPublisher(
+   id_ = args.ret_id;
+ }
+
++bool TypeErasedPublisher::remove_publisher_batch(ioctl_remove_publisher_and_release_args & batch)
++{
++  batch.publisher.topic_name = {topic_name_.c_str(), topic_name_.size()};
++  batch.publisher.publisher_id = id_;
++  if (ioctl(agnocast_fd, AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD, &batch) < 0) {
++    // Older drivers only support unregistering in the destructor.
++    return false;
++  }
++  if (!batch.ret_more) id_ = -1;
++  return true;
++}
++
+ TypeErasedPublisher::~TypeErasedPublisher()
+ {
++  if (id_ < 0) return;
+   ioctl_remove_publisher_args args{};
+   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
+   args.publisher_id = id_;
+diff --git a/src/rmw_agnocast/src/endpoints.cpp b/src/rmw_agnocast/src/endpoints.cpp
+index 9734081e2..2c7e86be2 100644
+--- a/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/rmw_agnocast/src/endpoints.cpp
+@@ -358,6 +358,7 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
+ Writer::~Writer()
+ {
+   for (auto & entry : borrowed) cancel(std::move(entry.second));
++  publisher.remove_and_release([this](void * p) { destroy(p); });
+ }
+
+ Writer::Writer(

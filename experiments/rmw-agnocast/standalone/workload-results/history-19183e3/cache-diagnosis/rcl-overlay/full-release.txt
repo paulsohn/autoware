@@ -1,0 +1,54 @@
+Starting >>> agnocast_buffer
+--- stderr: agnocast_buffer
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    RMW_IMPLEMENTATION
+
+
+---
+Finished <<< agnocast_buffer [0.83s]
+Starting >>> agnocastlib
+--- stderr: agnocastlib
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    RMW_IMPLEMENTATION
+
+
+---
+Finished <<< agnocastlib [3.31s]
+Starting >>> rcl
+Finished <<< rcl [0.16s]
+Starting >>> rmw_agnocast_discovery_msgs
+--- stderr: rmw_agnocast_discovery_msgs
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    RMW_IMPLEMENTATION
+
+
+---
+Finished <<< rmw_agnocast_discovery_msgs [10.7s]
+Starting >>> rclcpp
+Finished <<< rclcpp [2min 28s]
+Starting >>> examples_rclcpp_minimal_publisher
+Finished <<< examples_rclcpp_minimal_publisher [5.36s]
+Starting >>> examples_rclcpp_minimal_subscriber
+Finished <<< examples_rclcpp_minimal_subscriber [8.61s]
+Starting >>> rmw_agnocast
+Finished <<< rmw_agnocast [15.4s]
+--- stderr: rmw_agnocast
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    RMW_IMPLEMENTATION
+
+
+---
+Starting >>> rmw_agnocast_gateway
+Finished <<< rmw_agnocast_gateway [4.38s]
+
+Summary: 9 packages finished [3min 17s]
+  4 packages had stderr output: agnocast_buffer agnocastlib rmw_agnocast rmw_agnocast_discovery_msgs
+Minimum host MemAvailable: 13215 MiB

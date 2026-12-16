@@ -1,0 +1,11 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+#!/bin/sh
+for mode in early slots;do
+ for depth in 1;do
+  echo "RUN $mode $depth"
+  timeout -k 2 95 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/boundary "$mode" "$depth" /lib/librmw_agnocast.so
+  rc=$?
+  echo "STATUS $mode $depth $rc"
+  if [ $rc != 0 ];then break 2;fi
+ done
+done

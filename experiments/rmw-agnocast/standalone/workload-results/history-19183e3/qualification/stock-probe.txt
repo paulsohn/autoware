@@ -1,0 +1,90 @@
+	libagnocast.so => /ws/build/early/generic/life-19183e3/testinstall/agnocastlib/lib/libagnocast.so (0x000070c881fef000)
+	librcl.so => /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so (0x000070c8818ad000)
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode ordered traffic 0
+sample 33 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 33 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 33 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 33 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 33 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT ordered 3
+implementation rmw_agnocast mode force traffic 0
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+sample 51 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 51 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 51 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x60c108444918
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x60c108444918
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x60c108444918
+registration count read 3
+cache write lane 2 rc 0
+sample 51 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 51 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT force 3
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode once traffic 0
+sample 69 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 69 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 69 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[ERROR] [1797399655.643131080] [cache0]: test error 0
+sample 69 shutdown 0 3904 19 17179865216 8589934560 24576 4096 24576
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 69 late 0 3904 19 17179865216 8589934560 24576 4096 24576
+RESULT once 3
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode serialized traffic 0
+sample 83 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 83 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 83 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 83 shutdown 0 3680 18 17179865440 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 83 late 0 3680 18 17179865440 8589934560 20480 4096 20480
+RESULT serialized 3
+Waiting for 1 Agnocast pools after payload exit
+Minimum host MemAvailable: 14248 MiB

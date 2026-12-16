@@ -1,0 +1,186 @@
+rcl /ws/build/early/generic/rcl-cache/standalone/install/rcl
+rclcpp /ws/build/early/generic/rcl-cache/standalone/install/rclcpp
+rmw_agnocast /ws/build/early/generic/rcl-cache/standalone/install/rmw_agnocast
+agnocastlib /ws/build/early/generic/rcl-cache/standalone/install/agnocastlib
+agnocast_buffer /ws/build/early/generic/rcl-cache/standalone/install/agnocast_buffer
+	librcl.so => /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so (0x00007ae24e64a000)
+	librclcpp.so => /ws/build/early/generic/rcl-cache/standalone/install/rclcpp/lib/librclcpp.so (0x000079f6c5e00000)
+loaded /opt/ros/lyrical/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 55 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 55 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 55 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x5aba25bad0b8
+registration count read 1
+cache read lane 1 rc 0 map 0x5aba25bad0b8
+registration count read 1
+cache read lane 2 rc 0 map 0x5aba25bad0b8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797398430.023701583] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797398430.024101932] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+sample 55 shutdown 0 5856 29 17179863264 8589934560 24576 4096 24576
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 55 late 0 5856 29 17179863264 8589934560 24576 4096 24576
+RESULT /opt/ros/lyrical/lib 1 3
+loaded /opt/ros/lyrical/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 74 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 74 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 74 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x62da761a80b8
+registration count read 1
+cache read lane 1 rc 0 map 0x62da761a80b8
+registration count read 1
+cache read lane 2 rc 0 map 0x62da761a80b8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797398432.337582358] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797398432.338120473] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+sample 74 shutdown 0 5856 29 17179863264 8589934560 24576 4096 24576
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 74 late 0 5856 29 17179863264 8589934560 24576 4096 24576
+RESULT /opt/ros/lyrical/lib 2 3
+loaded /opt/ros/lyrical/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 92 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 92 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 92 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x6001f5c920b8
+registration count read 1
+cache read lane 1 rc 0 map 0x6001f5c920b8
+registration count read 1
+cache read lane 2 rc 0 map 0x6001f5c920b8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797398434.647189073] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797398434.647716790] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+sample 92 shutdown 0 5856 29 17179863264 8589934560 24576 4096 24576
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 92 late 0 5856 29 17179863264 8589934560 24576 4096 24576
+RESULT /opt/ros/lyrical/lib 3 3
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 110 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 110 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 110 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x6115a9765948
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x6115a9765948
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x6115a9765948
+registration count read 3
+cache write lane 2 rc 0
+sample 110 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 110 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib 1 3
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 128 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 128 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 128 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x577991818948
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x577991818948
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x577991818948
+registration count read 3
+cache write lane 2 rc 0
+sample 128 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 128 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib 2 3
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 146 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 146 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 146 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x61e8635c0948
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x61e8635c0948
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x61e8635c0948
+registration count read 3
+cache write lane 2 rc 0
+sample 146 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 146 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+RESULT /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib 3 3
+Waiting for 1 Agnocast pools after payload exit
+Minimum host MemAvailable: 14200 MiB

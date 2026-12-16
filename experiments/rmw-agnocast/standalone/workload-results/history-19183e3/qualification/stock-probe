@@ -1,0 +1,10 @@
+v=/ws/build/early/generic/rcl-cache
+export LD_LIBRARY_PATH=$v/standalone/install/rcl/lib:$LD_LIBRARY_PATH
+probe=$v/cacheinstall/loan_reliability/bin/check
+ldd "$probe"|grep -E 'libagnocast|librcl.so'
+cd /tmp
+for mode in ordered force once serialized; do
+  rc=0
+  timeout 15 env LD_PRELOAD="$hook:$v/cacheinstall/loan_reliability/lib/libinterleave.so" "$probe" "$mode" || rc=$?
+  echo "RESULT $mode $rc"
+done

@@ -1,0 +1,93 @@
+315690 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..c[?7l[2JRUN early 1
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+failure at 4096 could not create publisher: register IPC publisher: No space left on device, at /ws/build/early/generic/life-19183e3/rmw_agnocast/src/rmw.cpp:260, at /ws/build/early/generic/rcl-cache/standalone/src/rcl/src/rcl/publisher.c:119
+reopened
+matched after close 0
+matched after close 0
+sample 93 early 4100 3552 17 17179865568 8589934560 24576 8192 24576
+sample 93 shutdown 32 0 0 17179869120 8589934560 24576 8192 24576
+STATUS early 1 0
+RUN slots 1
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+sample 113 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 113 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 113 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+matched after close 0
+failure at 4096 could not create publisher: register IPC publisher: No space left on device, at /ws/build/early/generic/life-19183e3/rmw_agnocast/src/rmw.cpp:260, at /ws/build/early/generic/rcl-cache/standalone/src/rcl/src/rcl/publisher.c:119
+reopened
+matched after close 0
+matched after close 0
+sample 113 slots 4100 3552 17 17179865568 8589934560 81920 65536 12288
+sample 113 shutdown 32 0 0 17179869120 8589934560 81920 65536 12288
+STATUS slots 1 0
+END 0
+[    4.463454] reboot: Power down
+Minimum host MemAvailable: 14211 MiB

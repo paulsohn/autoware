@@ -1,0 +1,5 @@
+set -e
+bash host build test_node_type_cache >greenbuild.log 2>&1
+bash host test test_node_type_cache --gtest_repeat=10 >green.log 2>&1
+bash host build test_get_type_description_service >service-build.log 2>&1
+bash host test test_get_type_description_service >service.log 2>&1

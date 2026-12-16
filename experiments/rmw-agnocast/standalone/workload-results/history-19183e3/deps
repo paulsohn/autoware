@@ -1,0 +1,8 @@
+out=$x/bundle
+mkdir -p "$out/lib"
+libs=(/opt/ros/lyrical/lib/librcl_logging_spdlog.so "$check" "$lib" "$hook" /opt/ros/lyrical/lib/lib{std_srvs,sensor_msgs,std_msgs,rcl_interfaces,builtin_interfaces,service_msgs,type_description_interfaces,rosgraph_msgs,geometry_msgs}__rosidl_typesupport_introspection_{c,cpp}.so)
+ldd "${libs[@]}" >$x/ldd
+if grep 'not found' $x/ldd; then exit 1; fi
+awk '$2=="=>" && $3~/^\// {print $3}' $x/ldd|sort -u|xargs cp -Lt "$out/lib/"
+cp -L "${libs[@]}" "$out/lib/"
+cp -L /lib64/ld-linux-x86-64.so.2 "$out/lib/"

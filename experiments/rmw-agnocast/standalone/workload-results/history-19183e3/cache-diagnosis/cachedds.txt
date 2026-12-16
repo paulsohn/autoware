@@ -1,0 +1,64 @@
+START 1 shared
+implementation rmw_cyclonedds_cpp mode shared traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:    24 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 1 shared 134
+START 1 locked
+implementation rmw_cyclonedds_cpp mode locked traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+RESULT 1 locked 134
+START 1 separate
+/ws/build/early/generic/life-19183e3/cachedds: line 5:    42 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+implementation rmw_cyclonedds_cpp mode separate traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:    58 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 1 separate 134
+START 1 serial
+implementation rmw_cyclonedds_cpp mode serial traffic 0
+RESULT 1 serial 0
+START 1 close
+implementation rmw_cyclonedds_cpp mode close traffic 0
+RESULT 1 close 0
+START 2 shared
+implementation rmw_cyclonedds_cpp mode shared traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:   106 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 2 shared 134
+START 2 locked
+implementation rmw_cyclonedds_cpp mode locked traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:   122 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 2 locked 134
+START 2 separate
+implementation rmw_cyclonedds_cpp mode separate traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:   138 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 2 separate 134
+START 2 serial
+implementation rmw_cyclonedds_cpp mode serial traffic 0
+RESULT 2 serial 0
+START 2 close
+implementation rmw_cyclonedds_cpp mode close traffic 0
+RESULT 2 close 0
+START 3 shared
+implementation rmw_cyclonedds_cpp mode shared traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:   186 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 3 shared 134
+START 3 locked
+implementation rmw_cyclonedds_cpp mode locked traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+RESULT 3 locked 134
+START 3 separate
+/ws/build/early/generic/life-19183e3/cachedds: line 5:   202 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+implementation rmw_cyclonedds_cpp mode separate traffic 0
+check: ./src/core/ddsi/src/ddsi_init.c:1978: ddsi_fini: Assertion `ddsrt_avl_is_empty(&gv->typelib)' failed.
+/ws/build/early/generic/life-19183e3/cachedds: line 5:   218 Aborted                    (core dumped) timeout -k 1 30 env LD_PRELOAD="$pre" "$x/cacheinstall/loan_reliability/bin/check" "$mode"
+RESULT 3 separate 134
+START 3 serial
+implementation rmw_cyclonedds_cpp mode serial traffic 0
+RESULT 3 serial 0
+START 3 close
+implementation rmw_cyclonedds_cpp mode close traffic 0
+RESULT 3 close 0
+Minimum host MemAvailable: 12590 MiB

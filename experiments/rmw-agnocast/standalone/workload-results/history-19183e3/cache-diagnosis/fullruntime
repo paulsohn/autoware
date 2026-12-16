@@ -1,0 +1,4 @@
+set -e
+cd ~/workspace/autoware-buffer-clean
+source build/early/generic/full-990eb5c/host.sh
+bash build/early/runtime.sh bash -ec 'source build/early/generic/life-19183e3/env; source "$x/$1"' bash "$1"

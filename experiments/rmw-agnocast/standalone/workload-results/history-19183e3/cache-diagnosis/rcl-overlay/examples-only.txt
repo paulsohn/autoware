@@ -1,0 +1,13 @@
+rcl /ws/build/early/generic/rcl-cache/standalone/install/rcl
+rclcpp /ws/build/early/generic/rcl-cache/standalone/install/rclcpp
+rmw_agnocast /ws/build/early/generic/rcl-cache/standalone/install/rmw_agnocast
+agnocastlib /ws/build/early/generic/rcl-cache/standalone/install/agnocastlib
+agnocast_buffer /ws/build/early/generic/rcl-cache/standalone/install/agnocast_buffer
+	librcl.so => /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so (0x0000739298b60000)
+	librclcpp.so => /ws/build/early/generic/rcl-cache/standalone/install/rclcpp/lib/librclcpp.so (0x000070e2bcc00000)
+[INFO] [1797398427.996254104] [minimal_publisher]: Publishing: 'Hello, world! 0'
+[INFO] [1797398428.096063001] [rclcpp]: signal_handler(signum=2)
+[INFO] [1797398427.996738049] [minimal_subscriber]: I heard: 'Hello, world! 0'
+[INFO] [1797398428.096080293] [rclcpp]: signal_handler(signum=2)
+Waiting for 2 Agnocast pools after payload exit
+Minimum host MemAvailable: 14226 MiB

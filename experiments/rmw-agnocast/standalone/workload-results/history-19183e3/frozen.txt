@@ -1,0 +1,54 @@
+	libagnocast.so => /ws/build/early/generic/select-wait/testinstall/agnocastlib/lib/libagnocast.so (0x000074b324782000)
+RUN early
+sample 34 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 34 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 34 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+matched after close 0
+sample 34 early 1 4192 21 17179864928 8589934560 24576 4096 24576
+matched after close 0
+sample 34 early 128 85472 529 17179783648 8589934560 102400 4096 12288
+matched after close 0
+sample 34 early 256 167392 1041 17179701728 8589934560 184320 4096 12288
+matched after close 0
+sample 34 early 384 249312 1553 17179619808 8589934560 266240 4096 12288
+matched after close 0
+sample 34 early 512 331232 2065 17179537888 8589934560 348160 4096 12288
+matched after close 0
+sample 34 early 640 413152 2577 17179455968 8589934560 430080 4096 12288
+matched after close 0
+sample 34 early 768 495072 3089 17179374048 8589934560 512000 4096 12288
+matched after close 0
+sample 34 early 896 576992 3601 17179292128 8589934560 593920 4096 12288
+matched after close 0
+sample 34 early 1024 658912 4113 17179210208 8589934560 675840 4096 12288
+matched after close 0
+sample 34 early 1030 662752 4137 17179206368 8589934560 679936 4096 12288
+sample 34 shutdown 32 662752 4137 17179206368 8589934560 679936 4096 12288
+STATUS early 0
+RUN slots
+sample 52 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 52 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 52 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+matched after close 0
+sample 52 slots 1 4192 21 17179864928 8589934560 24576 4096 24576
+matched after close 0
+sample 52 slots 128 85472 529 17179783648 8589934560 102400 4096 12288
+matched after close 0
+sample 52 slots 256 167392 1041 17179701728 8589934560 184320 4096 12288
+matched after close 0
+sample 52 slots 384 249312 1553 17179619808 8589934560 266240 4096 12288
+matched after close 0
+sample 52 slots 512 331232 2065 17179537888 8589934560 348160 4096 12288
+matched after close 0
+sample 52 slots 640 413152 2577 17179455968 8589934560 430080 4096 12288
+matched after close 0
+sample 52 slots 768 495072 3089 17179374048 8589934560 512000 4096 12288
+matched after close 0
+sample 52 slots 896 576992 3601 17179292128 8589934560 593920 4096 12288
+matched after close 0
+sample 52 slots 1024 658912 4113 17179210208 8589934560 675840 4096 12288
+terminate called after throwing an instance of 'rclcpp::exceptions::RCLError'
+  what():  could not create publisher: register IPC publisher: No buffer space available, at /ws/build/early/generic/review-990eb5c/rmw_agnocast/src/rmw.cpp:260, at ./src/rcl/publisher.c:118
+/ws/build/early/generic/life-19183e3/slotstock: line 3:    51 Aborted                    (core dumped) timeout -k 2 60 env LD_PRELOAD="$hook" "$check" "$mode" 1 "$lib"
+STATUS slots 134
+Minimum host MemAvailable: 13923 MiB

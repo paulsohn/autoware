@@ -1,0 +1,4 @@
+set -e
+cd ~/workspace/autoware-buffer-clean
+source build/early/generic/full-990eb5c/host.sh
+bash "$f/build-runtime.sh" bash "$g/life-19183e3/cache.sh"

@@ -1,0 +1,17 @@
+307433 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2JFailed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[31m[ERROR] [1797392533.230702838] [lifetime.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[0m
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[31m[ERROR] [1797392533.236380104] [lifetime.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[0m
+sample 93 shutdown 32 1216 6 17179867904 8589934560 126976 102400 12288
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  live after grace
+Aborted
+END 134
+[    1.295387] reboot: Power down
+Minimum host MemAvailable: 12029 MiB

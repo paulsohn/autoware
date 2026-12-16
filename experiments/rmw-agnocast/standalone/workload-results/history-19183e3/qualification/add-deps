@@ -1,0 +1,6 @@
+set -e
+b=../autoware-buffer-clean
+root=$(cat "$b/build/agnocast-lyrical/universe-root")
+r=/tmp/rmw-life/guest
+cp -r "$root/usr/lib/python3/dist-packages/"{em*.py,lark,packaging,pyparsing,typing_extensions.py} "$r/usr/lib/python3/dist-packages/"
+cp -L "$b/build/standalone/distro/lib/"lib{visualization_msgs,unique_identifier_msgs,action_msgs}__rosidl_typesupport_fastrtps_{c,cpp}.so "$r/lib/"

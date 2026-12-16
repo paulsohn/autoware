@@ -1,0 +1,214 @@
+309356 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..c[?7l[2JSTART ordered
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode ordered traffic 0
+sample 93 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 93 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 93 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 93 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT ordered 0
+START force
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode force traffic 0
+sample 112 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 112 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 112 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 2 rc 0 map 0x603c57c7dfd8
+registration count read 1
+cache read lane 0 rc 0 map 0x603c57c7dfd8
+registration count read 1
+cache read lane 1 rc 0 map 0x603c57c7dfd8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[31m[ERROR] [1797393354.096488002] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[0m
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[31m[ERROR] [1797393354.101369082] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[0m
+sample 112 shutdown 0 1216 6 17179867904 8589934560 24576 4096 24576
+live size=128 log=0 type=0 manual=0
+live size=320 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+live size=384 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+sample 112 late 0 1216 6 17179867904 8589934560 24576 4096 24576
+RESULT force 3
+START nolog
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode nolog traffic 0
+sample 131 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 131 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 131 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x55bc59212fd8
+registration count read 1
+cache read lane 2 rc 0 map 0x55bc59212fd8
+registration count read 1
+cache read lane 1 rc 0 map 0x55bc59212fd8
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+>>> [rcutils|error_handling.c:109] rcutils_set_error_state()
+This error state is being overwritten:
+
+  'Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219'
+
+with this new error message:
+
+  'Failed to get logger entry for 'cache0'., at ./src/rcl/logging_rosout.c:416'
+
+rcutils_reset_error() should be called after error handling to avoid this.
+<<<
+[31m[ERROR] [1797393356.426455498] [cache0.rclcpp]: Error in destruction of rcl publisher handle: error not set[0m
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+
+>>> [rcutils|error_handling.c:109] rcutils_set_error_state()
+This error state is being overwritten:
+
+  'Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219'
+
+with this new error message:
+
+  'Failed to get logger entry for 'cache0'., at ./src/rcl/logging_rosout.c:416'
+
+rcutils_reset_error() should be called after error handling to avoid this.
+<<<
+[31m[ERROR] [1797393356.440454589] [cache0.rclcpp]: Error in destruction of rcl subscription handle: error not set[0m
+sample 131 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT nolog 0
+START once
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode once traffic 0
+sample 150 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 150 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 150 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797393356.731495602] [cache0]: test error 0[0m
+sample 150 shutdown 0 1216 6 17179867904 8589934560 24576 4096 24576
+live size=128 log=0 type=0 manual=0
+live size=320 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+live size=384 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+sample 150 late 0 1216 6 17179867904 8589934560 24576 4096 24576
+RESULT once 3
+START many
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode many traffic 0
+sample 165 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 165 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 165 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797393359.032087559] [cache0]: test error 0[0m
+[31m[ERROR] [1797393359.033940690] [cache0]: test error 1[0m
+[31m[ERROR] [1797393359.035394331] [cache0]: test error 2[0m
+[31m[ERROR] [1797393359.036873470] [cache0]: test error 3[0m
+[31m[ERROR] [1797393359.038358620] [cache0]: test error 4[0m
+[31m[ERROR] [1797393359.039930363] [cache0]: test error 5[0m
+[31m[ERROR] [1797393359.041392761] [cache0]: test error 6[0m
+[31m[ERROR] [1797393359.042881899] [cache0]: test error 7[0m
+[31m[ERROR] [1797393359.044328015] [cache0]: test error 8[0m
+[31m[ERROR] [1797393359.045898165] [cache0]: test error 9[0m
+[31m[ERROR] [1797393359.047359912] [cache0]: test error 10[0m
+[31m[ERROR] [1797393359.048812731] [cache0]: test error 11[0m
+[31m[ERROR] [1797393359.050316757] [cache0]: test error 12[0m
+[31m[ERROR] [1797393359.051777371] [cache0]: test error 13[0m
+[31m[ERROR] [1797393359.053287137] [cache0]: test error 14[0m
+[31m[ERROR] [1797393359.054972884] [cache0]: test error 15[0m
+[31m[ERROR] [1797393359.056513870] [cache0]: test error 16[0m
+[31m[ERROR] [1797393359.057990464] [cache0]: test error 17[0m
+[31m[ERROR] [1797393359.059458712] [cache0]: test error 18[0m
+[31m[ERROR] [1797393359.060965673] [cache0]: test error 19[0m
+[31m[ERROR] [1797393359.062414556] [cache0]: test error 20[0m
+[31m[ERROR] [1797393359.063894847] [cache0]: test error 21[0m
+[31m[ERROR] [1797393359.065353377] [cache0]: test error 22[0m
+[31m[ERROR] [1797393359.066800405] [cache0]: test error 23[0m
+[31m[ERROR] [1797393359.068275306] [cache0]: test error 24[0m
+[31m[ERROR] [1797393359.069732043] [cache0]: test error 25[0m
+[31m[ERROR] [1797393359.071196424] [cache0]: test error 26[0m
+[31m[ERROR] [1797393359.072656447] [cache0]: test error 27[0m
+[31m[ERROR] [1797393359.074129064] [cache0]: test error 28[0m
+[31m[ERROR] [1797393359.075607432] [cache0]: test error 29[0m
+[31m[ERROR] [1797393359.077083645] [cache0]: test error 30[0m
+[31m[ERROR] [1797393359.078539600] [cache0]: test error 31[0m
+[31m[ERROR] [1797393359.080033076] [cache0]: test error 32[0m
+[31m[ERROR] [1797393359.081507667] [cache0]: test error 33[0m
+[31m[ERROR] [1797393359.082985323] [cache0]: test error 34[0m
+[31m[ERROR] [1797393359.084441859] [cache0]: test error 35[0m
+[31m[ERROR] [1797393359.085940014] [cache0]: test error 36[0m
+[31m[ERROR] [1797393359.087397101] [cache0]: test error 37[0m
+[31m[ERROR] [1797393359.088881069] [cache0]: test error 38[0m
+[31m[ERROR] [1797393359.090344689] [cache0]: test error 39[0m
+[31m[ERROR] [1797393359.091810183] [cache0]: test error 40[0m
+[31m[ERROR] [1797393359.093297417] [cache0]: test error 41[0m
+[31m[ERROR] [1797393359.094750406] [cache0]: test error 42[0m
+[31m[ERROR] [1797393359.096233523] [cache0]: test error 43[0m
+[31m[ERROR] [1797393359.097706931] [cache0]: test error 44[0m
+[31m[ERROR] [1797393359.099170010] [cache0]: test error 45[0m
+[31m[ERROR] [1797393359.100644811] [cache0]: test error 46[0m
+[31m[ERROR] [1797393359.102112157] [cache0]: test error 47[0m
+[31m[ERROR] [1797393359.103582119] [cache0]: test error 48[0m
+[31m[ERROR] [1797393359.105082939] [cache0]: test error 49[0m
+[31m[ERROR] [1797393359.106562448] [cache0]: test error 50[0m
+[31m[ERROR] [1797393359.108029635] [cache0]: test error 51[0m
+[31m[ERROR] [1797393359.109495339] [cache0]: test error 52[0m
+[31m[ERROR] [1797393359.110973756] [cache0]: test error 53[0m
+[31m[ERROR] [1797393359.112456382] [cache0]: test error 54[0m
+[31m[ERROR] [1797393359.113936092] [cache0]: test error 55[0m
+[31m[ERROR] [1797393359.115411153] [cache0]: test error 56[0m
+[31m[ERROR] [1797393359.116906552] [cache0]: test error 57[0m
+[31m[ERROR] [1797393359.118360985] [cache0]: test error 58[0m
+[31m[ERROR] [1797393359.119812622] [cache0]: test error 59[0m
+[31m[ERROR] [1797393359.121298874] [cache0]: test error 60[0m
+[31m[ERROR] [1797393359.122774427] [cache0]: test error 61[0m
+[31m[ERROR] [1797393359.124342172] [cache0]: test error 62[0m
+[31m[ERROR] [1797393359.125871084] [cache0]: test error 63[0m
+sample 165 shutdown 0 1216 6 17179867904 8589934560 45056 24576 45056
+live size=128 log=0 type=0 manual=0
+live size=320 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+live size=384 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+sample 165 late 0 1216 6 17179867904 8589934560 45056 24576 45056
+RESULT many 3
+START warmc
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode warmc traffic 0
+sample 180 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 180 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 180 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797393361.416920233] [cache0]: test error 0[0m
+sample 180 shutdown 0 640 3 17179868480 8589934560 24576 4096 24576
+live size=128 log=0 type=0 manual=0
+live size=384 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+sample 180 late 0 640 3 17179868480 8589934560 24576 4096 24576
+RESULT warmc 3
+START warmcpp
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode warmcpp traffic 0
+sample 195 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 195 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 195 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797393363.710064848] [cache0]: test error 0[0m
+sample 195 shutdown 0 576 3 17179868544 8589934560 24576 4096 24576
+live size=128 log=0 type=0 manual=0
+live size=320 log=0 type=0 manual=0
+live size=128 log=0 type=0 manual=0
+sample 195 late 0 576 3 17179868544 8589934560 24576 4096 24576
+RESULT warmcpp 3
+START warmboth
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+implementation rmw_agnocast mode warmboth traffic 0
+sample 211 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 211 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 211 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+[31m[ERROR] [1797393366.011103143] [cache0]: test error 0[0m
+sample 211 shutdown 0 0 0 17179869120 8589934560 24576 8192 24576
+RESULT warmboth 0
+END 0
+[   12.987808] reboot: Power down
+Minimum host MemAvailable: 12173 MiB

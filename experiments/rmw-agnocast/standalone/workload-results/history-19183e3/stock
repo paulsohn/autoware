@@ -1,0 +1,6 @@
+cd /tmp
+ulimit -c 0
+for mode in ordinary loan native take rpc held;do
+ echo "RUN $mode"
+ timeout -k 2 35 env LD_PRELOAD="$hook" "$check" "$mode" 4 "$lib"
+done

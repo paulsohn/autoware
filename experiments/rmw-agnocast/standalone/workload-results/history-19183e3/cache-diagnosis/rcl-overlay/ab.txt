@@ -1,0 +1,82 @@
+RUN /opt/ros/lyrical/lib 1
+loaded /opt/ros/lyrical/lib/librcl.so
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 0 rc 0 map 0x593fc892ba28
+registration count read 1
+cache read lane 1 rc 0 map 0x593fc892ba28
+registration count read 1
+cache read lane 2 rc 0 map 0x593fc892ba28
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797398384.351322040] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797398384.351442094] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+RUN /opt/ros/lyrical/lib 2
+loaded /opt/ros/lyrical/lib/librcl.so
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 0 rc 0 map 0x5b8b94caaa28
+registration count read 1
+cache read lane 1 rc 0 map 0x5b8b94caaa28
+registration count read 1
+cache read lane 2 rc 0 map 0x5b8b94caaa28
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797398384.407176655] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797398384.407343446] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+RUN /opt/ros/lyrical/lib 3
+loaded /opt/ros/lyrical/lib/librcl.so
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 0 rc 0 map 0x5cfc5eeb2a28
+registration count read 1
+cache read lane 2 rc 0 map 0x5cfc5eeb2a28
+registration count read 1
+cache read lane 1 rc 0 map 0x5cfc5eeb2a28
+registration count read 1
+cache write lane 0 rc 0
+cache write lane 1 rc 0
+cache write lane 2 rc 0
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219[ERROR] [1797398384.460836697] [cache0.rclcpp]: Error in destruction of rcl publisher handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+[ERROR] [1797398384.460954618] [cache0.rclcpp]: Error in destruction of rcl subscription handle: Failed to unregister type, hash not present in map., at ./src/rcl/node_type_cache.c:219
+RUN /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib 1
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 1 rc 0 map 0x5a8617faa1a8
+registration count read 1
+cache write lane 1 rc 0
+cache read lane 0 rc 0 map 0x5a8617faa1a8
+registration count read 2
+cache write lane 0 rc 0
+cache read lane 2 rc 0 map 0x5a8617faa1a8
+registration count read 3
+cache write lane 2 rc 0
+RUN /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib 2
+implementation rmw_cyclonedds_cpp mode force traffic 0
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+cache read lane 0 rc 0 map 0x6108da3661a8
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x6108da3661a8
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x6108da3661a8
+registration count read 3
+cache write lane 2 rc 0
+RUN /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib 3
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_cyclonedds_cpp mode force traffic 0
+cache read lane 0 rc 0 map 0x5f99228fa1a8
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 2 rc 0 map 0x5f99228fa1a8
+registration count read 2
+cache write lane 2 rc 0
+cache read lane 1 rc 0 map 0x5f99228fa1a8
+registration count read 3
+cache write lane 1 rc 0
+Minimum host MemAvailable: 14125 MiB

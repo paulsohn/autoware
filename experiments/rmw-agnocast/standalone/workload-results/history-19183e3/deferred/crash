@@ -1,0 +1,33 @@
+set -e
+cd /tmp
+start() {
+  env LD_PRELOAD=/lib/libagnocast_heaphook.so /lib/check "$1" 1 /lib/librmw_agnocast.so &
+  pid=$!
+}
+marker(){
+  for n in $(seq 1 250); do if [ -f "$1" ]; then return; fi; sleep 0.02; done
+  echo "TIMEOUT $1"; exit 1
+}
+for mode in parallel early slots slots slots;do
+ start "$mode"; wait $pid; echo "PASS $mode"
+done
+for i in 1 2 3; do
+  mkdir reader$i; cd reader$i
+  start victim; victim=$pid
+  start sender; sender=$pid
+  marker retired
+  kill -9 $victim; wait $victim || true; touch killed
+  marker ready2
+  start newreader; wait $pid; wait $sender
+  echo "PASS reader crash $i"
+  cd ..
+  mkdir writer$i; cd writer$i
+  start survivor; reader=$pid
+  start doomed; writer=$pid
+  marker retired
+  kill -9 $writer; wait $writer || true; touch killed
+  marker ready2
+  start replacement; wait $pid; wait $reader
+  echo "PASS writer crash $i"
+  cd ..
+done

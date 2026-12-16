@@ -1,0 +1,95 @@
+313868 blocks
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..c[?7l[2JSTART force
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 94 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 94 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 94 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x58c2b73c85e8
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x58c2b73c85e8
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x58c2b73c85e8
+registration count read 3
+cache write lane 2 rc 0
+sample 94 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT force 0
+START force
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 116 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 116 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 116 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x56b232323218
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 1 rc 0 map 0x56b232323218
+registration count read 2
+cache write lane 1 rc 0
+cache read lane 2 rc 0 map 0x56b232323218
+registration count read 3
+cache write lane 2 rc 0
+sample 116 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT force 0
+START force
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 135 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 135 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 135 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x5a835cee9218
+registration count read 1
+cache read lane 2 rc 0 map 0x5a835cee9218
+registration count read 2
+cache write lane 0 rc 0
+cache write lane 2 rc 0
+cache read lane 1 rc 0 map 0x5a835cee9218
+registration count read 3
+cache write lane 1 rc 0
+sample 135 shutdown 0 0 0 17179869120 8589934560 20480 4096 20480
+RESULT force 0
+START shared
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode shared traffic 1
+sample 154 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 154 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 154 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 154 shutdown 0 0 0 17179869120 8589934560 131072 114688 12288
+RESULT shared 0
+START shared
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode shared traffic 1
+sample 1198 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 1198 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 1198 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 1198 shutdown 0 0 0 17179869120 8589934560 131072 114688 12288
+RESULT shared 0
+START shared
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode shared traffic 1
+sample 2242 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 2242 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 2242 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+sample 2242 shutdown 0 0 0 17179869120 8589934560 135168 118784 12288
+RESULT shared 0
+START separate
+Failed to load tracepoint provider for ROS 2 tracing: libtracetools_provider.so: cannot open shared object file: No such file or directory
+loaded /overlay/librcl.so
+implementation rmw_agnocast mode separate traffic 1
+sample 3286 start 0 14208 68 17179854912 8589934560 28672 0 28672
+sample 3286 held 0 8402880 69 17171466240 8589934560 32768 0 32768
+sample 3286 freed 0 14208 68 17179854912 8589934560 32768 4096 32768
+sample 3286 shutdown 0 0 0 17179869120 8589934560 131072 114688 12288
+RESULT separate 0
+END 0
+[    4.768255] reboot: Power down
+Minimum host MemAvailable: 13909 MiB

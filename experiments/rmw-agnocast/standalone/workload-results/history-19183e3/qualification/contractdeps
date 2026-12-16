@@ -1,0 +1,17 @@
+set -e
+source "$x/deps"
+dir=$x/testobj/rmw_agnocast/test
+libs=("$dir"/*_check /opt/ros/lyrical/lib/lib{visualization_msgs,unique_identifier_msgs,builtin_interfaces,geometry_msgs,action_msgs,std_msgs,rcl_interfaces,rosgraph_msgs,type_description_interfaces,service_msgs,sensor_msgs,std_srvs}__rosidl_typesupport_{cpp,introspection_cpp,introspection_c}.so /opt/ros/lyrical/lib/libtracetools_provider.so)
+cp -L "${libs[@]}" "$out/lib/"
+cp "$x/rmw_agnocast/test/"{run,buffer_c_typesupport}.py "$out/lib/"
+cp /ws/build/early/generic/recovery-19183e3/install/loan_reliability/bin/check "$out/lib/recovery"
+cp /usr/bin/python3.14 "$out/lib/"
+python3 - "$dir" >"$out/lib/scenarios" <<'PY'
+import sys,shlex,pathlib
+for row in (pathlib.Path(sys.argv[1])/'CTestTestfile.cmake').read_text().splitlines():
+ if row.startswith("add_test("):
+  parts=shlex.split(row[9:-1])
+  print(pathlib.Path(parts[3]).name,parts[4])
+PY
+ldd "${libs[@]}" /usr/bin/python3.14 /usr/lib/python3.14/lib-dynload/*.so /opt/ros/lyrical/lib/python*/site-packages/{rclpy,sensor_msgs,std_msgs,geometry_msgs,builtin_interfaces,rcl_interfaces}/*.so /usr/lib/python3/dist-packages/numpy/*/*.so >"$x/cldd" || true
+awk '$2=="=>" && $3~/^\// {print $3}' "$x/cldd"|sort -u|xargs cp -Lt "$out/lib/"

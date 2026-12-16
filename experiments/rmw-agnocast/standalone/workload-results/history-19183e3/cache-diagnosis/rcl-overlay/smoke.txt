@@ -1,0 +1,36 @@
+rcl /ws/build/early/generic/rcl-cache/standalone/install/rcl
+rclcpp /ws/build/early/generic/rcl-cache/standalone/install/rclcpp
+rmw_agnocast /ws/build/early/generic/rcl-cache/standalone/install/rmw_agnocast
+agnocastlib /ws/build/early/generic/rcl-cache/standalone/install/agnocastlib
+agnocast_buffer /ws/build/early/generic/rcl-cache/standalone/install/agnocast_buffer
+	librcl.so => /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so (0x00007c1c01160000)
+	librclcpp.so => /ws/build/early/generic/rcl-cache/standalone/install/rclcpp/lib/librclcpp.so (0x00007a5d16e00000)
+loaded /ws/build/early/generic/rcl-cache/standalone/install/rcl/lib/librcl.so
+implementation rmw_agnocast mode force traffic 0
+sample 55 start 0 3552 17 17179865568 8589934560 16384 0 16384
+sample 55 held 0 8392224 18 17171476896 8589934560 20480 0 20480
+sample 55 freed 0 3552 17 17179865568 8589934560 20480 4096 20480
+cache read lane 0 rc 0 map 0x5eeeda94dd18
+registration count read 1
+cache write lane 0 rc 0
+cache read lane 2 rc 0 map 0x5eeeda94dd18
+registration count read 2
+cache write lane 2 rc 0
+cache read lane 1 rc 0 map 0x5eeeda94dd18
+registration count read 3
+cache write lane 1 rc 0
+sample 55 shutdown 0 3552 17 17179865568 8589934560 20480 4096 20480
+live size=224 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+live size=96 log=0 type=0 manual=0
+live size=224 log=0 type=0 manual=0
+live size=288 log=0 type=0 manual=0
+sample 55 late 0 3552 17 17179865568 8589934560 20480 4096 20480
+Waiting for 1 Agnocast pools after payload exit
+Minimum host MemAvailable: 13892 MiB

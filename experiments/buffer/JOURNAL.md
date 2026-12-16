@@ -10463,3 +10463,81 @@ lifetime left about 128 MiB allocated at depth four, including in a direct
 transport test without readers. Keep large publishers alive where possible.
 Publisher removal still needs a safe way to reclaim the final history
 while preserving outstanding subscriber views.
+
+## 2026-12-16 — Publisher teardown and retained reader views
+
+The [experimental removal port and controls](../rmw-agnocast/standalone/workload-results/history-19183e3/README.md)
+reclaimed unreferenced history and completed the service recreation probe.
+A retained view across teardown exposed a separate availability defect.
+Even after releasing each view, registration 1,025 failed with ENOBUFS on
+the frozen baseline, the stock driver fallback and the patched guest.
+The early-release control completed 1,030 registrations. Keep this branch
+experimental pending deferred reclamation and registration retirement.
+
+### Deferred returns and concurrent endpoint destruction
+
+[Guest logs and probe](../rmw-agnocast/standalone/workload-results/history-19183e3/deferred/)
+extend the publisher-history fixture. The slot sweep alone (ab.patch)
+allowed 1,030 registrations but left 659,200 bytes live in the late-release
+case. The prototype retains the publisher and its finalizer and retries
+pending returns in the owner process. The sweep skips pending returns.
+The guest held-view runs returned to baseline at both depths. The earlier
+1,030-registration snapshot still had 3,200 bytes in 20 blocks immediately
+after shutdown, so the extended probe checks again after 250 ms.
+
+To reproduce the stop, use the history fixture with deferred/probe instead
+of probe, the experimental driver in the guest, and run bash vm "$PWD/crash"
+from deferred under the memory guard. The first case shares one node
+across four threads cycling 256 endpoint pairs each. Both publisher and
+subscription destruction reported a missing type hash in rcl. Six blocks
+(1,216 bytes) remained after the grace period. The probe asserted and
+exited 134 before fault injection. No attribution to the RMW yet.
+The contracts and recovery logs are stock-driver controls only.
+Isolate shared-node lifecycle operations before promotion.
+
+### Isolate shared-node type-cache failures and rosout first use
+
+The [controlled interleaving and logging probes](../rmw-agnocast/standalone/workload-results/history-19183e3/cache-diagnosis/README.md)
+reproduce the missing hash without publishing on both Agnocast and Cyclone
+DDS. Three registrations on one node read the same count before any writes.
+Use separate nodes or serialize endpoint lifecycle operations for the next
+transport test. Independently, first-use C and C++ Log dispatch inside the
+shared allocation scope accounted for the six live blocks. Resolving both
+before logging eliminated the residue. Neither observation justifies
+changing the deferred history protocol. The separate Cyclone DDS shutdown
+assertion remains unexplained.
+
+### Resolve C and C++ codecs outside shared publisher loans
+
+The [codec controls](../rmw-agnocast/standalone/workload-results/history-19183e3/cache-diagnosis/README.md#codec-resolution-before-a-publisher-loan)
+showed zero live pool blocks after shutdown in nine guest cases, including
+ordinary rosout, forced cache errors, and cold serialized C++ publication.
+The 25 stock-driver contracts passed. The separate rcl type cache race
+still reproduces. Keep any synchronization change in an independent rcl
+overlay and protect type-description copying as well as count updates.
+
+### Protect the rcl node type cache during concurrent endpoint creation
+
+Three publishers could all read the seed count of one and overwrite each
+other's updates. Rolling fork 813cd1e serializes each update per node and
+holds the same lock through service response copies. Standalone imports
+the Lyrical 10.4.6 package history at adba6fc and applies the fix at 63b5ad9.
+The public getter still returns borrowed pointers.
+
+The [overlay controls](../rmw-agnocast/standalone/workload-results/history-19183e3/cache-diagnosis/rcl-overlay/README.md)
+reproduced the lost count on stock Cyclone and Agnocast runs. Both read
+1/2/3 with the patched library. All nine standalone packages built and the
+examples exchanged a message. The stock-driver standalone probe retained
+17 blocks even in serial controls. Only the experimental guest passed the
+zero-live-block shutdown check. Keep that issue separate from the cache fix.
+
+### Qualify history returns with the synchronized rcl overlay
+
+The [paired driver and reliability runs](../rmw-agnocast/standalone/workload-results/history-19183e3/qualification/README.md)
+through f243ecfb5 isolated the remaining shutdown allocations. With identical
+userspace, stock 2.4.1 retained 17–19 blocks in four probes. The experimental
+driver returned all four to zero. Host and guest passed all 25 contracts and
+the pressure and executor recovery loops. Guest lifetime, deferred return and
+crash replacement probes passed. Keep this as an experimental checkpoint.
+The 1,024-record failure no longer reproduced, but the persistent-topic
+4,096-ID limit still requires closing the last endpoint before recreation.

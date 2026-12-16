@@ -1,0 +1,4 @@
+export LD_LIBRARY_PATH=/ws/build/early/generic/rcl-cache/standalone/install/rcl/lib:$LD_LIBRARY_PATH
+ldd "$check" | grep 'librcl.so => /ws/build/early/generic/rcl-cache/'
+source "$x/contracts"
+source "$x/recovery"
