@@ -1,0 +1,25 @@
+samples=1 split=0 fault_batch=-2 returned=1 ordered=1 retry_errno=0
+samples=1 split=0 fault_batch=-1 returned=1 ordered=1 retry_errno=0
+samples=1 split=0 fault_batch=0 returned=1 ordered=1 retry_errno=0
+samples=1 split=1 fault_batch=0 returned=1 ordered=1 retry_errno=0
+samples=3 split=0 fault_batch=-2 returned=3 ordered=1 retry_errno=0
+samples=3 split=0 fault_batch=-1 returned=3 ordered=1 retry_errno=0
+samples=3 split=0 fault_batch=0 returned=3 ordered=1 retry_errno=0
+samples=3 split=1 fault_batch=0 returned=3 ordered=1 retry_errno=0
+samples=4 split=0 fault_batch=-2 returned=4 ordered=1 retry_errno=0
+samples=4 split=0 fault_batch=-1 returned=4 ordered=1 retry_errno=0
+samples=4 split=0 fault_batch=0 returned=4 ordered=1 retry_errno=0
+samples=4 split=1 fault_batch=0 returned=4 ordered=1 retry_errno=0
+samples=4 split=0 fault_batch=1 returned=4 ordered=1 retry_errno=0
+samples=4 split=1 fault_batch=1 returned=4 ordered=1 retry_errno=0
+samples=8 split=0 fault_batch=-2 returned=8 ordered=1 retry_errno=0
+samples=8 split=0 fault_batch=-1 returned=8 ordered=1 retry_errno=0
+samples=8 split=0 fault_batch=0 returned=8 ordered=1 retry_errno=0
+samples=8 split=1 fault_batch=0 returned=8 ordered=1 retry_errno=0
+samples=8 split=0 fault_batch=1 returned=8 ordered=1 retry_errno=0
+samples=8 split=1 fault_batch=1 returned=8 ordered=1 retry_errno=0
+samples=8 split=0 fault_batch=2 returned=8 ordered=1 retry_errno=0
+samples=8 split=1 fault_batch=2 returned=8 ordered=1 retry_errno=0
+END 0
+[    1.638438] reboot: Power down
+Minimum host MemAvailable: 10757 MiB

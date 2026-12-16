@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -eu
+here=$(dirname "$(realpath "$0")")
+scratch=${1:?Pass the life-19183e3 build directory}
+mkdir -p "$scratch/copytest"
+cp "$here"/{batch.hpp,check.cpp} "$scratch/copytest/"
+cp "$here/../id-lifetime/readers/CMakeLists.txt" "$scratch/copytest/"
+sed 's|/readers"|/copytest"|;s/readerobj/copyobj/g;s/readerinstall/copyinstall/g' \
+  "$here/../id-lifetime/readers.sh" > "$scratch/copytest.sh"

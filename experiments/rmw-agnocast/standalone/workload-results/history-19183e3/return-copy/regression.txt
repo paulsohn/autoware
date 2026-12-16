@@ -1,0 +1,85 @@
+return-errors-check
+RESULT control 0
+RESULT thread 0
+RESULT thread_pressure 0
+RESULT initial 0
+RESULT worker 0
+RESULT retry 0
+END 0
+Minimum host MemAvailable: 8374 MiB
+driver-review-owners
+RESULT graceful 0
+RESULT active 0
+RESULT pending 0
+END 0
+Minimum host MemAvailable: 10529 MiB
+id-lifetime-test
+readers=8192 rejected=8191 last_id=8193
+capacity=3072 replacement=ok deleted=1
+END 0
+Minimum host MemAvailable: 10695 MiB
+qualification-crash
+PASS parallel
+PASS early
+PASS slots
+PASS slots
+PASS slots
+PASS reader crash 1
+PASS writer crash 1
+PASS reader crash 2
+PASS writer crash 2
+PASS reader crash 3
+PASS writer crash 3
+END 0
+Minimum host MemAvailable: 10790 MiB
+qualification-run
+STATUS ordinary 4 0
+STATUS ordinary 1 0
+STATUS loan 4 0
+STATUS loan 1 0
+STATUS take 4 0
+STATUS take 1 0
+STATUS native 4 0
+STATUS native 1 0
+STATUS cancel 4 0
+STATUS cancel 1 0
+STATUS steady 4 0
+STATUS steady 1 0
+STATUS held 4 0
+STATUS held 1 0
+STATUS rpc 4 0
+STATUS rpc 1 0
+END 0
+Minimum host MemAvailable: 10745 MiB
+qualification-all
+CONTRACT graph_api 0
+CONTRACT buffer_roundtrip 0
+CONTRACT buffer_c_typesupport 0
+CONTRACT buffer_loan_ipc 0
+CONTRACT buffer_loan_disabled 0
+CONTRACT buffer_ipc 0
+CONTRACT buffer_pressure 0
+CONTRACT deadline 0
+CONTRACT rosout 0
+CONTRACT concurrent_clients 0
+CONTRACT topic_copy 0
+CONTRACT topic_loan 0
+CONTRACT topic_batch 0
+CONTRACT topic_domain 0
+CONTRACT topic_long 0
+CONTRACT topics 0
+CONTRACT history 0
+CONTRACT best_available 0
+CONTRACT lease 0
+CONTRACT poll_default 0
+CONTRACT poll_events 0
+CONTRACT background_error 0
+CONTRACT background_bad_alloc 0
+CONTRACT direct_error 0
+CONTRACT direct_bad_alloc 0
+RECOVERY pool 0
+RECOVERY single 0
+RECOVERY multi 0
+RECOVERY events 0
+END 0
+Minimum host MemAvailable: 10396 MiB

@@ -10640,3 +10640,19 @@ scenarios in the Lyrical Release overlay. No timing run. Repeated startup
 failure with no later deferred writer can still delay cleanup until process
 exit. EINTR was synthetic. A failed result copy after kernel removal remains
 unresolved and cannot safely be treated like an interrupted call.
+
+### Make a failed publisher history result copy retryable
+
+The [copy test](../rmw-agnocast/standalone/workload-results/history-19183e3/return-copy/README.md)
+uses ordinary, private copy-on-write, read-only and split-page mappings.
+The previous module removed a batch before delivering its addresses.
+Retry lost that batch in 14/14 fault cases. Copy without servicing page
+faults under the write lock and remove entries only on success. Prepare
+writable pages outside the lock and reselect once if needed.
+
+The new Linux 7.0.0-44 guest passed 22/22 mapping checks, six cleanup
+controls, three owner cases, reader churn and capacity, six crash
+replacements, 16 lifetime cases, 25 contracts and four recovery scenarios.
+No host driver or production change. Verified and pushed the counterpart
+to paulsohn/agnocast fix/reclaim-publisher-history at ee75036e. This fixes
+the proposed ioctl on that branch. AWF main c6eef4de lacks the ioctl.
