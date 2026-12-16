@@ -1,0 +1,1910 @@
+rounds=18000
+memory 0 34918400
+anon 6950912 file 24530944 kernel 2633728 shmem 8192 slab 695400
+batch=12 frames=66
+batch=24 frames=114
+batch=36 frames=162
+batch=48 frames=210
+batch=60 frames=258
+memory 1 366776320
+anon 96055296 file 260022272 kernel 5730304 shmem 230834176 slab 2637784
+batch=72 frames=306
+batch=84 frames=354
+batch=96 frames=402
+batch=108 frames=450
+batch=120 frames=498
+batch=132 frames=546
+batch=144 frames=594
+batch=156 frames=642
+memory 2 365420544
+anon 95842304 file 260022272 kernel 5853184 shmem 230834176 slab 2679096
+batch=168 frames=690
+batch=180 frames=738
+batch=192 frames=786
+batch=204 frames=834
+batch=216 frames=882
+batch=228 frames=930
+batch=240 frames=978
+batch=252 frames=1026
+memory 3 365912064
+anon 95805440 file 260022272 kernel 5787648 shmem 230834176 slab 2577528
+batch=264 frames=1074
+batch=276 frames=1122
+batch=288 frames=1170
+batch=300 frames=1218
+batch=312 frames=1266
+batch=324 frames=1314
+batch=336 frames=1362
+memory 4 366129152
+anon 95895552 file 260022272 kernel 5894144 shmem 230834176 slab 2647344
+batch=348 frames=1410
+batch=360 frames=1458
+batch=372 frames=1506
+batch=384 frames=1554
+batch=396 frames=1602
+batch=408 frames=1650
+batch=420 frames=1698
+batch=432 frames=1746
+memory 5 366534656
+anon 96071680 file 260022272 kernel 5898240 shmem 230834176 slab 2687936
+batch=444 frames=1794
+batch=456 frames=1842
+batch=468 frames=1890
+batch=480 frames=1938
+batch=492 frames=1986
+batch=504 frames=2034
+batch=516 frames=2082
+batch=528 frames=2130
+memory 6 366518272
+anon 95899648 file 260022272 kernel 5812224 shmem 230834176 slab 2709728
+batch=540 frames=2178
+batch=552 frames=2226
+batch=564 frames=2274
+batch=576 frames=2322
+batch=588 frames=2370
+batch=600 frames=2418
+batch=612 frames=2466
+memory 7 366407680
+anon 96047104 file 260022272 kernel 5824512 shmem 230834176 slab 2634512
+batch=624 frames=2514
+batch=636 frames=2562
+batch=648 frames=2610
+batch=660 frames=2658
+batch=672 frames=2706
+batch=684 frames=2754
+batch=696 frames=2802
+batch=708 frames=2850
+memory 8 366366720
+anon 96284672 file 260022272 kernel 6000640 shmem 230834176 slab 2732672
+batch=720 frames=2898
+batch=732 frames=2946
+batch=744 frames=2994
+batch=756 frames=3042
+batch=768 frames=3090
+batch=780 frames=3138
+batch=792 frames=3186
+batch=804 frames=3234
+memory 9 366333952
+anon 95895552 file 260022272 kernel 5869568 shmem 230834176 slab 2703008
+batch=816 frames=3282
+batch=828 frames=3330
+batch=840 frames=3378
+batch=852 frames=3426
+batch=864 frames=3474
+batch=876 frames=3522
+batch=888 frames=3570
+memory 10 366829568
+anon 95866880 file 260022272 kernel 5840896 shmem 230834176 slab 2656520
+batch=900 frames=3618
+batch=912 frames=3666
+batch=924 frames=3714
+batch=936 frames=3762
+batch=948 frames=3810
+batch=960 frames=3858
+batch=972 frames=3906
+batch=984 frames=3954
+memory 11 365793280
+anon 95895552 file 260022272 kernel 5623808 shmem 230834176 slab 2474392
+batch=996 frames=4002
+batch=1008 frames=4050
+batch=1020 frames=4098
+batch=1032 frames=4146
+batch=1044 frames=4194
+batch=1056 frames=4242
+batch=1068 frames=4290
+memory 12 364748800
+anon 95850496 file 260022272 kernel 5668864 shmem 230834176 slab 2559496
+batch=1080 frames=4338
+batch=1092 frames=4386
+batch=1104 frames=4434
+batch=1116 frames=4482
+batch=1128 frames=4530
+batch=1140 frames=4578
+batch=1152 frames=4626
+batch=1164 frames=4674
+memory 13 365912064
+anon 96104448 file 260022272 kernel 5558272 shmem 230834176 slab 2445776
+batch=1176 frames=4722
+batch=1188 frames=4770
+batch=1200 frames=4818
+batch=1212 frames=4866
+batch=1224 frames=4914
+batch=1236 frames=4962
+batch=1248 frames=5010
+batch=1260 frames=5058
+memory 14 366624768
+anon 95850496 file 260022272 kernel 5922816 shmem 230834176 slab 2783656
+batch=1272 frames=5106
+batch=1284 frames=5154
+batch=1296 frames=5202
+batch=1308 frames=5250
+batch=1320 frames=5298
+batch=1332 frames=5346
+batch=1344 frames=5394
+memory 15 365424640
+anon 95850496 file 260022272 kernel 5623808 shmem 230834176 slab 2522744
+batch=1356 frames=5442
+batch=1368 frames=5490
+batch=1380 frames=5538
+batch=1392 frames=5586
+batch=1404 frames=5634
+batch=1416 frames=5682
+batch=1428 frames=5730
+batch=1440 frames=5778
+memory 16 365809664
+anon 95862784 file 260022272 kernel 5615616 shmem 230834176 slab 2466448
+batch=1452 frames=5826
+batch=1464 frames=5874
+batch=1476 frames=5922
+batch=1488 frames=5970
+batch=1500 frames=6018
+batch=1512 frames=6066
+batch=1524 frames=6114
+batch=1536 frames=6162
+memory 17 365654016
+anon 95928320 file 260022272 kernel 5836800 shmem 230834176 slab 2641392
+batch=1548 frames=6210
+batch=1560 frames=6258
+batch=1572 frames=6306
+batch=1584 frames=6354
+batch=1596 frames=6402
+batch=1608 frames=6450
+batch=1620 frames=6498
+memory 18 365039616
+anon 96055296 file 260022272 kernel 5660672 shmem 230834176 slab 2524576
+batch=1632 frames=6546
+batch=1644 frames=6594
+batch=1656 frames=6642
+batch=1668 frames=6690
+batch=1680 frames=6738
+batch=1692 frames=6786
+batch=1704 frames=6834
+batch=1716 frames=6882
+memory 19 366641152
+anon 95895552 file 260022272 kernel 6008832 shmem 230834176 slab 2772984
+batch=1728 frames=6930
+batch=1740 frames=6978
+batch=1752 frames=7026
+batch=1764 frames=7074
+batch=1776 frames=7122
+batch=1788 frames=7170
+batch=1800 frames=7218
+memory 20 365604864
+anon 96051200 file 260022272 kernel 5689344 shmem 230834176 slab 2530104
+batch=1812 frames=7266
+batch=1824 frames=7314
+batch=1836 frames=7362
+batch=1848 frames=7410
+batch=1860 frames=7458
+batch=1872 frames=7506
+batch=1884 frames=7554
+batch=1896 frames=7602
+memory 21 366735360
+batch=1908 frames=7650
+anon 96108544 file 260022272 kernel 5537792 shmem 230834176 slab 2381064
+batch=1920 frames=7698
+batch=1932 frames=7746
+batch=1944 frames=7794
+batch=1956 frames=7842
+batch=1968 frames=7890
+batch=1980 frames=7938
+batch=1992 frames=7986
+memory 22 365727744
+anon 96038912 file 260022272 kernel 5738496 shmem 230834176 slab 2589832
+batch=2004 frames=8034
+batch=2016 frames=8082
+batch=2028 frames=8130
+batch=2040 frames=8178
+batch=2052 frames=8226
+batch=2064 frames=8274
+batch=2076 frames=8322
+batch=2088 frames=8370
+memory 23 367083520
+anon 95891456 file 260022272 kernel 5734400 shmem 230834176 slab 2656528
+batch=2100 frames=8418
+batch=2112 frames=8466
+batch=2124 frames=8514
+batch=2136 frames=8562
+batch=2148 frames=8610
+batch=2160 frames=8658
+batch=2172 frames=8706
+batch=2184 frames=8754
+memory 24 365948928
+anon 95895552 file 260022272 kernel 5738496 shmem 230834176 slab 2535744
+batch=2196 frames=8802
+batch=2208 frames=8850
+batch=2220 frames=8898
+batch=2232 frames=8946
+batch=2244 frames=8994
+batch=2256 frames=9042
+batch=2268 frames=9090
+memory 25 366718976
+anon 96202752 file 260022272 kernel 5865472 shmem 230834176 slab 2665168
+batch=2280 frames=9138
+batch=2292 frames=9186
+batch=2304 frames=9234
+batch=2316 frames=9282
+batch=2328 frames=9330
+batch=2340 frames=9378
+batch=2352 frames=9426
+batch=2364 frames=9474
+memory 26 365912064
+anon 96227328 file 260022272 kernel 5644288 shmem 230834176 slab 2476272
+batch=2376 frames=9522
+batch=2388 frames=9570
+batch=2400 frames=9618
+batch=2412 frames=9666
+batch=2424 frames=9714
+batch=2436 frames=9762
+batch=2448 frames=9810
+batch=2460 frames=9858
+memory 27 366641152
+anon 96030720 file 260022272 kernel 5525504 shmem 230834176 slab 2371840
+batch=2472 frames=9906
+batch=2484 frames=9954
+batch=2496 frames=10002
+batch=2508 frames=10050
+batch=2520 frames=10098
+batch=2532 frames=10146
+batch=2544 frames=10194
+batch=2556 frames=10242
+memory 28 365891584
+anon 95850496 file 260022272 kernel 5910528 shmem 230834176 slab 2729552
+batch=2568 frames=10290
+batch=2580 frames=10338
+batch=2592 frames=10386
+batch=2604 frames=10434
+batch=2616 frames=10482
+batch=2628 frames=10530
+batch=2640 frames=10578
+batch=2652 frames=10626
+memory 29 367177728
+anon 96038912 file 260022272 kernel 5783552 shmem 230834176 slab 2597328
+batch=2664 frames=10674
+batch=2676 frames=10722
+batch=2688 frames=10770
+batch=2700 frames=10818
+batch=2712 frames=10866
+batch=2724 frames=10914
+batch=2736 frames=10962
+memory 30 366211072
+anon 95891456 file 260022272 kernel 5873664 shmem 230834176 slab 2669792
+batch=2748 frames=11010
+batch=2760 frames=11058
+batch=2772 frames=11106
+batch=2784 frames=11154
+batch=2796 frames=11202
+batch=2808 frames=11250
+batch=2820 frames=11298
+batch=2832 frames=11346
+memory 31 366043136
+anon 95899648 file 260022272 kernel 5771264 shmem 230834176 slab 2613648
+batch=2844 frames=11394
+batch=2856 frames=11442
+batch=2868 frames=11490
+batch=2880 frames=11538
+batch=2892 frames=11586
+batch=2904 frames=11634
+batch=2916 frames=11682
+batch=2928 frames=11730
+memory 32 366768128
+anon 95924224 file 260022272 kernel 5812224 shmem 230834176 slab 2681496
+batch=2940 frames=11778
+batch=2952 frames=11826
+batch=2964 frames=11874
+batch=2976 frames=11922
+batch=2988 frames=11970
+batch=3000 frames=12018
+batch=3012 frames=12066
+memory 33 366370816
+anon 95838208 file 260022272 kernel 5804032 shmem 230834176 slab 2644256
+batch=3024 frames=12114
+batch=3036 frames=12162
+batch=3048 frames=12210
+batch=3060 frames=12258
+batch=3072 frames=12306
+batch=3084 frames=12354
+batch=3096 frames=12402
+batch=3108 frames=12450
+memory 34 367173632
+anon 95891456 file 260022272 kernel 5582848 shmem 230834176 slab 2422712
+batch=3120 frames=12498
+batch=3132 frames=12546
+batch=3144 frames=12594
+batch=3156 frames=12642
+batch=3168 frames=12690
+batch=3180 frames=12738
+batch=3192 frames=12786
+batch=3204 frames=12834
+memory 35 366739456
+anon 95850496 file 260022272 kernel 5844992 shmem 230834176 slab 2677960
+batch=3216 frames=12882
+batch=3228 frames=12930
+batch=3240 frames=12978
+batch=3252 frames=13026
+batch=3264 frames=13074
+batch=3276 frames=13122
+batch=3288 frames=13170
+batch=3300 frames=13218
+memory 36 366690304
+anon 95854592 file 260022272 kernel 5795840 shmem 230834176 slab 2691328
+batch=3312 frames=13266
+batch=3324 frames=13314
+batch=3336 frames=13362
+batch=3348 frames=13410
+batch=3360 frames=13458
+batch=3372 frames=13506
+batch=3384 frames=13554
+memory 37 365420544
+anon 95842304 file 260022272 kernel 5623808 shmem 230834176 slab 2458288
+batch=3396 frames=13602
+batch=3408 frames=13650
+batch=3420 frames=13698
+batch=3432 frames=13746
+batch=3444 frames=13794
+batch=3456 frames=13842
+batch=3468 frames=13890
+batch=3480 frames=13938
+memory 38 367280128
+anon 95895552 file 260022272 kernel 5767168 shmem 230834176 slab 2607120
+batch=3492 frames=13986
+batch=3504 frames=14034
+batch=3516 frames=14082
+batch=3528 frames=14130
+batch=3540 frames=14178
+batch=3552 frames=14226
+batch=3564 frames=14274
+batch=3576 frames=14322
+memory 39 366043136
+anon 95862784 file 260022272 kernel 5685248 shmem 230834176 slab 2563032
+batch=3588 frames=14370
+batch=3600 frames=14418
+batch=3612 frames=14466
+batch=3624 frames=14514
+batch=3636 frames=14562
+batch=3648 frames=14610
+batch=3660 frames=14658
+batch=3672 frames=14706
+memory 40 365215744
+anon 96194560 file 260022272 kernel 5693440 shmem 230834176 slab 2507976
+batch=3684 frames=14754
+batch=3696 frames=14802
+batch=3708 frames=14850
+batch=3720 frames=14898
+batch=3732 frames=14946
+batch=3744 frames=14994
+batch=3756 frames=15042
+batch=3768 frames=15090
+memory 41 366768128
+anon 95907840 file 260022272 kernel 6008832 shmem 230834176 slab 2742888
+batch=3780 frames=15138
+batch=3792 frames=15186
+batch=3804 frames=15234
+batch=3816 frames=15282
+batch=3828 frames=15330
+batch=3840 frames=15378
+batch=3852 frames=15426
+memory 42 365359104
+anon 95940608 file 260022272 kernel 5664768 shmem 230834176 slab 2517152
+batch=3864 frames=15474
+batch=3876 frames=15522
+batch=3888 frames=15570
+batch=3900 frames=15618
+batch=3912 frames=15666
+batch=3924 frames=15714
+batch=3936 frames=15762
+batch=3948 frames=15810
+memory 43 366387200
+anon 95825920 file 260022272 kernel 5652480 shmem 230834176 slab 2479512
+batch=3960 frames=15858
+batch=3972 frames=15906
+batch=3984 frames=15954
+batch=3996 frames=16002
+batch=4008 frames=16050
+batch=4020 frames=16098
+batch=4032 frames=16146
+batch=4044 frames=16194
+memory 44 367177728
+anon 95797248 file 260022272 kernel 5980160 shmem 230834176 slab 2791792
+batch=4056 frames=16242
+batch=4068 frames=16290
+batch=4080 frames=16338
+batch=4092 frames=16386
+batch=4104 frames=16434
+batch=4116 frames=16482
+batch=4128 frames=16530
+memory 45 366792704
+anon 96776192 file 260022272 kernel 5705728 shmem 230834176 slab 2582096
+batch=4140 frames=16578
+batch=4152 frames=16626
+batch=4164 frames=16674
+batch=4176 frames=16722
+batch=4188 frames=16770
+batch=4200 frames=16818
+batch=4212 frames=16866
+batch=4224 frames=16914
+memory 46 367214592
+anon 96157696 file 259919872 kernel 5840896 shmem 230834176 slab 2642248
+batch=4236 frames=16962
+batch=4248 frames=17010
+batch=4260 frames=17058
+batch=4272 frames=17106
+batch=4284 frames=17154
+batch=4296 frames=17202
+batch=4308 frames=17250
+batch=4320 frames=17298
+memory 47 366268416
+anon 96768000 file 259919872 kernel 5857280 shmem 230834176 slab 2691664
+batch=4332 frames=17346
+batch=4344 frames=17394
+batch=4356 frames=17442
+batch=4368 frames=17490
+batch=4380 frames=17538
+batch=4392 frames=17586
+batch=4404 frames=17634
+batch=4416 frames=17682
+memory 48 365699072
+anon 95895552 file 259919872 kernel 5738496 shmem 230834176 slab 2600296
+batch=4428 frames=17730
+batch=4440 frames=17778
+batch=4452 frames=17826
+batch=4464 frames=17874
+batch=4476 frames=17922
+batch=4488 frames=17970
+batch=4500 frames=18018
+memory 50 366436352
+batch=4512 frames=18066
+anon 95846400 file 259919872 kernel 5517312 shmem 230834176 slab 2340032
+batch=4524 frames=18114
+batch=4536 frames=18162
+batch=4548 frames=18210
+batch=4560 frames=18258
+batch=4572 frames=18306
+batch=4584 frames=18354
+batch=4596 frames=18402
+memory 51 366608384
+anon 96272384 file 259919872 kernel 5668864 shmem 230834176 slab 2516944
+batch=4608 frames=18450
+batch=4620 frames=18498
+batch=4632 frames=18546
+batch=4644 frames=18594
+batch=4656 frames=18642
+batch=4668 frames=18690
+batch=4680 frames=18738
+batch=4692 frames=18786
+memory 52 365674496
+anon 95895552 file 259919872 kernel 5693440 shmem 230834176 slab 2526192
+batch=4704 frames=18834
+batch=4716 frames=18882
+batch=4728 frames=18930
+batch=4740 frames=18978
+batch=4752 frames=19026
+batch=4764 frames=19074
+batch=4776 frames=19122
+batch=4788 frames=19170
+memory 53 366501888
+anon 95682560 file 259919872 kernel 5787648 shmem 230834176 slab 2617608
+batch=4800 frames=19218
+batch=4812 frames=19266
+batch=4824 frames=19314
+batch=4836 frames=19362
+batch=4848 frames=19410
+batch=4860 frames=19458
+batch=4872 frames=19506
+batch=4884 frames=19554
+memory 54 365993984
+anon 96325632 file 259919872 kernel 5808128 shmem 230834176 slab 2549216
+batch=4896 frames=19602
+batch=4908 frames=19650
+batch=4920 frames=19698
+batch=4932 frames=19746
+batch=4944 frames=19794
+batch=4956 frames=19842
+batch=4968 frames=19890
+memory 55 366612480
+anon 95858688 file 259919872 kernel 5951488 shmem 230834176 slab 2730208
+batch=4980 frames=19938
+batch=4992 frames=19986
+batch=5004 frames=20034
+batch=5016 frames=20082
+batch=5028 frames=20130
+batch=5040 frames=20178
+batch=5052 frames=20226
+batch=5064 frames=20274
+memory 56 366706688
+anon 95850496 file 259919872 kernel 5816320 shmem 230834176 slab 2689864
+batch=5076 frames=20322
+batch=5088 frames=20370
+batch=5100 frames=20418
+batch=5112 frames=20466
+batch=5124 frames=20514
+batch=5136 frames=20562
+batch=5148 frames=20610
+batch=5160 frames=20658
+memory 57 366895104
+anon 96186368 file 259919872 kernel 5775360 shmem 230834176 slab 2618016
+batch=5172 frames=20706
+batch=5184 frames=20754
+batch=5196 frames=20802
+batch=5208 frames=20850
+batch=5220 frames=20898
+batch=5232 frames=20946
+batch=5244 frames=20994
+batch=5256 frames=21042
+memory 58 366223360
+anon 95924224 file 259919872 kernel 5853184 shmem 230834176 slab 2714520
+batch=5268 frames=21090
+batch=5280 frames=21138
+batch=5292 frames=21186
+batch=5304 frames=21234
+batch=5316 frames=21282
+batch=5328 frames=21330
+batch=5340 frames=21378
+memory 59 365907968
+batch=5352 frames=21426
+anon 96301056 file 259919872 kernel 5652480 shmem 230834176 slab 2510952
+batch=5364 frames=21474
+batch=5376 frames=21522
+batch=5388 frames=21570
+batch=5400 frames=21618
+batch=5412 frames=21666
+batch=5424 frames=21714
+batch=5436 frames=21762
+memory 60 366075904
+anon 96116736 file 259919872 kernel 5947392 shmem 230834176 slab 2773888
+batch=5448 frames=21810
+batch=5460 frames=21858
+batch=5472 frames=21906
+batch=5484 frames=21954
+batch=5496 frames=22002
+batch=5508 frames=22050
+batch=5520 frames=22098
+batch=5532 frames=22146
+memory 61 365854720
+anon 95895552 file 259919872 kernel 5820416 shmem 230834176 slab 2663080
+batch=5544 frames=22194
+batch=5556 frames=22242
+batch=5568 frames=22290
+batch=5580 frames=22338
+batch=5592 frames=22386
+batch=5604 frames=22434
+batch=5616 frames=22482
+batch=5628 frames=22530
+memory 62 366321664
+anon 95879168 file 259919872 kernel 5730304 shmem 230834176 slab 2556504
+batch=5640 frames=22578
+batch=5652 frames=22626
+batch=5664 frames=22674
+batch=5676 frames=22722
+batch=5688 frames=22770
+batch=5700 frames=22818
+batch=5712 frames=22866
+batch=5724 frames=22914
+memory 63 365592576
+anon 96165888 file 259919872 kernel 5824512 shmem 230834176 slab 2627912
+batch=5736 frames=22962
+batch=5748 frames=23010
+batch=5760 frames=23058
+batch=5772 frames=23106
+batch=5784 frames=23154
+batch=5796 frames=23202
+batch=5808 frames=23250
+memory 64 366014464
+anon 96051200 file 259919872 kernel 5967872 shmem 230834176 slab 2746848
+batch=5820 frames=23298
+batch=5832 frames=23346
+batch=5844 frames=23394
+batch=5856 frames=23442
+batch=5868 frames=23490
+batch=5880 frames=23538
+batch=5892 frames=23586
+batch=5904 frames=23634
+memory 65 365924352
+anon 95969280 file 259858432 kernel 5771264 shmem 230834176 slab 2567512
+batch=5916 frames=23682
+batch=5928 frames=23730
+batch=5940 frames=23778
+batch=5952 frames=23826
+batch=5964 frames=23874
+batch=5976 frames=23922
+batch=5988 frames=23970
+batch=6000 frames=24018
+memory 66 366723072
+anon 96174080 file 259858432 kernel 5795840 shmem 230834176 slab 2616112
+batch=6012 frames=24066
+batch=6024 frames=24114
+batch=6036 frames=24162
+batch=6048 frames=24210
+batch=6060 frames=24258
+batch=6072 frames=24306
+batch=6084 frames=24354
+memory 67 366555136
+anon 95911936 file 259858432 kernel 5537792 shmem 230834176 slab 2450224
+batch=6096 frames=24402
+batch=6108 frames=24450
+batch=6120 frames=24498
+batch=6132 frames=24546
+batch=6144 frames=24594
+batch=6156 frames=24642
+batch=6168 frames=24690
+batch=6180 frames=24738
+memory 68 366948352
+anon 95854592 file 259858432 kernel 6025216 shmem 230834176 slab 2748744
+batch=6192 frames=24786
+batch=6204 frames=24834
+batch=6216 frames=24882
+batch=6228 frames=24930
+batch=6240 frames=24978
+batch=6252 frames=25026
+batch=6264 frames=25074
+batch=6276 frames=25122
+memory 69 366018560
+anon 96133120 file 259858432 kernel 5734400 shmem 230834176 slab 2625960
+batch=6288 frames=25170
+batch=6300 frames=25218
+batch=6312 frames=25266
+batch=6324 frames=25314
+batch=6336 frames=25362
+batch=6348 frames=25410
+batch=6360 frames=25458
+batch=6372 frames=25506
+memory 70 366317568
+anon 95891456 file 259858432 kernel 5627904 shmem 230834176 slab 2456472
+batch=6384 frames=25554
+batch=6396 frames=25602
+batch=6408 frames=25650
+batch=6420 frames=25698
+batch=6432 frames=25746
+batch=6444 frames=25794
+batch=6456 frames=25842
+batch=6468 frames=25890
+memory 71 366252032
+anon 95969280 file 259858432 kernel 5758976 shmem 230834176 slab 2595408
+batch=6480 frames=25938
+batch=6492 frames=25986
+batch=6504 frames=26034
+batch=6516 frames=26082
+batch=6528 frames=26130
+batch=6540 frames=26178
+batch=6552 frames=26226
+batch=6564 frames=26274
+memory 72 366886912
+anon 96505856 file 259858432 kernel 5840896 shmem 230834176 slab 2658208
+batch=6576 frames=26322
+batch=6588 frames=26370
+batch=6600 frames=26418
+batch=6612 frames=26466
+batch=6624 frames=26514
+batch=6636 frames=26562
+batch=6648 frames=26610
+memory 73 366862336
+anon 96165888 file 259858432 kernel 5730304 shmem 230834176 slab 2556176
+batch=6660 frames=26658
+batch=6672 frames=26706
+batch=6684 frames=26754
+batch=6696 frames=26802
+batch=6708 frames=26850
+batch=6720 frames=26898
+batch=6732 frames=26946
+batch=6744 frames=26994
+memory 74 365096960
+anon 95973376 file 259858432 kernel 5672960 shmem 230834176 slab 2511424
+batch=6756 frames=27042
+batch=6768 frames=27090
+batch=6780 frames=27138
+batch=6792 frames=27186
+batch=6804 frames=27234
+batch=6816 frames=27282
+batch=6828 frames=27330
+batch=6840 frames=27378
+memory 75 365559808
+anon 95903744 file 259858432 kernel 5718016 shmem 230834176 slab 2537576
+batch=6852 frames=27426
+batch=6864 frames=27474
+batch=6876 frames=27522
+batch=6888 frames=27570
+batch=6900 frames=27618
+batch=6912 frames=27666
+batch=6924 frames=27714
+memory 76 365862912
+anon 95887360 file 259858432 kernel 5787648 shmem 230834176 slab 2634104
+batch=6936 frames=27762
+batch=6948 frames=27810
+batch=6960 frames=27858
+batch=6972 frames=27906
+batch=6984 frames=27954
+batch=6996 frames=28002
+batch=7008 frames=28050
+batch=7020 frames=28098
+memory 77 366837760
+anon 96071680 file 259858432 kernel 5873664 shmem 230834176 slab 2749176
+batch=7032 frames=28146
+batch=7044 frames=28194
+batch=7056 frames=28242
+batch=7068 frames=28290
+batch=7080 frames=28338
+batch=7092 frames=28386
+batch=7104 frames=28434
+batch=7116 frames=28482
+memory 78 365981696
+anon 96440320 file 259858432 kernel 5804032 shmem 230834176 slab 2576072
+batch=7128 frames=28530
+batch=7140 frames=28578
+batch=7152 frames=28626
+batch=7164 frames=28674
+batch=7176 frames=28722
+batch=7188 frames=28770
+batch=7200 frames=28818
+batch=7212 frames=28866
+memory 79 367603712
+anon 96239616 file 259858432 kernel 5877760 shmem 230834176 slab 2713512
+batch=7224 frames=28914
+batch=7236 frames=28962
+batch=7248 frames=29010
+batch=7260 frames=29058
+batch=7272 frames=29106
+batch=7284 frames=29154
+batch=7296 frames=29202
+batch=7308 frames=29250
+memory 80 366268416
+anon 95936512 file 259858432 kernel 5844992 shmem 230834176 slab 2670088
+batch=7320 frames=29298
+batch=7332 frames=29346
+batch=7344 frames=29394
+batch=7356 frames=29442
+batch=7368 frames=29490
+batch=7380 frames=29538
+batch=7392 frames=29586
+memory 81 366096384
+anon 95903744 file 259858432 kernel 5627904 shmem 230834176 slab 2529504
+batch=7404 frames=29634
+batch=7416 frames=29682
+batch=7428 frames=29730
+batch=7440 frames=29778
+batch=7452 frames=29826
+batch=7464 frames=29874
+batch=7476 frames=29922
+batch=7488 frames=29970
+memory 82 365162496
+anon 95903744 file 258285568 kernel 5779456 shmem 230834176 slab 2626440
+batch=7500 frames=30018
+batch=7512 frames=30066
+batch=7524 frames=30114
+batch=7536 frames=30162
+batch=7548 frames=30210
+batch=7560 frames=30258
+batch=7572 frames=30306
+batch=7584 frames=30354
+memory 83 365731840
+anon 95899648 file 258285568 kernel 5656576 shmem 230834176 slab 2548552
+batch=7596 frames=30402
+batch=7608 frames=30450
+batch=7620 frames=30498
+batch=7632 frames=30546
+batch=7644 frames=30594
+batch=7656 frames=30642
+batch=7668 frames=30690
+batch=7680 frames=30738
+memory 84 364896256
+anon 95903744 file 258285568 kernel 5689344 shmem 230834176 slab 2562208
+batch=7692 frames=30786
+batch=7704 frames=30834
+batch=7716 frames=30882
+batch=7728 frames=30930
+batch=7740 frames=30978
+batch=7752 frames=31026
+batch=7764 frames=31074
+memory 85 363962368
+anon 95899648 file 258285568 kernel 5578752 shmem 230834176 slab 2385536
+batch=7776 frames=31122
+batch=7788 frames=31170
+batch=7800 frames=31218
+batch=7812 frames=31266
+batch=7824 frames=31314
+batch=7836 frames=31362
+batch=7848 frames=31410
+batch=7860 frames=31458
+memory 86 365056000
+anon 96083968 file 258285568 kernel 5877760 shmem 230834176 slab 2697952
+batch=7872 frames=31506
+batch=7884 frames=31554
+batch=7896 frames=31602
+batch=7908 frames=31650
+batch=7920 frames=31698
+batch=7932 frames=31746
+batch=7944 frames=31794
+memory 87 365318144
+anon 95866880 file 258285568 kernel 5652480 shmem 230834176 slab 2487128
+batch=7956 frames=31842
+batch=7968 frames=31890
+batch=7980 frames=31938
+batch=7992 frames=31986
+batch=8004 frames=32034
+batch=8016 frames=32082
+batch=8028 frames=32130
+batch=8040 frames=32178
+memory 88 365670400
+anon 95928320 file 258285568 kernel 5824512 shmem 230834176 slab 2619064
+batch=8052 frames=32226
+batch=8064 frames=32274
+batch=8076 frames=32322
+batch=8088 frames=32370
+batch=8100 frames=32418
+batch=8112 frames=32466
+batch=8124 frames=32514
+batch=8136 frames=32562
+memory 89 365158400
+anon 95895552 file 258285568 kernel 5652480 shmem 230834176 slab 2541096
+batch=8148 frames=32610
+batch=8160 frames=32658
+batch=8172 frames=32706
+batch=8184 frames=32754
+batch=8196 frames=32802
+batch=8208 frames=32850
+batch=8220 frames=32898
+batch=8232 frames=32946
+memory 90 363892736
+anon 96776192 file 258285568 kernel 5746688 shmem 230834176 slab 2591072
+batch=8244 frames=32994
+batch=8256 frames=33042
+batch=8268 frames=33090
+batch=8280 frames=33138
+batch=8292 frames=33186
+batch=8304 frames=33234
+batch=8316 frames=33282
+memory 91 364744704
+anon 95866880 file 258285568 kernel 5849088 shmem 230834176 slab 2670680
+batch=8328 frames=33330
+batch=8340 frames=33378
+batch=8352 frames=33426
+batch=8364 frames=33474
+batch=8376 frames=33522
+batch=8388 frames=33570
+batch=8400 frames=33618
+batch=8412 frames=33666
+memory 92 364138496
+anon 95907840 file 258285568 kernel 5865472 shmem 230834176 slab 2655656
+batch=8424 frames=33714
+batch=8436 frames=33762
+batch=8448 frames=33810
+batch=8460 frames=33858
+batch=8472 frames=33906
+batch=8484 frames=33954
+batch=8496 frames=34002
+batch=8508 frames=34050
+memory 93 364756992
+anon 95899648 file 258285568 kernel 5726208 shmem 230834176 slab 2592184
+batch=8520 frames=34098
+batch=8532 frames=34146
+batch=8544 frames=34194
+batch=8556 frames=34242
+batch=8568 frames=34290
+batch=8580 frames=34338
+batch=8592 frames=34386
+batch=8604 frames=34434
+memory 94 364318720
+anon 95924224 file 258285568 kernel 5836800 shmem 230834176 slab 2682952
+batch=8616 frames=34482
+batch=8628 frames=34530
+batch=8640 frames=34578
+batch=8652 frames=34626
+batch=8664 frames=34674
+batch=8676 frames=34722
+batch=8688 frames=34770
+memory 95 364716032
+anon 95932416 file 258285568 kernel 5865472 shmem 230834176 slab 2682120
+batch=8700 frames=34818
+batch=8712 frames=34866
+batch=8724 frames=34914
+batch=8736 frames=34962
+batch=8748 frames=35010
+batch=8760 frames=35058
+batch=8772 frames=35106
+batch=8784 frames=35154
+memory 96 364548096
+anon 95928320 file 258285568 kernel 5689344 shmem 230834176 slab 2544040
+batch=8796 frames=35202
+batch=8808 frames=35250
+batch=8820 frames=35298
+batch=8832 frames=35346
+batch=8844 frames=35394
+batch=8856 frames=35442
+batch=8868 frames=35490
+batch=8880 frames=35538
+memory 97 364339200
+anon 96481280 file 258285568 kernel 5787648 shmem 230834176 slab 2631840
+batch=8892 frames=35586
+batch=8904 frames=35634
+batch=8916 frames=35682
+batch=8928 frames=35730
+batch=8940 frames=35778
+batch=8952 frames=35826
+batch=8964 frames=35874
+memory 98 364855296
+anon 95842304 file 258285568 kernel 5746688 shmem 230834176 slab 2537088
+batch=8976 frames=35922
+batch=8988 frames=35970
+batch=9000 frames=36018
+batch=9012 frames=36066
+batch=9024 frames=36114
+batch=9036 frames=36162
+batch=9048 frames=36210
+batch=9060 frames=36258
+memory 99 366051328
+anon 95899648 file 258285568 kernel 5750784 shmem 230834176 slab 2574816
+batch=9072 frames=36306
+batch=9084 frames=36354
+batch=9096 frames=36402
+batch=9108 frames=36450
+batch=9120 frames=36498
+batch=9132 frames=36546
+batch=9144 frames=36594
+batch=9156 frames=36642
+memory 100 364552192
+anon 95858688 file 258285568 kernel 5521408 shmem 230834176 slab 2389864
+batch=9168 frames=36690
+batch=9180 frames=36738
+batch=9192 frames=36786
+batch=9204 frames=36834
+batch=9216 frames=36882
+batch=9228 frames=36930
+batch=9240 frames=36978
+batch=9252 frames=37026
+memory 101 364732416
+anon 95907840 file 258285568 kernel 5677056 shmem 230834176 slab 2597440
+batch=9264 frames=37074
+batch=9276 frames=37122
+batch=9288 frames=37170
+batch=9300 frames=37218
+batch=9312 frames=37266
+batch=9324 frames=37314
+batch=9336 frames=37362
+batch=9348 frames=37410
+memory 102 364797952
+anon 96038912 file 258285568 kernel 5582848 shmem 230834176 slab 2446424
+batch=9360 frames=37458
+batch=9372 frames=37506
+batch=9384 frames=37554
+batch=9396 frames=37602
+batch=9408 frames=37650
+batch=9420 frames=37698
+batch=9432 frames=37746
+batch=9444 frames=37794
+memory 103 365617152
+anon 95936512 file 258285568 kernel 5812224 shmem 230834176 slab 2622192
+batch=9456 frames=37842
+batch=9468 frames=37890
+batch=9480 frames=37938
+batch=9492 frames=37986
+batch=9504 frames=38034
+batch=9516 frames=38082
+batch=9528 frames=38130
+batch=9540 frames=38178
+memory 104 364728320
+anon 96100352 file 258285568 kernel 5701632 shmem 230834176 slab 2585432
+batch=9552 frames=38226
+batch=9564 frames=38274
+batch=9576 frames=38322
+batch=9588 frames=38370
+batch=9600 frames=38418
+batch=9612 frames=38466
+batch=9624 frames=38514
+batch=9636 frames=38562
+memory 105 365617152
+anon 95969280 file 258285568 kernel 5877760 shmem 230834176 slab 2694888
+batch=9648 frames=38610
+batch=9660 frames=38658
+batch=9672 frames=38706
+batch=9684 frames=38754
+batch=9696 frames=38802
+batch=9708 frames=38850
+batch=9720 frames=38898
+memory 106 364556288
+anon 96329728 file 258285568 kernel 6017024 shmem 230834176 slab 2817200
+batch=9732 frames=38946
+batch=9744 frames=38994
+batch=9756 frames=39042
+batch=9768 frames=39090
+batch=9780 frames=39138
+batch=9792 frames=39186
+batch=9804 frames=39234
+batch=9816 frames=39282
+memory 107 365166592
+anon 95961088 file 258285568 kernel 5853184 shmem 230834176 slab 2677312
+batch=9828 frames=39330
+batch=9840 frames=39378
+batch=9852 frames=39426
+batch=9864 frames=39474
+batch=9876 frames=39522
+batch=9888 frames=39570
+batch=9900 frames=39618
+memory 108 364875776
+anon 95891456 file 258285568 kernel 5582848 shmem 230834176 slab 2486640
+batch=9912 frames=39666
+batch=9924 frames=39714
+batch=9936 frames=39762
+batch=9948 frames=39810
+batch=9960 frames=39858
+batch=9972 frames=39906
+batch=9984 frames=39954
+batch=9996 frames=40002
+memory 109 364609536
+anon 95936512 file 258285568 kernel 5869568 shmem 230834176 slab 2737072
+batch=10008 frames=40050
+batch=10020 frames=40098
+batch=10032 frames=40146
+batch=10044 frames=40194
+batch=10056 frames=40242
+batch=10068 frames=40290
+batch=10080 frames=40338
+batch=10092 frames=40386
+memory 110 364699648
+anon 95928320 file 258285568 kernel 5828608 shmem 230834176 slab 2680416
+batch=10104 frames=40434
+batch=10116 frames=40482
+batch=10128 frames=40530
+batch=10140 frames=40578
+batch=10152 frames=40626
+batch=10164 frames=40674
+batch=10176 frames=40722
+batch=10188 frames=40770
+memory 111 364507136
+anon 95854592 file 258285568 kernel 5853184 shmem 230834176 slab 2694192
+batch=10200 frames=40818
+batch=10212 frames=40866
+batch=10224 frames=40914
+batch=10236 frames=40962
+batch=10248 frames=41010
+batch=10260 frames=41058
+batch=10272 frames=41106
+batch=10284 frames=41154
+memory 112 365387776
+anon 96210944 file 258285568 kernel 5885952 shmem 230834176 slab 2708880
+batch=10296 frames=41202
+batch=10308 frames=41250
+batch=10320 frames=41298
+batch=10332 frames=41346
+batch=10344 frames=41394
+batch=10356 frames=41442
+batch=10368 frames=41490
+batch=10380 frames=41538
+memory 113 364339200
+anon 95858688 file 258285568 kernel 5730304 shmem 230834176 slab 2602488
+batch=10392 frames=41586
+batch=10404 frames=41634
+batch=10416 frames=41682
+batch=10428 frames=41730
+batch=10440 frames=41778
+batch=10452 frames=41826
+batch=10464 frames=41874
+batch=10476 frames=41922
+memory 114 364924928
+anon 95858688 file 258285568 kernel 5640192 shmem 230834176 slab 2511344
+batch=10488 frames=41970
+batch=10500 frames=42018
+batch=10512 frames=42066
+batch=10524 frames=42114
+batch=10536 frames=42162
+batch=10548 frames=42210
+batch=10560 frames=42258
+memory 115 365006848
+anon 95834112 file 258285568 kernel 5689344 shmem 230834176 slab 2474944
+batch=10572 frames=42306
+batch=10584 frames=42354
+batch=10596 frames=42402
+batch=10608 frames=42450
+batch=10620 frames=42498
+batch=10632 frames=42546
+batch=10644 frames=42594
+batch=10656 frames=42642
+memory 116 364531712
+anon 95981568 file 258285568 kernel 5750784 shmem 230834176 slab 2564064
+batch=10668 frames=42690
+batch=10680 frames=42738
+batch=10692 frames=42786
+batch=10704 frames=42834
+batch=10716 frames=42882
+batch=10728 frames=42930
+batch=10740 frames=42978
+batch=10752 frames=43026
+memory 117 364990464
+anon 95903744 file 258285568 kernel 5828608 shmem 230834176 slab 2724752
+batch=10764 frames=43074
+batch=10776 frames=43122
+batch=10788 frames=43170
+batch=10800 frames=43218
+batch=10812 frames=43266
+batch=10824 frames=43314
+batch=10836 frames=43362
+batch=10848 frames=43410
+memory 118 364793856
+anon 96104448 file 258285568 kernel 5943296 shmem 230834176 slab 2748632
+batch=10860 frames=43458
+batch=10872 frames=43506
+batch=10884 frames=43554
+batch=10896 frames=43602
+batch=10908 frames=43650
+batch=10920 frames=43698
+batch=10932 frames=43746
+memory 119 362446848
+anon 95956992 file 255401984 kernel 5672960 shmem 230834176 slab 2439776
+batch=10944 frames=43794
+batch=10956 frames=43842
+batch=10968 frames=43890
+batch=10980 frames=43938
+batch=10992 frames=43986
+batch=11004 frames=44034
+batch=11016 frames=44082
+memory 120 359337984
+anon 95932416 file 253071360 kernel 5697536 shmem 230834176 slab 2586808
+batch=11028 frames=44130
+batch=11040 frames=44178
+batch=11052 frames=44226
+batch=11064 frames=44274
+batch=11076 frames=44322
+batch=11088 frames=44370
+batch=11100 frames=44418
+memory 121 360398848
+anon 96202752 file 253071360 kernel 5869568 shmem 230834176 slab 2732160
+batch=11112 frames=44466
+batch=11124 frames=44514
+batch=11136 frames=44562
+batch=11148 frames=44610
+batch=11160 frames=44658
+batch=11172 frames=44706
+batch=11184 frames=44754
+batch=11196 frames=44802
+memory 122 359432192
+anon 95846400 file 253071360 kernel 5521408 shmem 230834176 slab 2537072
+batch=11208 frames=44850
+batch=11220 frames=44898
+batch=11232 frames=44946
+batch=11244 frames=44994
+batch=11256 frames=45042
+batch=11268 frames=45090
+memory 123 354021376
+anon 96276480 file 248430592 kernel 5566464 shmem 230834176 slab 2392968
+batch=11280 frames=45138
+batch=11292 frames=45186
+batch=11304 frames=45234
+batch=11316 frames=45282
+batch=11328 frames=45330
+batch=11340 frames=45378
+batch=11352 frames=45426
+batch=11364 frames=45474
+memory 124 354406400
+anon 96174080 file 248430592 kernel 5865472 shmem 230834176 slab 2708728
+batch=11376 frames=45522
+batch=11388 frames=45570
+batch=11400 frames=45618
+batch=11412 frames=45666
+batch=11424 frames=45714
+batch=11436 frames=45762
+batch=11448 frames=45810
+batch=11460 frames=45858
+memory 125 353927168
+anon 95903744 file 248430592 kernel 5758976 shmem 230834176 slab 2637360
+batch=11472 frames=45906
+batch=11484 frames=45954
+batch=11496 frames=46002
+batch=11508 frames=46050
+batch=11520 frames=46098
+batch=11532 frames=46146
+batch=11544 frames=46194
+memory 126 355913728
+anon 95870976 file 248430592 kernel 5935104 shmem 230834176 slab 2755960
+batch=11556 frames=46242
+batch=11568 frames=46290
+batch=11580 frames=46338
+batch=11592 frames=46386
+batch=11604 frames=46434
+batch=11616 frames=46482
+batch=11628 frames=46530
+batch=11640 frames=46578
+memory 127 354877440
+anon 95940608 file 248430592 kernel 5648384 shmem 230834176 slab 2465928
+batch=11652 frames=46626
+batch=11664 frames=46674
+batch=11676 frames=46722
+batch=11688 frames=46770
+batch=11700 frames=46818
+batch=11712 frames=46866
+batch=11724 frames=46914
+batch=11736 frames=46962
+memory 128 355647488
+anon 95928320 file 248430592 kernel 5619712 shmem 230834176 slab 2511304
+batch=11748 frames=47010
+batch=11760 frames=47058
+batch=11772 frames=47106
+batch=11784 frames=47154
+batch=11796 frames=47202
+batch=11808 frames=47250
+batch=11820 frames=47298
+batch=11832 frames=47346
+memory 129 354742272
+anon 96067584 file 248430592 kernel 5730304 shmem 230834176 slab 2586896
+batch=11844 frames=47394
+batch=11856 frames=47442
+batch=11868 frames=47490
+batch=11880 frames=47538
+batch=11892 frames=47586
+batch=11904 frames=47634
+batch=11916 frames=47682
+memory 130 354816000
+anon 96247808 file 248430592 kernel 5685248 shmem 230834176 slab 2563208
+batch=11928 frames=47730
+batch=11940 frames=47778
+batch=11952 frames=47826
+batch=11964 frames=47874
+batch=11976 frames=47922
+batch=11988 frames=47970
+batch=12000 frames=48018
+memory 131 354357248
+anon 95977472 file 248430592 kernel 5849088 shmem 230834176 slab 2702376
+batch=12012 frames=48066
+batch=12024 frames=48114
+batch=12036 frames=48162
+batch=12048 frames=48210
+batch=12060 frames=48258
+batch=12072 frames=48306
+batch=12084 frames=48354
+memory 132 355606528
+anon 95981568 file 248430592 kernel 5947392 shmem 230834176 slab 2757688
+batch=12096 frames=48402
+batch=12108 frames=48450
+batch=12120 frames=48498
+batch=12132 frames=48546
+batch=12144 frames=48594
+batch=12156 frames=48642
+batch=12168 frames=48690
+memory 133 354766848
+anon 96169984 file 248430592 kernel 5988352 shmem 230834176 slab 2751560
+batch=12180 frames=48738
+batch=12192 frames=48786
+batch=12204 frames=48834
+batch=12216 frames=48882
+batch=12228 frames=48930
+batch=12240 frames=48978
+batch=12252 frames=49026
+memory 135 354430976
+anon 96034816 file 248430592 kernel 5881856 shmem 230834176 slab 2652544
+batch=12264 frames=49074
+batch=12276 frames=49122
+batch=12288 frames=49170
+batch=12300 frames=49218
+batch=12312 frames=49266
+batch=12324 frames=49314
+batch=12336 frames=49362
+memory 136 354193408
+anon 95985664 file 248430592 kernel 5509120 shmem 230834176 slab 2341536
+batch=12348 frames=49410
+batch=12360 frames=49458
+batch=12372 frames=49506
+batch=12384 frames=49554
+batch=12396 frames=49602
+batch=12408 frames=49650
+batch=12420 frames=49698
+memory 137 354791424
+anon 96129024 file 248430592 kernel 5816320 shmem 230834176 slab 2675552
+batch=12432 frames=49746
+batch=12444 frames=49794
+batch=12456 frames=49842
+batch=12468 frames=49890
+batch=12480 frames=49938
+batch=12492 frames=49986
+batch=12504 frames=50034
+memory 138 354086912
+anon 95936512 file 248430592 kernel 5496832 shmem 230834176 slab 2333016
+batch=12516 frames=50082
+batch=12528 frames=50130
+batch=12540 frames=50178
+batch=12552 frames=50226
+batch=12564 frames=50274
+batch=12576 frames=50322
+batch=12588 frames=50370
+batch=12600 frames=50418
+memory 139 354545664
+anon 95854592 file 248430592 kernel 5763072 shmem 230834176 slab 2632576
+batch=12612 frames=50466
+batch=12624 frames=50514
+batch=12636 frames=50562
+batch=12648 frames=50610
+batch=12660 frames=50658
+batch=12672 frames=50706
+batch=12684 frames=50754
+memory 140 355815424
+anon 95862784 file 248430592 kernel 5857280 shmem 230834176 slab 2655256
+batch=12696 frames=50802
+batch=12708 frames=50850
+batch=12720 frames=50898
+batch=12732 frames=50946
+batch=12744 frames=50994
+batch=12756 frames=51042
+batch=12768 frames=51090
+batch=12780 frames=51138
+memory 141 354742272
+anon 96366592 file 248430592 kernel 5865472 shmem 230834176 slab 2623056
+batch=12792 frames=51186
+batch=12804 frames=51234
+batch=12816 frames=51282
+batch=12828 frames=51330
+batch=12840 frames=51378
+batch=12852 frames=51426
+batch=12864 frames=51474
+memory 142 354439168
+anon 95989760 file 248430592 kernel 5672960 shmem 230834176 slab 2506176
+batch=12876 frames=51522
+batch=12888 frames=51570
+batch=12900 frames=51618
+batch=12912 frames=51666
+batch=12924 frames=51714
+batch=12936 frames=51762
+batch=12948 frames=51810
+batch=12960 frames=51858
+memory 143 355225600
+anon 96108544 file 248430592 kernel 5722112 shmem 230834176 slab 2583408
+batch=12972 frames=51906
+batch=12984 frames=51954
+batch=12996 frames=52002
+batch=13008 frames=52050
+batch=13020 frames=52098
+batch=13032 frames=52146
+batch=13044 frames=52194
+batch=13056 frames=52242
+memory 144 353837056
+anon 95928320 file 248430592 kernel 5808128 shmem 230834176 slab 2686920
+batch=13068 frames=52290
+batch=13080 frames=52338
+batch=13092 frames=52386
+batch=13104 frames=52434
+batch=13116 frames=52482
+batch=13128 frames=52530
+batch=13140 frames=52578
+memory 145 354902016
+anon 95846400 file 248430592 kernel 5677056 shmem 230834176 slab 2512280
+batch=13152 frames=52626
+batch=13164 frames=52674
+batch=13176 frames=52722
+batch=13188 frames=52770
+batch=13200 frames=52818
+batch=13212 frames=52866
+batch=13224 frames=52914
+memory 146 354291712
+anon 95911936 file 248430592 kernel 5652480 shmem 230834176 slab 2476440
+batch=13236 frames=52962
+batch=13248 frames=53010
+batch=13260 frames=53058
+batch=13272 frames=53106
+batch=13284 frames=53154
+batch=13296 frames=53202
+memory 147 354185216
+anon 96079872 file 248430592 kernel 5660672 shmem 230834176 slab 2445496
+batch=13308 frames=53250
+batch=13320 frames=53298
+batch=13332 frames=53346
+batch=13344 frames=53394
+batch=13356 frames=53442
+batch=13368 frames=53490
+memory 148 354172928
+anon 95854592 file 248430592 kernel 5529600 shmem 230834176 slab 2368392
+batch=13380 frames=53538
+batch=13392 frames=53586
+batch=13404 frames=53634
+batch=13416 frames=53682
+batch=13428 frames=53730
+batch=13440 frames=53778
+memory 149 354717696
+anon 95940608 file 248430592 kernel 5570560 shmem 230834176 slab 2425432
+batch=13452 frames=53826
+batch=13464 frames=53874
+batch=13476 frames=53922
+batch=13488 frames=53970
+batch=13500 frames=54018
+batch=13512 frames=54066
+batch=13524 frames=54114
+batch=13536 frames=54162
+memory 150 354414592
+anon 95932416 file 248430592 kernel 5832704 shmem 230834176 slab 2664320
+batch=13548 frames=54210
+batch=13560 frames=54258
+batch=13572 frames=54306
+batch=13584 frames=54354
+batch=13596 frames=54402
+batch=13608 frames=54450
+batch=13620 frames=54498
+memory 151 354672640
+anon 95903744 file 248430592 kernel 5709824 shmem 230834176 slab 2533184
+batch=13632 frames=54546
+batch=13644 frames=54594
+batch=13656 frames=54642
+batch=13668 frames=54690
+batch=13680 frames=54738
+batch=13692 frames=54786
+batch=13704 frames=54834
+memory 152 354816000
+anon 95866880 file 248430592 kernel 5545984 shmem 230834176 slab 2418512
+batch=13716 frames=54882
+batch=13728 frames=54930
+batch=13740 frames=54978
+batch=13752 frames=55026
+batch=13764 frames=55074
+batch=13776 frames=55122
+batch=13788 frames=55170
+batch=13800 frames=55218
+memory 153 354250752
+anon 96051200 file 248430592 kernel 5840896 shmem 230834176 slab 2646464
+batch=13812 frames=55266
+batch=13824 frames=55314
+batch=13836 frames=55362
+batch=13848 frames=55410
+batch=13860 frames=55458
+batch=13872 frames=55506
+batch=13884 frames=55554
+memory 154 354164736
+anon 95834112 file 248430592 kernel 5812224 shmem 230834176 slab 2622056
+batch=13896 frames=55602
+batch=13908 frames=55650
+batch=13920 frames=55698
+batch=13932 frames=55746
+batch=13944 frames=55794
+batch=13956 frames=55842
+batch=13968 frames=55890
+batch=13980 frames=55938
+memory 155 355282944
+anon 96137216 file 248430592 kernel 5783552 shmem 230834176 slab 2540768
+batch=13992 frames=55986
+batch=14004 frames=56034
+batch=14016 frames=56082
+batch=14028 frames=56130
+batch=14040 frames=56178
+batch=14052 frames=56226
+batch=14064 frames=56274
+memory 156 354492416
+anon 95903744 file 248430592 kernel 5730304 shmem 230834176 slab 2568928
+batch=14076 frames=56322
+batch=14088 frames=56370
+batch=14100 frames=56418
+batch=14112 frames=56466
+batch=14124 frames=56514
+batch=14136 frames=56562
+batch=14148 frames=56610
+batch=14160 frames=56658
+memory 157 354643968
+anon 95977472 file 248430592 kernel 5738496 shmem 230834176 slab 2589360
+batch=14172 frames=56706
+batch=14184 frames=56754
+batch=14196 frames=56802
+batch=14208 frames=56850
+batch=14220 frames=56898
+batch=14232 frames=56946
+batch=14244 frames=56994
+memory 158 354701312
+anon 96137216 file 248430592 kernel 5627904 shmem 230834176 slab 2464488
+batch=14256 frames=57042
+batch=14268 frames=57090
+batch=14280 frames=57138
+batch=14292 frames=57186
+batch=14304 frames=57234
+batch=14316 frames=57282
+batch=14328 frames=57330
+batch=14340 frames=57378
+memory 159 355037184
+anon 96256000 file 248430592 kernel 5955584 shmem 230834176 slab 2684096
+batch=14352 frames=57426
+batch=14364 frames=57474
+batch=14376 frames=57522
+batch=14388 frames=57570
+batch=14400 frames=57618
+batch=14412 frames=57666
+batch=14424 frames=57714
+memory 160 354697216
+anon 96305152 file 248430592 kernel 5902336 shmem 230834176 slab 2738264
+batch=14436 frames=57762
+batch=14448 frames=57810
+batch=14460 frames=57858
+batch=14472 frames=57906
+batch=14484 frames=57954
+batch=14496 frames=58002
+batch=14508 frames=58050
+batch=14520 frames=58098
+memory 161 354586624
+anon 96223232 file 248430592 kernel 5746688 shmem 230834176 slab 2590664
+batch=14532 frames=58146
+batch=14544 frames=58194
+batch=14556 frames=58242
+batch=14568 frames=58290
+batch=14580 frames=58338
+batch=14592 frames=58386
+batch=14604 frames=58434
+memory 162 354414592
+anon 96018432 file 248430592 kernel 5640192 shmem 230834176 slab 2453800
+batch=14616 frames=58482
+batch=14628 frames=58530
+batch=14640 frames=58578
+batch=14652 frames=58626
+batch=14664 frames=58674
+batch=14676 frames=58722
+batch=14688 frames=58770
+memory 163 354291712
+anon 96100352 file 248430592 kernel 5513216 shmem 230834176 slab 2322360
+batch=14700 frames=58818
+batch=14712 frames=58866
+batch=14724 frames=58914
+batch=14736 frames=58962
+batch=14748 frames=59010
+batch=14760 frames=59058
+batch=14772 frames=59106
+memory 164 354197504
+anon 96124928 file 248430592 kernel 5713920 shmem 230834176 slab 2532056
+batch=14784 frames=59154
+batch=14796 frames=59202
+batch=14808 frames=59250
+batch=14820 frames=59298
+batch=14832 frames=59346
+batch=14844 frames=59394
+memory 165 355000320
+anon 95956992 file 248430592 kernel 5939200 shmem 230834176 slab 2726240
+batch=14856 frames=59442
+batch=14868 frames=59490
+batch=14880 frames=59538
+batch=14892 frames=59586
+batch=14904 frames=59634
+batch=14916 frames=59682
+batch=14928 frames=59730
+batch=14940 frames=59778
+memory 166 355119104
+anon 95907840 file 248430592 kernel 6033408 shmem 230834176 slab 2795432
+batch=14952 frames=59826
+batch=14964 frames=59874
+batch=14976 frames=59922
+batch=14988 frames=59970
+batch=15000 frames=60018
+batch=15012 frames=60066
+batch=15024 frames=60114
+batch=15036 frames=60162
+memory 167 354623488
+anon 95899648 file 248430592 kernel 5652480 shmem 230834176 slab 2474576
+batch=15048 frames=60210
+batch=15060 frames=60258
+batch=15072 frames=60306
+batch=15084 frames=60354
+batch=15096 frames=60402
+batch=15108 frames=60450
+batch=15120 frames=60498
+memory 168 353288192
+anon 96043008 file 248430592 kernel 5730304 shmem 230834176 slab 2542240
+batch=15132 frames=60546
+batch=15144 frames=60594
+batch=15156 frames=60642
+batch=15168 frames=60690
+batch=15180 frames=60738
+batch=15192 frames=60786
+memory 169 354795520
+anon 95932416 file 248430592 kernel 5914624 shmem 230834176 slab 2663688
+batch=15204 frames=60834
+batch=15216 frames=60882
+batch=15228 frames=60930
+batch=15240 frames=60978
+batch=15252 frames=61026
+batch=15264 frames=61074
+batch=15276 frames=61122
+batch=15288 frames=61170
+memory 170 355135488
+anon 95854592 file 248430592 kernel 5677056 shmem 230834176 slab 2516096
+batch=15300 frames=61218
+batch=15312 frames=61266
+batch=15324 frames=61314
+batch=15336 frames=61362
+batch=15348 frames=61410
+batch=15360 frames=61458
+batch=15372 frames=61506
+memory 171 354914304
+anon 95903744 file 248430592 kernel 5894144 shmem 230834176 slab 2726312
+batch=15384 frames=61554
+batch=15396 frames=61602
+batch=15408 frames=61650
+batch=15420 frames=61698
+batch=15432 frames=61746
+batch=15444 frames=61794
+batch=15456 frames=61842
+batch=15468 frames=61890
+memory 172 354775040
+anon 95858688 file 248430592 kernel 5619712 shmem 230834176 slab 2468640
+batch=15480 frames=61938
+batch=15492 frames=61986
+batch=15504 frames=62034
+batch=15516 frames=62082
+batch=15528 frames=62130
+batch=15540 frames=62178
+batch=15552 frames=62226
+batch=15564 frames=62274
+memory 173 354500608
+anon 95895552 file 248430592 kernel 5849088 shmem 230834176 slab 2668024
+batch=15576 frames=62322
+batch=15588 frames=62370
+batch=15600 frames=62418
+batch=15612 frames=62466
+batch=15624 frames=62514
+batch=15636 frames=62562
+batch=15648 frames=62610
+memory 174 355717120
+anon 95858688 file 248430592 kernel 5599232 shmem 230834176 slab 2437320
+batch=15660 frames=62658
+batch=15672 frames=62706
+batch=15684 frames=62754
+batch=15696 frames=62802
+batch=15708 frames=62850
+batch=15720 frames=62898
+batch=15732 frames=62946
+memory 175 354607104
+anon 95866880 file 248430592 kernel 5660672 shmem 230834176 slab 2540856
+batch=15744 frames=62994
+batch=15756 frames=63042
+batch=15768 frames=63090
+batch=15780 frames=63138
+batch=15792 frames=63186
+batch=15804 frames=63234
+batch=15816 frames=63282
+batch=15828 frames=63330
+memory 176 354975744
+anon 95899648 file 248430592 kernel 5726208 shmem 230834176 slab 2542160
+batch=15840 frames=63378
+batch=15852 frames=63426
+batch=15864 frames=63474
+batch=15876 frames=63522
+batch=15888 frames=63570
+batch=15900 frames=63618
+batch=15912 frames=63666
+batch=15924 frames=63714
+memory 177 354934784
+anon 95895552 file 248430592 kernel 5734400 shmem 230834176 slab 2569816
+batch=15936 frames=63762
+batch=15948 frames=63810
+batch=15960 frames=63858
+batch=15972 frames=63906
+batch=15984 frames=63954
+batch=15996 frames=64002
+batch=16008 frames=64050
+batch=16020 frames=64098
+memory 178 354414592
+anon 96559104 file 248430592 kernel 5627904 shmem 230834176 slab 2452904
+batch=16032 frames=64146
+batch=16044 frames=64194
+batch=16056 frames=64242
+batch=16068 frames=64290
+batch=16080 frames=64338
+batch=16092 frames=64386
+memory 179 353583104
+anon 95866880 file 248430592 kernel 5521408 shmem 230834176 slab 2375464
+batch=16104 frames=64434
+batch=16116 frames=64482
+batch=16128 frames=64530
+batch=16140 frames=64578
+batch=16152 frames=64626
+batch=16164 frames=64674
+batch=16176 frames=64722
+memory 180 354459648
+anon 95858688 file 248430592 kernel 5742592 shmem 230834176 slab 2579640
+batch=16188 frames=64770
+batch=16200 frames=64818
+batch=16212 frames=64866
+batch=16224 frames=64914
+batch=16236 frames=64962
+batch=16248 frames=65010
+batch=16260 frames=65058
+memory 181 353808384
+anon 95928320 file 248430592 kernel 5640192 shmem 230834176 slab 2453848
+batch=16272 frames=65106
+batch=16284 frames=65154
+batch=16296 frames=65202
+batch=16308 frames=65250
+batch=16320 frames=65298
+batch=16332 frames=65346
+batch=16344 frames=65394
+batch=16356 frames=65442
+memory 182 354660352
+anon 95899648 file 248430592 kernel 5734400 shmem 230834176 slab 2548192
+batch=16368 frames=65490
+batch=16380 frames=65538
+batch=16392 frames=65586
+batch=16404 frames=65634
+batch=16416 frames=65682
+batch=16428 frames=65730
+batch=16440 frames=65778
+memory 183 354332672
+anon 96362496 file 248430592 kernel 5726208 shmem 230834176 slab 2588160
+batch=16452 frames=65826
+batch=16464 frames=65874
+batch=16476 frames=65922
+batch=16488 frames=65970
+batch=16500 frames=66018
+batch=16512 frames=66066
+batch=16524 frames=66114
+batch=16536 frames=66162
+memory 184 354574336
+anon 95928320 file 248430592 kernel 5894144 shmem 230834176 slab 2658296
+batch=16548 frames=66210
+batch=16560 frames=66258
+batch=16572 frames=66306
+batch=16584 frames=66354
+batch=16596 frames=66402
+batch=16608 frames=66450
+batch=16620 frames=66498
+batch=16632 frames=66546
+memory 185 354316288
+anon 96026624 file 248430592 kernel 5865472 shmem 230834176 slab 2757280
+batch=16644 frames=66594
+batch=16656 frames=66642
+batch=16668 frames=66690
+batch=16680 frames=66738
+batch=16692 frames=66786
+batch=16704 frames=66834
+batch=16716 frames=66882
+memory 186 354230272
+anon 96362496 file 248430592 kernel 5439488 shmem 230834176 slab 2384472
+batch=16728 frames=66930
+batch=16740 frames=66978
+batch=16752 frames=67026
+batch=16764 frames=67074
+batch=16776 frames=67122
+batch=16788 frames=67170
+batch=16800 frames=67218
+memory 187 355094528
+anon 95838208 file 248430592 kernel 5783552 shmem 230834176 slab 2662792
+batch=16812 frames=67266
+batch=16824 frames=67314
+batch=16836 frames=67362
+batch=16848 frames=67410
+batch=16860 frames=67458
+batch=16872 frames=67506
+batch=16884 frames=67554
+batch=16896 frames=67602
+memory 188 355393536
+anon 95928320 file 248430592 kernel 5791744 shmem 230834176 slab 2619784
+batch=16908 frames=67650
+batch=16920 frames=67698
+batch=16932 frames=67746
+batch=16944 frames=67794
+batch=16956 frames=67842
+batch=16968 frames=67890
+batch=16980 frames=67938
+memory 189 355573760
+anon 95928320 file 248430592 kernel 5853184 shmem 230834176 slab 2668520
+batch=16992 frames=67986
+batch=17004 frames=68034
+batch=17016 frames=68082
+batch=17028 frames=68130
+batch=17040 frames=68178
+batch=17052 frames=68226
+batch=17064 frames=68274
+batch=17076 frames=68322
+memory 190 353894400
+anon 96374784 file 248430592 kernel 5804032 shmem 230834176 slab 2680992
+batch=17088 frames=68370
+batch=17100 frames=68418
+batch=17112 frames=68466
+batch=17124 frames=68514
+batch=17136 frames=68562
+batch=17148 frames=68610
+batch=17160 frames=68658
+batch=17172 frames=68706
+memory 191 355188736
+anon 95993856 file 248430592 kernel 5824512 shmem 230834176 slab 2680056
+batch=17184 frames=68754
+batch=17196 frames=68802
+batch=17208 frames=68850
+batch=17220 frames=68898
+batch=17232 frames=68946
+batch=17244 frames=68994
+batch=17256 frames=69042
+memory 192 355106816
+anon 96194560 file 248430592 kernel 5746688 shmem 230834176 slab 2549184
+batch=17268 frames=69090
+batch=17280 frames=69138
+batch=17292 frames=69186
+batch=17304 frames=69234
+batch=17316 frames=69282
+batch=17328 frames=69330
+batch=17340 frames=69378
+batch=17352 frames=69426
+memory 193 354426880
+anon 95895552 file 248430592 kernel 5820416 shmem 230834176 slab 2718632
+batch=17364 frames=69474
+batch=17376 frames=69522
+batch=17388 frames=69570
+batch=17400 frames=69618
+batch=17412 frames=69666
+batch=17424 frames=69714
+batch=17436 frames=69762
+memory 194 354656256
+anon 95928320 file 248430592 kernel 5603328 shmem 230834176 slab 2440960
+batch=17448 frames=69810
+batch=17460 frames=69858
+batch=17472 frames=69906
+batch=17484 frames=69954
+batch=17496 frames=70002
+batch=17508 frames=70050
+batch=17520 frames=70098
+batch=17532 frames=70146
+memory 195 355381248
+anon 95797248 file 248430592 kernel 5599232 shmem 230834176 slab 2421872
+batch=17544 frames=70194
+batch=17556 frames=70242
+batch=17568 frames=70290
+batch=17580 frames=70338
+batch=17592 frames=70386
+batch=17604 frames=70434
+batch=17616 frames=70482
+memory 196 354402304
+anon 95866880 file 248430592 kernel 5832704 shmem 230834176 slab 2689920
+batch=17628 frames=70530
+batch=17640 frames=70578
+batch=17652 frames=70626
+batch=17664 frames=70674
+batch=17676 frames=70722
+batch=17688 frames=70770
+batch=17700 frames=70818
+memory 197 354304000
+batch=17712 frames=70866
+anon 96079872 file 248430592 kernel 5517312 shmem 230834176 slab 2375728
+batch=17724 frames=70914
+batch=17736 frames=70962
+batch=17748 frames=71010
+batch=17760 frames=71058
+batch=17772 frames=71106
+batch=17784 frames=71154
+batch=17796 frames=71202
+memory 198 355196928
+anon 96030720 file 248438784 kernel 5636096 shmem 230834176 slab 2525040
+batch=17808 frames=71250
+batch=17820 frames=71298
+batch=17832 frames=71346
+batch=17844 frames=71394
+batch=17856 frames=71442
+batch=17868 frames=71490
+batch=17880 frames=71538
+batch=17892 frames=71586
+memory 199 355037184
+anon 96014336 file 248438784 kernel 5705728 shmem 230834176 slab 2553528
+batch=17904 frames=71634
+batch=17916 frames=71682
+batch=17928 frames=71730
+batch=17940 frames=71778
+batch=17952 frames=71826
+batch=17964 frames=71874
+batch=17976 frames=71922
+memory 200 354357248
+anon 95817728 file 248438784 kernel 5509120 shmem 230834176 slab 2358408
+batch=17988 frames=71970
+batch=18000 frames=72018
+published=72020 cancelled=18000
+received=72020 moved=25801 copied=46218 empty=1 retained=4
+368386048
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Minimum host MemAvailable: 13381 MiB

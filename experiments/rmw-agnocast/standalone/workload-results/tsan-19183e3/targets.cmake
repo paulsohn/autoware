@@ -1,0 +1,5 @@
+add_executable(wait_race wait_race.cpp)
+target_compile_options(wait_race PRIVATE -fno-pie)
+target_link_options(wait_race PRIVATE -no-pie)
+target_link_libraries(wait_race PRIVATE rmw_agnocast rmw::rmw)
+install(TARGETS wait_race DESTINATION bin)

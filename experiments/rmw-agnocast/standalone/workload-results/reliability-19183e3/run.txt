@@ -1,0 +1,34 @@
+rounds=6
+published=44 cancelled=6
+received=44 moved=16 copied=27 empty=1 retained=4
+325951488
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+rounds=120
+batch=12 frames=66
+batch=24 frames=114
+batch=36 frames=162
+batch=48 frames=210
+batch=60 frames=258
+batch=72 frames=306
+batch=84 frames=354
+batch=96 frames=402
+batch=108 frames=450
+batch=120 frames=498
+published=500 cancelled=120
+received=500 moved=181 copied=318 empty=1 retained=4
+579424256
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Waiting for 2 Agnocast pools after payload exit
+Minimum host MemAvailable: 12972 MiB

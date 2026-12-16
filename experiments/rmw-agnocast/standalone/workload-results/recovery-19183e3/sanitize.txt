@@ -1,0 +1,5 @@
+Starting >>> rmw_agnocast
+Finished <<< rmw_agnocast [19.3s]
+
+Summary: 1 package finished [19.3s]
+Minimum host MemAvailable: 13686 MiB

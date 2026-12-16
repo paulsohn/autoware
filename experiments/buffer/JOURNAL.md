@@ -10439,3 +10439,15 @@ launches. Keep the two failed road launches visible alongside the 22 valid
 ones. The road workload preserved most of the median advantage over
 Cyclone DDS and Zenoh. Small payloads and large Image copies prevent a
 general 1.2× native claim. Use this build as the comparison reference.
+
+## 2026-12-16 — Exercise failed loans and shutdown under traffic
+
+The [reservation tests](../rmw-agnocast/standalone/workload-results/reliability-19183e3/README.md)
+and [recovery tests](../rmw-agnocast/standalone/workload-results/recovery-19183e3/README.md)
+cover concurrent borrowing, cancellation, retained views, allocation refusal
+and shutdown. Release and UBSan each recovered from 50 failed copies,
+published 50 fallback loans and completed 150 shutdown cycles.
+The [TSan investigation](../rmw-agnocast/standalone/workload-results/tsan-19183e3/README.md)
+isolates a conflict with the driver's address range. The guard and shutdown
+probe passed 2,000 waits. It omits shared-memory transport and cannot
+establish race freedom for the complete stack.

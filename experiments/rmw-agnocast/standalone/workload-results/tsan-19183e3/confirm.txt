@@ -1,0 +1,14 @@
+	libtsan.so.2 => /usr/lib/x86_64-linux-gnu/libtsan.so.2 (0x00007f882d000000)
+	librmw_agnocast.so => /ws/build/early/generic/tsan-19183e3/install/rmw_agnocast/lib/librmw_agnocast.so (0x00007f882e183000)
+layout conflict 1
+pool address errno=1 EEXIST=17
+contexts=250 guards=1000 waits=2000
+38670336
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Minimum host MemAvailable: 13946 MiB

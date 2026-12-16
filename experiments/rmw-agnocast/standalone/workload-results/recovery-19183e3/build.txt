@@ -1,0 +1,5 @@
+Starting >>> loan_reliability
+Finished <<< loan_reliability [6.59s]
+
+Summary: 1 package finished [6.65s]
+Minimum host MemAvailable: 13699 MiB

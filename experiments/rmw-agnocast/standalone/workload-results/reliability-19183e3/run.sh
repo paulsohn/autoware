@@ -1,0 +1,26 @@
+set -eu
+source build/early/generic/full-990eb5c/host.sh
+v=$g/reliability-19183e3
+bash "$f/build-runtime.sh" bash "$v/build.sh" >"$v/build.log" 2>&1 || { tail -25 "$v/build.log";exit 1; }
+bash build/early/runtime.sh --stripped bash -ec '
+arm=b
+source build/early/generic/select-wait/env.sh
+export LD_LIBRARY_PATH="$root/review-990eb5c/install/rmw_agnocast/lib:$LD_LIBRARY_PATH"
+export ROS_DISABLE_LOANED_MESSAGES=0
+cmp "$root/review-990eb5c/install/rmw_agnocast/lib/librmw_agnocast.so" "$root/final-19183e3/fixed.so"
+cd /tmp
+bin="$root/reliability-19183e3/install/loan_reliability/bin/check"
+for rounds in "$@";do
+  mkdir "$rounds"; cd "$rounds"
+  echo "rounds=$rounds"
+  timeout -k 2 180 env LD_PRELOAD="$AGNOCAST_HOOK" "$bin" reader "$rounds" &
+  reader=$!
+  status=0
+  timeout -k 2 180 env LD_PRELOAD="$AGNOCAST_HOOK" "$bin" writer "$rounds" || status=$?
+  touch exited
+  wait "$reader" || status=$?
+  if [[ $status != 0 ]];then exit "$status";fi
+  cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events
+  cd ..
+done
+' bash "$@"
