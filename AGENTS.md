@@ -11,5 +11,6 @@ check passes with the fix. Keep hypotheses and experiment-specific changes here.
 - Validate the port against its base, sign off the commit and prepare local
   issue and PR drafts in the fork's `.git/pr-drafts/`. Follow its template and
   describe the reproducer, cause, scope, evidence and outstanding checks.
-- Record the branch and evidence in the experiment journal. Leave pushes and
-  publication of issues or PRs to explicit requests.
+- Record the branch and evidence in the experiment journal. Push verified PR
+  branches to the corresponding paulsohn fork. Keep drafts local. The user
+  opens issues and pull requests personally.
