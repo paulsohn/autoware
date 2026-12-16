@@ -10791,3 +10791,14 @@ longer cloud-to-cluster intervals and similar synchronized view latency.
 The [control report](../rmw-agnocast/standalone/workload-results/history-19183e3/coarse-d274454/README.md)
 records partial cache residency and the matched group sensitivity check.
 Verified restoration of the packaged driver after timing.
+
+### Promote deferred publisher history reclamation
+
+Fast-forward experiment/rosidl-buffer-clean through 93140008d. Standalone
+f0d9f05 includes the same kernel sources, including the earlier pool trace
+fields used during qualification, and matching transport and RMW packages.
+The patched rcl and rclcpp and released heap hook remain unchanged.
+Use the integrated verification above for this source revision. The
+promotion adds documentation only beyond those verified sources.
+Stock 2.4.1 remains a compatibility configuration. The coarse-grid
+downstream latency variation is an open measurement question.
