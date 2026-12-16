@@ -59,3 +59,21 @@ alone by adding `-R '^buffer_'` to the CTest arguments. Use
 If three-process cases fail with `cannot watch local graph`, check the user's
 available inotify instances. Containers sharing a host UID can share that
 quota. An isolated test UID can avoid contention with desktop applications.
+
+## Runtime diagnostic
+
+Use a sourced build and set `AGNOCAST_HOOK` as above. Run the check once
+per environment. Choose the expected state independently of the tool's
+output. Use `ready` on a host with the patched driver, `compatibility` with
+the stock driver, or `missing` in a container without the device.
+
+```bash
+probe="$(ros2 pkg prefix rmw_agnocast)/lib/rmw_agnocast/check_runtime"
+python3 src/rmw_agnocast/test/runtime_check.py "$probe" ready
+```
+
+The check verifies JSON output and exit status for an inactive hook,
+an unset middleware selection and the strict capability requirement. The
+missing-device case runs without the hook so that initialization cannot
+abort before the diagnostic starts. Exit 77 means the required hook path
+was not supplied.
