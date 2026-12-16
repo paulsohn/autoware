@@ -355,6 +355,8 @@ struct ioctl_add_domain_bridge_prefix_args
 #define AGNOCAST_GET_PUBLISHER_NUM_CMD _IOWR(0xA6, 16, union ioctl_get_publisher_num_args)
 #define AGNOCAST_REMOVE_SUBSCRIBER_CMD _IOW(0xA6, 17, struct ioctl_remove_subscriber_args)
 #define AGNOCAST_REMOVE_PUBLISHER_CMD _IOW(0xA6, 18, struct ioctl_remove_publisher_args)
+// Returns zero when the driver can retain and return reader-held history.
+#define AGNOCAST_HAS_DEFERRED_HISTORY_CMD _IO(0xA6, 36)
 #define AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD \
   _IOWR(0xA6, 35, struct ioctl_remove_publisher_and_release_args)
 #define AGNOCAST_CHECK_AND_REQUEST_BRIDGE_SHUTDOWN_CMD \
