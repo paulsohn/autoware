@@ -56,8 +56,21 @@ TypeErasedPublisher::TypeErasedPublisher(
   id_ = args.ret_id;
 }
 
+bool TypeErasedPublisher::remove_publisher_batch(ioctl_remove_publisher_and_release_args & batch)
+{
+  batch.publisher.topic_name = {topic_name_.c_str(), topic_name_.size()};
+  batch.publisher.publisher_id = id_;
+  if (ioctl(agnocast_fd, AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD, &batch) < 0) {
+    // Older drivers only support unregistering in the destructor.
+    return false;
+  }
+  if (!batch.ret_more && !batch.ret_pending) id_ = -1;
+  return true;
+}
+
 TypeErasedPublisher::~TypeErasedPublisher()
 {
+  if (id_ < 0) return;
   ioctl_remove_publisher_args args{};
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   args.publisher_id = id_;
