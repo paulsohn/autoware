@@ -1,0 +1,12 @@
+496276 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..module finalizations=1 loaded=0
+RESULT module 0
+shutdown finalizations=1 loaded=0
+RESULT shutdown 0
+[ERROR] [1797402028.496484374] [rmw_agnocast]: Cannot defer payload cleanup: cannot retain message finalizer
+builtin finalizations=0 loaded=0
+RESULT builtin 3
+END 0
+[    2.349881] reboot: Power down
+Minimum host MemAvailable: 10498 MiB

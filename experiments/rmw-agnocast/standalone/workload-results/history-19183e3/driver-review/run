@@ -1,0 +1,12 @@
+set -e
+export LD_LIBRARY_PATH=/overlay:/lib
+probe() {
+ timeout 20 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/timing "$@"
+}
+for n in 1 4;do
+ probe loop "$n"
+ probe sink "$n" &
+ pid=$!
+ probe source "$n"
+ wait "$pid"
+done

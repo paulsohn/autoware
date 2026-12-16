@@ -1,0 +1,23 @@
+set -e
+export LD_LIBRARY_PATH=/overlay:/lib
+marker() {
+ for i in $(seq 1 500); do if test -f "$1";then return;fi; sleep .02;done
+ echo "timeout $1"; exit 1
+}
+for mode in graceful active pending; do
+ mkdir /tmp/$mode
+ cd /tmp/$mode
+ echo CASE "$mode"
+ env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/owner reader &
+ reader=$!
+ env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/owner "$mode" &
+ owner=$!
+ marker held
+ if test "$mode" = graceful;then wait "$owner";else kill -9 "$owner"; wait "$owner" || true;fi
+ touch gone
+ marker released
+ touch fill
+ rc=0
+ wait "$reader" || rc=$?
+ echo RESULT "$mode" "$rc"
+done

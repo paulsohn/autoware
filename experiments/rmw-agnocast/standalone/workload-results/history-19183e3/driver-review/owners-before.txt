@@ -1,0 +1,18 @@
+411873 blocks
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM..CASE graceful
+admitted=1024
+RESULT graceful 0
+CASE active
+Killed
+ERROR register IPC publisher: No buffer space available
+admitted=1023
+RESULT active 3
+CASE pending
+Killed
+ERROR register IPC publisher: No buffer space available
+admitted=1023
+RESULT pending 3
+END 0
+[    1.402645] reboot: Power down
+Minimum host MemAvailable: 10348 MiB

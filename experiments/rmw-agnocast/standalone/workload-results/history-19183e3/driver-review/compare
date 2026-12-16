@@ -1,0 +1,17 @@
+set -eu
+p=$(dirname "$(realpath "$0")")
+h=/tmp/rmw-life
+sha256sum "$h"/{stock-module,kmod,id-module}/agnocast.ko "$h/guest/overlay/timing" >"$p/binaries.txt"
+i=0
+for order in 'stockvm vm id-vm' 'vm id-vm stockvm' 'id-vm stockvm vm' 'id-vm vm stockvm' 'stockvm id-vm vm' 'vm stockvm id-vm'; do
+ i=$((i+1))
+ for driver in $order;do
+  log="$h/timing-$i-$driver.log"
+  if ! grep -q '^END 0' "$log" 2>/dev/null; then
+    bash experiments/buffer/run-limited.sh bash "$h/$driver" "$p/run" > "$log" 2>&1
+  fi
+  grep -q '^END 0' "$log" && test "$(grep -c 'DATA ' "$log")" = 6 || { tail "$log"; exit 1; }
+  sed -nE 's/^.*DATA /DATA /;s/\r$//; /^(DATA |END |Minimum )/p' "$log" >"$p/$i-$driver.txt"
+  echo "$i $driver"
+ done
+done

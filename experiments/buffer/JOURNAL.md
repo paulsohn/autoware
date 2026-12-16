@@ -10552,3 +10552,14 @@ cap and replacement after saturation worked. Destruction ran once.
 The guest passed 25 contracts, four recovery scenarios, 16 history cases
 and six crash replacements. Endpoint IDs remain bounded by S32_MAX.
 Measure the additional release-path lookup before considering promotion.
+
+### Driver timing and deferred cleanup review at 34fe66e52
+
+The [18-boot comparison and safety probes](../rmw-agnocast/standalone/workload-results/history-19183e3/driver-review/README.md)
+found no consistent paced delivery penalty from recycling. Four-reader
+local release p95 rose by a paired median 30 ns over stock. Native typed
+take reached 4,200 subscriptions. Hold promotion. An abruptly killed owner
+can leave a publisher record behind after a late return. A guest-only
+candidate restored capacity in nine controls. A main-executable finalizer
+also failed to run after deferred destruction, while the shared-object
+case passed before and after context shutdown.

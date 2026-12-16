@@ -1,0 +1,5 @@
+native delivered 100
+native delivered 4095
+[ERROR] [1797401998.202971917] [Agnocast]: AGNOCAST_ADD_SUBSCRIBER_CMD failed: No space left on device
+END 1
+Minimum host MemAvailable: 10216 MiB

@@ -1,0 +1,4 @@
+set -e
+export LD_LIBRARY_PATH=/native:/lib AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+timeout 45 env LD_PRELOAD=/lib/libagnocast_heaphook.so /native/check
