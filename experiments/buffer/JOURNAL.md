@@ -10673,3 +10673,35 @@ each. The guest also passed 16 lifetime cases, six crash replacements,
 three owner cases, six finalizer cases, 13 loader cases and five normal
 process exits. Keep the change experimental until the deployment driver
 and supported cleanup guarantee are decided. No hot-path timing rerun.
+
+### Choose driver behavior at initialization and qualify lifecycle stability
+
+The stock and experimental drivers report 2.4.1. Query deferred history
+support instead of inferring it from the version. Reserve the cleanup
+worker only with the matching module. Warn once when falling back to
+stock, retry interruptions and report unexpected query errors. See the
+[deployment procedure](../rmw-agnocast/TUTORIAL.md) and
+[paired Linux guest reproduction](../rmw-agnocast/standalone/workload-results/history-19183e3/deployment-soak/README.md).
+
+With four publishers active on separate topics, holding every view past
+publisher close exhausted stock slots at cycle 33. Holding every second
+view failed at cycle 65. Both failures follow 1,024 late returns per topic.
+Early release avoided the registration failure but stock retained 52,900
+blocks (99,478,400 bytes) after 100 contexts. All three patched runs
+reached 100 cycles with zero live blocks at every quiet checkpoint.
+The extended mixed run reached 1,000 contexts and 128,000 endpoint pairs
+without a live allocation at any checkpoint. RSS rose during warmup and
+grew 24 KiB from cycle 800 to 1,000. Backed pages and live blocks are
+reported separately in lifecycle.csv.
+
+Both guests passed 20 crash replacements. Only patched reached zero live
+blocks in all surviving processes at shutdown. Stock host and patched
+guest passed 25 contracts and four recovery scenarios each. Refresh guest
+contract binaries with fullruntime contractdeps after private layout changes.
+A stale reader_failure_check caused four guest timeouts. Its rebuilt
+counterpart passed the focused replay and full suite with unchanged timeouts.
+
+Use stock for compatibility checks only. Require the matching driver for
+the tested long-lived teardown guarantees. The laptop's module stayed
+stock. Neither performance qualification nor production promotion was
+part of this step.

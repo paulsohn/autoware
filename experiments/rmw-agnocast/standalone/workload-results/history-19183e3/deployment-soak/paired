@@ -1,0 +1,22 @@
+set -eu
+guard=$PWD/experiments/buffer/run-limited.sh
+p=$(dirname "$(realpath "$0")")
+h=/tmp/rmw-life
+for spec in "$@";do
+ vm=${spec%:*}
+ test=${spec#*:}
+ if [[ ${test##*/} == all || ${test##*/} == recheck ]]; then
+   x=$HOME/workspace/autoware-buffer-clean/build/early/generic/life-19183e3
+   for file in "$x/testobj/rmw_agnocast/test/"*_check; do
+     cmp "$file" "$x/bundle/lib/${file##*/}" || {
+       echo "Refresh the guest binaries with fullruntime contractdeps" >&2
+       exit 1
+     }
+   done
+ fi
+ out="$h/deployment-$vm-${test##*/}.log"
+ bash "$guard" bash "$h/$vm" "$p/$test" > "$out" 2>&1 || { tail -10 "$out"; exit 1; }
+ echo "$spec"
+ tail -6 "$out"
+ grep -q 'END 0' "$out" || exit 1
+done

@@ -1,0 +1,73 @@
+stockvm
+errno=5 calls=1 result=1
+errno=4 calls=2 result=0
+errno=25 calls=1 result=0
+errno=22 calls=1 result=0
+errno=0 calls=1 result=0
+reader replacements 10
+writer replacements 10
+reader_death_bytes=1052512 count 10
+remaining=17 count 20
+remaining=21 count 10
+remaining=25 count 10
+deploy-vm
+errno=5 calls=1 result=1
+errno=4 calls=2 result=0
+errno=25 calls=1 result=0
+errno=22 calls=1 result=0
+errno=0 calls=1 result=0
+reader replacements 10
+writer replacements 10
+reader_death_bytes=3552 count 10
+remaining=0 count 40
+check
+RESULT ordinary 0
+RESULT pending 0
+RESULT persistent 0
+RESULT recover 0
+RESULT create 0
+stress
+RESULT exhaust 0
+RESULT many 0
+RESULT idle 0
+RESULT idle 0
+RESULT idle 0
+RESULT initial 0
+RESULT worker 0
+PASS quick 50
+all
+CONTRACT graph_api 0
+CONTRACT buffer_roundtrip 0
+CONTRACT buffer_c_typesupport 0
+CONTRACT buffer_loan_ipc 0
+CONTRACT buffer_loan_disabled 0
+CONTRACT buffer_ipc 0
+CONTRACT buffer_pressure 0
+CONTRACT deadline 0
+CONTRACT rosout 0
+CONTRACT concurrent_clients 0
+CONTRACT topic_copy 0
+CONTRACT topic_loan 0
+CONTRACT topic_batch 0
+CONTRACT topic_domain 0
+CONTRACT topic_long 0
+CONTRACT topics 0
+CONTRACT history 0
+CONTRACT best_available 0
+CONTRACT lease 0
+CONTRACT poll_default 0
+CONTRACT poll_events 0
+CONTRACT background_error 0
+CONTRACT background_bad_alloc 0
+CONTRACT direct_error 0
+CONTRACT direct_bad_alloc 0
+RECOVERY pool 0
+RECOVERY single 0
+RECOVERY multi 0
+RECOVERY events 0
+host
+100% tests passed, 0 tests failed out of 25
+recovered=50
+single shutdowns=50 subscriptions=250
+multi shutdowns=50 subscriptions=250
+events shutdowns=50 subscriptions=250

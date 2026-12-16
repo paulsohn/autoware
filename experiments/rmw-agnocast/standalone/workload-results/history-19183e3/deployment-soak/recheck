@@ -1,0 +1,9 @@
+set -e
+cp /overlay/librcl.so /lib/librcl.so
+export PYTHONHOME=/usr PYTHONPATH=/site:/usr/lib/python3/dist-packages PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+export AGNOCAST_HOOK=/lib/libagnocast_heaphook.so
+cd /tmp
+for scenario in background_error background_bad_alloc direct_error direct_bad_alloc;do
+ timeout -k 2 55 /lib/python3.14 /lib/run.py /lib/reader_failure_check "$scenario" /lib
+ echo "PASS $scenario"
+done

@@ -1,0 +1,31 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+set -e
+cd /tmp
+start() {
+  env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/traffic "$1" 1 /lib/librmw_agnocast.so &
+  pid=$!
+}
+marker(){
+  for n in $(seq 1 250); do if [ -f "$1" ]; then return; fi; sleep 0.02; done
+  echo "TIMEOUT $1"; exit 1
+}
+for i in $(seq 1 10); do
+  mkdir reader$i; cd reader$i
+  start victim; victim=$pid
+  start sender; sender=$pid
+  marker retired
+  kill -9 $victim; wait $victim || true; touch killed
+  marker ready2
+  start newreader; wait $pid; wait $sender
+  echo "PASS reader crash $i"
+  cd ..
+  mkdir writer$i; cd writer$i
+  start survivor; reader=$pid
+  start doomed; writer=$pid
+  marker retired
+  kill -9 $writer; wait $writer || true; touch killed
+  marker ready2
+  start replacement; wait $pid; wait $reader
+  echo "PASS writer crash $i"
+  cd ..
+done

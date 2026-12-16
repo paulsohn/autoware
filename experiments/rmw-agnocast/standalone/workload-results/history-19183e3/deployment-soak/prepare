@@ -1,0 +1,19 @@
+set -eu
+p=$(dirname "$(realpath "$0")")
+x=$1
+mkdir -p "$x/soak"
+cp "$p/check.cpp" "$p/../deferred/probe/"{CMakeLists.txt,snapshot.hpp} "$x/soak/"
+sed 's|/probe"|/soak"|;s|/pobj"|/soakobj"|;s|/install"|/soakinstall"|' "$p/../probe.sh" >"$x/soak.sh"
+cp "$p/query.cpp" "$x/soak/"
+# Count outstanding allocations independently from crash replacement traffic.
+sed -e 's/require(after.used<MiB,"reader death leaked payload");/std::cout << "reader_death_bytes=" << after.used << std::endl;/' \
+    -e 's/require(!end.live,"live after grace");/std::cout << "remaining=" << end.live << std::endl;/' \
+    "$p/../deferred/probe/check.cpp" > "$x/soak/traffic.cpp"
+cat >>"$x/soak/CMakeLists.txt" <<'CMAKE'
+add_executable(traffic traffic.cpp)
+target_compile_features(traffic PRIVATE cxx_std_20)
+target_link_libraries(traffic PRIVATE agnocastlib::agnocast agnocast_buffer::agnocast_buffer ${std_srvs_TARGETS} ${sensor_msgs_TARGETS} rclcpp::rclcpp)
+add_executable(query query.cpp)
+target_link_libraries(query PRIVATE agnocastlib::agnocast)
+install(TARGETS traffic query DESTINATION bin)
+CMAKE

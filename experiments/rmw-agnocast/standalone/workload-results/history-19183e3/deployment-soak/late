@@ -1,0 +1,4 @@
+set -e
+export LD_LIBRARY_PATH=/overlay:/lib
+timeout 180 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/soak 100 0 1
+timeout 10 env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/startup quick

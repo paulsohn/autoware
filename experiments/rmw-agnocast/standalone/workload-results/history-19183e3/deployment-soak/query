@@ -1,0 +1,2 @@
+export LD_LIBRARY_PATH=/overlay:/lib
+env LD_PRELOAD=/lib/libagnocast_heaphook.so /overlay/query
