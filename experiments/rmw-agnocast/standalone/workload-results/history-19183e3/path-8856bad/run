@@ -1,0 +1,26 @@
+set -eu
+source ~/workspace/autoware-buffer-clean/build/early/generic/final-19183e3/host.sh
+u=$g/path-8856bad
+sed '/^    if prefix_trace or stack:/c\    if os.getenv("BENCH_KIND") == "trace":\n        Path(prefix + ".trace").write_text((Path(directory) / "trace").read_text())' experiments/rmw-agnocast/path-case.py > "$u/case.py"
+sed -n '/^  bash build\/early\/runtime.sh/,$p' "$g/qual-f174074/paths.sh" | sed '/^ done/,$d
+/source build\/early\/generic\/qual-f174074\/env.sh/a\    if [[ $BENCH_KIND == trace ]];then\n     export PATH_BENCH_EXPECT_RMW=/ws/build/early/generic/path-8856bad/$1/testinstall/rmw_agnocast/lib/librmw_agnocast.so\n     export LD_LIBRARY_PATH="${PATH_BENCH_EXPECT_RMW%/*}:$LD_LIBRARY_PATH"\n    fi
+s|experiments/rmw-agnocast/path-case.py|build/early/generic/path-8856bad/case.py|' > "$u/one.sh"
+flags=(--stripped)
+hz=50
+for round in "$@";do
+ pattern=$(( (round-1)%4+1 ))
+ if ((round>8));then export PATH_BENCH_READER_CPU=4 PATH_BENCH_WRITER_CPU=5;fi
+ case $pattern in
+ 1|5) order="base-trace candidate-trace candidate-plain base-plain";;
+ 2|6) order="candidate-plain base-plain base-trace candidate-trace";;
+ 3|7) order="candidate-trace base-trace base-plain candidate-plain";;
+ 4|8) order="base-plain candidate-plain candidate-trace base-trace";;
+ esac
+ for item in $order;do
+  arm=${item%-*}
+  export BENCH_KIND=${item#*-} BENCH_VARIANT=$arm
+  prefix="$u/paths/$item-$round"
+  echo "$prefix"
+  source "$u/one.sh"
+ done
+done

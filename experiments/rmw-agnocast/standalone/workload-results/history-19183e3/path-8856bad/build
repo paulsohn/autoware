@@ -1,0 +1,24 @@
+set -eu
+a=$(dirname "$(realpath "$0")")
+source ~/workspace/autoware-buffer-clean/build/early/generic/full-990eb5c/host.sh
+u=$g/path-8856bad
+mkdir -p -m775 "$u/paths"
+for arm in base candidate;do
+ d=$u/$arm
+ mkdir -p -m775 "$d"
+ if [[ $arm == base ]];then src=$g/rcl-cache/standalone/src; prefix=$g/rcl-cache/standalone/install;else src=$g/life-19183e3;prefix=$src/testinstall;fi
+ cp -r "$src/rmw_agnocast" "$d/"
+ s=$d/rmw_agnocast/src
+ cp "$a/stamp.hpp" "$s/"
+ sed -i '1i#include "stamp.hpp"' "$s"/{reader,transport,endpoints,context}.cpp
+ sed -i '/^  publisher.publish(/i\  stages.mark("publish");
+ /^  publisher.publish(/a\  stages.mark("published");' "$s/endpoints.cpp"
+ sed -i '/^    acquire_ready(descriptors.data()/i\    stages.mark("worker");' "$s/transport.cpp"
+ sed -i '/^  bool rejected = false;/i\  stages.mark("admit");
+ /context->notify(internal/i\    stages.mark("notify");' "$s/reader.cpp"
+ sed -i '/^        if (n > 0) {/a\          stages.mark("poll");
+ /^  return awake ?/i\  if (awake \&\& subs) for (size_t i=0; i<subs->subscriber_count; ++i) if (subs->subscribers[i]) stages.mark("wait");' "$s/context.cpp"
+ grep 'stages.mark' "$s"/*.cpp
+ sed -e "s|d=build/early/generic/handoff-runqueue|d=$d|" -e "s|build/early/generic/select-wait/testinstall|$prefix|" "$g/handoff-runqueue/build.sh" > "$d/build.sh"
+ bash "$f/build-runtime.sh" bash "$d/build.sh"
+done

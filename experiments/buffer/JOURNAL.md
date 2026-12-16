@@ -10743,3 +10743,15 @@ across both builds. Advanced matching passed 20/20 overlapping pairs
 and a 285-group fine road replay. All 40 ordered pairs passed. Use
 the timestamp settings only for this aligned-stamp fixture. The source
 stall remains unexplained. Minimum available memory was 11,618 MiB.
+
+### Trace same-revision 50 Hz Path acquisition
+
+Use the [paired launch recipe and frame data](../rmw-agnocast/standalone/workload-results/history-19183e3/path-8856bad/README.md).
+All 48 fresh-container launches passed. The 20 cumulative unpinned
+plain pairs have a +3.83 µs median candidate p50 delta, with 12 positive.
+New plain pairs reversed the earlier direction. The largest free traced
+difference preceded the winning thread's poll return. Fixing placement
+equalized that stage by slowing production. Worker handoff times were
+similar across revisions. Do not attribute the gap to the deferred
+history worker, which is inactive on this host, or infer pure scheduling
+delay from userspace timestamps. No implementation change.
