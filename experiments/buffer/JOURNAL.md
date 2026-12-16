@@ -10591,3 +10591,35 @@ view. All 25 contracts and four recovery scenarios passed on the stock
 host and patched guest. The guest passed three owner-capacity cases,
 six crash replacements and 16 lifetime cases. No new timing comparison.
 OS thread creation failure and return-ioctl errors remain open.
+
+## Verified upstream fixes in local forks
+
+Follow the [upstream working rule](../../AGENTS.md). Issue and PR drafts are private
+to each fork under `.git/pr-drafts/`. These branches are independent of the
+experiment build. No host kernel module was replaced.
+
+- Agnocast `fix/recycle-subscriber-reference-slots` (3be5e526, base c6eef4de).
+  Build with `make -j1` in agnocast_kmod on each revision. In a Jazzy workspace run
+  `colcon build --packages-select agnocastlib --cmake-target test_integration_agnocast_publisher_counts_agnocastlib --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`
+  on the branch. Run the same binary with the matching heaphook and Cyclone DDS
+  in fresh single-vCPU Linux 7.0.0-44 guests, changing only the module.
+  Cumulative topic IDs exhausted the bitmap on the base (ENOSPC). Reusing
+  reference slots passed all five tests including 16,000 replacements.
+- Agnocast `fix/retire-publishers-on-owner-exit` (97928080) requires
+  `fix/retire-released-publishers` (bc8636e7). Apply the local draft fixture
+  `git apply ~/workspace/agnocast/.git/pr-drafts/owner-exit-reproducer.patch` to a disposable checkout
+  of that base using the patch from the original fork. Build the same target.
+  Put the binary at /test and the hook at /libagnocast_heaphook.so in each guest.
+  Run `sh owner-exit-guest.sh` from the draft directory with a fresh /tmp.
+  A reader held a sample across SIGKILL and released it after checking its
+  contents. The base failed registration with ENOBUFS. Marking the dead owner
+  removed admitted all 1,024 publishers. The four original tests also passed.
+  Both ports used focused checks only. The three AWF scripts remain outstanding.
+- Reused rcl `fix/synchronize-node-type-cache` (813cd1e) and rclcpp
+  `fix/events-cbg-shutdown-ownership` (c52dff00). See the existing
+  [cache controls](../rmw-agnocast/standalone/workload-results/history-19183e3/cache-diagnosis/rcl-overlay/README.md)
+  and the archived shutdown probe via
+  `git show 7b72ae310:experiments/rmw-agnocast/standalone/workload-results/executors-990eb5c/shutdown/README.md`.
+  Prior controlled Rolling shutdown trials returned early 5/5 before and
+  0/5 after. Timer removal passed on rerun. The transient-local EventsExecutor
+  control failed on both libraries. No ROS tests were rerun for this documentation.
