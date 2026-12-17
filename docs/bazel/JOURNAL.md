@@ -40479,3 +40479,13 @@ Choosing Cyclone through the environment alone caused a loader error because
 the default product runfiles only carried Agnocast. Select the plugin input
 and environment together. All 46 rcl test targets passed, including both
 concurrency cases and the loan return after shutdown.
+
+## 2026-12-17 — rclcpp loan and notification lifetime
+
+On RCR 32.0.3-1.rcr.1 keep the existing subscription-loan ownership patch,
+then apply standalone commits `eaf06e188` and `0ec4eac32` from the same
+snapshot. Preserve the publisher loan's origin across moves and publish
+failures. Unregister arrival callbacks before subscription storage expires.
+The rcl shutdown change above allows the final returns. Using the preceding
+Cyclone command, all 110 functional rclcpp targets passed, including the
+original moved-loan and shutdown regressions. Manual benchmarks are separate.
