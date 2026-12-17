@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(reply_confirmation)
+find_package(rclcpp REQUIRED)
+find_package(std_srvs REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(confirm confirm.cpp)
+target_link_libraries(confirm PRIVATE rclcpp::rclcpp std_srvs::std_srvs__rosidl_typesupport_cpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+install(TARGETS confirm DESTINATION bin)

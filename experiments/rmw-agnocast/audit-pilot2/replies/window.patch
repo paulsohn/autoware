@@ -1,0 +1,71 @@
+--- a/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/rmw_agnocast/src/endpoints.cpp
+@@ -420,6 +420,9 @@
+   Finalizer finalize;
+   std::optional<agnocast::TypeErasedPublisher> publisher;
+
++  std::chrono::steady_clock::time_point until{};
++  inline static std::atomic<unsigned> windows{};
++
+   explicit RetiredWriter(const Writer & writer)
+   {
+     if (writer.internal) {
+@@ -444,6 +447,11 @@
+
+   bool pending()
+   {
++    if (until != std::chrono::steady_clock::time_point{}) {
++      if (std::chrono::steady_clock::now() < until) return true;
++      until = {};
++      --windows;
++    }
+     return publisher->remove_and_release([this](void * p) {
+       finalize(p);
+       ::operator delete(p);
+@@ -541,6 +549,21 @@
+   for (auto & entry : borrowed) {
+     agnocast::increment_borrowed_publisher_num();
+     cancel(std::move(entry.second));
++  }
++  // Experiment only. Keep at most 32 reply routes eligible for acquisition.
++  if (closing_reply && !retirement.empty()) {
++    if (RetiredWriter::windows.fetch_add(1) < 32) {
++      retirement.front().until = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
++      try {
++        HistoryReturns::instance().add(*this);
++        return;
++      } catch (const std::exception &) {
++        retirement.front().until = {};
++      }
++    } else {
++      RCUTILS_LOG_WARN_NAMED("rmw_agnocast", "Reply window saturated");
++    }
++    --RetiredWriter::windows;
+   }
+   if (!retirement.empty() && publisher.remove_and_release([this](void * p) { destroy(p); })) {
+     try {
+--- a/src/rmw_agnocast/src/endpoints.hpp
++++ b/src/rmw_agnocast/src/endpoints.hpp
+@@ -153,6 +153,7 @@
+ {
+   // Reserve one queue node while creation can still fail cleanly.
+   std::list<RetiredWriter> retirement;
++  bool closing_reply{};
+   agnocast::TypeErasedPublisher publisher;
+   rmw_gid_t gid{};
+   std::mutex send_mutex;
+--- a/src/rmw_agnocast/src/services.cpp
++++ b/src/rmw_agnocast/src/services.cpp
+@@ -128,7 +128,11 @@
+     auto n = const_cast<rmw_node_t *>(node);
+     if (reader) (void)rmw_destroy_subscription(n, reader);
+     if (writer) (void)rmw_destroy_publisher(n, writer);
+-    for (auto & reply : replies) (void)rmw_destroy_publisher(n, reply.second);
++    for (auto & reply : replies) {
++      auto & writer = *static_cast<endpoints::Writer *>(reply.second->data);
++      writer.closing_reply = writer.sequence && qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE;
++      (void)rmw_destroy_publisher(n, reply.second);
++    }
+   }
+ };
+ /// Create an RPC endpoint pair and its public client or service handle.

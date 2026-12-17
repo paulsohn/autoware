@@ -21,11 +21,12 @@ int main(int argc, char ** argv)
   if (argc != 3) return 1;
   rclcpp::init(argc, argv);
   auto node = std::make_shared<rclcpp::Node>(argv[1]);
+  std::string arm = std::getenv("REPLY_ARM") ? std::getenv("REPLY_ARM") : "candidate";
   std::ifstream maps("/proc/self/maps");
   std::string paths((std::istreambuf_iterator<char>(maps)), {});
   for (std::string lib : {"rcl/lib/librcl.so", "rclcpp/lib/librclcpp.so",
       "rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so"})
-    if (paths.find("/work/candidate/install/" + lib) == paths.npos) return 6;
+    if (paths.find("/work/" + (lib.find("rmw_") == 0 ? arm : "candidate") + "/install/" + lib) == paths.npos) return 6;
   std::string mode = argv[2];
   const char * name = "/delivery";
   if (std::string(argv[1]) == "sender") {
@@ -45,7 +46,7 @@ int main(int argc, char ** argv)
     if (mode == "retained") wait_file("taken");
     server.reset();
     mark("removed");
-    wait_file("done");
+    if (mode != "exit") wait_file("done");
   } else {
     auto client = node->create_client<Service>(name);
     if (!client->wait_for_service(3s)) return 2;

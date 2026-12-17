@@ -11511,3 +11511,11 @@ Checked the manual and automatic restart instructions against the gateway
 monitor and the earlier configuration replay. Added discovery eligibility,
 recovery exhaustion and a receiver-side check to both tutorials. All 30
 Bash blocks in each passed bash -n. Documentation only, no runtime rerun.
+
+### Preserve the service reply teardown comparison
+
+Archived the earlier [grace period and receipt controls](../rmw-agnocast/audit-pilot2/replies/README.md)
+with the commands and selected original logs. The grace period failed for
+a longer pause and after process exit. Keep application coordination for
+one-shot replies. No change to the runtime. Verified patch applicability,
+script syntax and log coverage during archival. No new runtime replay.

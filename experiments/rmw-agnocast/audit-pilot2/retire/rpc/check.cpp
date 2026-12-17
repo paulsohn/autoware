@@ -68,11 +68,12 @@ int main(int argc, char ** argv)
   rclcpp::init(argc, argv);
   auto base = rclcpp::contexts::get_global_default_context()->get_rcl_context();
   auto * owner = rcl_context_get_rmw_context(base.get());
+  std::string arm = std::getenv("REPLY_ARM") ? std::getenv("REPLY_ARM") : "candidate";
   std::ifstream maps("/proc/self/maps");
   std::string paths((std::istreambuf_iterator<char>(maps)), {});
   for (std::string lib : {"rcl/lib/librcl.so", "rclcpp/lib/librclcpp.so",
       "rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so"})
-    require(paths.find("/work/candidate/install/" + lib) != paths.npos, lib.c_str());
+    require(paths.find("/work/" + (lib.find("rmw_") == 0 ? arm : "candidate") + "/install/" + lib) != paths.npos, lib.c_str());
   maps.close();
   auto count = [](const char * path) {
     using Iter = std::filesystem::directory_iterator;
