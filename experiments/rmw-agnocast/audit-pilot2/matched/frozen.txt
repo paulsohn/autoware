@@ -1,0 +1,23 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+result ownership fixed same publish 0
+result ownership fixed same return 0
+result ownership fixed handoff publish 1
+result ownership fixed handoff return 1
+result ownership string same publish 0
+result ownership string same return 0
+result ownership string handoff publish 1
+result ownership string handoff return 1
+result ownership cloud same publish 0
+result ownership cloud same return 0
+result ownership cloud handoff publish 0
+result ownership cloud handoff return 0
+result ownership shutdown_fixed return_first return 0
+result ownership shutdown_fixed shutdown_first return 139
+result ownership shutdown_cloud return_first return 0
+result ownership shutdown_cloud shutdown_first return 134
+result ownership reuse before_take release 0
+result ownership reuse during_take release 124
+result reader_failure 0
+result FAIL_ALLOC=1 reader_failure 0
+result AGNOCAST_RMW_POLL_TOPIC=/failure reader_failure 0
+result AGNOCAST_RMW_POLL_TOPIC=/failure FAIL_ALLOC=1 reader_failure 0

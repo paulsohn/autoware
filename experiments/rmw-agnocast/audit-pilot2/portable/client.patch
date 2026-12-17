@@ -1,0 +1,38 @@
+--- a/loaned_message.hpp
++++ b/loaned_message.hpp
+@@ -16,6 +16,8 @@
+ #define RCLCPP__LOANED_MESSAGE_HPP_
+
+ #include <memory>
++#include <stdexcept>
++#include "rclcpp/detail/loan_fill.hpp"
+ #include <utility>
+
+ #include "rclcpp/allocator/allocator_common.hpp"
+@@ -155,6 +157,26 @@
+     return *message_;
+   }
+
++  /// Fill this message synchronously, using the provider's allocation scope if available.
++  /**
++   * The callback receives a mutable message reference. Keep unrelated allocations
++   * outside the callback. Do not release, publish or move the loan during the call.
++   * Exceptions propagate after the scope ends. Ownership stays with this loan.
++   */
++  template<typename Callback>
++  void fill(Callback && callback) &
++  {
++    if (!message_) throw std::logic_error("cannot fill an empty loan");
++    struct Guard
++    {
++      detail::EndFill end;
++      ~Guard() { if (end) end(); }
++    };
++    Guard guard{from_middleware_ ? detail::begin_fill(
++        rcl_publisher_get_rmw_handle(pub_.get_publisher_handle().get()), message_) : nullptr};
++    std::forward<Callback>(callback)(*message_);
++  }
++
+   /// Release ownership of the ROS message instance.
+   /**
+    * A call to `release()` will unmanage the memory for the ROS message.

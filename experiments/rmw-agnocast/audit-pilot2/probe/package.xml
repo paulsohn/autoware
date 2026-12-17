@@ -1,0 +1,15 @@
+<package format="3">
+  <name>pilot_audit</name>
+  <version>0.0.1</version>
+  <description>Publisher ownership audit controls</description>
+  <maintainer email="noreply@example.com">Experiment maintainers</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>agnocast_buffer</depend>
+  <depend>agnocastlib</depend>
+  <depend>rosidl_typesupport_introspection_cpp</depend>
+  <depend>std_msgs</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

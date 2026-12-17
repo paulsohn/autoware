@@ -1,0 +1,31 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+/work/candidate/install/rcl/lib/librcl.so
+/work/candidate/install/rclcpp/lib/librclcpp.so
+/work/candidate/install/rmw_agnocast/lib/librmw_agnocast.so
+/work/candidate/install/agnocastlib/lib/libagnocast.so
+result background registration 0
+result background retain 0
+result background shutdown 0
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=34 fds=124
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=34 fds=124
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=34 fds=124
+released held=0 matches=0 tasks=14 fds=44
+result background footprint 0
+result direct registration 0
+result direct retain 0
+result direct shutdown 0
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=14 fds=104
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=14 fds=104
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=14 fds=104
+released held=0 matches=0 tasks=14 fds=44
+result direct footprint 0

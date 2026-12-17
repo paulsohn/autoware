@@ -10931,3 +10931,159 @@ both packages. The device, loaded module, hook and DKMS entry were absent
 and modinfo could no longer find agnocast. The guest was powered off.
 This was a functional test on one VM. Physical networking, automatic module
 loading, Secure Boot enrollment and performance remain outside this check.
+
+## 2026-12-17 — Prepare the component-container comparison
+
+The question for the quiet replay is how much of the intra-process benefit
+survives process isolation. First exercise the delivery paths under load
+without ranking latency. See the [composition preflight](../rmw-agnocast/composition/README.md)
+for prerequisites and topology. From the experiment root use these steps.
+
+```bash
+bash experiments/rmw-agnocast/composition/run.sh build
+bash experiments/rmw-agnocast/composition/run.sh probe native
+bash experiments/rmw-agnocast/composition/run.sh probe ros
+bash experiments/rmw-agnocast/composition/smoke.sh
+```
+
+Built the native Lyrical port at 72a719315 with the agnocast_components
+CMake change from AWF fb069248. The single, multi and bundled CIE containers
+built. Ran single and CIE. The ROS arms use standalone v0.1.0-pilot.2
+(4b3a265), its patched client libraries and the same probe plugin for
+rmw_agnocast, Cyclone and Zenoh. Standalone CIE tree 2aa03e7b98ff031a0bc08620ce545411d4c62ad8.
+Native uses the installed Lyrical ROS client libraries and Cyclone for
+component management. All builds used Clang 21 Release -O3, serial jobs
+and a 2700 MiB container limit with swap disabled.
+
+The initial native cross-process reader faulted in Reader::receive when the
+probe called virtual Buffer methods on the publisher's object. Reused the
+[CPU-only vector access](#fix-cpu-pointcloud2-reads-on-the-lyrical-universe-agnocast-pipeline)
+and serialized the receiver's validated private copy on every stack. Native
+subscriptions use a dedicated callback group to keep ROS parameter services
+out of the same group. The first full pass showed repeated payload addresses
+even on a Cyclone single-threaded IPC-off control. Capture the actual
+MessageInfo flag alongside manager process IDs, ROS IPC subscription counts,
+Buffer type and both addresses. Never infer zero-copy from addresses alone.
+
+Stock 2.4.1 driver 34573590EB9B33A337CB03B reported deferred_history=false
+in the workload. This is a compatibility check. No driver replacement or
+performance qualification. Keep raw data in build/composition/diagnostics.
+
+The stricter replay passed all 52 graphs. Five 1 MiB samples at 10 Hz
+per graph gave 260 publications, 360 expected deliveries and 10 MCAP
+bags containing 50 verified records. All 160 ROS IPC deliveries reported
+from_intra_process and preserved both pointers, including local deliveries
+with an external recorder. The remaining ROS deliveries were 100 CPU and
+40 Agnocast views. Native preserved both addresses for all 60 deliveries.
+In all four explicit loan plus view cases, the first payload address changed
+and frames 2–5 matched. The writer learns its reservation size after the
+first publish. Keep this warmup visible. The library hashes were consistent
+per path across all 12 invocations. Minimum host MemAvailable was 12,579 MiB.
+
+Next prepare independent Universe crop and synchronization edges and the
+guarded quiet replay. Preserve separate native, unchanged ROS, shared-view
+and explicit-loan results. The typed recorder tests local recording only.
+
+## 2026-12-17 — First pilot.2 ownership and shutdown audit
+
+Against standalone 4b3a265, ran the [isolated audit probes](../rmw-agnocast/audit-pilot2/README.md)
+using the existing composition ROS overlay and stock 2.4.1 driver.
+The audit records reproduction commands, source locations, controls and
+[results](../rmw-agnocast/audit-pilot2/observations.txt). Seven of 22 cases
+failed across three mechanisms. Outstanding publisher loans at shutdown
+crashed during publisher reset. Typed loan completion on another thread
+terminated the process. A custom Buffer release callback triggering a guard
+blocked inside take. All four reader admission recovery controls passed.
+Hold the pilot recommendation for these findings. No implementation
+changes or timing runs. Repeat on the integrated stack after fixes.
+
+## 2026-12-17 — Publisher loan ownership and reentrant Buffer cleanup
+
+Ran the [candidate procedure](../rmw-agnocast/audit-pilot2/README.md#candidate-validation)
+after testing the rclcpp #3485 header, which retained both shutdown crashes.
+Prepared separate Rolling fixes in rcl 7495d4a and rclcpp 2480733e. The new
+tests reproduced the defects before the fixes. All 54 targeted Rolling
+tests passed afterwards. Lyrical uses equivalent changes in the local overlays.
+
+Kept shared allocator scopes on one thread per operation. Fixed-size loans
+retain direct storage. Dynamic typed loans stage locally and copy on publish.
+Replaced Buffer backends now leave the context lock before destruction.
+The candidate passed all 22 original probes, the allocation scope and mapped
+library check, all 27 RMW contract scenarios and 20 additional repeat runs.
+The experiment and standalone rclcpp and rmw_agnocast package trees matched.
+The candidate used the standalone rcl. The stock 2.4.1 driver ran in
+compatibility mode. Keep integrated qualification and timing open.
+
+## 2026-12-17 — Cost of staging dynamic publisher loans
+
+Ran the [64-pose Path comparison](../rmw-agnocast/audit-pilot2/README.md#quick-comparison-of-dynamic-publisher-loans)
+with candidate client libraries and standalone CIE on stock 2.4.1.
+The 36 sequential launches verified 2,160 frames. Staging lost all three
+address matches and increased the median publish call in all 12 paired
+blocks. Pooled construction-to-callback median rose 6.67 µs at 10 Hz and
+4.97 µs at 50 Hz. Ordinary publish was competitive with staging. Retain
+the safety fix for review and investigate an alternative for dynamic
+loans before promotion. No native comparison or matched-driver qualification.
+
+## 2026-12-17 — Scoped allocation and precomputed inspection of dynamic publisher loans
+
+Built two [isolated alternatives](../rmw-agnocast/audit-pilot2/scoped/README.md)
+against the staged candidate. Both passed the full 27-scenario contract
+suite on stock 2.4.1. In each run 60 worker-filled Paths shared the message,
+pose array and last string across processes. Replacing one middle string
+with private storage or filling entirely privately forced a copy for all
+120 controls. Both runs verified another 1,920 same-thread messages each.
+Full introspection cost much of the avoided copy. Precomputing the fields
+to inspect improved median publish time over staging in all eight paired
+blocks, with five end-to-end median wins. Keep this optional helper and
+both RMW patches isolated. They require an application opt-in for dynamic
+allocation and have not been qualified on the integrated driver.
+
+## 2026-12-17 — Optional rclcpp loan fill callback
+
+Built the [portable experiment](../rmw-agnocast/audit-pilot2/portable/README.md)
+with a test-only header and an optional RMW symbol. All 27 middleware
+scenarios passed. The application ran seven 60-frame controls twice,
+including worker exception recovery, local allocator fallback on Cyclone
+and Zenoh, and a loan-capable provider with the symbol absent. The 32
+timed process pairs verified 1,920 frames. Median publish time improved
+over staging in all eight paired blocks and start-to-callback in seven.
+The direct helper comparison split four wins each. The frozen RMW still
+had lower pooled p95 at both frequencies. Keep the Linux loader adapter
+isolated pending a proper optional dispatch contract. Stock driver 2.4.1,
+no integrated qualification or promotion.
+
+## 2026-12-17 — Replace compatibility evidence with the matched pilot.2 replay
+
+Exclude stock and compatibility-mode runs from pilot audits and candidate
+selection. Reserve them for explicit native Agnocast comparisons. The
+[matched replay](../rmw-agnocast/audit-pilot2/matched/README.md) used
+the tagged 2.4.1+rmw.1 driver D4B462B6C139F3CCA296C16 and required
+deferred history. The new guard checks runtime identity and holds the
+device open. All seven frozen failures reproduced, the staged audit
+passed 23/23 and the four RMW suites passed 108/108. All 2,340 Path frames
+verified. Portable fill improved median publish calls in 7/8 paired blocks
+but complete delivery in only 3/8. Withdraw the compatibility-based
+end-to-end conclusion. No promotion.
+
+## 2026-12-17 — Adopt ownership fixes and resume the reader lifetime audit
+
+Finalized the two Rolling fork branches fix/return-publisher-loans-after-shutdown,
+rcl 7495d4a and rclcpp 2480733e. Reverse application verified the upstream
+changes in the Lyrical sources. RCL rejects an invalid publisher before
+dispatch and maps middleware publish failures to RCL_RET_ERROR. This is
+why the C++ fix returns only a loan rejected for shutdown before dispatch.
+The custom allocator constructor issue is separate. Rebuild consumers
+together because LoanedMessage remembers the allocation origin.
+
+The [matched run](../rmw-agnocast/audit-pilot2/matched/README.md) supports
+adopting the staged ownership fix and Buffer cleanup. Standalone commits
+4a4a060, eaf06e1, ad2d50c and b77c02f carry the fixes. The experiment uses
+the standalone rcl overlay and commits 5948861c0, cc9bd8b37 and 610ed7b6b.
+The rclcpp and rmw_agnocast package trees match. No fill extension is active.
+Keep the frozen pilot.2 tag for reproducing the original failures.
+
+The [reader lifetime run](../rmw-agnocast/audit-pilot2/lifetime/README.md)
+passed eight cases. Retention kept graph entries and background threads
+alive until final release. Three cycles showed no accumulating descriptor
+count. Investigate early retirement before concluding the concurrency audit.

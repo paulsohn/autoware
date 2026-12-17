@@ -1,0 +1,45 @@
+{"driver":"2.4.1","srcversion":"34573590EB9B33A337CB03B","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":false,"errno":0,"status":"compatibility"}
+result ownership fixed same publish 0
+result ownership fixed same return 0
+[ERROR] [1797484363.110809331] [Agnocast]: The number of publish() called exceeds the number of borrow_loaned_message() called.
+result ownership fixed handoff publish 1
+[ERROR] [1797484363.153762286] [Agnocast]: The number of publish() called exceeds the number of borrow_loaned_message() called.
+result ownership fixed handoff return 1
+result ownership string same publish 0
+result ownership string same return 0
+[ERROR] [1797484363.285513625] [Agnocast]: The number of publish() called exceeds the number of borrow_loaned_message() called.
+result ownership string handoff publish 1
+[ERROR] [1797484363.327890434] [Agnocast]: The number of publish() called exceeds the number of borrow_loaned_message() called.
+result ownership string handoff return 1
+result ownership cloud same publish 0
+result ownership cloud same return 0
+result ownership cloud handoff publish 0
+result ownership cloud handoff return 0
+loan scope ended
+publisher released
+result ownership shutdown_fixed return_first return 0
+loan scope ended
+result ownership shutdown_fixed shutdown_first return 139
+loan scope ended
+publisher released
+result ownership shutdown_cloud return_first return 0
+loan scope ended
+free(): invalid pointer
+result ownership shutdown_cloud shutdown_first return 134
+release started
+release completed
+result ownership reuse before_take release 0
+release started
+result ownership reuse during_take release 124
+typed admission failure, at /work/src/rmw_agnocast/src/reader.cpp:120
+passed direct=0 alloc=0
+result reader_failure 0
+typed reader allocation failed, at /work/src/rmw_agnocast/src/reader.cpp:117
+passed direct=0 alloc=1
+result FAIL_ALLOC=1 reader_failure 0
+typed admission failure, at /work/src/rmw_agnocast/src/reader.cpp:120
+passed direct=1 alloc=0
+result AGNOCAST_RMW_POLL_TOPIC=/failure reader_failure 0
+typed reader allocation failed, at /work/src/rmw_agnocast/src/reader.cpp:117
+passed direct=1 alloc=1
+result AGNOCAST_RMW_POLL_TOPIC=/failure FAIL_ALLOC=1 reader_failure 0
