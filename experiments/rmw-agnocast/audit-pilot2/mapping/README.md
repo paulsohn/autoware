@@ -1,14 +1,14 @@
 # Reader mapping failure under descriptor pressure
 
-**Recommendation for review.** Close shared-memory file descriptors immediately
-after mapping and [isolate failed pools](isolate.patch). A failed reader
+The comparison at commit 8c1f63131 tested descriptor cleanup and pool isolation. A failed reader
 reports an error. Other readers can continue if their samples do not
 depend on the failed mapping. Restoring access to that pool still requires
 a process restart.
 
 ## Reproduce
 
-On experiment 3840c3044 build the candidate with the matched pilot stack.
+For the original three-way comparison, check out 8c1f63131. The current
+runner checks the installed transport. Build with the matched pilot stack.
 Use domain 89 and run from the experiment root.
 
 ```bash
@@ -40,8 +40,8 @@ unrelated route again.
 | Arm | Two readers of B | Previously mapped A |
 |---|---|---|
 | Installed | Process exited 1 on first mapping failure | Process gone |
-| [Stop all reception](stop.patch) | Both error | Error |
-| [Isolate failed pool](isolate.patch) | Both error | Correct payload |
+| Stop all reception | Both error | Error |
+| Isolate failed pool | Both error | Correct payload |
 
 Both variants also rejected a mixed batch from two writers on one topic
 without admitting the successful prefix. Both writers drained their history

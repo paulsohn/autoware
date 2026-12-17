@@ -11159,3 +11159,24 @@ previously mapped writer continue in the transport, direct RMW and
 worker cases. The isolation overlay passed the IPC check and 27 RMW
 tests. Keep both variants for review. A failed pool requires a reader
 process restart. Review subscriber reference-release failures next.
+
+### 2026-12-17 — Close mapped pool descriptors
+
+The original comparison is at 8c1f63131. Adopt descriptor cleanup first
+in both pilot trees. Rebuild the checked-out agnocastlib via the candidate
+script with BUILD_TESTING enabled for the transport. Run test_ipc with
+the matched hook and driver, then mapping/run.sh in audit-pilot2.
+The IPC test and all four controls passed, including two remote mappings
+with only one spare descriptor. This step leaves mapping errors unchanged.
+
+AWF #1116 covers failures. Branch fix/close-mapped-pool-descriptors at
+dcaa8718 covers success. On upstream/main de66a931 apply just the test
+and its CMake entry. With the Jazzy workspace dependencies installed,
+use Cyclone DDS, Clang 18, Release and colcon build --symlink-install
+--packages-select agnocastlib --cmake-target test_integration_agnocastlib.
+Run the build-tree binary with --gtest_filter=PoolMapping.*. Descriptor
+counts rose from 39 to 40 to 41. Rebuild with the fix. The count remained
+constant, both views shared data after unlink, 50 repetitions passed
+and all 39 tests passed. The target uses mocked ioctls. Local issue and
+PR drafts are in the fork's .git/pr-drafts/close-mapped-pool-descriptors-*.md.
+Standalone descriptor commit f1036d4.

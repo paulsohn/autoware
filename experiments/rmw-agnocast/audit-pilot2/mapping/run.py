@@ -22,8 +22,8 @@ def step(child, number):
     return reply(child)
 
 
-def run(arm, mode, reader="transport"):
-    prefix = work / ("candidate" if arm == "installed" else "mapping/" + arm)
+def run(mode, reader="transport"):
+    prefix = work / "candidate"
     lib = prefix / "install/agnocastlib/lib"
     env = dict(os.environ, LD_PRELOAD="/hook/libagnocast_heaphook.so",
                LD_LIBRARY_PATH=f"{lib}:" + os.environ["LD_LIBRARY_PATH"])
@@ -42,7 +42,7 @@ def run(arm, mode, reader="transport"):
         assert reply(child) == "ready"
         return child
 
-    print("RUN", reader, arm, mode, flush=True)
+    print("RUN", reader, mode, flush=True)
     try:
         path = lib / "libagnocast.so"
         writer = "writer" if reader == "transport" else path
@@ -59,29 +59,23 @@ def run(arm, mode, reader="transport"):
             for peer in (a, b, r):
                 print(0, file=peer.stdin, flush=True)
                 assert peer.wait(timeout=5) == 0
-            print("PASS", reader, arm, mode, "batch released", flush=True)
+            print("PASS", reader, mode, "batch released", flush=True)
             return
         if reader != "transport" and mode == "zero":
             assert step(r, -1) == "armed"
         assert step(b, 2) == "sent"
-        if arm == "installed" and mode != "normal":
-            assert r.stdin.write("2\n") == 2
-            r.stdin.flush()
-            assert r.wait(timeout=5) == 1
-            print("baseline exited 1", flush=True)
-            return
         status = [step(r, 2), step(r, 3)]
         assert step(a, 4) == "sent"
         status.append(step(r, 4))
         expected = ["ok"] * 3
         if mode == "zero":
-            expected = ["error", "error", "ok" if arm == "isolate" else "error"]
+            expected = ["error", "error", "ok"]
         assert status == expected, status
         # Check publisher cleanup while all subscriptions are still registered.
         for peer in (a, b, r):
             print(0, file=peer.stdin, flush=True)
             assert peer.wait(timeout=5) == 0
-        print("PASS", reader, arm, mode, *status, flush=True)
+        print("PASS", reader, mode, *status, flush=True)
     finally:
         for child in reversed(children):
             if child.poll() is None:
@@ -93,11 +87,7 @@ def run(arm, mode, reader="transport"):
                     child.wait(timeout=3)
 
 
-for arm in ("installed", "stop", "isolate"):
-    for mode in ("normal", "one", "zero"):
-        run(arm, mode)
-    if arm != "installed":
-        run(arm, "mixed")
-    for reader in ("direct", "background"):
-        for mode in ("normal", "zero"):
-            run(arm, mode, reader)
+for mode in ("normal", "one"):
+    run(mode)
+for reader in ("direct", "background"):
+    run("normal", reader)
