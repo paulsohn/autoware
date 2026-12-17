@@ -11475,3 +11475,32 @@ The clean container omitted /dev/agnocast and the heap hook mount.
 All four programs passed with no skips and all twelve repeats passed.
 The matched pilot overlay also passed 4/4. Both source trees match.
 This step changes tests and test dependencies only.
+
+### Clarify reader and context retirement
+
+Replace begin(bool) with begin_worker and a private reserve_join. The
+shared count still increments under the mutex. Only the calling worker
+reads its thread-local marker, now set immediately after reserving a join.
+The process-level slot must leave that marker pointing to the context.
+Document where deletion transfers to the worker and why it must only use
+saved locals after deleting the reader.
+
+With the existing candidate overlay sourced in the guarded Lyrical shell,
+repeat the rmw_agnocast Release build and CTest portion of candidate.sh.
+Run the following additional checks, the first inside that shell and the
+remaining commands from the experiment root.
+
+```bash
+ctest --test-dir candidate/build/rmw_agnocast -j1 -R '^retirement(_direct)?$' --repeat until-fail:15 --output-on-failure
+bash experiments/rmw-agnocast/audit-pilot2/retire/run.sh candidate
+bash experiments/rmw-agnocast/audit-pilot2/retire/context.sh candidate
+bash experiments/rmw-agnocast/audit-pilot2/retire/group.sh candidate
+bash experiments/rmw-agnocast/audit-pilot2/retire/loader.sh candidate
+```
+
+[Matched pilot results](../rmw-agnocast/audit-pilot2/retire/clarity.txt)
+cover 31 package tests, 30 repeats, 40 external barriers, 80 context
+trials with no descriptor growth, 320 grouped readers, 20 loss callbacks
+and library cleanup. Repeated context initialization logged warnings about
+logging setup. No RCL errors or live graph caches remained. Inline cleanup
+still keeps the library resident until process exit. No timing claims.

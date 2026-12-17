@@ -137,13 +137,10 @@ not resident memory. Live churn passed on both networks.
 
 ## Maintainability and test review
 
-- **Architecture, recommended.** Keep registration and polling in transport.cpp
-  and queue admission in reader.cpp. Document the one exceptional ownership
-  transfer in TransportReader::start next to the ReaderRetirement declaration.
-  The lambda deletes the containing Reader and must use only the saved context
-  afterward. The final handoff can delete that context too. Replace the
-  boolean argument to begin with named operations when next touching this code.
-  Preserve the external finalization barrier and the last-peer test.
+- **Architecture, verified.** ReaderRetirement documents who deletes the
+  reader and the context. begin_worker marks the calling thread. The
+  process-wide join slot only reserves a join. Both finalization paths
+  passed the [lifetime replay](../retire/clarity.txt).
 - **Readability, candidate.** A single immutable Route describes configured,
   positional and discovered routes. Only child launches need argument lists.
   Automatic owners receive the deployment as JSON so a concurrent file edit

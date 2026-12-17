@@ -1,0 +1,67 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+100% tests passed, 0 tests failed out of 31
+100% tests passed, 0 tests failed out of 2
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+candidate self_fini=ok last_peer=ok
+candidate direct=0 trials=20 blocked=20 peer_completed=20
+PASS candidate single direct=0 iterations=20 admitted=0
+PASS candidate multi direct=0 iterations=20 admitted=0
+PASS candidate events direct=0 iterations=20 admitted=0
+PASS candidate retain direct=0 iterations=20 admitted=5120
+PASS candidate clear direct=0 iterations=20 admitted=0
+PASS candidate shutdown direct=0 iterations=1 admitted=0
+PASS candidate pin direct=0 iterations=20 admitted=0
+PASS candidate raw direct=0 iterations=20 admitted=0
+PASS candidate last direct=0 iterations=20 admitted=0
+PASS candidate batch direct=0 iterations=20 admitted=0
+candidate self_fini=ok last_peer=ok
+candidate direct=1 trials=20 blocked=20 peer_completed=20
+PASS candidate single direct=1 iterations=20 admitted=0
+PASS candidate multi direct=1 iterations=20 admitted=0
+PASS candidate events direct=1 iterations=20 admitted=0
+PASS candidate retain direct=1 iterations=20 admitted=0
+PASS candidate clear direct=1 iterations=20 admitted=0
+PASS candidate shutdown direct=1 iterations=1 admitted=0
+PASS candidate pin direct=1 iterations=20 admitted=0
+PASS candidate raw direct=1 iterations=20 admitted=0
+PASS candidate last direct=1 iterations=20 admitted=0
+PASS candidate batch direct=1 iterations=20 admitted=0
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+candidate rcl external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rcl inline direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp inline direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rcl external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rcl inline direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp inline direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS candidate group contexts=20 readers=320
+PASS candidate loss contexts=20 readers=20
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+empty resident=0
+external resident=0 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
