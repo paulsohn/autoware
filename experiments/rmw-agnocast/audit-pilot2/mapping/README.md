@@ -79,3 +79,29 @@ cannot safely identify a pool to reopen later.
 - This result does not explain historical ENOENT observations. Automatic
   recovery would need a reliable way to revalidate pool identity and obtain
   a fresh mapping record.
+
+## Future improvement — recover a mapping without restarting the reader
+
+The pilot isolates failed ranges for the lifetime of the receiving process.
+The eventual goal is to resume an affected subscription after a transient
+failure without restarting other nodes in that process.
+
+Investigate a driver protocol with a stable pool identifier and generation.
+Keep a mapping record available until userspace acknowledges that mmap
+succeeded, or provide a way to retrieve and revalidate the same record.
+An acknowledgement for an earlier generation must never authorize a
+replacement pool. Check the identity of the actual object opened before
+making its addresses available to other readers. The protocol must account
+for any granted references even if copying a receive result fails.
+
+The RMW would also need to distinguish a retryable mapping failure from
+a permanent reader failure. Bound retries and define how lost samples are
+reported for mixed batches. Keep the existing restart procedure for drivers
+without this capability.
+
+Acceptance should include recovering after EMFILE with the same subscription,
+publisher exit during recovery, PID reuse, concurrent first receives, failed
+acknowledgement, no duplicate delivery and outstanding reference accounting.
+Verify that unrelated routes continue to work and measure the unaffected
+receive path separately. No driver change or transparent retry is included
+in this adoption.

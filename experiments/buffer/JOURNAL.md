@@ -11180,3 +11180,24 @@ constant, both views shared data after unlink, 50 repetitions passed
 and all 39 tests passed. The target uses mocked ioctls. Local issue and
 PR drafts are in the fork's .git/pr-drafts/close-mapped-pool-descriptors-*.md.
 Standalone descriptor commit f1036d4.
+
+### 2026-12-17 — Adopt failed-pool isolation
+
+Following 13e2702e1, keep failed ranges under the process receive mutex.
+Account for every granted entry before mapping and release unclaimed
+references outside the lock. Preserve errno through cleanup. The selected
+variant requires a reader process restart to recover the failed pool.
+See [driver-assisted recovery](../rmw-agnocast/audit-pilot2/mapping/README.md#future-improvement--recover-a-mapping-without-restarting-the-reader)
+and both tutorials for the limits and future protocol.
+
+Run candidate.sh, mapping/run.sh and lifetime/retirement.sh from
+experiments/rmw-agnocast/audit-pilot2. With the matched driver, all eight
+installed mapping cases passed. Under EMFILE both readers of the failed
+pool reported errors and the independent route delivered the right value.
+The mixed batch released all references. The transport IPC test, 23 audit
+controls, 27 RMW tests, 240 retirement trials and eight lifetime controls
+passed. No latency claim. The AWF descriptor branch is independent.
+Native callback and explicit take paths would need a shared failure
+policy before porting isolation. The fork's local design draft is
+.git/pr-drafts/pool-mapping-recovery-design.md.
+Standalone isolation commit 9a7d339.

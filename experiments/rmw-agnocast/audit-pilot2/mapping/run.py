@@ -87,7 +87,8 @@ def run(mode, reader="transport"):
                     child.wait(timeout=3)
 
 
-for mode in ("normal", "one"):
+for mode in ("normal", "one", "zero", "mixed"):
     run(mode)
 for reader in ("direct", "background"):
     run("normal", reader)
+    run("zero", reader)

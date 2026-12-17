@@ -308,6 +308,26 @@ If the host device is missing, follow step 3 to install the matching module and 
 
 If both prerequisites are missing, fix the hook first. The device error appears on the next launch.
 
+### Recover from a publisher pool mapping error
+
+If a reader reports `publisher pool unavailable`, check the preceding
+`shm_open` or `mmap` error. For `Too many open files`, inspect the
+reader process's open descriptors and its soft limit. Correct the
+underlying problem, then **restart the reader process**. Recreating a
+subscription or restarting a ROS context in that process cannot restore
+access to the pool.
+
+The middleware rejects the entire receive batch if any sample uses the
+unavailable pool. Other readers can continue using unaffected pools.
+Handle the error at the application boundary so an uncaught exception
+does not stop the process. If the error says `restart after incomplete
+mapping`, the middleware cannot identify all affected ranges and blocks
+new receives throughout the process.
+
+Automatic recovery is future work. It requires the driver to identify
+the original pool across publisher restarts and let readers request
+the mapping again. A reused process ID alone cannot establish identity.
+
 ### Handle a publication error
 
 Catch publication exceptions at the application boundary. A kernel
