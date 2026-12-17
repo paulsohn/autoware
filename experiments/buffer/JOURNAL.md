@@ -11445,3 +11445,33 @@ deployments. Replacing network_rmw or either default reliability with an
 invalid name gave exit 2 and the field name in 54/54 cases. A mocked
 Popen at the join boundary confirmed the original JSON survived a file
 edit. Both gateway trees match. This is a functional replay only.
+
+### Standalone gateway contract tests
+
+Add route matching and deterministic retry tests to gateway_discovery.
+The retry test advances a fake clock and checks that the old topic key
+can be released when its delay expires. In a temporary copy, removing
+expiry and fixed-topic precedence made the expected assertions fail.
+
+The gateway_frames test drives the Python and C++ destinations through
+socket pairs. Both reported one published 67,108,864-byte serialized String
+before rejecting a zero header. Both rejected 67,108,865 without a body.
+Cyclone DDS and std_msgs are test dependencies. The check covers receiver
+framing and the publish call, without asserting delivery to a remote reader.
+
+In an isolated Lyrical shell with Cyclone DDS, run from the repository root.
+
+```bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+colcon build --paths src/rmw_agnocast_discovery_msgs src/rmw_agnocast_gateway --executor sequential --build-base frame-check/build --install-base frame-check/install --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+source frame-check/install/local_setup.bash
+colcon test --paths src/rmw_agnocast_gateway --executor sequential --build-base frame-check/build --install-base frame-check/install --return-code-on-test-failure
+colcon test-result --test-result-base frame-check/build --verbose
+ctest --test-dir frame-check/build/rmw_agnocast_gateway -j1 --repeat until-fail:3 --output-on-failure
+```
+
+The clean container omitted /dev/agnocast and the heap hook mount.
+All four programs passed with no skips and all twelve repeats passed.
+The matched pilot overlay also passed 4/4. Both source trees match.
+This step changes tests and test dependencies only.

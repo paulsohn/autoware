@@ -150,17 +150,16 @@ not resident memory. Live churn passed on both networks.
   cannot change which routes the owner starts. Defer broader decomposition
   of rmw.cpp until loan and copy behavior have equivalent coverage.
 - **Duplication, recommended.** Python forward and receive and C++ read_exact
-  callers enforce the same 64 MiB frame maximum independently. Add a shared
-  boundary test across both receivers. Keep the 64 KiB discovery limit
+  callers enforce the same 64 MiB frame maximum independently. The gateway_frames test now checks
+  the same boundary on both receivers. Keep the 64 KiB discovery limit
   separate. The experimental standalone directory has two identical and six
   diverged counterparts of package C++ tests. Treat package tests as current
   contracts and keep pinned replay fixtures historical.
-- **Tests, recommended.** The two gateway CTest programs passed. They cover
-  sender framing and schema examples. Election, crash, dynamic policy and
-  live route withdrawal currently live outside the standalone suite.
-  Move the pure matching and retry checks first, then a device-gated process
-  test with deadlines. Keep matched-driver identity checks. Replace sleeps
-  in the route probes with positive readiness conditions before using them
+- **Tests, candidate.** The standalone package covers matching, fixed route
+  precedence, retirement, retry expiry and the receiver size limit. The four
+  CTest programs passed without a driver. Election, crash and live route
+  withdrawal still use the experiment harness. Keep driver identity checks
+  in those tests and replace sleeps with positive readiness before using them
   as release gates. The private graph-cache check in retirement_check.cpp
   deliberately couples that test to the internal layout.
 - **Configuration, candidate.** The original discovery-only parser accepted
