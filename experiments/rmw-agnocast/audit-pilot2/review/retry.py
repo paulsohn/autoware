@@ -4,12 +4,14 @@ import importlib.util
 import inspect
 import io
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import rclpy
 
 src = Path(os.environ["TEST_GATEWAY_EXECUTABLE"]).with_name("gateway_discovery.py")
+sys.path.insert(0, str(src.parent))
 class Node:
     def create_publisher(self,*args): pass
     def create_subscription(self,*args,**kwargs): pass

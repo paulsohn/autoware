@@ -11421,3 +11421,27 @@ Killing the automatic supervisor separately yielded 223/240 deliveries.
 See [functional evidence](../rmw-agnocast/audit-pilot2/review/adopted.txt).
 The standalone gateway sources match. Timing and physical multi-host
 delivery remain unqualified.
+
+### Gateway deployment validation and route representation
+
+At 5af1dc172, configured_routes returned an empty list for discovery-only
+deployments with either reliability misspelled. Network selection was checked
+later. Validate all defaults before merging overrides. Use a frozen Route
+for positional, configured and discovered routes. Build argument lists only
+for child launches. Automatic startup passes the original parsed deployment
+to the owner so a file edit cannot select a different group mid-election.
+
+Repeat [the matched pilot replay](../rmw-agnocast/audit-pilot2/review/README.md#reproduce)
+using run.sh with build, manual, groups, discovery, domains, routes, retry
+and size, then peer.sh. [Results](../rmw-agnocast/audit-pilot2/review/configuration.txt)
+include 3/3 CTest programs, 240 grouped deliveries, twelve elections,
+40 isolated deliveries and six withdrawal cycles. Both networks and the
+second Cyclone DDS container kept fixed forwarding during overflow.
+Automatic supervisor loss still caused a gap (225/240 delivered).
+
+Additional host checks invoked gateway.py with --config, --join and
+--automatic-group for each network and fixed, mixed and discovery-only
+deployments. Replacing network_rmw or either default reliability with an
+invalid name gave exit 2 and the field name in 54/54 cases. A mocked
+Popen at the join boundary confirmed the original JSON survived a file
+edit. Both gateway trees match. This is a functional replay only.

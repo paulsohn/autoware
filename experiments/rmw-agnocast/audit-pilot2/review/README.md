@@ -144,13 +144,11 @@ not resident memory. Live churn passed on both networks.
   afterward. The final handoff can delete that context too. Replace the
   boolean argument to begin with named operations when next touching this code.
   Preserve the external finalization barrier and the last-peer test.
-- **Readability, recommended.** gateway.py combines CLI parsing, endpoint
-  forwarding, owner election and supervision. Extract the deployment parser
-  first. Today configured_routes produces argv and the caller parses it back,
-  while discovery builds another argv list. Use one validated route definition
-  and serialize only at process launch. Keep the current on-wire settings.
-  Defer broader decomposition of rmw.cpp until loan and copy behavior have
-  equivalent coverage on every path.
+- **Readability, candidate.** A single immutable Route describes configured,
+  positional and discovered routes. Only child launches need argument lists.
+  Automatic owners receive the deployment as JSON so a concurrent file edit
+  cannot change which routes the owner starts. Defer broader decomposition
+  of rmw.cpp until loan and copy behavior have equivalent coverage.
 - **Duplication, recommended.** Python forward and receive and C++ read_exact
   callers enforce the same 64 MiB frame maximum independently. Add a shared
   boundary test across both receivers. Keep the 64 KiB discovery limit
@@ -165,13 +163,11 @@ not resident memory. Live churn passed on both networks.
   in the route probes with positive readiness conditions before using them
   as release gates. The private graph-cache check in retirement_check.cpp
   deliberately couples that test to the internal layout.
-- **Configuration, recommended.** The installed discovery-only parser
-  accepted misspelled input and output reliability values. Fixed routes
-  subsequently use argparse choices. Discovered routes derive reliability
-  from the writer and only consume configured depth. Reject invalid enum
-  values at the JSON boundary and explain which defaults apply. Also
-  validate network selection there instead of splitting checks across
-  configured_routes, CLI choices and discovery launch.
+- **Configuration, candidate.** The original discovery-only parser accepted
+  misspelled reliability values. The JSON parser now checks the network,
+  deployment defaults and every route override before launching any worker.
+  Both manuals explain how discovered routes inherit depth and use the
+  writer's reliability.
 
 ## Manual audit
 
