@@ -1,0 +1,142 @@
+patching file agnocastlib/src/agnocast.cpp
+patching file agnocastlib/src/agnocast_subscription.cpp
+patching file agnocastlib/src/agnocast.cpp
+patching file agnocastlib/src/agnocast_subscription.cpp
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+Starting >>> agnocastlib
+Finished <<< agnocastlib [1.23s]
+
+Summary: 1 package finished [1.32s]
+Starting >>> agnocastlib
+Finished <<< agnocastlib [1.19s]
+
+Summary: 1 package finished [1.25s]
+Starting >>> mapping_audit
+Finished <<< mapping_audit [0.75s]
+
+Summary: 1 package finished [0.81s]
+RUN transport installed normal
+PASS transport installed normal ok ok ok
+RUN transport installed one
+[ERROR] [1797491160.546753442] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@150 operation=open caller_pid=153)
+baseline exited 1
+RUN transport installed zero
+[ERROR] [1797491160.565679410] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@159 operation=open caller_pid=162)
+baseline exited 1
+RUN direct installed normal
+PASS direct installed normal ok ok ok
+RUN direct installed zero
+[ERROR] [1797491160.744311788] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@222 operation=open caller_pid=236)
+baseline exited 1
+RUN background installed normal
+PASS background installed normal ok ok ok
+RUN background installed zero
+[ERROR] [1797491160.945027425] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@310 operation=open caller_pid=324)
+baseline exited 1
+RUN transport stop normal
+PASS transport stop normal ok ok ok
+RUN transport stop one
+PASS transport stop one ok ok ok
+RUN transport stop zero
+[ERROR] [1797491161.008353405] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@362 operation=open caller_pid=365)
+receive: map publisher pool: Too many open files
+receive: restart after incomplete mapping: Input/output error
+receive: restart after incomplete mapping: Input/output error
+PASS transport stop zero error error error
+RUN transport stop mixed
+[ERROR] [1797491161.027757005] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@374 operation=open caller_pid=371)
+receive: map publisher pool: Too many open files
+PASS transport stop mixed batch released
+RUN direct stop normal
+PASS direct stop normal ok ok ok
+RUN direct stop zero
+[ERROR] [1797491161.212161089] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@434 operation=open caller_pid=448)
+PASS direct stop zero error error error
+RUN background stop normal
+PASS background stop normal ok ok ok
+RUN background stop zero
+[ERROR] [1797491161.516598224] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@522 operation=open caller_pid=536)
+PASS background stop zero error error error
+RUN transport isolate normal
+PASS transport isolate normal ok ok ok
+RUN transport isolate one
+PASS transport isolate one ok ok ok
+RUN transport isolate zero
+[ERROR] [1797491161.588353226] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@574 operation=open caller_pid=577)
+receive: publisher pool unavailable: Too many open files
+receive: publisher pool unavailable: Too many open files
+PASS transport isolate zero error error ok
+RUN transport isolate mixed
+[ERROR] [1797491161.609567901] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@586 operation=open caller_pid=583)
+receive: publisher pool unavailable: Too many open files
+PASS transport isolate mixed batch released
+RUN direct isolate normal
+PASS direct isolate normal ok ok ok
+RUN direct isolate zero
+[ERROR] [1797491161.795816242] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@646 operation=open caller_pid=660)
+PASS direct isolate zero error error ok
+RUN background isolate normal
+PASS background isolate normal ok ok ok
+RUN background isolate zero
+[ERROR] [1797491161.993917442] [Agnocast]: shm_open failed: Too many open files (pool=/agnocast@734 operation=open caller_pid=748)
+PASS background isolate zero error error ok
+PASS transport suite
+Test project /work/candidate/build/rmw_agnocast
+      Start  1: graph_api
+ 1/27 Test  #1: graph_api ........................   Passed    0.11 sec
+      Start  2: buffer_roundtrip
+ 2/27 Test  #2: buffer_roundtrip .................   Passed    0.09 sec
+      Start  3: buffer_c_typesupport
+ 3/27 Test  #3: buffer_c_typesupport .............   Passed    0.32 sec
+      Start  4: buffer_loan_ipc
+ 4/27 Test  #4: buffer_loan_ipc ..................   Passed    0.11 sec
+      Start  5: buffer_loan_disabled
+ 5/27 Test  #5: buffer_loan_disabled .............   Passed    0.10 sec
+      Start  6: buffer_ipc
+ 6/27 Test  #6: buffer_ipc .......................   Passed    0.09 sec
+      Start  7: buffer_pressure
+ 7/27 Test  #7: buffer_pressure ..................   Passed    0.75 sec
+      Start  8: dispatcher
+ 8/27 Test  #8: dispatcher .......................   Passed    0.25 sec
+      Start  9: deadline
+ 9/27 Test  #9: deadline .........................   Passed    2.20 sec
+      Start 10: rosout
+10/27 Test #10: rosout ...........................   Passed   25.12 sec
+      Start 11: concurrent_clients
+11/27 Test #11: concurrent_clients ...............   Passed    0.10 sec
+      Start 12: topic_copy
+12/27 Test #12: topic_copy .......................   Passed    0.10 sec
+      Start 13: topic_loan
+13/27 Test #13: topic_loan .......................   Passed    0.09 sec
+      Start 14: topic_handoff
+14/27 Test #14: topic_handoff ....................   Passed    0.10 sec
+      Start 15: topic_batch
+15/27 Test #15: topic_batch ......................   Passed    0.41 sec
+      Start 16: topic_domain
+16/27 Test #16: topic_domain .....................   Passed    0.29 sec
+      Start 17: topic_long
+17/27 Test #17: topic_long .......................   Passed    0.34 sec
+      Start 18: topics
+18/27 Test #18: topics ...........................   Passed    0.40 sec
+      Start 19: history
+19/27 Test #19: history ..........................   Passed    0.10 sec
+      Start 20: best_available
+20/27 Test #20: best_available ...................   Passed    0.09 sec
+      Start 21: lease
+21/27 Test #21: lease ............................   Passed    1.29 sec
+      Start 22: poll_default
+22/27 Test #22: poll_default .....................   Passed    0.34 sec
+      Start 23: poll_events
+23/27 Test #23: poll_events ......................   Passed    0.10 sec
+      Start 24: background_error
+24/27 Test #24: background_error .................   Passed    0.18 sec
+      Start 25: background_bad_alloc
+25/27 Test #25: background_bad_alloc .............   Passed    0.12 sec
+      Start 26: direct_error
+26/27 Test #26: direct_error .....................   Passed    0.12 sec
+      Start 27: direct_bad_alloc
+27/27 Test #27: direct_bad_alloc .................   Passed    0.13 sec
+
+100% tests passed, 0 tests failed out of 27
+
+Total Test time (real) =  33.46 sec

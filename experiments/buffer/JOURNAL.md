@@ -11146,3 +11146,16 @@ and the new test sources. All three exited 1. Rebuild with the change
 and run the full test_integration_agnocastlib binary. All 41 passed.
 These are mocked ioctl tests. Issue and PR drafts are in the fork's
 .git/pr-drafts/report-publish-rejection-{issue,pr}.md.
+
+### 2026-12-17 — Remote pool mapping under descriptor pressure
+
+On 3840c3044 run `bash experiments/rmw-agnocast/audit-pilot2/mapping/run.sh`
+after candidate.sh. See the [mapping comparison](../rmw-agnocast/audit-pilot2/mapping/README.md).
+The installed transport retained descriptors after mapping and exited
+on EMFILE. Two isolated overlays closed the descriptor after mapping,
+allowing both remote mappings with one spare descriptor. With none,
+both returned failed batch references. Only range isolation let a
+previously mapped writer continue in the transport, direct RMW and
+worker cases. The isolation overlay passed the IPC check and 27 RMW
+tests. Keep both variants for review. A failed pool requires a reader
+process restart. Review subscriber reference-release failures next.
