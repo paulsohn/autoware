@@ -40489,3 +40489,32 @@ failures. Unregister arrival callbacks before subscription storage expires.
 The rcl shutdown change above allows the final returns. Using the preceding
 Cyclone command, all 110 functional rclcpp targets passed, including the
 original moved-loan and shutdown regressions. Manual benchmarks are separate.
+
+## 2026-12-17 — Standalone runtime and gateway contracts
+
+Import standalone `70becca94` over `19183e39f` with the [squashed subtree
+procedure](#2026-12-16--single-subscription-blocking-waits). The imported
+snapshot differs from upstream only by local build support. Keep the client
+library backports and gateway tests described above. Build `check_runtime.cpp`
+as an executable, exclude its main from the middleware library and index
+it at `lib/rmw_agnocast/check_runtime`. The retirement probe uses private
+middleware headers. Extend the serial upstream runner for concurrent dispatcher
+lookup, callback retirement, publisher-loan handoff and direct-wait failures.
+
+RCR's aggregate `:c` also links generated C++ dispatchers, which made the
+dispatcher residency check pass even if the middleware never loaded them.
+Keep the generated compilation context and link the individual C typesupport
+libraries. Provide both message packages in the test's ament prefix.
+Check `readelf -d bazel-bin/external/rmw_agnocast_standalone+/dispatcher_check`
+and `ldd` on x86-64. Neither message-specific C++ dispatcher was present at
+startup. The upstream probe then confirmed both stayed resident after teardown.
+
+With the native `2.4.1+rmw.1` driver and the Bazel-built hook, run both commands
+from the linked blocking-wait entry, adding `runtime_diagnostic`,
+`@agnocast_transport//:ipc_test` and `@agnocast_heaphook//:unit_tests` to
+the first group and `wait_descriptor_limit` to the Python group. All 31
+middleware scenarios passed uncached, as did pub/sub, gateway routing, the
+four Python regressions, transport IPC and heap-hook unit tests. The installed
+diagnostic passed the ready, strict, inactive-hook and missing-RMW checks.
+This run qualified native behavior on the patched driver. The stock driver,
+ARM64 and latency measurements remain outside this update.

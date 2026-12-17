@@ -39,6 +39,10 @@ C++ test. For a rules_python entrypoint, append ` --python` inside the quoted
 `--run_under` value. The runner preloads the allocator into the final
 interpreter. Tests that own child runners supply their own startup environment.
 Use `//bazel/tests/standalone_rmw:gateway_routes` to check network routing.
+Use `//bazel/tests/standalone_rmw:runtime_diagnostic` to check the installed
+`lib/rmw_agnocast/check_runtime` executable. The test expects a driver with
+deferred-history support by default. For a stock driver, pass
+`--test_env=AGNOCAST_EXPECTED_RUNTIME=compatibility`.
 
 ## Expensive targets
 

@@ -1,7 +1,7 @@
 load("@rules_python//python:defs.bzl", "py_test")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
-_PROBES = ["api", "buffer", "buffer_ipc", "deadline", "poll", "qos_contract", "reader_failure", "rosout", "service", "topic"]
+_PROBES = ["api", "buffer", "buffer_ipc", "deadline", "dispatcher", "poll", "qos_contract", "reader_failure", "retirement", "rosout", "service", "topic"]
 _INPUTS = [
     "@agnocast_heaphook",
     "@rmw_agnocast_standalone//:rmw_agnocast",
@@ -16,6 +16,7 @@ py_test(
     data = _INPUTS + [
         "@rmw_agnocast_standalone//:runtime",
         "@rmw_agnocast_standalone//:test/buffer_c_typesupport.py",
+        "@geometry_msgs//:ament_package",
         "@sensor_msgs//:ament_package",
     ],
     deps = ["@rclpy", "@sensor_msgs//:py"],
@@ -120,4 +121,19 @@ py_test(
         "@std_msgs//:ament_package",
     ],
     deps = ["@rclpy", "@std_msgs//:py", "@rosidl_runtime_py"],
+)
+
+py_test(
+    name = "runtime_diagnostic",
+    srcs = ["runtime_diagnostic.py"],
+    args = [
+        "$(rootpath @rmw_agnocast_standalone//:test/runtime_check.py)",
+        "$(rootpath @agnocast_heaphook)",
+    ],
+    data = [
+        "@rmw_agnocast_standalone//:test/runtime_check.py",
+        "@rmw_agnocast_standalone//:runtime",
+        "@agnocast_heaphook",
+    ],
+    tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
 )
