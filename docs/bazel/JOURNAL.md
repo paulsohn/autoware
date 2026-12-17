@@ -40456,3 +40456,26 @@ bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
 All five targets passed, including native-to-Cyclone export and the reverse
 import. The standalone configuration left the discovery test without a
 loadable middleware until its own runtime environment was supplied.
+
+## 2026-12-17 — rcl type-cache concurrency and loan returns
+
+Standalone `70becca94` imports rcl 10.4.6 and adds a per-node type-cache lock
+and the ability to return an outstanding publisher loan after shutdown.
+Retain the RCR 10.4.5-1.rcr.1 build and its test adaptations. Backport the
+two functional changes and their original tests from standalone commits
+`63b5ad9d8` and `4a4a0605a`. The lock covers both registration counts and
+the copy made for a type-description response during final unregistration.
+
+Verify the client-library patches with the experiment's dynamic loader:
+
+```bash
+bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
+  --@rmw_implementation//:dynamic_plugins=//third_party/rmw_implementation:cyclonedds_runtime \
+  --test_env=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --test_env=LD_LIBRARY_PATH=lib \
+  --test_env=AMENT_PREFIX_PATH=. --local_test_jobs=1 @rcl//test:all @rclcpp//test:all
+```
+
+Choosing Cyclone through the environment alone caused a loader error because
+the default product runfiles only carried Agnocast. Select the plugin input
+and environment together. All 46 rcl test targets passed, including both
+concurrency cases and the loan return after shutdown.

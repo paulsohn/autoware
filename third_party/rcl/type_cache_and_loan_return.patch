@@ -1,0 +1,485 @@
+Module: rcl 10.4.5-1.rcr.1.
+Failure and scope: Protect concurrent per-node type registration and allow outstanding loans to return after shutdown.
+Upstream: standalone middleware source snapshot 70becca94.
+Verification: the 31-scenario native middleware contract suite passes on x86-64.
+
+diff --git a/include/rcl/node_type_cache.h b/include/rcl/node_type_cache.h
+index c9f21b117..ddd339b04 100644
+--- a/include/rcl/node_type_cache.h
++++ b/include/rcl/node_type_cache.h
+@@ -82,16 +82,16 @@ rcl_ret_t rcl_node_type_cache_fini(rcl_node_t * node);
+ /// Register a type with the node's type cache.
+ /**
+  * This function registers the given type, uniquely identified by the type_hash,
+- * with the node with the node's type cache. Multiple registrations of the same
++ * with the node's type cache. Multiple registrations of the same
+  * type will increment its registration count.
+  *
+  * <hr>
+  * Attribute          | Adherence
+  * ------------------ | -------------
+  * Allocates Memory   | Yes
+- * Thread-Safe        | No
++ * Thread-Safe        | Yes
+  * Uses Atomics       | No
+- * Lock-Free          | Yes
++ * Lock-Free          | No
+  *
+  * \param[in] node the handle to the node whose type cache should be finalized
+  * \param[in] type_hash hash of the type
+@@ -120,9 +120,9 @@ rcl_ret_t rcl_node_type_cache_register_type(
+  * Attribute          | Adherence
+  * ------------------ | -------------
+  * Allocates Memory   | Yes
+- * Thread-Safe        | No
++ * Thread-Safe        | Yes
+  * Uses Atomics       | No
+- * Lock-Free          | Yes
++ * Lock-Free          | No
+  *
+  * \param[in] node the handle to the node whose type cache should be finalized
+  * \param[in] type_hash type hash
+@@ -141,7 +141,8 @@ rcl_ret_t rcl_node_type_cache_unregister_type(
+  * This function returns the desired type information from the node's type cache
+  *
+  * The `type_info` field must point to an allocated `rcl_type_info_t` object to
+- * which the type information will be written.
++ * which the type information will be written. The returned pointers are borrowed.
++ * Keep a registration for this type alive while using them.
+  *
+  * <hr>
+  * Attribute          | Adherence
+@@ -149,7 +150,7 @@ rcl_ret_t rcl_node_type_cache_unregister_type(
+  * Allocates Memory   | No
+  * Thread-Safe        | No
+  * Uses Atomics       | No
+- * Lock-Free          | Yes
++ * Lock-Free          | No
+  *
+  * \param[in] node the handle to the node whose type cache should be queried
+  * \param[in] type_hash type hash
+diff --git a/include/rcl/publisher.h b/include/rcl/publisher.h
+index 51aa7421e..60a708417 100644
+--- a/include/rcl/publisher.h
++++ b/include/rcl/publisher.h
+@@ -240,6 +240,7 @@ rcl_borrow_loaned_message(
+ 
+ /// Return a loaned message previously borrowed from a publisher.
+ /**
++ * Outstanding loans may be returned after context shutdown and before publisher finalization.
+  * The ownership of the passed in ros message will be transferred back to the middleware.
+  * The middleware might deallocate and destroy the message so that the pointer is no longer
+  * guaranteed to be valid after that call.
+diff --git a/src/rcl/node.c b/src/rcl/node.c
+index c1d286a26..c2e27efdc 100644
+--- a/src/rcl/node.c
++++ b/src/rcl/node.c
+@@ -552,13 +552,15 @@ void rcl_node_type_description_service_handle_request(
+     return;
+   }
+ 
++  // The last unregister frees the description and sources. Protect both copies.
++  rcl_type_cache_lock(node);
+   if (RCUTILS_RET_OK !=
+-    rcl_node_type_cache_get_type_info(node, &type_hash, &type_info))
++    rcl_node_type_cache_get_type_info_locked(node, &type_hash, &type_info))
+   {
+     rosidl_runtime_c__String__assign(
+       &response->failure_reason,
+       "Type not currently in use by this node");
+-    return;
++    goto unlock;
+   }
+ 
+   if (!type_description_interfaces__msg__TypeDescription__copy(
+@@ -567,7 +569,7 @@ void rcl_node_type_description_service_handle_request(
+     rosidl_runtime_c__String__assign(
+       &response->failure_reason,
+       "Failed to populate TypeDescription to response.");
+-    return;
++    goto unlock;
+   }
+ 
+   if (request->include_type_sources) {
+@@ -577,11 +579,14 @@ void rcl_node_type_description_service_handle_request(
+       rosidl_runtime_c__String__assign(
+         &response->failure_reason,
+         "Failed to populate TypeSource_Sequence to response.");
+-      return;
++      goto unlock;
+     }
+   }
+ 
+   response->successful = true;
++
++unlock:
++  rcl_type_cache_unlock(node);
+ }
+ 
+ rcl_ret_t rcl_node_type_description_service_init(
+diff --git a/src/rcl/node_impl.h b/src/rcl/node_impl.h
+index 5445c5aab..4957b8b30 100644
+--- a/src/rcl/node_impl.h
++++ b/src/rcl/node_impl.h
+@@ -15,9 +15,16 @@
+ #ifndef RCL__NODE_IMPL_H_
+ #define RCL__NODE_IMPL_H_
+ 
++#ifdef _WIN32
++#include <windows.h>
++#else
++#include <pthread.h>
++#endif
++
+ #include "rcl/guard_condition.h"
+ #include "rcl/node_options.h"
+ #include "rcl/node.h"
++#include "rcl/node_type_cache.h"
+ #include "rcl/service.h"
+ #include "rcl/types.h"
+ #include "rcutils/types/hash_map.h"
+@@ -31,6 +38,33 @@ struct rcl_node_impl_s
+   const char * logger_name;
+   const char * fq_name;
+   rcutils_hash_map_t registered_types_by_type_hash;
++#ifdef _WIN32
++  SRWLOCK type_cache_mutex;
++#else
++  pthread_mutex_t type_cache_mutex;
++#endif
+ };
+ 
++static inline void rcl_type_cache_lock(const rcl_node_t * node)
++{
++#ifdef _WIN32
++  AcquireSRWLockExclusive(&node->impl->type_cache_mutex);
++#else
++  pthread_mutex_lock(&node->impl->type_cache_mutex);
++#endif
++}
++
++static inline void rcl_type_cache_unlock(const rcl_node_t * node)
++{
++#ifdef _WIN32
++  ReleaseSRWLockExclusive(&node->impl->type_cache_mutex);
++#else
++  pthread_mutex_unlock(&node->impl->type_cache_mutex);
++#endif
++}
++
++// Caller holds the node's cache lock until it has finished using the borrowed pointers.
++rcl_ret_t rcl_node_type_cache_get_type_info_locked(
++  const rcl_node_t * node, const rosidl_type_hash_t * type_hash, rcl_type_info_t * type_info);
++
+ #endif  // RCL__NODE_IMPL_H_
+diff --git a/src/rcl/node_type_cache.c b/src/rcl/node_type_cache.c
+index 1463aacfd..53a5d9a60 100644
+--- a/src/rcl/node_type_cache.c
++++ b/src/rcl/node_type_cache.c
+@@ -56,6 +56,15 @@ rcl_ret_t rcl_node_type_cache_init(rcl_node_t * node)
+     return RCL_RET_OK;
+   }
+ 
++#ifdef _WIN32
++  InitializeSRWLock(&node->impl->type_cache_mutex);
++#else
++  if (pthread_mutex_init(&node->impl->type_cache_mutex, NULL) != 0) {
++    RCL_SET_ERROR_MSG("Failed to initialize type cache mutex");
++    return RCL_RET_ERROR;
++  }
++#endif
++
+   rcutils_ret_t ret = rcutils_hash_map_init(
+     &node->impl->registered_types_by_type_hash, 2, sizeof(rosidl_type_hash_t),
+     sizeof(rcl_type_info_with_registration_count_t),
+@@ -63,6 +72,9 @@ rcl_ret_t rcl_node_type_cache_init(rcl_node_t * node)
+     &node->context->impl->allocator);
+ 
+   if (RCUTILS_RET_OK != ret) {
++#ifndef _WIN32
++    pthread_mutex_destroy(&node->impl->type_cache_mutex);
++#endif
+     rcl_reset_error();
+     RCL_SET_ERROR_MSG("Failed to initialize type cache hash map");
+     return RCL_RET_ERROR;
+@@ -111,19 +123,17 @@ rcl_ret_t rcl_node_type_cache_fini(rcl_node_t * node)
+   rcutils_ret_t rcutils_ret =
+     rcutils_hash_map_fini(&node->impl->registered_types_by_type_hash);
+ 
++#ifndef _WIN32
++  pthread_mutex_destroy(&node->impl->type_cache_mutex);
++#endif
+   return RCUTILS_RET_OK == rcutils_ret ? RCL_RET_OK : RCL_RET_ERROR;
+ }
+ 
+-rcl_ret_t rcl_node_type_cache_get_type_info(
++rcl_ret_t rcl_node_type_cache_get_type_info_locked(
+   const rcl_node_t * node,
+   const rosidl_type_hash_t * type_hash,
+   rcl_type_info_t * type_info)
+ {
+-  RCL_CHECK_ARGUMENT_FOR_NULL(node, RCL_RET_INVALID_ARGUMENT);
+-  RCL_CHECK_ARGUMENT_FOR_NULL(node->impl, RCL_RET_NODE_INVALID);
+-  RCL_CHECK_ARGUMENT_FOR_NULL(type_hash, RCL_RET_INVALID_ARGUMENT);
+-  RCL_CHECK_ARGUMENT_FOR_NULL(type_info, RCL_RET_INVALID_ARGUMENT);
+-
+   rcl_type_info_with_registration_count_t type_info_with_registrations;
+ 
+   rcutils_ret_t ret =
+@@ -140,17 +150,27 @@ rcl_ret_t rcl_node_type_cache_get_type_info(
+   return RCL_RET_ERROR;
+ }
+ 
+-rcl_ret_t rcl_node_type_cache_register_type(
+-  const rcl_node_t * node, const rosidl_type_hash_t * type_hash,
+-  const rosidl_runtime_c__type_description__TypeDescription * type_description,
+-  const rosidl_runtime_c__type_description__TypeSource__Sequence * type_description_sources)
++rcl_ret_t rcl_node_type_cache_get_type_info(
++  const rcl_node_t * node,
++  const rosidl_type_hash_t * type_hash,
++  rcl_type_info_t * type_info)
+ {
+   RCL_CHECK_ARGUMENT_FOR_NULL(node, RCL_RET_INVALID_ARGUMENT);
+   RCL_CHECK_ARGUMENT_FOR_NULL(node->impl, RCL_RET_NODE_INVALID);
+   RCL_CHECK_ARGUMENT_FOR_NULL(type_hash, RCL_RET_INVALID_ARGUMENT);
+-  RCL_CHECK_ARGUMENT_FOR_NULL(type_description, RCL_RET_INVALID_ARGUMENT);
+-  RCL_CHECK_ARGUMENT_FOR_NULL(type_description_sources, RCL_RET_INVALID_ARGUMENT);
++  RCL_CHECK_ARGUMENT_FOR_NULL(type_info, RCL_RET_INVALID_ARGUMENT);
+ 
++  rcl_type_cache_lock(node);
++  rcl_ret_t ret = rcl_node_type_cache_get_type_info_locked(node, type_hash, type_info);
++  rcl_type_cache_unlock(node);
++  return ret;
++}
++
++static rcl_ret_t register_type_locked(
++  const rcl_node_t * node, const rosidl_type_hash_t * type_hash,
++  const rosidl_runtime_c__type_description__TypeDescription * type_description,
++  const rosidl_runtime_c__type_description__TypeSource__Sequence * type_description_sources)
++{
+   rcl_type_info_with_registration_count_t type_info_with_registrations;
+ 
+   const rcutils_ret_t rcutils_ret = rcutils_hash_map_get(
+@@ -205,15 +225,28 @@ rcl_ret_t rcl_node_type_cache_register_type(
+   return RCL_RET_OK;
+ }
+ 
+-rcl_ret_t rcl_node_type_cache_unregister_type(
+-  const rcl_node_t * node,
+-  const rosidl_type_hash_t * type_hash)
++rcl_ret_t rcl_node_type_cache_register_type(
++  const rcl_node_t * node, const rosidl_type_hash_t * type_hash,
++  const rosidl_runtime_c__type_description__TypeDescription * type_description,
++  const rosidl_runtime_c__type_description__TypeSource__Sequence * type_description_sources)
+ {
+-  rcl_type_info_with_registration_count_t type_info;
+-
+   RCL_CHECK_ARGUMENT_FOR_NULL(node, RCL_RET_INVALID_ARGUMENT);
+   RCL_CHECK_ARGUMENT_FOR_NULL(node->impl, RCL_RET_NODE_INVALID);
+   RCL_CHECK_ARGUMENT_FOR_NULL(type_hash, RCL_RET_INVALID_ARGUMENT);
++  RCL_CHECK_ARGUMENT_FOR_NULL(type_description, RCL_RET_INVALID_ARGUMENT);
++  RCL_CHECK_ARGUMENT_FOR_NULL(type_description_sources, RCL_RET_INVALID_ARGUMENT);
++
++  rcl_type_cache_lock(node);
++  rcl_ret_t ret = register_type_locked(node, type_hash, type_description, type_description_sources);
++  rcl_type_cache_unlock(node);
++  return ret;
++}
++
++static rcl_ret_t unregister_type_locked(
++  const rcl_node_t * node,
++  const rosidl_type_hash_t * type_hash)
++{
++  rcl_type_info_with_registration_count_t type_info;
+ 
+   if (RCUTILS_RET_OK !=
+     rcutils_hash_map_get(
+@@ -251,3 +284,17 @@ rcl_ret_t rcl_node_type_cache_unregister_type(
+ 
+   return RCL_RET_OK;
+ }
++
++rcl_ret_t rcl_node_type_cache_unregister_type(
++  const rcl_node_t * node,
++  const rosidl_type_hash_t * type_hash)
++{
++  RCL_CHECK_ARGUMENT_FOR_NULL(node, RCL_RET_INVALID_ARGUMENT);
++  RCL_CHECK_ARGUMENT_FOR_NULL(node->impl, RCL_RET_NODE_INVALID);
++  RCL_CHECK_ARGUMENT_FOR_NULL(type_hash, RCL_RET_INVALID_ARGUMENT);
++
++  rcl_type_cache_lock(node);
++  rcl_ret_t ret = unregister_type_locked(node, type_hash);
++  rcl_type_cache_unlock(node);
++  return ret;
++}
+diff --git a/src/rcl/publisher.c b/src/rcl/publisher.c
+index d8bc31d28..268172a4f 100644
+--- a/src/rcl/publisher.c
++++ b/src/rcl/publisher.c
+@@ -259,7 +259,8 @@ rcl_return_loaned_message_from_publisher(
+   const rcl_publisher_t * publisher,
+   void * loaned_message)
+ {
+-  if (!rcl_publisher_is_valid(publisher)) {
++  // Shutdown prevents new publications, but outstanding loans still belong to the RMW.
++  if (!rcl_publisher_is_valid_except_context(publisher)) {
+     return RCL_RET_PUBLISHER_INVALID;  // error already set
+   }
+   RCL_CHECK_ARGUMENT_FOR_NULL(loaned_message, RCL_RET_INVALID_ARGUMENT);
+diff --git a/test/rcl/test_node_type_cache.cpp b/test/rcl/test_node_type_cache.cpp
+index cf691529e..0772f8ca9 100644
+--- a/test/rcl/test_node_type_cache.cpp
++++ b/test/rcl/test_node_type_cache.cpp
+@@ -14,6 +14,10 @@
+ 
+ #include <gtest/gtest.h>
+ 
++#include <atomic>
++#include <thread>
++#include <vector>
++
+ #include "rcl/node_type_cache.h"
+ #include "rcl/rcl.h"
+ #include "rmw/rmw.h"
+@@ -24,6 +28,8 @@
+ #include "rcl/error_handling.h"
+ #include "rcl/node.h"
+ #include "rcutils/env.h"
++#include "rosidl_runtime_c/string_functions.h"
++#include "type_description_interfaces/srv/get_type_description.h"
+ 
+ class TestNodeTypeCacheFixture : public ::testing::Test
+ {
+@@ -170,3 +176,96 @@ TEST_F(TestNodeTypeCacheFixture, test_invalid_unregistration) {
+     rcl_node_type_cache_unregister_type(this->node_ptr, ts->get_type_hash_func(ts)));
+   rcl_reset_error();
+ }
++
++TEST_F(TestNodeTypeCacheFixture, concurrent_registrations_preserve_the_count) {
++  const auto * ts = ROSIDL_GET_MSG_TYPE_SUPPORT(test_msgs, msg, BasicTypes);
++  const auto * hash = ts->get_type_hash_func(ts);
++  const auto * description = ts->get_type_description_func(ts);
++  const auto * sources = ts->get_type_description_sources_func(ts);
++  auto add = [&]() {
++      return rcl_node_type_cache_register_type(node_ptr, hash, description, sources);
++    };
++
++  // Keep one registration throughout so the workers update the same existing entry.
++  ASSERT_EQ(RCL_RET_OK, add());
++  constexpr size_t threads = 4;
++  constexpr size_t repetitions = 500;
++  std::atomic<size_t> ready{0};
++  std::vector<std::thread> workers;
++  for (size_t i = 0; i < threads; ++i) {
++    workers.emplace_back([&]() {
++        ++ready;
++        while (ready.load() < threads) {
++          std::this_thread::yield();
++        }
++        for (size_t j = 0; j < repetitions; ++j) {
++          EXPECT_EQ(RCL_RET_OK, add());
++        }
++      });
++  }
++  for (auto & worker : workers) {
++    worker.join();
++  }
++
++  // Serial removal makes a lost increment observable without racing the last removal.
++  for (size_t i = 0; i < threads * repetitions; ++i) {
++    ASSERT_EQ(RCL_RET_OK, rcl_node_type_cache_unregister_type(node_ptr, hash));
++  }
++  rcl_type_info_t info;
++  EXPECT_EQ(RCL_RET_OK, rcl_node_type_cache_get_type_info(node_ptr, hash, &info));
++  ASSERT_EQ(RCL_RET_OK, rcl_node_type_cache_unregister_type(node_ptr, hash));
++  EXPECT_EQ(RCL_RET_ERROR, rcl_node_type_cache_get_type_info(node_ptr, hash, &info));
++  rcl_reset_error();
++}
++
++TEST_F(TestNodeTypeCacheFixture, type_description_copy_during_last_unregistration) {
++  const auto * ts = ROSIDL_GET_MSG_TYPE_SUPPORT(test_msgs, msg, BasicTypes);
++  const auto * hash = ts->get_type_hash_func(ts);
++  const auto * description = ts->get_type_description_func(ts);
++  const auto * sources = ts->get_type_description_sources_func(ts);
++
++  auto allocator = rcutils_get_default_allocator();
++  char * hash_string = nullptr;
++  ASSERT_EQ(RCUTILS_RET_OK, rosidl_stringify_type_hash(hash, allocator, &hash_string));
++  type_description_interfaces__srv__GetTypeDescription_Request request{};
++  ASSERT_TRUE(type_description_interfaces__srv__GetTypeDescription_Request__init(&request));
++  OSRF_TESTING_TOOLS_CPP_SCOPE_EXIT(
++  {
++    allocator.deallocate(hash_string, allocator.state);
++    type_description_interfaces__srv__GetTypeDescription_Request__fini(&request);
++  });
++  ASSERT_TRUE(rosidl_runtime_c__String__assign(&request.type_hash, hash_string));
++  request.include_type_sources = true;
++
++  auto query = [&]() {
++      rmw_request_id_t header{};
++      type_description_interfaces__srv__GetTypeDescription_Response response{};
++      rcl_node_type_description_service_handle_request(node_ptr, &header, &request, &response);
++      // The type can disappear between calls, but a successful response must own both copies.
++      if (response.successful) {
++        EXPECT_STREQ(
++          description->type_description.type_name.data,
++          response.type_description.type_description.type_name.data);
++        EXPECT_EQ(sources->size, response.type_sources.size);
++      } else {
++        EXPECT_STREQ("Type not currently in use by this node", response.failure_reason.data);
++      }
++      type_description_interfaces__srv__GetTypeDescription_Response__fini(&response);
++    };
++
++  std::atomic<bool> started{false};
++  std::thread reader([&]() {
++      started.store(true);
++      for (size_t i = 0; i < 500; ++i) {
++        query();
++      }
++    });
++  while (!started.load()) {
++    std::this_thread::yield();
++  }
++  for (size_t i = 0; i < 500; ++i) {
++    EXPECT_EQ(RCL_RET_OK, rcl_node_type_cache_register_type(node_ptr, hash, description, sources));
++    EXPECT_EQ(RCL_RET_OK, rcl_node_type_cache_unregister_type(node_ptr, hash));
++  }
++  reader.join();
++}
+diff --git a/test/rcl/test_publisher.cpp b/test/rcl/test_publisher.cpp
+index 1564b5089..6fd5ce419 100644
+--- a/test/rcl/test_publisher.cpp
++++ b/test/rcl/test_publisher.cpp
+@@ -67,8 +67,10 @@ public:
+     rcl_ret_t ret = rcl_node_fini(this->node_ptr);
+     delete this->node_ptr;
+     EXPECT_EQ(RCL_RET_OK, ret) << rcl_get_error_string().str;
+-    ret = rcl_shutdown(this->context_ptr);
+-    EXPECT_EQ(RCL_RET_OK, ret) << rcl_get_error_string().str;
++    if (rcl_context_is_valid(this->context_ptr)) {
++      ret = rcl_shutdown(this->context_ptr);
++      EXPECT_EQ(RCL_RET_OK, ret) << rcl_get_error_string().str;
++    }
+     ret = rcl_context_fini(this->context_ptr);
+     delete this->context_ptr;
+     EXPECT_EQ(RCL_RET_OK, ret) << rcl_get_error_string().str;
+@@ -969,3 +971,18 @@ TEST_F(TestPublisherFixture, test_mock_publisher_fini_fail) {
+   EXPECT_EQ(RCL_RET_ERROR, ret) << rcl_get_error_string().str;
+   rcl_reset_error();
+ }
++
++TEST_F(TestPublisherFixtureInit, return_loan_after_shutdown)
++{
++  test_msgs__msg__BasicTypes msg{};
++  auto mock = mocking_utils::patch_and_return(
++    "lib:rcl", rmw_return_loaned_message_from_publisher, RMW_RET_OK);
++  ASSERT_EQ(RCL_RET_OK, rcl_shutdown(context_ptr));
++  EXPECT_EQ(RCL_RET_OK, rcl_return_loaned_message_from_publisher(&publisher, &msg));
++  rcl_reset_error();
++  void * loan = nullptr;
++  EXPECT_EQ(RCL_RET_PUBLISHER_INVALID, rcl_borrow_loaned_message(&publisher, ts, &loan));
++  rcl_reset_error();
++  EXPECT_EQ(RCL_RET_PUBLISHER_INVALID, rcl_publish_loaned_message(&publisher, &msg, nullptr));
++  rcl_reset_error();
++}

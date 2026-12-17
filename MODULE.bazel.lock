@@ -1299,8 +1299,6 @@
     "https://bazel.ros.org/modules/range-v3/0.12.1-20260505-108f93c/MODULE.bazel": "not found",
     "https://bazel.ros.org/modules/rapidjson/1.1.0.bcr.20241007/MODULE.bazel": "not found",
     "https://bazel.ros.org/modules/rapidjson/1.1.0.bcr.20250205/MODULE.bazel": "not found",
-    "https://bazel.ros.org/modules/rcl/0.0.0/MODULE.bazel": "3e6ca0ed49ff26115854c49d389405c0c409f074da6a265fb01fbb14a3a2fd34",
-    "https://bazel.ros.org/modules/rcl/10.4.5-1.rcr.0/MODULE.bazel": "4e4e1711972d51f83fd53235b74a8d2d38bf8b982eb66a43c66b57a062ecec1b",
     "https://bazel.ros.org/modules/rcl/10.4.5-1.rcr.1/MODULE.bazel": "c961c46fea1c7352df79f99384ed1f11822582beda3c9b57e27c748af94c2753",
     "https://bazel.ros.org/modules/rcl/10.4.5-1.rcr.1/source.json": "3ed687e38d1f753354ab946b3dc3631a9e012b2e626c8ad5bbcb32c15ec1b30e",
     "https://bazel.ros.org/modules/rcl_action/10.4.5-1.rcr.0/MODULE.bazel": "f95f1a20adad9688011cb38ac558c5fc98b3ca93f6d64b5c6da4cb93cc81a6f3",
