@@ -13,7 +13,11 @@ build() {
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING="$testing"
 }
 testing=OFF
-build candidate/rcl /repo/src/rclcpp/rclcpp src/agnocastlib src/agnocast_buffer
+build candidate/rcl /repo/src/rclcpp/rclcpp src/agnocast_buffer
+# The frozen composition snapshot predates transport error recovery.
+colcon --log-base candidate/log build --executor sequential --build-base candidate/transport-build \
+  --install-base candidate/install --paths /repo/src/core/agnocast/src/agnocastlib \
+  --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING=OFF
 source candidate/install/local_setup.bash
 testing=ON
 build /repo/src/rmw_agnocast

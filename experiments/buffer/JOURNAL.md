@@ -11124,3 +11124,25 @@ injection passed the IPC check and all 27 RMW tests. Prefer immediate
 reporting pending review. Real memory pressure and recovery of a lost
 reclamation list remain unqualified. Review first-use mapping failures
 separately because the kernel reports the mapping only once per process.
+
+### 2026-12-17 — Adopt explicit publication errors
+
+Applied the immediate-error variant in both trees (standalone f9054cb).
+The original comparison is at f32045ee3. The transport and RMW sources
+match the verified clean build. The candidate script now builds the
+checked-out transport in a separate colcon build directory to avoid
+reusing the frozen composition snapshot. From experiments/rmw-agnocast/audit-pilot2
+run `bash candidate.sh`, `bash recovery/build.sh` and `bash recovery/run.sh`.
+The matched driver checks, 23 ownership and recovery controls, 27 RMW
+tests and 54 report/retry cases passed.
+
+The separate AWF branch fix/report-publish-rejection at 7c62fd77 builds
+on de66a931. Related PR #1138 throws on submission errors but does not
+separate rejection cleanup from uncertain delivery. On Jazzy with Cyclone
+DDS and Clang 18, build the agnocastlib package with colcon Release,
+--symlink-install and --cmake-target test_integration_agnocastlib.
+Run each PublishFailure.* case separately with the unmodified library
+and the new test sources. All three exited 1. Rebuild with the change
+and run the full test_integration_agnocastlib binary. All 41 passed.
+These are mocked ioctl tests. Issue and PR drafts are in the fork's
+.git/pr-drafts/report-publish-rejection-{issue,pr}.md.

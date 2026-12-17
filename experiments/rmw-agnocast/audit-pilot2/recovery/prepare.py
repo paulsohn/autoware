@@ -1,7 +1,6 @@
 """Prepare private colcon inputs. Leave both checked-out implementations untouched."""
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[4]
@@ -19,18 +18,11 @@ def change(path, old, new):
     path.write_text(text.replace(old, new))
 
 
-patch = (audit / "report.patch").read_text()
-split = patch.index("--- a/src/rmw_agnocast/")
 for arm in sys.argv[1:]:
     target = out / arm / "agnocastlib"
     shutil.copytree(lib, target, dirs_exist_ok=True)
-    if arm != "original":
-        subprocess.run(["patch", "--batch", "-p5"], input=patch[:split],
-                       cwd=target.parent, text=True, check=True)
-        if arm != "retry":
-            shutil.copytree(rmw, target.parent / "rmw_agnocast", dirs_exist_ok=True)
-            subprocess.run(["patch", "--batch", "-p2"], input=patch[split:],
-                           cwd=target.parent, text=True, check=True)
+    if arm in ("clean", "report"):
+        shutil.copytree(rmw, target.parent / "rmw_agnocast", dirs_exist_ok=True)
     if arm == "clean":
         continue
     # Simulate the transport outcome at the submission boundary only.

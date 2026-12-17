@@ -1,11 +1,11 @@
 #!/bin/bash
 set -eo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-python3 experiments/rmw-agnocast/audit-pilot2/recovery/prepare.py original retry report
+python3 experiments/rmw-agnocast/audit-pilot2/recovery/prepare.py retry report
 bash experiments/rmw-agnocast/composition/run.sh shell bash -ec '
 source candidate/install/local_setup.bash
 source /repo/experiments/rmw-agnocast/audit-pilot2/require-pilot.sh candidate
-for arm in original retry report; do
+for arm in retry report; do
   p=recovery/$arm
   paths=("$p/agnocastlib")
   if [[ $arm == report ]]; then paths+=("$p/rmw_agnocast"); fi

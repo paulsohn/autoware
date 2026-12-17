@@ -111,7 +111,7 @@ int main(int argc, char ** argv)
         "rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so"}) {
       std::string prefix = "candidate";
       if (lib.find("agnocastlib/") == 0) prefix = "recovery/" + arm;
-      if (lib.find("rmw_agnocast/") == 0 && arm != "original") prefix = "recovery/report";
+      if (lib.find("rmw_agnocast/") == 0) prefix = "recovery/report";
       auto path = "/work/" + prefix + "/install/" + lib;
       check(loaded.find(path) != loaded.npos, path.c_str());
     }

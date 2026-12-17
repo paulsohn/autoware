@@ -1,10 +1,9 @@
 # Publication failure recovery
 
-**Review before disclosure.** The pilot transport calls exit on a failed
+Before this fix, the pilot transport called exit on a failed
 publish ioctl, including a rejection for lack of memory. A ROS application
-cannot catch that failure. The [proposed patch](report.patch) reports it
-immediately and leaves the decision to retry with the application. The
-patch targets the pilot driver and is separate from the installed pilot.
+cannot catch that failure. The adopted fix reports it
+immediately and leaves the decision to retry with the application. The fix targets the pilot driver.
 
 ## Ownership boundary
 
@@ -80,7 +79,7 @@ bash experiments/rmw-agnocast/audit-pilot2/recovery/direct.sh
 ```
 
 The report and retry arms use the same patched RMW. Only the transport
-submission policy changes. The original arm uses the installed RMW.
+submission policy changes. For the original exit controls, use commit f32045ee3 with its own candidate build.
 The clean build applies the patch without the test hook.
 
 ## Other transport exits

@@ -308,6 +308,18 @@ If the host device is missing, follow step 3 to install the matching module and 
 
 If both prerequisites are missing, fix the hook first. The device error appears on the next launch.
 
+### Handle a publication error
+
+Catch publication exceptions at the application boundary. A kernel
+history allocation failure rejects the write before delivery. A later
+write can use the same publisher. A submitted loan is consumed even on
+failure, so borrow a fresh message for another attempt.
+
+If you see `IPC publication outcome unknown`, subscribers may already
+have received the message. Avoid automatic retries unless consumers
+can tolerate duplicates. Repeated failures can strand shared storage.
+Stop the affected workload and investigate before restarting it.
+
 ### Keep a received sample after removing its subscription
 
 A retained typed subscription loan keeps its reader alive. Removing the
