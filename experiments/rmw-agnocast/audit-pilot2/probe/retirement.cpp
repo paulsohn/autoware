@@ -29,16 +29,15 @@ void until(F ready)
 
 int main(int argc, char ** argv)
 {
-  if (argc != 3) return 2;
+  if (argc != 2) return 2;
   rclcpp::init(argc, argv);
-  const std::string overlay = argv[1], mode = argv[2];
+  const std::string mode = argv[1];
   auto node = std::make_shared<rclcpp::Node>("retirement");
   std::ifstream maps("/proc/self/maps");
   std::string paths((std::istreambuf_iterator<char>(maps)), {});
   for (auto lib : {"rcl/lib/librcl.so", "rclcpp/lib/librclcpp.so",
       "rmw_agnocast/lib/librmw_agnocast.so", "agnocastlib/lib/libagnocast.so"}) {
-    auto prefix = std::string(lib).find("rclcpp/") == 0 ? overlay : "candidate";
-    auto path = "/work/" + prefix + "/install/" + lib;
+    auto path = std::string("/work/candidate/install/") + lib;
     check(paths.find(path) != paths.npos, path.c_str());
   }
   rclcpp::executors::SingleThreadedExecutor exec;
@@ -76,7 +75,6 @@ int main(int argc, char ** argv)
     check(!token.expired(), "missing callback capture");
     if (mode == "explicit") sub->clear_on_new_message_callback();
     if (mode == "overlap") {
-      check(overlay == "retire", "overlap requires the cleanup patch");
       pub->publish(Message{});
       check(entered.get_future().wait_for(2s) == std::future_status::ready, "no active callback");
       auto destroy = std::async(std::launch::async, [owner = std::move(sub)]() mutable {
@@ -124,10 +122,9 @@ int main(int argc, char ** argv)
     releaser.join();
     check(handle.expired() && !pub->get_subscription_count(), "endpoint survived release");
   }
-  std::cout << overlay << " " << mode << " trials=30 stale=" << stale
+  std::cout << mode << " trials=30 stale=" << stale
             << " matched=" << matched << " admitted=" << admitted << std::endl;
   check(matched == (mode == "snapshot" ? 0 : 30) && matched == admitted, "match mismatch");
   rclcpp::shutdown();
-  if (overlay == "candidate" && mode == "automatic") check(stale == 30, "partial reproduction");
   return stale ? 3 : 0;
 }

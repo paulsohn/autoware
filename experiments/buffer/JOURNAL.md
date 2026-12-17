@@ -11100,3 +11100,13 @@ UInt64 also released the graph match. The upstream hunk passed 60 overlap
 trials, eight lifetime controls and 27 middleware tests. Keep the hunk
 isolated pending review. The upstream fix already exists. Treat active
 readers pinned by outstanding loans as a separate resource limitation.
+
+Adopted the Lyrical destructor hunk in both trees (standalone 0ec4eac).
+The original comparison is preserved at 50481b389. Rebuild the candidate
+with audit-pilot2/candidate.sh and run the retirement script above for the
+installed regression. For this incremental rerun, rebuilt only rclcpp in
+the candidate prefix with the same serial Release configuration. The
+matched module and mapped libraries passed the runtime checks. All 240
+trials had zero stale registrations, including 60 with a notification in
+progress. All eight lifetime controls and 27 middleware tests passed.
+The retained-reader limitation is documented in both tutorials.

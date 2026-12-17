@@ -54,8 +54,10 @@ Run from the experiment root after building candidate with the prerequisites abo
 bash experiments/rmw-agnocast/audit-pilot2/lifetime/retirement.sh
 ```
 
-The [runner](retirement.sh) builds a separate rclcpp overlay from the
-pilot source with only the [destructor cleanup](unregister.patch) from
+The [runner](retirement.sh) now requires clean teardown on the installed
+candidate in both modes. To reproduce the original comparison, use
+experiment commit 50481b389 with its own candidate build. That runner
+tested a separate overlay containing only the destructor cleanup from
 [Lyrical #3376](https://github.com/ros2/rclcpp/pull/3376), commit
 d9ac81f1, backported from [Rolling #3280](https://github.com/ros2/rclcpp/pull/3280).
 The pilot already implements loan ownership in its executor. Applying both
@@ -92,7 +94,7 @@ publish. The eight lifetime controls and all 27 middleware tests passed.
 This does not cover destruction from inside the notification itself or
 failure of middleware unregistration.
 
-Recommend the destructor change before disclosure. It avoids relying on
+The pilot adopted the destructor cleanup. It avoids relying on
 each caller to synchronize cleanup and leaves the delivery path unchanged.
 The remaining reader lifetime follows loan ownership. Bound retained
 loans or keep independent snapshots for long-lived application state.
