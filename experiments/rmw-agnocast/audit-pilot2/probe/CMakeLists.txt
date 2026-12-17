@@ -33,3 +33,8 @@ target_include_directories(retirement PRIVATE ${pilot}/src)
 target_link_libraries(retirement PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp
   agnocastlib::agnocast rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
 install(TARGETS retirement DESTINATION lib/${PROJECT_NAME})
+
+add_executable(recovery recovery.cpp)
+target_link_libraries(recovery PRIVATE rclcpp::rclcpp agnocastlib::agnocast
+  ${std_msgs_TARGETS} ${sensor_msgs_TARGETS} ${CMAKE_DL_LIBS})
+install(TARGETS recovery DESTINATION lib/${PROJECT_NAME})

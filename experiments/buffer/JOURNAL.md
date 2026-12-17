@@ -11110,3 +11110,17 @@ matched module and mapped libraries passed the runtime checks. All 240
 trials had zero stale registrations, including 60 with a notification in
 progress. All eight lifetime controls and 27 middleware tests passed.
 The retained-reader limitation is documented in both tutorials.
+
+### 2026-12-17 — Transport publication errors
+
+At 2cd14d08f with the matched 0ec4eac pilot stack, the
+[publication audit](../rmw-agnocast/audit-pilot2/recovery/README.md)
+reproduced process exit on six injected publish failures. The driver can
+report failure before or after accepting ownership. Compare immediate
+error reporting and a single retry only for a proven ENOMEM rejection
+with the four commands in the linked replay. Both passed 27 fault cases
+and direct finalizer accounting. The immediate-error build without
+injection passed the IPC check and all 27 RMW tests. Prefer immediate
+reporting pending review. Real memory pressure and recovery of a lost
+reclamation list remain unqualified. Review first-use mapping failures
+separately because the kernel reports the mapping only once per process.

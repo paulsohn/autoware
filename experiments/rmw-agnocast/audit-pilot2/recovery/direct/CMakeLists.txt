@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.18)
+project(transport_recovery)
+find_package(agnocastlib REQUIRED)
+add_executable(check_transport check.cpp)
+target_link_libraries(check_transport PRIVATE agnocastlib::agnocast ${CMAKE_DL_LIBS})
+install(TARGETS check_transport DESTINATION bin)
