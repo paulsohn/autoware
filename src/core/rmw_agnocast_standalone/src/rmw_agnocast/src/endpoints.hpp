@@ -12,6 +12,7 @@
 #include <chrono>
 #include <deque>
 #include <exception>
+#include <list>
 #include <map>
 #include <optional>
 
@@ -134,9 +135,9 @@ public:
   void * get() const { return bytes_.get(); }
 };
 
-struct BufferLoan
+struct LocalPublisherLoan
 {
-  explicit BufferLoan(const MessageMembers & members) : message(members) {}
+  explicit LocalPublisherLoan(const MessageMembers & members) : message(members) {}
   LocalMessage message;
   /// Try a bounded shared allocation without changing the generated field length.
   void reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, size_t available);
@@ -146,15 +147,20 @@ struct BufferLoan
   size_t capacity{};
 };
 
+struct RetiredWriter;
+
 struct Writer : Endpoint
 {
+  // Reserve one queue node while creation can still fail cleanly.
+  std::list<RetiredWriter> retirement;
   agnocast::TypeErasedPublisher publisher;
   rmw_gid_t gid{};
   std::mutex send_mutex;
   uint64_t sequence{};
   rmw_publisher_t handle{};
   std::mutex mutex;
-  // The RMW caller receives a raw pointer. Keep its owning handle until publish or return.
+  // Only fixed layouts can live in the pool while application code runs on arbitrary threads.
+  bool fixed_loan{};
   std::map<void *, agnocast::ipc_shared_ptr<void>> borrowed;
 
   // Bound speculative pool reservations across outstanding application loans.
@@ -162,7 +168,7 @@ struct Writer : Endpoint
   std::optional<size_t> buffer_offset;
   size_t next_capacity{};
   size_t reserved_bytes{};  // Includes extracted loans until publish or cancellation completes.
-  std::map<void *, std::unique_ptr<BufferLoan>> buffer_loans;
+  std::map<void *, std::unique_ptr<LocalPublisherLoan>> local_loans;
   /// Locate the direct byte field selected by C++ introspection.
   rosidl::Buffer<uint8_t> & loan_buffer(void * msg) const
   {

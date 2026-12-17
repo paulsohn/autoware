@@ -10,18 +10,18 @@ Default subscriptions still receive independent CPU data.
 
 ## 1. Get the middleware sources and build tools
 
-Start in the root of this repository in a fresh Bash shell. The examples for subsequent terminals assume the checkout is at `$HOME/rmw_agnocast`. Substitute your checkout path there. The laptop used Ubuntu 26.04 x86-64 Lyrical userspace with Clang 21 and GCC 15's standard library, running on the host kernel. A native Lyrical installation uses the same overlay steps. Run each command separately.
+Start in the root of this repository in a fresh Bash shell. The examples for subsequent terminals assume the checkout is at `$HOME/rmw_agnocast`. Substitute your checkout path there. The pilot.2 installation was tested on a clean Ubuntu 26.04.1 amd64 VM with ROS 2 Lyrical, Clang 21 and GCC 15’s standard library. Run each command separately.
 
 ```bash
 source /opt/ros/lyrical/setup.bash
 git rev-parse --short HEAD
 ```
 
-Save the commit ID alongside your project's dependencies. The kernel module version for this recipe is **2.4.1**. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
+Save the commit ID alongside your project's dependencies. The stock driver used for the compatibility example is **2.4.1**. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
 
 ```bash
-sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-zenoh-cpp ros-lyrical-rosbag2-storage-default-plugins
-rosdep update
+sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-cyclonedds-cpp ros-lyrical-rmw-zenoh-cpp ros-lyrical-ros2bag ros-lyrical-rosbag2-storage-mcap ros-lyrical-rosbag2-storage-default-plugins
+rosdep update --rosdistro lyrical
 rosdep install --rosdistro lyrical --ignore-src -t build -t buildtool -t build_export -t buildtool_export -t exec --from-paths src examples
 ```
 
@@ -37,7 +37,7 @@ export XML_CATALOG_FILES="$PWD/build/schema/catalog.xml"
 
 ## 2. Build the overlay and the worked example
 
-The overlay contains the four middleware packages, the gateway and its discovery messages, and two ordinary ROS example packages. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+The overlay builds patched `rcl` and `rclcpp`, the middleware and its transport and Buffer packages, the gateway and its discovery messages, and two ROS examples. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
@@ -51,6 +51,7 @@ colcon build --base-paths src examples --executor sequential \
                -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 \
                -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 source install/local_setup.bash
+ros2 pkg prefix rcl
 ros2 pkg prefix rclcpp
 ros2 pkg prefix rmw_agnocast
 ros2 pkg prefix agnocastlib
@@ -58,42 +59,146 @@ ros2 pkg prefix agnocast_buffer
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect eight packages finished and all four prefixes under your checkout’s install directory. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
+Expect nine packages finished and all five prefixes under your checkout’s install directory. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
 
-Keep the patched `rclcpp` overlay for C++ applications. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
+Keep both client libraries in the overlay. The patched `rcl` protects the node’s type cache when endpoints register and unregister concurrently. This does not make every operation on the node thread-safe. The patched `rclcpp` handles C++ message ownership. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
 
 Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
 
-## 3. Use the released hook and kernel module
+## 3. Install the host runtime
 
-Use the upstream **2.4.1** runtime for native processes. Install the matching released kernel module and heap hook on the host. The repository includes the matching sources in `agnocast_kmod/` and `agnocast_heaphook/`. Building the colcon overlay leaves both host components untouched. Use the agnocastlib built in step 2 alongside rmw_agnocast; it exposes the registered process domain to the middleware.
+Use the released **2.4.1 heap hook** and the **patched driver** for
+publisher history reclamation. Build the driver and middleware from
+the same checkout. The driver is shared by every container on the host.
+Colcon builds only the ROS overlay.
 
-On the **native host**, check what is already available:
+| Loaded driver | Protocol | Behavior |
+|---|---|---|
+| `2.4.1+rmw.1` | 2.4.1 | Readers can retain views across publisher teardown. A worker returns history after the last reader releases it. |
+| Upstream `2.4.1` | 2.4.1 | Compatibility mode. Retired publishers can retain memory or occupy publisher slots until process exit. Restarting a ROS context in the same process does not clear the pool. |
+
+At initialization the RMW queries the driver capability directly.
+The warning `Driver lacks deferred publisher history reclamation`
+means compatibility mode is active. Other query failures stop initialization.
+If the first publisher reports `start publisher history worker`, check
+process and container thread limits.
+
+### Install the heap hook
+
+Choose one method for your host. Keep sourcing Lyrical. The hook's
+installation directory is selected when the Debian package is built.
+The Jammy package installs under `/opt/ros/humble/lib` and the Noble
+package under `/opt/ros/jazzy/lib`. Neither requires installing that ROS
+distribution. See the [packaging rule](https://github.com/autowarefoundation/agnocast/blob/a6034b52ef9ce798a668fbafba9ce15e46436846/agnocast_heaphook/debian/rules#L15-L22).
+
+On Ubuntu 24.04 with the Agnocast PPA configured, use apt.
 
 ```bash
+apt-cache policy agnocast-heaphook-v2.4.1 agnocast-kmod-v2.4.1
+sudo apt install agnocast-heaphook-v2.4.1
+```
+
+On Ubuntu 26.04 amd64, the [PPA](https://ppa.launchpadcontent.net/t4-system-software/agnocast/ubuntu/dists/)
+had no Resolute package on 2026-12-17. For this pilot we tested the
+Noble hook on a clean Resolute VM. Download just that package. Leave
+your system's apt sources on Resolute. Stop if checksum verification fails.
+
+```bash
+curl -fL https://ppa.launchpadcontent.net/t4-system-software/agnocast/ubuntu/pool/main/a/agnocast-heaphook-v2.4.1/agnocast-heaphook-v2.4.1_2.4.1-1_amd64.deb -o agnocast-hook.deb
+echo '962cfb7e74c9921a11bae88e54153d1cf9b70da73a5a67888e0bd38b6210cd77  agnocast-hook.deb' | sha256sum -c
+sudo apt install ./agnocast-hook.deb
+```
+
+### Build and install the patched driver
+
+Use headers for your running kernel. On Secure Boot hosts, arrange DKMS
+module signing and key enrollment according to your host's policy.
+
+From the checkout root, run each command separately.
+
+```bash
+sudo apt install build-essential debhelper dh-dkms dkms "linux-headers-$(uname -r)"
+git rev-parse HEAD
+cd agnocast_kmod
+dpkg-buildpackage -us -uc -b -j1
+cd ..
+sha256sum rmw-agnocast-kmod_2.4.1+rmw.1-1_all.deb
+```
+
+Keep the commit ID, package hash and previous working package. Schedule
+a maintenance window and stop every Agnocast process, including recorders,
+containers and gateways. Review apt's proposed replacement of the stock
+driver. The two packages provide the same module and cannot coexist.
+
+```bash
+sudo apt install ./rmw-agnocast-kmod_2.4.1+rmw.1-1_all.deb
+dkms status -m agnocast
+modinfo -F version agnocast
+```
+
+Confirm DKMS reports the expected module installed for the running kernel.
+If compilation failed, reinstall the saved working package and verify it
+before unloading the active driver or rebooting. A working module in memory
+does not guarantee that a working module is installed on disk.
+
+### Activate and verify
+
+If a driver is already loaded, unload it after stopping all users.
+
+```bash
+sudo modprobe -r agnocast
+```
+
+Stop if the device is busy. Never force removal. For a fresh installation
+or after successful removal, load the installed driver.
+
+```bash
+sudo modprobe agnocast
+sudo udevadm settle
 cat /sys/module/agnocast/version
+cat /sys/module/agnocast/srcversion
 ls -l /dev/agnocast
 test -r /dev/agnocast
 test -w /dev/agnocast
-dpkg-query -L agnocast-heaphook-v2.4.1
 ```
 
-If the running module reports 2.4.1, the device checks succeed, and you have the matching hook, skip installation. Otherwise, on an Ubuntu host with the upstream packages available, check the candidates and install the missing components:
+The loaded version should be `2.4.1+rmw.1`. DKMS rebuilds for new kernels
+when headers are installed. After reboot, check for `/dev/agnocast`. If it
+is absent, repeat the load and verification commands above. On a fresh
+Ubuntu 26.04 guest, the module was installed after reboot and required
+manual loading. Automatic loading is a separate host policy.
+
+If you previously used upstream 2.4.1 and the stock package is available,
+stop applications and install the stock package. Repeat activation and
+verification. Confirm compatibility mode in
+the next step.
 
 ```bash
-apt-cache policy agnocast-kmod-v2.4.1 agnocast-heaphook-v2.4.1
-sudo apt install "linux-headers-$(uname -r)" agnocast-kmod-v2.4.1 agnocast-heaphook-v2.4.1
-sudo modprobe agnocast
-cat /sys/module/agnocast/version
-ls -l /dev/agnocast
-dpkg-query -L agnocast-heaphook-v2.4.1
+sudo apt install agnocast-kmod-v2.4.1
 ```
 
-Use a package source supporting your host release. The tested packages came from the upstream `t4-system-software/agnocast` Noble PPA on the host. A candidate for Ubuntu 26.04 was not verified. DKMS may compile the released module for the host kernel during installation. Coordinate replacement of any different loaded version before proceeding.
+### Check the ROS process
 
-For Agnocast 2.4.1, the Ubuntu release targeted by the Debian package fixes the heap hook directory at build time. The Jammy (22.04) package uses `/opt/ros/humble/lib/` and the Noble (24.04) package uses `/opt/ros/jazzy/lib/`, even on a host that has never had Humble or Jazzy installed. Keep sourcing Lyrical for the application. The laptop ran Lyrical userspace with the Noble-built hook. As of 2026-11-27, the PPA lists Jammy and Noble for this installation procedure. On Ubuntu 26.04 (Resolute), verify package availability before using it. [Packaging rule](https://github.com/autowarefoundation/agnocast/blob/a6034b52ef9ce798a668fbafba9ce15e46436846/agnocast_heaphook/debian/rules#L15-L22) · [PPA distribution index](https://ppa.launchpadcontent.net/t4-system-software/agnocast/ubuntu/dists/)
+Use the absolute hook path from the package listing below. In a container
+with a mounted or copied hook, use its path inside the container instead.
 
-Use the absolute library path from the package listing in the native terminals below. In a container with a mounted or copied hook, use its path inside the container instead of querying the host package database.
+In a sourced Lyrical terminal with the overlay from step 2, run the
+diagnostic with the same environment as the application.
+
+```bash
+export RMW_IMPLEMENTATION=rmw_agnocast
+export AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnocast_heaphook[.]so$')"
+test -f "$AGNOCAST_HOOK"
+LD_PRELOAD="$AGNOCAST_HOOK" ros2 run rmw_agnocast check_runtime
+LD_PRELOAD="$AGNOCAST_HOOK" ros2 run rmw_agnocast check_runtime --json --require-deferred-history
+```
+
+Expect `ready`. Compatibility mode returns success only without the strict
+flag. A missing hook, inaccessible device, failed query or wrong RMW
+selection returns an error. If the preload itself prevents startup,
+unset `LD_PRELOAD` and run the diagnostic to inspect the device alone.
+The tool reports the kernel source fingerprint and the actual hook
+registration in this process. Check all other processes separately.
 
 ## 4. Build your ordinary ROS project once
 
@@ -137,6 +242,15 @@ ros2 run examples_rclcpp_minimal_publisher publisher_member_function
 
 Expect successive `I heard: 'Hello, world! …'` lines in terminal A. For your own project, launch the nodes from the configured environment. Every participating process inherits the middleware choice. Topic selection lists, a handoff file, native ROS CLI shims and bridge-mode flags are unnecessary. The old handoff file was benchmark instrumentation. CYCLONEDDS_URI applies only to processes you launch with Cyclone.
 
+To check a service call, keep the listener running. In a third terminal
+with the same environment, request its clock setting.
+
+```bash
+ros2 service call /minimal_subscriber/get_parameters rcl_interfaces/srv/GetParameters '{names: [use_sim_time]}'
+```
+
+The example returns a Boolean value of `false` with its default settings.
+
 ### If a node fails to start
 
 `rmw_agnocast` stops at startup if either prerequisite is missing. It never switches to another RMW.
@@ -161,6 +275,64 @@ test -w /dev/agnocast
 If the host device is missing, follow step 3 to install the matching module and run `sudo modprobe agnocast` on the host. If only the container lacks the device, recreate it with `--device=/dev/agnocast` for Docker. For `Permission denied`, check read and write access as the account running the node.
 
 If both prerequisites are missing, fix the hook first. The device error appears on the next launch.
+
+### Hand a publisher loan to another thread
+
+Keep the publisher alive until the worker publishes or returns the loan.
+Move the loan to one worker and stop using it on the original thread.
+If shutdown starts first, let the loan go out of scope before destroying
+the publisher. Build consumers with the overlay headers because the
+patched LoanedMessage records which allocator owns its storage.
+
+Fixed-size C++ messages can use shared storage directly. For dynamic
+typed messages such as String or Path, the worker fills local storage
+and publication copies the message into the shared pool. A successful
+borrow alone does not establish zero-copy delivery. Byte Buffers have
+a separate transfer path.
+
+### Recover from a publisher pool mapping error
+
+If a reader reports `publisher pool unavailable`, check the preceding
+`shm_open` or `mmap` error. For `Too many open files`, inspect the
+reader process's open descriptors and its soft limit. Correct the
+underlying problem, then **restart the reader process**. Recreating a
+subscription or restarting a ROS context in that process cannot restore
+access to the pool.
+
+The middleware rejects the entire receive batch if any sample uses the
+unavailable pool. Other readers can continue using unaffected pools.
+Handle the error at the application boundary so an uncaught exception
+does not stop the process. If the error says `restart after incomplete
+mapping`, the middleware cannot identify all affected ranges and blocks
+new receives throughout the process.
+
+Automatic recovery is future work. It requires the driver to identify
+the original pool across publisher restarts and let readers request
+the mapping again. A reused process ID alone cannot establish identity.
+
+### Handle a publication error
+
+Catch publication exceptions at the application boundary. A kernel
+history allocation failure rejects the write before delivery. A later
+write can use the same publisher. A submitted loan is consumed even on
+failure, so borrow a fresh message for another attempt.
+
+If you see `IPC publication outcome unknown`, subscribers may already
+have received the message. Avoid automatic retries unless consumers
+can tolerate duplicates. Repeated failures can strand shared storage.
+Stop the affected workload and investigate before restarting it.
+
+### Keep a received sample after removing its subscription
+
+A retained typed subscription loan keeps its reader alive. Removing the
+C++ subscription clears its arrival notification, but publishers can still
+count a match and the reader can still queue messages until the last loan
+is returned. A background reader also keeps its worker thread.
+
+Release cached loans before replacing subscriptions if the old readers
+must disappear immediately. For longer retention, copy the fields you
+need into application-owned storage. If a field is a shared Buffer view,
+copy its bytes to make the snapshot independent.
 
 ### Fill a byte Buffer through a publisher loan
 
@@ -301,6 +473,28 @@ The source tries one nonblocking write per sample when the channel is free. A wo
 
 For a JSON configuration, use the same format for one or more topics. Put the native-to-network topic names under `exports` and the network-to-native names under `imports` in one JSON file. Start with the installed example and edit the heap hook path for your host. Keep its required `"dynamic_discovery": false` for configured routes only. Set it to `true` on both native islands for additional matching topics. An ordinary network subscriber can trigger a route without installing Agnocast. Keep a configured export for topics a remote stock recorder should discover, including with `ros2 bag record -a`. An optional `discovery_namespace` limits the discovery scope. Use matching discovery namespaces on the participating gateways.
 
+Use the top-level `qos` object for fixed route defaults. Each export or import
+can override individual fields in its own `qos` object. For example,
+`"qos": {"depth": 5, "input_reliability": "reliable"}` changes the queue depth
+and input policy while keeping the output policy. Both reliability fields
+(`input_reliability` and `output_reliability`) accept only `reliable` or
+`best_effort`. Discovered routes use the top-level depth and follow the
+writer's reliability on both sides. The gateway validates all fields at
+startup, even when there are no fixed routes.
+
+Discovery matches visible volatile topics with the same name, type and
+type hash. It requires compatible reliability and a single forwarding
+direction. A best-effort publisher cannot satisfy a reliable reader.
+The gateway skips hidden topics, `/rosout` and `/parameter_events`.
+Configured routes take precedence. For remapping or an ambiguous direction,
+declare the route explicitly.
+
+If the local endpoint list exceeds 64 KiB when serialized, the gateway logs
+a pause and withdraws its discovered routes. Configured routes keep running.
+Discovery resumes automatically once the list fits again. Volatile samples
+missed during the gap are lost. Narrow `discovery_namespace` if this happens
+frequently, or configure critical routes explicitly.
+
 ```bash
 cp "$(ros2 pkg prefix --share rmw_agnocast_gateway)/config/cyclonedds.json" ./gateway.json
 export RMW_AGNOCAST_GATEWAY_CONFIG="$PWD/gateway.json"
@@ -337,6 +531,22 @@ Automatic startup locates the installed gateway through the sourced ROS package 
 
 The gateway launches a separate ROS process for each side of a route and sets each worker’s RMW explicitly. For an export, the Agnocast worker subscribes locally and the network worker publishes. An import reverses those roles. The gateway supplies the configured heap hook to the Agnocast worker only. Setting `RMW_IMPLEMENTATION` in the gateway terminal does not override `network_rmw`.
 
+**What happens if the gateway stops?**
+
+Local communication can continue. Forwarding pauses, and the gateway
+does not replay volatile samples missed during the outage.
+
+- If you started the gateway manually, rerun the same command. An application
+  that joins a manually started gateway leaves restart responsibility with you.
+- For an automatically started gateway, each ROS context has three recovery
+  attempts over its lifetime. A successful rejoin uses one attempt. If you see
+  `gateway recovery exhausted three attempts in this context`, check the
+  gateway logs and configuration, then restart the application to create a
+  fresh context or start the gateway manually.
+
+After recovery, verify delivery from the receiving side with the listener
+from this step. A local publisher can keep running throughout the outage.
+
 **Do I need a different gateway for each network RMW?**
 
 Use the same `rmw_agnocast_gateway` executable for Cyclone DDS (`rmw_cyclonedds_cpp`) and Zenoh (`rmw_zenoh_cpp`). Install the selected network RMW where its worker runs. These are the two supported network choices in this revision. An additional RMW needs explicit support and validation of discovery, QoS matching and message delivery.
@@ -363,6 +573,23 @@ Ordinary topic endpoints support automatic liveliness with a default or infinite
 
 Five low-level calls return `RMW_RET_UNSUPPORTED` in both this middleware and the Lyrical Cyclone DDS build used for the rehearsal. They are the DynamicData calls `rmw_take_dynamic_message`, `rmw_take_dynamic_message_with_info` and `rmw_serialization_support_init`, and the publisher preallocation calls `rmw_init_publisher_allocation` and `rmw_fini_publisher_allocation`. Ordinary typed subscriptions, serialized rosbag2 recording, and gateway discovery using installed message types work independently of these calls.
 
+#### Shutting down with work in flight
+
+Keep the service alive while clients still need their replies. Sending a reply
+can succeed before the client middleware acquires it. Destroying the service
+in that interval can discard the reply, even with reliable QoS. For a one-shot
+service, have the client signal completion before stopping the server. A fixed
+sleep cannot guarantee delivery. Give the client a timeout and check whether
+the operation already ran before retrying it.
+
+If you register low-level message notifications, return promptly. Releasing
+the last subscription owner can destroy its stored callback and captures.
+Keep any state needed afterwards outside the subscription. Prefer finalizing
+the context on an application thread. If the receiving worker releases the
+last context owner itself, cleanup finishes after the callback returns and
+the middleware library stays loaded until process exit. Keep application
+plugins loaded until their callbacks have finished.
+
 ## 9. Check your migration and roll back
 
 To return the example to Cyclone, stop the native processes and any manually started gateway. Open fresh shells, source the same Lyrical, middleware and application overlays, and run the same executables.
@@ -374,3 +601,18 @@ export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 ```
 
 Launch the listener and talker from step 5 again and check that their sequence advances. Use the same installed executables for the native run and the Cyclone rollback.
+
+If this was a fresh installation on a dedicated test host, you can also
+remove the pilot runtime. Stop all users of the driver and hook first,
+including containers and recorders. In a fresh terminal run these commands
+only if no other applications need either package. Stop if unloading fails.
+
+```bash
+sudo modprobe -r agnocast
+sudo apt purge rmw-agnocast-kmod agnocast-heaphook-v2.4.1
+dkms status
+test ! -e /dev/agnocast
+```
+
+Expect no Agnocast entry in the DKMS listing. Repeat the Cyclone example
+to verify that the same application binaries work without the pilot runtime.

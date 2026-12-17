@@ -5,6 +5,7 @@
 
 #include <rosidl_typesupport_introspection_cpp/field_types.hpp>
 #include <optional>
+#include <typeinfo>
 
 #include <rmw/features.h>
 #include <rmw/get_network_flow_endpoints.h>
@@ -120,13 +121,20 @@ void visit_buffers(const MessageMembers & members, void * msg, const Visit & vis
 }
 
 /// Restore a C++ sample. One shared owner pins every field of the same publication.
-rmw_ret_t restore(Reader & reader, const Loan & loan, void * msg, bool borrow)
+rmw_ret_t restore(
+  Reader & reader, const Loan & loan, void * msg, bool borrow,
+  std::vector<Buffer> * retired = nullptr)
 {
   const auto & frame = *static_cast<const BufferFrame *>(loan.get());
-  // Manual take may reuse an object that still contains views from a previous take.
-  visit_buffers(*reader.members, msg, [](Buffer & buffer) {
-    if (buffer.get_backend_type() != "cpu") buffer = Buffer{};
-  });
+  // A reused destination may own a backend with an application-defined deleter.
+  // Move it out before deserializing. The moved-from Buffer has empty CPU storage.
+  if (retired) {
+    visit_buffers(*reader.members, msg, [retired](Buffer & buffer) {
+      const auto * impl = buffer.get_impl();
+      if (typeid(*impl) != typeid(rosidl::CpuBufferImpl<uint8_t>))
+        retired->emplace_back(std::move(buffer));
+    });
+  }
   rmw_serialized_message_t bytes{};
   bytes.buffer = const_cast<uint8_t *>(frame.cdr.data());
   bytes.buffer_length = bytes.buffer_capacity = frame.cdr.size();
@@ -304,6 +312,9 @@ rmw_ret_t destroy_endpoint(rmw_node_t * node, Handle * handle)
     RMW_SET_ERROR_MSG("node does not own this endpoint");
     return RMW_RET_INVALID_ARGUMENT;
   }
+  if constexpr (std::is_same_v<Native, Reader>) {
+    if (endpoint->transport.retire_from_worker()) return RMW_RET_OK;
+  }
   delete endpoint;
   return RMW_RET_OK;
 }
@@ -376,11 +387,10 @@ rmw_ret_t rmw_publish(const rmw_publisher_t * p, const void * msg, rmw_publisher
     return RMW_RET_ERROR;
   }
 }
-/// The caller holds the context mutex for the entire take (including a batch).
-/// Caller holds the context mutex across selecting the sample and transferring its ownership.
+/// Keep selection and transfer atomic. Release displaced backends after unlocking.
 static rmw_ret_t take_locked(
   Reader & r, void * msg, void ** loan, bool * taken, rmw_message_info_t * info,
-  const rmw_subscription_allocation_t * allocation = nullptr)
+  const rmw_subscription_allocation_t * allocation, std::vector<Buffer> & retired)
 {
   const CopyPlan * plan = nullptr;
   if (allocation) {
@@ -403,7 +413,7 @@ static rmw_ret_t take_locked(
         ret = serialize_frame(r, sample, &bytes);
         if (ret == RMW_RET_OK) ret = rmw_deserialize(&bytes, r.application_ts, msg);
       } else {
-        ret = restore(r, sample, msg, r.borrow_buffers);
+        ret = restore(r, sample, msg, r.borrow_buffers, &retired);
       }
       if (ret != RMW_RET_OK) return ret;
     } else if (r.library) {
@@ -448,8 +458,9 @@ static rmw_ret_t take(
   if ((!msg && !loan) || !taken) return RMW_RET_INVALID_ARGUMENT;
   auto & r = *static_cast<Reader *>(sub->data);
   r.before_take();
+  std::vector<Buffer> retired;
   std::lock_guard lock(r.context->mutex);
-  return take_locked(r, msg, loan, taken, info, allocation);
+  return take_locked(r, msg, loan, taken, info, allocation, retired);
 }
 /// Prepare a reusable copy plan for a fixed-size C++ message.
 rmw_ret_t rmw_init_subscription_allocation(
@@ -508,12 +519,13 @@ rmw_ret_t rmw_take_sequence(
   }
   auto & reader = *static_cast<Reader *>(sub->data);
   reader.before_take();
+  std::vector<Buffer> retired;
   std::lock_guard lock(reader.context->mutex);
   *taken = 0;
   while (*taken < count) {
     bool received;
     auto result = take_locked(
-      reader, messages->data[*taken], nullptr, &received, &infos->data[*taken], allocation);
+      reader, messages->data[*taken], nullptr, &received, &infos->data[*taken], allocation, retired);
     if (result != RMW_RET_OK) return result;
     if (!received) break;
     ++*taken;
@@ -563,26 +575,34 @@ rmw_ret_t rmw_borrow_loaned_message(
   if (!p->can_loan_messages) return RMW_RET_UNSUPPORTED;
   std::lock_guard lock(w.mutex);
   try {
-    if (w.buffer_offset) {
-      auto loan = std::make_unique<BufferLoan>(*w.members);
+    if (!w.fixed_loan) {
+      auto loan = std::make_unique<LocalPublisherLoan>(*w.members);
       auto * ptr = loan->message.get();
-      auto & buffer = w.loan_buffer(ptr);
-      loan->reserve(buffer, w.next_capacity, Writer::reservation_budget - w.reserved_bytes);
-      auto entry = w.buffer_loans.emplace(ptr, std::move(loan));
+      if (w.buffer_offset) {
+        loan->reserve(
+          w.loan_buffer(ptr), w.next_capacity, Writer::reservation_budget - w.reserved_bytes);
+      }
+      auto entry = w.local_loans.emplace(ptr, std::move(loan));
       w.reserved_bytes += entry.first->second->capacity;
       *msg = ptr;
       return RMW_RET_OK;
     }
     auto loan = w.borrow();
     void * ptr = loan.get();
+    // End the transport's thread-local allocation scope before handing out the pointer.
+    agnocast::decrement_borrowed_publisher_num();
     try {
       w.borrowed.try_emplace(ptr, std::move(loan));
     } catch (...) {
+      agnocast::increment_borrowed_publisher_num();
       w.cancel(std::move(loan));
       throw;
     }
     *msg = ptr;
     return RMW_RET_OK;
+  } catch (const std::bad_alloc & e) {
+    RMW_SET_ERROR_MSG(e.what());
+    return RMW_RET_BAD_ALLOC;
   } catch (const std::exception & e) {
     RMW_SET_ERROR_MSG(e.what());
     return RMW_RET_ERROR;
@@ -596,13 +616,16 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
   if (!msg) return RMW_RET_INVALID_ARGUMENT;
   auto & w = *static_cast<Writer *>(p->data);
   std::unique_lock lock(w.mutex);
-  if (w.buffer_offset) {
-    auto entry = w.buffer_loans.extract(msg);
+  if (!w.fixed_loan) {
+    auto entry = w.local_loans.extract(msg);
     if (!entry) return RMW_RET_INVALID_ARGUMENT;
     lock.unlock();
     // Backend conversions and destruction can call application code. Keep the
     // reservation charged, but release the map lock before invoking either.
     auto & loan = entry.mapped();
+    // Dynamic members can be allocated on any thread. Copy them into one
+    // transport loan entirely on the publishing thread.
+    if (!w.buffer_offset) return publish ? rmw_publish(p, msg, nullptr) : RMW_RET_OK;
     const auto capacity = loan->capacity;
     size_t size{};
     rmw_ret_t ret = RMW_RET_OK;
@@ -633,6 +656,8 @@ static rmw_ret_t finish_loan(const rmw_publisher_t * p, void * msg, bool publish
   if (it == w.borrowed.end()) return RMW_RET_INVALID_ARGUMENT;
   // Publishing transfers ownership even when admission fails.
   auto loan = w.borrowed.extract(it);
+  // Both send and cancel close this scope on the completing thread.
+  agnocast::increment_borrowed_publisher_num();
   try {
     if (publish)
       w.send(std::move(loan.mapped()));
@@ -788,8 +813,9 @@ rmw_ret_t rmw_publish_serialized_message(
       writer.publish_bytes(*msg);
       return RMW_RET_OK;
     }
+    // Ordinary typed C++ publishers only need a codec for serialized input.
+    const auto * ts = resolve_codec_support(writer.native_ts);
     auto loan = writer.borrow();
-    auto ts = writer.native_ts;
     auto ret = rmw_deserialize(msg, ts, loan.get());
     if (ret != RMW_RET_OK) {
       writer.cancel(std::move(loan));
