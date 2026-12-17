@@ -10853,3 +10853,12 @@ Scoped Python churn grew by 36 KiB versus 3,240 KiB before. The original
 rclpy group still retains expired references. The separate scoped rehearsal
 passed all 15 rounds with 72 KiB anonymous growth. Keep the pilot tags
 unchanged pending longer validation.
+
+### Six-hour standalone endurance check, 2026-12-17
+
+[Archived events, runtime identity and reproduction](../rmw-agnocast/standalone/workload-results/pilot-1-endurance/dispatcher/fixed/six-hours/README.md)
+cover standalone 4b3a265 with the dispatcher fix and scoped callback groups.
+The offline review passed 360 rounds and 428,960 deliveries. Churn anonymous
+memory grew 64 KiB from first to final sample over 213,524 cycles. All three
+workers had flat sampled RSS throughout the last three hours. This meets
+the single-host pilot endurance objective for the scoped workload.
