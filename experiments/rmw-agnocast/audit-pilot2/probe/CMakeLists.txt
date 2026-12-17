@@ -27,3 +27,9 @@ install(TARGETS scope DESTINATION lib/${PROJECT_NAME})
 add_executable(lifetime lifetime.cpp)
 target_link_libraries(lifetime PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
 install(TARGETS lifetime DESTINATION lib/${PROJECT_NAME})
+
+add_executable(retirement retirement.cpp)
+target_include_directories(retirement PRIVATE ${pilot}/src)
+target_link_libraries(retirement PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp
+  agnocastlib::agnocast rosidl_typesupport_introspection_cpp::rosidl_typesupport_introspection_cpp)
+install(TARGETS retirement DESTINATION lib/${PROJECT_NAME})

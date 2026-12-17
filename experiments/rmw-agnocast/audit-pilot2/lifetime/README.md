@@ -46,7 +46,57 @@ data after the application has removed the subscriptions. The extra
 descriptor after release did not accumulate across cycles. These checks
 do not prove absence of races or long-term leaks.
 
-Next isolate graph and worker retirement from the state required for loan
-return. Check notification unregistration before destroying the wrapper,
-and retained samples released during concurrent traffic. Until then, bound
-the number of retired subscriptions whose samples the application retains.
+## Callback retirement while a sample is held
+
+Run from the experiment root after building candidate with the prerequisites above.
+
+```bash
+bash experiments/rmw-agnocast/audit-pilot2/lifetime/retirement.sh
+```
+
+The [runner](retirement.sh) builds a separate rclcpp overlay from the
+pilot source with only the [destructor cleanup](unregister.patch) from
+[Lyrical #3376](https://github.com/ros2/rclcpp/pull/3376), commit
+d9ac81f1, backported from [Rolling #3280](https://github.com/ros2/rclcpp/pull/3280).
+The pilot already implements loan ownership in its executor. Applying both
+ownership implementations would require reconciling who returns the loan.
+The probe checks the mapped libraries and the runner requires the pilot driver.
+
+The [probe](../probe/retirement.cpp) registers an arrival notification,
+retains one UInt64 received at the publisher's loan address, then drops the
+subscription. A weak reference tracks a marker owned by the notification
+closure. Once the wrapper and marker have expired, the probe checks the RMW
+registration under its mutex. It clears any remaining registration before
+sending more data. This test observes stale state without calling an expired
+function or claiming a crash. For each surviving handle the probe checks
+that a subsequent publication advances the reader sequence and enters the
+queue. It releases the retained sample on another thread during a burst of
+32 publishes and verifies final handle and graph cleanup.
+
+[Results](retirement-results.txt) for 30 trials per initial reader mode.
+Registering a notification activates a worker even on the direct reader.
+
+| Configuration | Registration left after destruction | Matches during retention | Readers admitting another message |
+|---|---:|---:|---:|
+| Pilot | 60/60 | 60/60 | 60/60 |
+| Pilot, explicitly clear before reset | 0/60 | 60/60 | 60/60 |
+| Pilot, copy retained UInt64 | 0/60 | 0/60 | 0/60 |
+| Upstream cleanup | 0/60 | 60/60 | 60/60 |
+| Upstream cleanup, explicit clear | 0/60 | 60/60 | 60/60 |
+| Upstream cleanup, copy retained UInt64 | 0/60 | 0/60 | 0/60 |
+
+In 60 additional patched trials a second notification waited on a promise.
+Destruction on another thread remained pending during the 2 ms observation
+and completed after release. The registration was empty before the next
+publish. The eight lifetime controls and all 27 middleware tests passed.
+This does not cover destruction from inside the notification itself or
+failure of middleware unregistration.
+
+Recommend the destructor change before disclosure. It avoids relying on
+each caller to synchronize cleanup and leaves the delivery path unchanged.
+The remaining reader lifetime follows loan ownership. Bound retained
+loans or keep independent snapshots for long-lived application state.
+Copying the sample alone does not synchronize with an active notification.
+For messages containing shared views, establish independent payload
+ownership before assuming the original resources can be released.
+No throughput or latency claim follows from these checks.

@@ -1,0 +1,112 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+Starting >>> rclcpp
+Finished <<< rclcpp [0.19s]
+
+Summary: 1 package finished [0.28s]
+Starting >>> pilot_audit
+Finished <<< pilot_audit [7.70s]
+
+Summary: 1 package finished [7.76s]
+candidate background
+candidate automatic trials=30 stale=30 matched=30 admitted=30
+candidate explicit trials=30 stale=0 matched=30 admitted=30
+candidate snapshot trials=30 stale=0 matched=0 admitted=0
+candidate direct
+candidate automatic trials=30 stale=30 matched=30 admitted=30
+candidate explicit trials=30 stale=0 matched=30 admitted=30
+candidate snapshot trials=30 stale=0 matched=0 admitted=0
+retire background
+retire automatic trials=30 stale=0 matched=30 admitted=30
+retire explicit trials=30 stale=0 matched=30 admitted=30
+retire snapshot trials=30 stale=0 matched=0 admitted=0
+retire overlap trials=30 stale=0 matched=30 admitted=30
+registration passed
+retain passed
+shutdown passed
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=34 fds=124
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=34 fds=124
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=34 fds=124
+released held=0 matches=0 tasks=14 fds=44
+footprint passed
+retire direct
+retire automatic trials=30 stale=0 matched=30 admitted=30
+retire explicit trials=30 stale=0 matched=30 admitted=30
+retire snapshot trials=30 stale=0 matched=0 admitted=0
+retire overlap trials=30 stale=0 matched=30 admitted=30
+registration passed
+retain passed
+shutdown passed
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=14 fds=104
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=14 fds=104
+released held=0 matches=0 tasks=14 fds=44
+before held=0 matches=0 tasks=14 fds=43
+retained held=20 matches=20 tasks=14 fds=104
+released held=0 matches=0 tasks=14 fds=44
+footprint passed
+Test project /work/candidate/build/rmw_agnocast
+      Start  1: graph_api
+ 1/27 Test  #1: graph_api ........................   Passed    0.10 sec
+      Start  2: buffer_roundtrip
+ 2/27 Test  #2: buffer_roundtrip .................   Passed    0.14 sec
+      Start  3: buffer_c_typesupport
+ 3/27 Test  #3: buffer_c_typesupport .............   Passed    0.43 sec
+      Start  4: buffer_loan_ipc
+ 4/27 Test  #4: buffer_loan_ipc ..................   Passed    0.11 sec
+      Start  5: buffer_loan_disabled
+ 5/27 Test  #5: buffer_loan_disabled .............   Passed    0.10 sec
+      Start  6: buffer_ipc
+ 6/27 Test  #6: buffer_ipc .......................   Passed    0.14 sec
+      Start  7: buffer_pressure
+ 7/27 Test  #7: buffer_pressure ..................   Passed    0.81 sec
+      Start  8: dispatcher
+ 8/27 Test  #8: dispatcher .......................   Passed    0.19 sec
+      Start  9: deadline
+ 9/27 Test  #9: deadline .........................   Passed    2.20 sec
+      Start 10: rosout
+10/27 Test #10: rosout ...........................   Passed   25.15 sec
+      Start 11: concurrent_clients
+11/27 Test #11: concurrent_clients ...............   Passed    0.11 sec
+      Start 12: topic_copy
+12/27 Test #12: topic_copy .......................   Passed    0.10 sec
+      Start 13: topic_loan
+13/27 Test #13: topic_loan .......................   Passed    0.10 sec
+      Start 14: topic_handoff
+14/27 Test #14: topic_handoff ....................   Passed    0.10 sec
+      Start 15: topic_batch
+15/27 Test #15: topic_batch ......................   Passed    0.40 sec
+      Start 16: topic_domain
+16/27 Test #16: topic_domain .....................   Passed    0.30 sec
+      Start 17: topic_long
+17/27 Test #17: topic_long .......................   Passed    0.30 sec
+      Start 18: topics
+18/27 Test #18: topics ...........................   Passed    0.40 sec
+      Start 19: history
+19/27 Test #19: history ..........................   Passed    0.10 sec
+      Start 20: best_available
+20/27 Test #20: best_available ...................   Passed    0.10 sec
+      Start 21: lease
+21/27 Test #21: lease ............................   Passed    1.29 sec
+      Start 22: poll_default
+22/27 Test #22: poll_default .....................   Passed    0.35 sec
+      Start 23: poll_events
+23/27 Test #23: poll_events ......................   Passed    0.10 sec
+      Start 24: background_error
+24/27 Test #24: background_error .................   Passed    0.10 sec
+      Start 25: background_bad_alloc
+25/27 Test #25: background_bad_alloc .............   Passed    0.10 sec
+      Start 26: direct_error
+26/27 Test #26: direct_error .....................   Passed    0.10 sec
+      Start 27: direct_bad_alloc
+27/27 Test #27: direct_bad_alloc .................   Passed    0.10 sec
+
+100% tests passed, 0 tests failed out of 27
+
+Total Test time (real) =  33.49 sec

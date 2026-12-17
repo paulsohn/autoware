@@ -11087,3 +11087,16 @@ The [reader lifetime run](../rmw-agnocast/audit-pilot2/lifetime/README.md)
 passed eight cases. Retention kept graph entries and background threads
 alive until final release. Three cycles showed no accumulating descriptor
 count. Investigate early retirement before concluding the concurrency audit.
+
+### 2026-12-17 — Subscription notification retirement
+
+On 2e3527dee with the matched pilot stack, run
+`bash experiments/rmw-agnocast/audit-pilot2/lifetime/retirement.sh` after the
+candidate build. The [retirement comparison](../rmw-agnocast/audit-pilot2/lifetime/README.md#callback-retirement-while-a-sample-is-held)
+found 60/60 registrations outliving the closure while a sample kept the
+C handle alive. Both explicit cleanup and the isolated Lyrical #3376
+destructor hunk cleared every registration. Snapshotting the retained
+UInt64 also released the graph match. The upstream hunk passed 60 overlap
+trials, eight lifetime controls and 27 middleware tests. Keep the hunk
+isolated pending review. The upstream fix already exists. Treat active
+readers pinned by outstanding loans as a separate resource limitation.
