@@ -175,17 +175,6 @@ import and was corrected. ros2 run located topic_gateway and check_runtime.
 The strict check and runtime_check.py ready controls passed. This was a
 sourced-overlay check, not a clean install, recording or boot rehearsal.
 
-Suggested additions to both tutorials before disclosure
-
-- A manually started gateway needs a manual restart. Joining it from a
-  local context leaves that policy intact. Each automatically supervised
-  context gets three recovery attempts across its lifetime. Successful
-  rejoins consume attempts. After exhaustion check the configuration and
-  start a fresh context. Local publishers can continue during an outage.
-- Discovery covers visible volatile topics with unambiguous direction,
-  matching type identity and compatible reliability. Explicit routes take
-  precedence. Scope discovery to the smallest useful namespace. Both manuals now cover
-  the 64 KiB limit and automatic recovery.
-- A serialized payload above 64 MiB exceeds the gateway frame limit.
-  Gateway recovery does not replay missed volatile samples. Final service
-  responses still need client coordination as described in step 8.
+Both tutorials now explain manual restarts, the lifetime recovery budget,
+discovery matching and forwarding gaps. Step 7 covers the two size limits.
+Step 8 covers unsupported calls, history budgets and final service replies.

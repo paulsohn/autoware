@@ -11504,3 +11504,10 @@ trials with no descriptor growth, 320 grouped readers, 20 loss callbacks
 and library cleanup. Repeated context initialization logged warnings about
 logging setup. No RCL errors or live graph caches remained. Inline cleanup
 still keeps the library resident until process exit. No timing claims.
+
+### Gateway recovery instructions
+
+Checked the manual and automatic restart instructions against the gateway
+monitor and the earlier configuration replay. Added discovery eligibility,
+recovery exhaustion and a receiver-side check to both tutorials. All 30
+Bash blocks in each passed bash -n. Documentation only, no runtime rerun.
