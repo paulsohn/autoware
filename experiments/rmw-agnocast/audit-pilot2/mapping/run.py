@@ -31,6 +31,7 @@ def run(mode, reader="transport"):
     if reader != "transport":
         binary = exe.with_name("rmw_mapping_check")
         env["RMW_IMPLEMENTATION"] = "rmw_agnocast"
+        env.pop("AGNOCAST_RMW_POLL_TOPIC", None)
         if reader == "direct":
             env["AGNOCAST_RMW_POLL_TOPIC"] = "/map_b"
     children = []
@@ -62,6 +63,8 @@ def run(mode, reader="transport"):
             print("PASS", reader, mode, "batch released", flush=True)
             return
         if reader != "transport" and mode == "zero":
+            if "WAIT_MIXED" in env:
+                assert step(a, 7) == "sent"
             assert step(r, -1) == "armed"
         assert step(b, 2) == "sent"
         status = [step(r, 2), step(r, 3)]
@@ -70,6 +73,8 @@ def run(mode, reader="transport"):
         expected = ["ok"] * 3
         if mode == "zero":
             expected = ["error", "error", "ok"]
+        if "WAIT_ARM" in env:
+            expected[0] = "lost" if reader == "direct" and env["WAIT_ARM"] == "wait-original" else "latched"
         assert status == expected, status
         # Check publisher cleanup while all subscriptions are still registered.
         for peer in (a, b, r):
@@ -86,6 +91,13 @@ def run(mode, reader="transport"):
                     child.terminate()
                     child.wait(timeout=3)
 
+
+if "WAIT_ARM" in os.environ:
+    print("WAIT", os.environ["WAIT_ARM"], "mixed", "WAIT_MIXED" in os.environ, flush=True)
+    for _ in range(5):
+        for kind in (("direct",) if "WAIT_MIXED" in os.environ else ("direct", "background")):
+            run("zero", kind)
+    raise SystemExit
 
 for mode in ("normal", "one", "zero", "mixed"):
     run(mode)

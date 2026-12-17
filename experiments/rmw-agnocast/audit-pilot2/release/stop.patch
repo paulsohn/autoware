@@ -1,0 +1,95 @@
+--- a/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_subscription.hpp
++++ b/src/core/agnocast/src/agnocastlib/include/agnocast/agnocast_subscription.hpp
+@@ -28,6 +28,10 @@
+   void receive(const std::function<void(Loan)> & admit);
+
+ private:
++  friend void release_subscriber_reference(const std::string &, topic_local_id_t, int64_t);
++  static void fail_release(const std::string & topic, topic_local_id_t id, int error);
++  std::atomic<int> release_error_{};
++  IpcSubscription * next_{};
+   /// Schedule another receive without waiting for a new publication.
+   void notify();
+   std::string topic_name_;
+--- a/src/core/agnocast/src/agnocastlib/src/agnocast_smart_pointer.cpp
++++ b/src/core/agnocast/src/agnocastlib/src/agnocast_smart_pointer.cpp
+@@ -1,4 +1,4 @@
+-#include "agnocast/agnocast_smart_pointer.hpp"
++#include "agnocast/agnocast_subscription.hpp"
+
+ namespace agnocast
+ {
+@@ -11,9 +11,10 @@
+   entry_args.pubsub_id = pubsub_id;
+   entry_args.entry_id = entry_id;
+   if (ioctl(agnocast_fd, AGNOCAST_RELEASE_SUB_REF_CMD, &entry_args) < 0) {
+-    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_RELEASE_SUB_REF_CMD failed: %s", strerror(errno));
+-    close(agnocast_fd);
+-    exit(EXIT_FAILURE);
++    if (errno == EFAULT && ioctl(agnocast_fd, AGNOCAST_RELEASE_SUB_REF_CMD, &entry_args) == 0) return;
++    const int error = errno;
++    IpcSubscription::fail_release(topic_name, pubsub_id, error);
++    RCUTILS_LOG_ERROR_NAMED(logger, "subscriber release failed: %s", strerror(error));
+   }
+ }
+
+--- a/src/core/agnocast/src/agnocastlib/src/agnocast_subscription.cpp
++++ b/src/core/agnocast/src/agnocastlib/src/agnocast_subscription.cpp
+@@ -8,6 +8,27 @@
+
+ namespace agnocast
+ {
++namespace
++{
++// Only registration, removal and failed releases walk this list. A destructor
++// must be able to report a failure without allocating or owning the reader.
++std::mutex routes_mutex;
++IpcSubscription * routes{};
++}  // namespace
++
++void IpcSubscription::fail_release(
++  const std::string & topic, topic_local_id_t id, int error)
++{
++  std::lock_guard lock(routes_mutex);
++  for (auto * r = routes; r; r = r->next_) {
++    if (r->id_ != id || r->topic_name_ != topic) continue;
++    if (!r->release_error_.exchange(error)) {
++      while (eventfd_write(r->fd(), 1) < 0 && errno == EINTR) {}
++    }
++    return;
++  }
++}
++
+ IpcSubscription::IpcSubscription(
+   const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos,
+   bool ignore_local)
+@@ -33,10 +54,19 @@
+     throw std::system_error(error, std::generic_category(), "register IPC subscription");
+   }
+   id_ = args.ret_id;
++  std::lock_guard lock(routes_mutex);
++  next_ = routes;
++  routes = this;
+ }
+
+ IpcSubscription::~IpcSubscription()
+ {
++  {
++    std::lock_guard lock(routes_mutex);
++    auto ** link = &routes;
++    while (*link != this) link = &(*link)->next_;
++    *link = next_;
++  }
+   ioctl_remove_subscriber_args args{};
+   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
+   args.subscriber_id = id_;
+@@ -131,6 +161,9 @@
+     throw std::system_error(errno, std::generic_category(), "read IPC subscription");
+   }
+
++  if (int error = release_error_.load()) {
++    throw std::system_error(error, std::generic_category(), "subscriber release failed");
++  }
+   ioctl_receive_msg_args batch{};
+   batch.topic_name = {topic_name_.c_str(), topic_name_.size()};
+   batch.subscriber_id = id_;

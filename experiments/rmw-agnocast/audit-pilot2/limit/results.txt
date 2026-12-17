@@ -1,0 +1,9 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+CONFIRMED candidate poll IPC routes: Invalid argument, at /repo/src/rmw_agnocast/src/reader.cpp:120
+PASS candidate direct=0 cycles=20 poll_errors=40
+PASS candidate direct=1 cycles=20 poll_errors=40
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+CONFIRMED limit-fallback poll IPC routes: Invalid argument, at /work/limit-fallback/rmw_agnocast/src/reader.cpp:120
+PASS limit-fallback direct=0 cycles=20 poll_errors=0
+PASS limit-fallback direct=1 cycles=20 poll_errors=40
+100% tests passed, 0 tests failed out of 29

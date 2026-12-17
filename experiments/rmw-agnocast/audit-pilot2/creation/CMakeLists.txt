@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(creation_audit)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(creation_check check.cpp)
+target_link_libraries(creation_check PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+install(TARGETS creation_check DESTINATION bin)

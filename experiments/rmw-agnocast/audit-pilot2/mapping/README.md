@@ -67,15 +67,16 @@ cannot safely identify a pool to reopen later.
 ## Limits
 
 - The isolation variant rejects the entire affected batch, including any
-  good samples in it. The RMW latches that reader's failure. A new reader
-  in the same process cannot repair the missing mapping.
+  good samples in it. Taking first latches the reader failure. See
+  [wait first](#waiting-before-taking). A new reader in the same process
+  cannot repair the missing mapping.
 - Checking failed ranges adds work after a failure. Unknown mapping state
   (including a receive ioctl error or failure to save the range) still
   stops new receives process-wide. The tests exercise EMFILE, not those
   paths, real mmap failure, or a concurrent publisher exit.
 - The existing subscriber reference-release routine can itself exit on
-  failure. That needs a separate audit. A failed process startup remains
-  outside the scope of these changes.
+  failure. See the [release audit](../release/README.md). A failed process startup
+  remains outside the scope of these changes.
 - This result does not explain historical ENOENT observations. Automatic
   recovery would need a reliable way to revalidate pool identity and obtain
   a fresh mapping record.
@@ -105,3 +106,47 @@ acknowledgement, no duplicate delivery and outstanding reference accounting.
 Verify that unrelated routes continue to work and measure the unaffected
 receive path separately. No driver change or transparent retry is included
 in this adoption.
+
+## Waiting before taking
+
+The initial mapping probe called take first. A direct reader can also
+acquire samples inside rmw_wait. At 9ed65eee0, when acquisition threw there,
+acquire_routes rethrew before Reader::fail stored the exception.
+The event descriptor was already drained. The application got an
+error once, then could wait indefinitely if the publisher stays silent.
+
+Build the current candidate and run
+`bash experiments/rmw-agnocast/audit-pilot2/mapping/wait.sh`.
+The runner checks loaded libraries. It reverses the unified change in
+two isolated copies to recreate the original and preserve policies.
+It warms the wait set before restricting descriptors. A limit of zero
+also blocks ppoll, so the probe verifies slots 0–5 are occupied and
+sets the soft limit to six. This leaves room to poll the descriptors
+but none to open the new pool. After the first wait it restores the
+limit and performs an immediate wait and take without another message.
+
+| Direct reader | First wait | Next wait | Take |
+|---|---|---|---|
+| Original | Error | Timeout | OK, empty |
+| [Preserve first wait error](preserve.patch) | Error | Ready | Pool error |
+| [Use the worker policy](unified.patch) | Ready | Ready | Pool error |
+
+The worker path already reports readiness followed by a take error.
+The installed direct path is opt-in via AGNOCAST_RMW_POLL_TOPIC.
+Taking first already stores the failure in both modes. An application
+must retire a failed reader to avoid repeatedly servicing the same
+error. Recovering the failed pool still requires process restart.
+
+The [current wait results](wait-adopted.txt) cover five trials per build for each
+of three cases. The first two use one direct or background reader in the
+wait set. The third adds an already-ready healthy reader alongside the
+direct one. Only the unified variant returned both slots ready in that
+wait. The other two returned a wait-set error. All three preserved the
+healthy payload for a separate take and delivered a subsequent message.
+This tests RMW readiness, not how a particular executor handles a take
+exception.
+
+The pilot now uses the unified variant. It changes the first observable error from
+wait to take for a direct acquisition exception, including allocation
+failures. It keeps wait infrastructure errors on the wait path. No extra
+work is introduced on a successful receive. The alternative remains experimental.

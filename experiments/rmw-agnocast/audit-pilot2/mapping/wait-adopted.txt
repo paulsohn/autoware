@@ -1,0 +1,54 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+WAIT candidate mixed False
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+WAIT candidate mixed True
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+WAIT wait-original mixed False
+PASS direct zero lost error ok
+PASS background zero latched error ok
+PASS direct zero lost error ok
+PASS background zero latched error ok
+PASS direct zero lost error ok
+PASS background zero latched error ok
+PASS direct zero lost error ok
+PASS background zero latched error ok
+PASS direct zero lost error ok
+PASS background zero latched error ok
+WAIT wait-original mixed True
+PASS direct zero lost error ok
+PASS direct zero lost error ok
+PASS direct zero lost error ok
+PASS direct zero lost error ok
+PASS direct zero lost error ok
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+WAIT wait-preserve mixed False
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+PASS direct zero latched error ok
+PASS background zero latched error ok
+WAIT wait-preserve mixed True
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+PASS direct zero latched error ok
+PASS direct zero latched error ok

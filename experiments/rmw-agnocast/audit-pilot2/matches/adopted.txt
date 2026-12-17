@@ -1,0 +1,88 @@
+candidate
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership fixed same publish 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership fixed same return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership fixed handoff publish 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership fixed handoff return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership string same publish 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership string same return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership string handoff publish 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership string handoff return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership cloud same publish 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership cloud same return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership cloud handoff publish 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership cloud handoff return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership shutdown_fixed return_first return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership shutdown_fixed shutdown_first return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership shutdown_cloud return_first return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership shutdown_cloud shutdown_first return 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership reuse before_take release 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/ownership reuse during_take release 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/reader_failure 0
+result FAIL_ALLOC=1 audit-candidate/install/pilot_audit/lib/pilot_audit/reader_failure 0
+result AGNOCAST_RMW_POLL_TOPIC=/failure audit-candidate/install/pilot_audit/lib/pilot_audit/reader_failure 0
+result AGNOCAST_RMW_POLL_TOPIC=/failure FAIL_ALLOC=1 audit-candidate/install/pilot_audit/lib/pilot_audit/reader_failure 0
+result audit-candidate/install/pilot_audit/lib/pilot_audit/scope 0
+100% tests passed, 0 tests failed out of 29
+matches-compare
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+candidate normal before 1 1 after 1 1
+[ERROR] [1797497036.329078175] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497037.371972638] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497038.431387559] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497039.477454491] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497040.532769208] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+original normal before 1 1 after 1 1
+[ERROR] [1797497046.654441744] [Agnocast]: graph update failed: cannot open native graph record
+original limited before 1 0 after 1 1
+[ERROR] [1797497047.707477511] [Agnocast]: graph update failed: cannot open native graph record
+original limited before 1 0 after 1 1
+[ERROR] [1797497048.760485817] [Agnocast]: graph update failed: cannot open native graph record
+original limited before 1 0 after 1 1
+[ERROR] [1797497049.826598407] [Agnocast]: graph update failed: cannot open native graph record
+original limited before 1 0 after 1 1
+[ERROR] [1797497050.892305528] [Agnocast]: graph update failed: cannot open native graph record
+original limited before 1 0 after 1 1
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+once normal before 1 1 after 1 1
+[ERROR] [1797497057.111789911] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797497058.152122836] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797497059.168327594] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797497060.197409069] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797497061.217012670] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+matches-extended
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+candidate normal before 1 1 after 1 1
+[ERROR] [1797497067.728376115] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497071.781344557] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497075.845160113] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497079.900543059] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+[ERROR] [1797497083.962284879] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+candidate limited before 1 1 after 1 1
+creation-run
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS spare=0 replacements=25
+PASS spare=1 replacements=25
+PASS spare=2 replacements=25
+[ERROR] [1797497089.666589564] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+[ERROR] [1797497089.681864745] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+PASS spare=3 replacements=25
+baseline=87 final=87 transient=1

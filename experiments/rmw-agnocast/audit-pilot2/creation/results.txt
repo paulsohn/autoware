@@ -1,0 +1,46 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+spare=0 could not create subscription: create IPC event descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=0 replacements=25
+spare=1 could not create subscription: create IPC event descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=1 replacements=25
+spare=2 could not create subscription: cannot create graph lease, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=2 replacements=25
+[ERROR] [1797495415.523112986] [Agnocast]: graph update failed: cannot open native graph record
+spare=3 could not create subscription: create IPC stop descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+[ERROR] [1797495415.550113816] [Agnocast]: graph update failed: cannot open native graph record
+PASS spare=3 replacements=25
+baseline=87 final=87 transient=1
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+spare=0 could not create subscription: create IPC event descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=0 replacements=25
+spare=1 could not create subscription: create IPC event descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=1 replacements=25
+spare=2 could not create subscription: cannot create graph lease, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=2 replacements=25
+[ERROR] [1797495417.231902747] [Agnocast]: graph update failed: cannot open native graph record
+spare=3 could not create subscription: create IPC stop descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=3 replacements=25
+baseline=87 final=87 transient=1
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+spare=0 could not create subscription: create IPC event descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=0 replacements=25
+spare=1 could not create subscription: create IPC event descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=1 replacements=25
+spare=2 could not create subscription: cannot create graph lease, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+PASS spare=2 replacements=25
+[ERROR] [1797495419.288772738] [Agnocast]: graph update failed: cannot open native graph record
+spare=3 could not create subscription: create IPC stop descriptor: Too many open files, at /repo/src/rmw_agnocast/src/rmw.cpp:290, at /work/candidate/rcl/src/rcl/subscription.c:117
+[ERROR] [1797495419.293627011] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.295493791] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.297315967] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.302968082] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.304892319] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.306840841] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.318309178] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.320207486] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.327788016] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.329701803] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.331621061] [Agnocast]: graph update failed: cannot open native graph record
+[ERROR] [1797495419.335419621] [Agnocast]: graph update failed: cannot open native graph record
+PASS spare=3 replacements=25
+baseline=87 final=87 transient=3

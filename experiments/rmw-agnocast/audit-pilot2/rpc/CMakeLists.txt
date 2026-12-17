@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(rpc_audit)
+find_package(rclcpp REQUIRED)
+find_package(std_srvs REQUIRED)
+add_executable(rpc_probe check.cpp)
+target_link_libraries(rpc_probe PRIVATE rclcpp::rclcpp std_srvs::std_srvs__rosidl_typesupport_cpp)
+install(TARGETS rpc_probe DESTINATION bin)

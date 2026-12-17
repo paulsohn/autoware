@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.18)
+project(release_audit)
+find_package(agnocastlib REQUIRED)
+add_executable(release_probe check.cpp)
+target_link_libraries(release_probe PRIVATE agnocastlib::agnocast ${CMAKE_DL_LIBS})
+install(TARGETS release_probe DESTINATION bin)

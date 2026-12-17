@@ -1,0 +1,10 @@
+--- a/src/rmw_agnocast/src/reader.cpp
++++ b/src/rmw_agnocast/src/reader.cpp
+@@ -168,7 +168,6 @@
+     if (reader.worker_only) return false;
+     return reader.transport.acquire_ready(descriptors, count, !reader.direct);
+   } catch (...) {
+-    if (reader.direct) throw;
+     reader.fail(std::current_exception());
+     return true;
+   }

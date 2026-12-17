@@ -1,0 +1,22 @@
+--- a/src/rmw_agnocast/src/context.cpp
++++ b/src/rmw_agnocast/src/context.cpp
+@@ -457,6 +457,19 @@
+         int n = ppoll(
+           descriptors.data(), descriptors.size(), timeout || already_ready ? &ts : nullptr,
+           nullptr);
++        if (n < 0 && errno == EINVAL && competing) {
++          // A lower descriptor limit can invalidate a cached poll set.
++          // The worker still owns reception. Switch its wakeup target
++          // under the context lock and recheck readiness before sleeping.
++          lock.lock();
++          interest.reset();
++          interest.emplace(*s, subs, local.changed);
++          if (timeout)
++            awake = local.changed.wait_until(lock, end, active);
++          else
++            local.changed.wait(lock, active);
++          break;
++        }
+         if (n < 0 && errno != EINTR) {
+           RMW_SET_ERROR_MSG("native ppoll failed");
+           return RMW_RET_ERROR;

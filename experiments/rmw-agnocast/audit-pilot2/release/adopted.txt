@@ -1,0 +1,40 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS original race sent=250 released=250
+PASS log race sent=250 released=250
+log once pinned=1 stopped=0
+PASS log once released=65
+log persistent pinned=64 stopped=0
+PASS log persistent released=65
+log invalid pinned=64 stopped=0
+PASS log invalid released=65
+PASS retry race sent=250 released=250
+retry once pinned=0 stopped=0
+PASS retry once released=65
+retry persistent pinned=64 stopped=0
+PASS retry persistent released=65
+retry invalid pinned=64 stopped=0
+PASS retry invalid released=65
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS stop race sent=250 released=250
+stop once pinned=0 stopped=0
+PASS stop once released=65
+stop persistent pinned=1 stopped=1
+PASS stop persistent released=65
+stop invalid pinned=1 stopped=1
+PASS stop invalid released=65
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS clean race sent=250 released=250
+100% tests passed, 0 tests failed out of 29
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS installed normal direct=0 cycles=30
+PASS installed normal direct=1 cycles=30
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS stop once direct=0 cycles=30
+PASS stop persistent direct=0 cycles=30
+PASS stop invalid direct=0 cycles=30
+PASS stop once direct=1 cycles=30
+PASS stop persistent direct=1 cycles=30
+PASS stop invalid direct=1 cycles=30
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS clean normal direct=0 cycles=30
+PASS clean normal direct=1 cycles=30

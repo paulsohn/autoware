@@ -11201,3 +11201,115 @@ Native callback and explicit take paths would need a shared failure
 policy before porting isolation. The fork's local design draft is
 .git/pr-drafts/pool-mapping-recovery-design.md.
 Standalone isolation commit 9a7d339.
+
+### 2026-12-17 — Audit reader release, wait ordering and RPC counts
+
+Used 9ed65eee0 and the matched 2.4.1+rmw.1 driver
+(D4B462B6C139F3CCA296C16). Use the existing composition environment and
+free domain 89. Run these from the experiment root, one at a time.
+
+```bash
+audit=experiments/rmw-agnocast/audit-pilot2
+bash "$audit/candidate.sh"
+bash "$audit/release/base.sh"
+bash "$audit/release/run.sh"
+bash "$audit/release/ros.sh"
+bash "$audit/mapping/run.sh"
+bash "$audit/mapping/wait.sh"
+bash "$audit/rpc/run.sh"
+```
+
+[Final release](../rmw-agnocast/audit-pilot2/release/README.md) reclaimed
+250/250 samples during ordinary retirement. Only synthetic failures
+triggered process exit. Logging repeatedly failed releases left 64/64
+samples pinned until removal. Stopping the reader left one in this
+sequential case. Keep that registry experiment separate. No genuine
+transient driver error was established.
+
+[Wait ordering](../rmw-agnocast/audit-pilot2/mapping/README.md#waiting-before-taking)
+exposed a real discrepancy at EMFILE. The existing eight controls take
+first and all passed. The opt-in direct reader rethrows from wait before
+storing its exception. Preserving that first wait error while remembering
+the failure fixes subsequent calls. Using worker semantics also returns
+readiness for a healthy peer in the same wait. Prefer the latter for review.
+The two changes are alternatives and neither includes the release prototype.
+
+[Service checks](../rmw-agnocast/audit-pilot2/rpc/README.md) passed through
+100 server lifetimes and 200 replies. No failed count ioctl was observed.
+No pilot source changes or performance measurements.
+
+Final wait replay completed 45/45 expected outcomes including 10 direct
+controls that reproduced the missing error state. Both isolated variants
+passed 27/27 middleware tests each. The release comparison without
+injection also passed 27/27 and the separate ROS check completed 300
+cycles across the installed and experimental builds.
+
+### 2026-12-17 — Retain reader errors discovered during wait
+
+Apply the unified change from the preceding comparison. Remove the direct
+rethrow from acquire_routes. The wait set remains usable and the reader
+stores its exception for take. The two new direct_wait tests first failed
+with exit 4 against the previous implementation. They cover admission
+and allocation failures, a second wait without a publication, three take
+APIs and a replacement reader. The take-first controls remain in place.
+
+Repeat the previous commands with the current candidate. The mapping
+runner now reconstructs both former alternatives in isolated copies.
+The matched driver passed 29 RMW tests, 23 audit controls, eight mapping
+checks and [45 wait cases](../rmw-agnocast/audit-pilot2/mapping/wait-adopted.txt)
+including ten expected reproductions in the original direct path.
+The separate release policy comparison passed with 300 ROS cycles,
+test_ipc and 29 RMW tests. Both modes now report the injected error on
+take. The service test again delivered all 200 replies. The release
+policy remains experimental. No timing run.
+
+### 2026-12-17 — Separate poll limits from endpoint exhaustion
+
+On the same matched candidate run limit/run.sh and creation/run.sh
+under experiments/rmw-agnocast/audit-pilot2, sequentially. Repeat
+creation/run.sh three times. Both change only child descriptor limits.
+
+[Reusing a wait set](../rmw-agnocast/audit-pilot2/limit/README.md)
+reproduced the Bazel observation in colcon. The fallback removed all
+40 worker-backed wait errors across 20 cycles and passed 29 middleware
+tests. The worker itself still failed on its next poll with the soft
+limit held below the number of routes plus the stop descriptor. Direct
+polling also failed as expected. Defer the partial fallback.
+
+[Creation under EMFILE](../rmw-agnocast/audit-pilot2/creation/README.md)
+left no persistent descriptor growth or stale matches in 300 retries.
+The first immediate descriptor assertion was too strict during concurrent
+graph reads. A bounded settling check and a final count after teardown
+passed. Failed graph reads motivated a separate callback check.
+
+### 2026-12-17 — Match notifications after descriptor pressure
+
+Run matches/compare.sh followed by matches/extended.sh under
+experiments/rmw-agnocast/audit-pilot2 on the same matched stack.
+[Two-process evidence](../rmw-agnocast/audit-pilot2/matches/README.md)
+shows a live subscriber counted after pressure while the publisher's
+match callback remained silent until an unrelated endpoint appeared.
+The watcher had consumed the notification before the record open failed.
+Current and single-retry builds each missed five of five callbacks during
+the 500 ms post-recovery window. Backoff delivered exactly one in five
+of five trials after each of the 200 ms and 2.2 s outages. All 29 tests
+passed with backoff. Keep both patches isolated pending review.
+
+### 2026-12-17 — Adopt graph inventory retries
+
+Apply the previously tested backoff variant in both pilot trees. When
+opening the graph inventory fails with EMFILE or ENFILE, poll again
+after 50 ms and double the interval up to one second. Successful reads
+restore the indefinite wait. The comparison runner reconstructs both
+older policies in a separate build directory.
+
+With the matched 2.4.1+rmw.1 driver (D4B462B6C139F3CCA296C16) and domain
+89 free, run candidate.sh, matches/compare.sh, matches/extended.sh and
+creation/run.sh from experiments/rmw-agnocast/audit-pilot2 in that order.
+The [installed replay](../rmw-agnocast/audit-pilot2/matches/adopted.txt)
+passed 29 middleware tests and 23 audit controls. With EMFILE, all five
+persistent matches at each outage length reached the observer before
+another graph change. Both older policies missed all five short cases.
+All 100 replacement subscriptions delivered, with 87 descriptor slots
+free before and after. No ENFILE or timing test. A transient peer that
+disappears during an outage may still go unseen.

@@ -1,0 +1,6 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+Starting >>> rpc_audit
+Finished <<< rpc_audit [4.57s]
+
+Summary: 1 package finished [4.65s]
+PASS servers=100 temporary_clients=200 replies=200

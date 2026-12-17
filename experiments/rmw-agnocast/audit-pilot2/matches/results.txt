@@ -1,0 +1,53 @@
+200 ms
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+candidate normal before 1 1 after 1 1
+[ERROR] [1797495521.968103479] [Agnocast]: graph update failed: cannot open native graph record
+candidate limited before 1 0 after 1 1
+[ERROR] [1797495522.993049322] [Agnocast]: graph update failed: cannot open native graph record
+candidate limited before 1 0 after 1 1
+[ERROR] [1797495524.020889576] [Agnocast]: graph update failed: cannot open native graph record
+candidate limited before 1 0 after 1 1
+[ERROR] [1797495525.036104541] [Agnocast]: graph update failed: cannot open native graph record
+candidate limited before 1 0 after 1 1
+[ERROR] [1797495526.074241311] [Agnocast]: graph update failed: cannot open native graph record
+candidate limited before 1 0 after 1 1
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+once normal before 1 1 after 1 1
+[ERROR] [1797495617.736939656] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797495618.751768090] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797495619.783170366] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797495620.809914795] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+[ERROR] [1797495621.838204422] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+once limited before 1 0 after 1 1
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+backoff normal before 1 1 after 1 1
+[ERROR] [1797495628.539980026] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495629.570112538] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495630.605399946] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495631.637206448] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495632.664066362] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+100% tests passed, 0 tests failed out of 29
+2200 ms
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+backoff normal before 1 1 after 1 1
+[ERROR] [1797495679.052090328] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495683.079125288] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495687.117065272] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495691.149407432] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
+[ERROR] [1797495695.175218673] [Agnocast]: graph update failed: cannot open native graph record: Too many open files
+backoff limited before 1 1 after 1 1
