@@ -1,5 +1,7 @@
 # Replay the four-stack colcon benchmark
 
+For the functional composition matrix, use the [PointCloud2 preflight](../composition/README.md) before scheduling timing runs.
+
 ## Production qualification
 
 For the publisher-history candidate use the [integrated replay](workload-results/history-19183e3/integrated-6c36e37/README.md).
