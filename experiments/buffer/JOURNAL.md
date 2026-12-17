@@ -11387,3 +11387,37 @@ the service before a stopped client could acquire its reply timed out
 10/10 times, also 10/10 with a 200 ms delay. Waiting for client admission
 worked 10/10 even before application take. Documented the delivery limit
 in both tutorials. No driver changes or latency qualification.
+
+### 2026-12-17 — Disclosure audit of gateway, cleanup, code and manuals
+
+Use the [audit checklist and replay](../rmw-agnocast/audit-pilot2/review/README.md)
+at 14d030186 with standalone 12c9fb3. Run build, discovery, groups, domains,
+routes, exits, size, retry and manual through review/run.sh. The automatic
+gateway recovered with a delivery gap. Public graph counts cleared on
+publisher loss. A native retired publisher counted until registration
+pressure but all 1,024 slots were reusable. Both networks withdrew and
+recreated dynamic routes. A 75,430-byte inventory stopped fixed forwarding
+on the installed gateway. Narrow scoping and isolated inventory withdrawal
+both preserved the fixed route. A second isolated patch expired all 500
+stale retry keys in a deterministic reconciliation test. Hold broad mixed
+discovery for review. No production edits or performance qualification.
+
+### Adopt gateway discovery withdrawal and retry expiry
+
+Run the [audit replay](../rmw-agnocast/audit-pilot2/review/README.md#reproduce)
+with the matched pilot driver. Repeated build, discovery, groups, domains,
+routes, size and retry, then peer.sh. The gateway now sends an empty snapshot
+with the same island identity and generation while the inventory exceeds
+64 KiB. This avoids ambiguous partial matches and keeps fixed routes running.
+Expired route retries are removed during reconciliation. The one-second
+delay remains. CTest now prepends the gateway source directory to preserve
+the sourced Python packages needed by the serializer test.
+
+All three package tests, twelve elections, 240 grouped deliveries and six
+route cycles passed. Both networks and launch modes kept fixed forwarding
+through overflow. A separate Cyclone DDS container saw the same deliberate
+gap in dynamic delivery. No stale retry keys remained after 500 retirements.
+Killing the automatic supervisor separately yielded 223/240 deliveries.
+See [functional evidence](../rmw-agnocast/audit-pilot2/review/adopted.txt).
+The standalone gateway sources match. Timing and physical multi-host
+delivery remain unqualified.

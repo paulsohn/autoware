@@ -1,0 +1,24 @@
+--- a/src/rmw_agnocast_gateway/gateway_discovery.py
++++ b/src/rmw_agnocast_gateway/gateway_discovery.py
+@@ -173,11 +173,19 @@
+             message = IslandSnapshot(host_uuid=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                                      ipc_ns_inode=os.stat("/proc/self/ns/ipc").st_ino,
+                                      generation=time.monotonic_ns())
++            oversized = False
+             def scan():
++                global oversized
+                 message.endpoints = snapshot(node, prefix)
+                 data = serialize_message(message)
+-                if len(data)>MAX_PACKET:
+-                    raise RuntimeError("native discovery snapshot exceeds size limit")
++                too_large = len(data) > MAX_PACKET
++                if too_large != oversized:
++                    print(f"inventory bytes={len(data)} discovery paused={too_large}", flush=True)
++                    oversized = too_large
++                if too_large:
++                    # Withdraw the previous inventory without stopping fixed routes.
++                    message.endpoints = []
++                    data = serialize_message(message)
+                 try:
+                     channel.send(data)
+                 except BlockingIOError:

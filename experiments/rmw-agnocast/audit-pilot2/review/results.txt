@@ -1,0 +1,147 @@
+=== build ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+Starting >>> rmw_agnocast_discovery_msgs
+Finished <<< rmw_agnocast_discovery_msgs [10.6s]
+Starting >>> rmw_agnocast_gateway
+Finished <<< rmw_agnocast_gateway [4.48s]
+
+Summary: 2 packages finished [15.2s]
+Test project /work/disclosure/build/rmw_agnocast_gateway
+    Start 1: export_sender
+1/2 Test #1: export_sender ....................   Passed    0.04 sec
+    Start 2: gateway_config
+2/2 Test #2: gateway_config ...................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.07 sec
+auto first exit a 40 unique ordered samples; owner lifecycle passed
+manual first exit a 40 unique ordered samples; owner lifecycle passed
+crash before=20 delivered=224/240
+crash first exit b 224 unique ordered samples; owner lifecycle passed
+manual-stop both publishers completed; no replacement; delivered=20/240
+=== discovery ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+requested ROS domain 90, but this process is registered with Agnocast in domain 89 twice; no gateway attempt; aligned contexts delivered 10/10
+rmw_cyclonedds_cpp
+0-shared b /race/a/data
+0-exclusive b /race/b/data
+0-mixed b /race/b/data
+1-shared a /race/a/data
+1-exclusive a /race/a/data
+1-mixed a /race/a/data
+rmw_zenoh_cpp
+0-shared b /race/a/data
+0-exclusive a /race/a/data
+0-mixed a /race/a/data
+1-shared a /race/a/data
+1-exclusive b /race/b/data
+1-mixed a /race/a/data
+both live contexts exhausted three replacements after four supervisor kills
+=== groups ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+rmw_cyclonedds_cpp auto 3 routes x 20/20
+rmw_cyclonedds_cpp manual 3 routes x 20/20
+rmw_zenoh_cpp auto 3 routes x 20/20
+rmw_zenoh_cpp manual 3 routes x 20/20
+=== domains ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+89 20/20 isolated data and control
+90 20/20 isolated data and control
+=== routes ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+rmw_cyclonedds_cpp 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] withdrawn
+rmw_cyclonedds_cpp 1 [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] withdrawn
+rmw_cyclonedds_cpp 2 [20, 21, 22, 23, 24, 25, 26, 27, 28, 29] withdrawn
+local ordered=30 matched=0 graph=0
+
+rmw_zenoh_cpp 0 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] withdrawn
+rmw_zenoh_cpp 1 [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] withdrawn
+rmw_zenoh_cpp 2 [20, 21, 22, 23, 24, 25, 26, 27, 28, 29] withdrawn
+local ordered=30 matched=0 graph=0
+
+=== exits2 ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+Starting >>> exit_audit
+Finished <<< exit_audit [1.25s]
+
+Summary: 1 package finished [1.35s]
+reader 1 clean
+reader 2 clean
+reader 3 clean
+reader 4 clean
+reader 5 clean
+reader 6 clean
+reader 7 clean
+reader 8 clean
+reader 9 clean
+reader 10 clean
+reader 11 clean
+reader 12 clean
+reader 13 clean
+reader 14 clean
+reader 15 clean
+reader 16 clean
+reader 17 clean
+reader 18 clean
+reader 19 clean
+reader 20 clean
+held_count=1 released_count=1
+writer 1 clean
+held_count=1 released_count=1
+writer 2 clean
+held_count=1 released_count=1
+writer 3 clean
+held_count=1 released_count=1
+writer 4 clean
+held_count=1 released_count=1
+writer 5 clean
+held_count=1 released_count=1
+writer 6 clean
+held_count=1 released_count=1
+writer 7 clean
+held_count=1 released_count=1
+writer 8 clean
+held_count=1 released_count=1
+writer 9 clean
+held_count=1 released_count=1
+writer 10 clean
+held_count=1 released_count=1
+writer 11 clean
+held_count=1 released_count=1
+writer 12 clean
+held_count=1 released_count=1
+writer 13 clean
+held_count=1 released_count=1
+writer 14 clean
+held_count=1 released_count=1
+writer 15 clean
+held_count=1 released_count=1
+writer 16 clean
+held_count=1 released_count=1
+writer 17 clean
+held_count=1 released_count=1
+writer 18 clean
+held_count=1 released_count=1
+writer 19 clean
+held_count=1 released_count=1
+capacity=1024 remaining=0
+writer 20 clean
+=== size2 ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+installed overflow stopped supervisor and fixed route
+installed [0] [0] []
+withdraw [0, 1, 2] [0, 2] ['inventory bytes=75430 discovery paused=True', 'inventory bytes=230 discovery paused=False']
+narrow [0, 1, 2] [0, 1, 2] []
+=== retry ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+gateway_discovery.py expired retry keys 500 relaunch at 0.5s suppressed, at 1s accepted
+candidate.py expired retry keys 0 relaunch at 0.5s suppressed, at 1s accepted
+=== manual2 ===
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+cyclonedds example directions OK
+zenoh example directions OK
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+diagnostic modes OK
+input_reliability discovery-only accepted invalid setting []
+output_reliability discovery-only accepted invalid setting []

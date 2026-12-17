@@ -1,0 +1,12 @@
+--- a/src/rmw_agnocast_gateway/gateway_discovery.py
++++ b/src/rmw_agnocast_gateway/gateway_discovery.py
+@@ -125,6 +125,9 @@
+         prefix = config.get("discovery_namespace", "/").rstrip("/") + "/"
+         remote.update(endpoint_rows(snapshot(node, prefix)))
+         wanted = wanted_routes(local, remote, config["fixed"])
++        for topic in list(retry):
++            if retry[topic] <= now:
++                del retry[topic]
+         for topic, (spec, proc) in list(active.items()):
+             if proc.poll() is not None or wanted.get(topic)!=spec:
+                 if proc.poll() is None:
