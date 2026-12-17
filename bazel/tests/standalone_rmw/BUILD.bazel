@@ -104,3 +104,20 @@ py_test(
     deps = ["@rclpy", "@std_msgs//:py"],
     tags = ["manual", "no-remote", "no-sandbox", "requires-agnocast-kmod"],
 )
+
+py_test(
+    name = "gateway_frames",
+    srcs = ["gateway_frames.py"],
+    args = [
+        "$(rootpath @rmw_agnocast_gateway//:test/test_gateway_frames.py)",
+        "$(rootpath @rmw_agnocast_gateway//:export_destination)",
+    ],
+    data = [
+        "@rmw_agnocast_gateway//:test/test_gateway_frames.py",
+        "@rmw_agnocast_gateway//:export_destination",
+        "@rmw_agnocast_gateway//:topic_gateway",
+        "//third_party/rmw_implementation:cyclonedds_runtime",
+        "@std_msgs//:ament_package",
+    ],
+    deps = ["@rclpy", "@std_msgs//:py", "@rosidl_runtime_py"],
+)

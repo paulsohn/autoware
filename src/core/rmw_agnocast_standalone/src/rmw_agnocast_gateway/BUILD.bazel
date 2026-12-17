@@ -19,13 +19,13 @@ cc_binary(
 
 py_library(
     name = "route_helpers",
-    srcs = ["export_sender.py", "gateway_config.py"],
+    srcs = ["export_sender.py", "gateway_config.py", "gateway_discovery.py"],
     imports = ["."],
 )
 
 py_binary(
     name = "topic_gateway",
-    srcs = ["gateway.py", "gateway_discovery.py"],
+    srcs = ["gateway.py"],
     data = [":export_destination"],
     main = "gateway.py",
     deps = [
@@ -42,6 +42,16 @@ py_binary(
     srcs = ["test/" + name + ".py"],
     deps = [":route_helpers"],
 ) for name in ["test_export_sender", "test_gateway_config"]]
+
+py_test(
+    name = "test_gateway_discovery",
+    srcs = ["test/test_gateway_discovery.py"],
+    data = ["@rmw_cyclonedds_cpp//:ament_package"],
+    env = {"RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp", "LD_LIBRARY_PATH": "lib"},
+    deps = [":route_helpers", "@rclpy", "@rmw_agnocast_discovery_msgs//:py"],
+)
+
+exports_files(["test/test_gateway_frames.py"])
 
 register_ament_files(
     name = "executable_index",

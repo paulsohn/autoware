@@ -40433,3 +40433,26 @@ median and 0.922× p95, passing both pooled limits and four of six individual
 rounds. Against the previous plugin the median fell 3.2% and p95 fell 18.3%.
 Retain the earlier quiet median miss alongside this pass when evaluating
 repeatability. See the [quiet-only measurements](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-16/README.md#quiet-only-repeat).
+
+## 2026-12-17 — Gateway discovery and frame limits
+
+Standalone `70becca94` adds discovery overflow/recovery, retry expiry and a
+64 MiB destination-frame boundary to the original gateway suite. Expose the
+discovery helper to the original Python test. Serializing a snapshot still
+loads an RMW when the nodes are mocks. Provide the Cyclone runtime and its
+library path. For frames, pass the built C++ worker, indexed String interface
+and the Python receiver to the original socket-pair test. Both receivers must
+publish the exact-limit frame and reject zero-length and over-limit headers.
+
+On x86-64 with the native driver and matched heap hook, run:
+
+```bash
+bazel test --config=runtime --config=linux-x86_64 --strategy=TestRunner=local \
+  --local_test_jobs=1 --nocache_test_results \
+  @rmw_agnocast_gateway//:{test_export_sender,test_gateway_config,test_gateway_discovery} \
+  //bazel/tests/standalone_rmw:{gateway_frames,gateway_routes}
+```
+
+All five targets passed, including native-to-Cyclone export and the reverse
+import. The standalone configuration left the discovery test without a
+loadable middleware until its own runtime environment was supplied.
