@@ -10862,3 +10862,72 @@ The offline review passed 360 rounds and 428,960 deliveries. Churn anonymous
 memory grew 64 KiB from first to final sample over 213,524 cycles. All three
 workers had flat sampled RSS throughout the last three hours. This meets
 the single-host pilot endurance objective for the scoped workload.
+
+### Clean Ubuntu 26.04 pilot.2 installation, 2026-12-17
+
+The remote tags v0.1.0-pilot.2 (standalone 4b3a265835a482e38ac35fdee0fd6aa49c8f7841)
+and rmw-agnocast-v0.1.0-pilot.2 (experiment 6b8afaa741ee3754bfd2e246d40dd1606e6b4582)
+share rmw_agnocast tree 6189136525275e890d98776e45440b6592d5d386. Their
+pilot.1 predecessors remain intact. The installation used a local Git bundle
+of the standalone tag. This checks a fresh checkout without testing anonymous
+access to the fork.
+
+Start with the [Ubuntu 26.04 amd64 cloud image](https://cloud-images.ubuntu.com/releases/26.04/release/)
+published in December 2026, SHA-256 3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0.
+KVM used two vCPUs, 3 GiB RAM, a 24 GiB virtual disk, no guest swap, an
+ordinary sudo user and no host ROS mounts. Ubuntu 26.04.1 booted kernel
+7.0.0-48-generic. Minimum monitored host MemAvailable was 6,672 MiB.
+The guest used the regular Lyrical apt repository, not ros2-testing.
+Bootstrap the guest before following the standalone tutorial.
+
+```bash
+sudo apt update
+sudo apt install --no-install-recommends curl ca-certificates git
+curl -fL -o /tmp/ros2-apt-source.deb https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.3.0/ros2-apt-source_1.3.0.resolute_all.deb
+sudo dpkg -i /tmp/ros2-apt-source.deb
+sudo apt update
+sudo apt install --no-install-recommends ros-lyrical-ros-base ros-lyrical-rmw-cyclonedds-cpp ros-lyrical-ros2bag ros-lyrical-rosbag2-storage-mcap clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-zenoh-cpp ros-lyrical-rosbag2-storage-default-plugins build-essential debhelper dh-dkms dkms "linux-headers-$(uname -r)"
+sudo rosdep init
+```
+
+Use the [updated hook and activation procedure](../rmw-agnocast/TUTORIAL.md#install-the-heap-hook)
+and the standalone checkout's agnocast_kmod directory. The PPA had no Resolute
+distribution. Installed the checksum-verified Noble hook alone, with no
+Jazzy installation. The installed library matched the six-hour test hash.
+The locally built DKMS package had SHA-256
+9bd11de30ac4a8a8d5d5b8563678fde002f77272fb9f0378bd2699948a432501.
+The driver was installed after reboot and needed manual modprobe.
+The running module reported 2.4.1+rmw.1, source D4B462B6C139F3CCA296C16.
+Device access worked as the unprivileged user. This test installed the
+driver before compiling the ROS overlay so the build ran after reboot.
+
+Run steps 1 and 2 from the standalone checkout, restricting rosdep update
+to Lyrical. The serial Clang 21 Release build completed all nine packages.
+Four packages warned about unused CMake variables. The installed RMW hash
+was cf36dfe17aaea244ad2dbf230b8a179c6f8dd05f29a73aa7f4ba366de797174b.
+All five package prefixes resolved in the workspace. The strict diagnostic
+returned error without preload, error with the driver unloaded and ready
+after restoring both prerequisites.
+
+Follow steps 5–7 with domain 87. The listener received sequential strings.
+GetParameters returned false for use_sim_time. Recorded /topic locally
+and /from_robot/topic on an underlay-only Cyclone peer. Both MCAP bags
+contained messages 9 through 31. Reading with rosbag2_py and deserializing
+as std_msgs/msg/String gave identical values in order. Raw CDR differed only
+by trailing zero padding to four-byte alignment on the Cyclone side.
+
+For reverse delivery use the import command from step 7, a native listener
+and a Cyclone publisher in their respective environments.
+
+```bash
+ros2 run examples_rclcpp_minimal_subscriber subscriber_member_function --ros-args -r /topic:=/local/peer_topic
+ros2 topic pub --times 8 -r 3 /from_peer/topic std_msgs/msg/String '{data: pilot_reverse}'
+```
+
+The first CLI attempt omitted the space after the YAML key. Quoting the
+mapping above fixed the field error and the listener received pilot_reverse.
+Step 9 worked on Cyclone with the same binaries before and after purging
+both packages. The device, loaded module, hook and DKMS entry were absent
+and modinfo could no longer find agnocast. The guest was powered off.
+This was a functional test on one VM. Physical networking, automatic module
+loading, Secure Boot enrollment and performance remain outside this check.
