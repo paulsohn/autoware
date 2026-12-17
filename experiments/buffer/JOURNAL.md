@@ -11313,3 +11313,77 @@ another graph change. Both older policies missed all five short cases.
 All 100 replacement subscriptions delivered, with 87 descriptor slots
 free before and after. No ENFILE or timing test. A transient peer that
 disappears during an outage may still go unseen.
+
+### 2026-12-17 — Final owner on the subscription notification thread
+
+With cafc8fa59, the matched driver D4B462B6C139F3CCA296C16 and the
+candidate overlay, use domain 89 and run retire/run.sh candidate,
+retire/build.sh and retire/run.sh self-retire under
+experiments/rmw-agnocast/audit-pilot2. The [probe and results](../rmw-agnocast/audit-pilot2/retire/README.md)
+separate executor callbacks from low-level notifications. The initial
+EventsCBG startup check used the nonvirtual base is_spinning accessor,
+which reads a different flag. Using callback completion as the barrier
+allowed all three ordinary executors to complete 120 removals per build.
+
+The notification thread releasing the final subscription owner attempted
+to join itself. Both initial modes reproduced the uncaught system error
+through rcl, rclcpp and a queued burst. Holding an external handle
+prevented it. Explicit clear during node removal passed 40 trials plus
+two shutdown controls per build. A held sample kept its reader matched
+and background reception continued at bounded queue depth until release.
+The isolated deferred deletion patch passed 120 last-owner trials and
+29 RMW tests. Keep it parked because detached cleanup has no context
+teardown barrier. No package edits or timing results.
+
+### 2026-12-17 — Join self-retiring readers at context finalization
+
+Use the same matched stack and the [joinable worker replay](../rmw-agnocast/audit-pilot2/retire/README.md#joining-workers-before-context-finalization)
+under audit-pilot2/retire. Run join.sh, run.sh retire-join, slot.sh,
+run.sh retire-slot and group.sh after building the two earlier controls.
+Both variants passed 29 RMW tests, 120 last-owner trials and 320 grouped
+releases. In 40 trials per variant, context finalization waited while the
+first notification was blocked and another reader retired independently.
+The detached version returned early in all 40. The lazy cleanup thread
+missed the loss-only notification path, leaving a match behind. The
+handoff variant passed 20 loss-only trials without another thread.
+It holds one joinable handle until another retirement or finalization.
+Keep this candidate isolated for review. Explicit RMW finalization on
+the retiring worker was rejected and recovered on external retry.
+High-level context ownership and unloading still need separate checks.
+No package changes or timing measurements.
+
+### 2026-12-17 — Verify final context ownership through client libraries
+
+Repeat the [final-owner replay](../rmw-agnocast/audit-pilot2/retire/README.md#final-context-owner-in-the-notification)
+on cafc8fa59 with the matched pilot stack and domain 89. The earlier
+handoff lost 40/40 inline contexts across rcl and rclcpp. All 40 external
+controls released them. The C handle had already been cleared on failure,
+so retry could no longer reach the middleware. The isolated final.patch
+lets the last retiring worker delete private state and hands its thread
+to a process slot. All 80 trials released their caches with zero descriptor
+growth. All 29 package tests, grouped retirement, loss, barrier and callback
+controls passed. Separate loader probes confirmed process-lifetime library
+retention on inline finalization and ordinary unloading otherwise.
+Keep the patch isolated for review of this tradeoff and exit ordering.
+No timing runs or package edits.
+
+### 2026-12-17 — Adopt joinable reader cleanup and isolate final RPC delivery
+
+Applied final.patch and the two retirement tests to both pilot packages.
+Compared package trees with diff -qr. Rebuilt the experiment RMW with
+colcon Release, BUILD_TESTING=ON and the existing candidate underlay in
+the guarded composition container. Used the pilot driver 2.4.1+rmw.1,
+D4B462B6C139F3CCA296C16 with deferred history. Ran ctest in
+candidate/build/rmw_agnocast with -j1 -R retirement --repeat until-fail:15
+then the full suite with -j1 --output-on-failure. All 31 passed after
+moving callback state out of the destroyed subscription in the new test.
+The standalone sources were identical and were not built separately.
+
+Follow the [adoption and service replay](../rmw-agnocast/audit-pilot2/retire/README.md#adopted-reader-cleanup-and-service-delivery).
+All 80 context releases, 320 grouped releases, 20 loss notifications
+and both loader cases passed. Service and client notifications retired
+their own endpoints across 100 exchanges with confirmed receipt. Removing
+the service before a stopped client could acquire its reply timed out
+10/10 times, also 10/10 with a 200 ms delay. Waiting for client admission
+worked 10/10 even before application take. Documented the delivery limit
+in both tutorials. No driver changes or latency qualification.

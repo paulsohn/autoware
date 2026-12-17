@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(context_audit)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(context_check check.cpp)
+target_link_libraries(context_check PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+install(TARGETS context_check DESTINATION bin)
+target_include_directories(context_check PRIVATE "$ENV{READER_SOURCE}/src")

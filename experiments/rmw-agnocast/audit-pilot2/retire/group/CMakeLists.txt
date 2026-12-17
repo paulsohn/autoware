@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(group_audit)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+add_executable(group_check check.cpp)
+target_link_libraries(group_check PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+install(TARGETS group_check DESTINATION bin)

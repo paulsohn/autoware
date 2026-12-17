@@ -1,0 +1,107 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+100% tests passed, 0 tests failed out of 2
+100% tests passed, 0 tests failed out of 31
+candidate self_fini=ok last_peer=ok
+candidate direct=0 trials=20 blocked=20 peer_completed=20
+PASS candidate single direct=0 iterations=20 admitted=0
+PASS candidate multi direct=0 iterations=20 admitted=0
+PASS candidate events direct=0 iterations=20 admitted=0
+PASS candidate retain direct=0 iterations=20 admitted=5120
+PASS candidate clear direct=0 iterations=20 admitted=0
+PASS candidate shutdown direct=0 iterations=1 admitted=0
+PASS candidate pin direct=0 iterations=20 admitted=0
+PASS candidate raw direct=0 iterations=20 admitted=0
+PASS candidate last direct=0 iterations=20 admitted=0
+PASS candidate batch direct=0 iterations=20 admitted=0
+candidate self_fini=ok last_peer=ok
+candidate direct=1 trials=20 blocked=20 peer_completed=20
+PASS candidate single direct=1 iterations=20 admitted=0
+PASS candidate multi direct=1 iterations=20 admitted=0
+PASS candidate events direct=1 iterations=20 admitted=0
+PASS candidate retain direct=1 iterations=20 admitted=0
+PASS candidate clear direct=1 iterations=20 admitted=0
+PASS candidate shutdown direct=1 iterations=1 admitted=0
+PASS candidate pin direct=1 iterations=20 admitted=0
+PASS candidate raw direct=1 iterations=20 admitted=0
+PASS candidate last direct=1 iterations=20 admitted=0
+PASS candidate batch direct=1 iterations=20 admitted=0
+candidate rcl external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rcl inline direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp inline direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rcl external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rcl inline direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+candidate rclcpp inline direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+PASS candidate group contexts=20 readers=320
+PASS candidate loss contexts=20 readers=20
+empty resident=0
+external resident=0 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+PASS inline_ack warmup=1 requests=100 replies=100 stable_tasks_and_fds=1
+inline_ack exit=0
+PASS external_ack warmup=1 requests=100 replies=100 stable_tasks_and_fds=1
+external_ack exit=0
+inline_now missing response trial=0
+inline_now exit=4
+PASS external_now warmup=1 requests=100 replies=100 stable_tasks_and_fds=1
+external_now exit=0
+retained 0 client 0 notified True
+retained 1 client 0 notified True
+retained 2 client 0 notified True
+retained 3 client 0 notified True
+retained 4 client 0 notified True
+retained 5 client 0 notified True
+retained 6 client 0 notified True
+retained 7 client 0 notified True
+retained 8 client 0 notified True
+retained 9 client 0 notified True
+admitted 0 client 0 notified True
+admitted 1 client 0 notified True
+admitted 2 client 0 notified True
+admitted 3 client 0 notified True
+admitted 4 client 0 notified True
+admitted 5 client 0 notified True
+admitted 6 client 0 notified True
+admitted 7 client 0 notified True
+admitted 8 client 0 notified True
+admitted 9 client 0 notified True
+removed 0 client 4 notified False
+removed 1 client 4 notified False
+removed 2 client 4 notified False
+removed 3 client 4 notified False
+removed 4 client 4 notified False
+removed 5 client 4 notified False
+removed 6 client 4 notified False
+removed 7 client 4 notified False
+removed 8 client 4 notified False
+removed 9 client 4 notified False
+delayed 0 client 4 notified False
+delayed 1 client 4 notified False
+delayed 2 client 4 notified False
+delayed 3 client 4 notified False
+delayed 4 client 4 notified False
+delayed 5 client 4 notified False
+delayed 6 client 4 notified False
+delayed 7 client 4 notified False
+delayed 8 client 4 notified False
+delayed 9 client 4 notified False

@@ -1,0 +1,86 @@
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS candidate single direct=0 iterations=20 admitted=0
+exit worker single 0
+PASS candidate multi direct=0 iterations=20 admitted=0
+exit worker multi 0
+PASS candidate events direct=0 iterations=20 admitted=0
+exit worker events 0
+PASS candidate retain direct=0 iterations=20 admitted=5120
+exit worker retain 0
+PASS candidate clear direct=0 iterations=20 admitted=0
+exit worker clear 0
+PASS candidate shutdown direct=0 iterations=1 admitted=0
+exit worker shutdown 0
+PASS candidate pin direct=0 iterations=20 admitted=0
+exit worker pin 0
+Resource deadlock avoided
+exit worker raw 86
+Resource deadlock avoided
+exit worker last 86
+Resource deadlock avoided
+exit worker batch 86
+PASS candidate single direct=1 iterations=20 admitted=0
+exit direct single 0
+PASS candidate multi direct=1 iterations=20 admitted=0
+exit direct multi 0
+PASS candidate events direct=1 iterations=20 admitted=0
+exit direct events 0
+PASS candidate retain direct=1 iterations=20 admitted=0
+exit direct retain 0
+PASS candidate clear direct=1 iterations=20 admitted=0
+exit direct clear 0
+PASS candidate shutdown direct=1 iterations=1 admitted=0
+exit direct shutdown 0
+PASS candidate pin direct=1 iterations=20 admitted=0
+exit direct pin 0
+Resource deadlock avoided
+exit direct raw 86
+Resource deadlock avoided
+exit direct last 86
+Resource deadlock avoided
+exit direct batch 86
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+PASS self-retire single direct=0 iterations=20 admitted=0
+exit worker single 0
+PASS self-retire multi direct=0 iterations=20 admitted=0
+exit worker multi 0
+PASS self-retire events direct=0 iterations=20 admitted=0
+exit worker events 0
+PASS self-retire retain direct=0 iterations=20 admitted=5120
+exit worker retain 0
+PASS self-retire clear direct=0 iterations=20 admitted=0
+exit worker clear 0
+PASS self-retire shutdown direct=0 iterations=1 admitted=0
+exit worker shutdown 0
+PASS self-retire pin direct=0 iterations=20 admitted=0
+exit worker pin 0
+PASS self-retire raw direct=0 iterations=20 admitted=0
+exit worker raw 0
+PASS self-retire last direct=0 iterations=20 admitted=0
+exit worker last 0
+PASS self-retire batch direct=0 iterations=20 admitted=0
+exit worker batch 0
+PASS self-retire single direct=1 iterations=20 admitted=0
+exit direct single 0
+PASS self-retire multi direct=1 iterations=20 admitted=0
+exit direct multi 0
+PASS self-retire events direct=1 iterations=20 admitted=0
+exit direct events 0
+PASS self-retire retain direct=1 iterations=20 admitted=0
+exit direct retain 0
+PASS self-retire clear direct=1 iterations=20 admitted=0
+exit direct clear 0
+PASS self-retire shutdown direct=1 iterations=1 admitted=0
+exit direct shutdown 0
+PASS self-retire pin direct=1 iterations=20 admitted=0
+exit direct pin 0
+PASS self-retire raw direct=1 iterations=20 admitted=0
+exit direct raw 0
+PASS self-retire last direct=1 iterations=20 admitted=0
+exit direct last 0
+PASS self-retire batch direct=1 iterations=20 admitted=0
+exit direct batch 0
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+{"driver":"2.4.1+rmw.1","srcversion":"D4B462B6C139F3CCA296C16","protocol":"2.4.1","device":true,"hook_registered":true,"rmw_selected":true,"deferred_history":true,"errno":0,"status":"ready"}
+100% tests passed, 0 tests failed out of 29

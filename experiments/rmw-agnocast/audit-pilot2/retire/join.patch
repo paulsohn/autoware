@@ -1,0 +1,216 @@
+--- a/src/rmw_agnocast/src/context.cpp
++++ b/src/rmw_agnocast/src/context.cpp
+@@ -174,6 +174,10 @@
+   if (auto ret = check_initialized_handle(ctx); ret != RMW_RET_OK) return ret;
+   auto s = state(ctx);
+   if (!s || !s->stopped) return RMW_RET_INVALID_ARGUMENT;
++  if (!s->cleanup.finish()) {
++    RMW_SET_ERROR_MSG("cannot finalize context from its retiring reader");
++    return RMW_RET_ERROR;
++  }
+   delete s;
+   auto ret = rmw_init_options_fini(&ctx->options);
+   *ctx = {};
+--- a/src/rmw_agnocast/src/endpoints.hpp
++++ b/src/rmw_agnocast/src/endpoints.hpp
+@@ -199,6 +199,7 @@
+ struct Reader : Endpoint
+ {
+   Context * context;
++  Reader * next_cleanup{};
+   rmw_subscription_t handle{};
+   bool borrow_buffers{};
+   uint64_t sequence{};
+--- a/src/rmw_agnocast/src/rmw.cpp
++++ b/src/rmw_agnocast/src/rmw.cpp
+@@ -312,6 +312,9 @@
+     RMW_SET_ERROR_MSG("node does not own this endpoint");
+     return RMW_RET_INVALID_ARGUMENT;
+   }
++  if constexpr (std::is_same_v<Native, Reader>) {
++    if (endpoint->transport.retire_from_worker()) return RMW_RET_OK;
++  }
+   delete endpoint;
+   return RMW_RET_OK;
+ }
+@@ -871,6 +874,16 @@
+   if (!sub || sub->implementation_identifier != rmw_agnocast::id) return RMW_RET_INVALID_ARGUMENT;
+   auto & r = *static_cast<Reader *>(sub->data);
+   std::lock_guard lock(r.callback_mutex);
++  if (callback) {
++    try {
++      r.context->cleanup.start();
++    } catch (const std::bad_alloc &) {
++      return RMW_RET_BAD_ALLOC;
++    } catch (const std::exception & e) {
++      RMW_SET_ERROR_MSG(e.what());
++      return RMW_RET_ERROR;
++    }
++  }
+   if (callback && r.direct) {
+     // An event executor needs delivery even when nobody calls rmw_wait. Keep the worker
+     // after unregistering so we never have to join it from inside its own callback.
+--- a/src/rmw_agnocast/src/rmw_agnocast.hpp
++++ b/src/rmw_agnocast/src/rmw_agnocast.hpp
+@@ -49,8 +49,26 @@
+   return true;
+ }
+ struct GraphCache;
++namespace endpoints { struct Reader; }
++
++/// Finalize subscriptions released by their own notification workers.
++struct ReaderCleanup
++{
++  std::mutex mutex;
++  std::condition_variable changed;
++  endpoints::Reader * ready{};
++  unsigned outstanding{};
++  bool closing{};
++  std::thread joiner;
++
++  void start();
++  void begin();
++  void submit(endpoints::Reader & reader);
++  bool finish();
++};
+ struct Context
+ {
++  ReaderCleanup cleanup;
+   bool deferred_history{};
+   std::shared_ptr<GraphCache> graph_cache;
+   std::mutex mutex;
+--- a/src/rmw_agnocast/src/transport.cpp
++++ b/src/rmw_agnocast/src/transport.cpp
+@@ -7,6 +7,63 @@
+
+ #include <system_error>
+ #include <thread>
++
++namespace rmw_agnocast
++{
++namespace
++{
++thread_local ReaderCleanup * retiring_on_this_thread = nullptr;
++}
++
++// Start before installing a callback. No thread creation or allocation at teardown.
++void ReaderCleanup::start()
++{
++  std::lock_guard lock(mutex);
++  if (joiner.joinable()) return;
++  joiner = std::thread([this] {
++    std::unique_lock lock(mutex);
++    for (;;) {
++      changed.wait(lock, [this] { return ready || (closing && !outstanding); });
++      if (!ready) return;
++      auto reader = ready;
++      ready = reader->next_cleanup;
++      lock.unlock();
++      reader->transport.stop();
++      delete reader;
++      lock.lock();
++      --outstanding;
++    }
++  });
++}
++
++void ReaderCleanup::begin()
++{
++  std::lock_guard lock(mutex);
++  retiring_on_this_thread = this;
++  ++outstanding;
++}
++
++// Queue only workers leaving run(). A blocked callback cannot delay other readers.
++void ReaderCleanup::submit(endpoints::Reader & reader)
++{
++  std::lock_guard lock(mutex);
++  reader.next_cleanup = ready;
++  ready = &reader;
++  changed.notify_one();
++}
++
++bool ReaderCleanup::finish()
++{
++  if (retiring_on_this_thread == this) return false;
++  {
++    std::lock_guard lock(mutex);
++    closing = true;
++    changed.notify_one();
++  }
++  if (joiner.joinable()) joiner.join();
++  return true;
++}
++}  // namespace rmw_agnocast
+
+ namespace rmw_agnocast::endpoints
+ {
+@@ -28,6 +85,8 @@
+   std::mutex acquire_mutex;
+   int stop_fd = -1;
+   std::thread thread;
++  // Only the worker can request retirement, while it owns admission.
++  bool retiring = false;
+ };
+
+ TransportReader::TransportReader(Reader & reader)
+@@ -49,11 +108,22 @@
+   if (worker_->stop_fd < 0)
+     throw std::system_error(errno, std::generic_category(), "create IPC stop descriptor");
+   try {
+-    worker_->thread = std::thread(&TransportReader::run, this);
++    worker_->thread = std::thread([this] {
++      run();
++      if (worker_->retiring) reader_.context->cleanup.submit(reader_);
++    });
+   } catch (...) {
+     close(worker_->stop_fd);
+     throw;
+   }
++}
++
++bool TransportReader::retire_from_worker()
++{
++  if (worker_->thread.get_id() != std::this_thread::get_id()) return false;
++  reader_.context->cleanup.begin();
++  worker_->retiring = true;
++  return true;
+ }
+
+ void TransportReader::run() try {
+@@ -68,9 +138,10 @@
+     // Check shutdown first, even when a busy route is continuously readable.
+     if (descriptors.back().revents) return;
+     acquire_ready(descriptors.data(), descriptors.size() - 1);
++    if (worker_->retiring) return;
+   }
+ } catch (...) {
+-  reader_.fail(std::current_exception());
++  if (!worker_->retiring) reader_.fail(std::current_exception());
+ }
+
+ void TransportReader::stop()
+@@ -114,7 +185,11 @@
+   const auto & routes = registrations_->routes;
+   for (size_t i = 0; i < routes.size(); ++i) {
+     if (!descriptors || (descriptors[i].revents & POLLIN))
+-      routes[i]->receive([this](Loan sample) { reader_.admit(std::move(sample)); });
++      routes[i]->receive([this](Loan sample) {
++        // Release the rest of an already granted batch without calling the retired reader.
++        if (!worker_->retiring) reader_.admit(std::move(sample));
++      });
++    if (worker_->retiring) break;
+   }
+   return true;
+ }
+--- a/src/rmw_agnocast/src/transport.hpp
++++ b/src/rmw_agnocast/src/transport.hpp
+@@ -41,6 +41,8 @@
+   void start();
+   /// Join the worker before the reader's queue and callbacks are destroyed.
+   void stop();
++  /// Defer destruction until the notification and receive frames have unwound.
++  bool retire_from_worker();
+   /// Return the registrations and loan needed by a Buffer view that can outlive its reader.
+   std::shared_ptr<ViewOwner> retain(const Loan & sample) const;
+   /// Sum native publisher counts for internal RPC routes.

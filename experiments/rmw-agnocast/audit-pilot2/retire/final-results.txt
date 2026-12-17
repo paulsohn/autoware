@@ -1,0 +1,65 @@
+retire-slot rcl external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-slot rcl inline direct=0 trials=10 live_caches=10 fd_delta=0 rcl_errors=10
+retire-slot rclcpp external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-slot rclcpp inline direct=0 trials=10 live_caches=10 fd_delta=10 rcl_errors=0
+retire-slot rcl external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-slot rcl inline direct=1 trials=10 live_caches=10 fd_delta=0 rcl_errors=10
+retire-slot rclcpp external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-slot rclcpp inline direct=1 trials=10 live_caches=10 fd_delta=10 rcl_errors=0
+retire-final rcl external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rcl inline direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rclcpp external direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rclcpp inline direct=0 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rcl external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rcl inline direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rclcpp external direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+retire-final rclcpp inline direct=1 trials=10 live_caches=0 fd_delta=0 rcl_errors=0
+100% tests passed, 0 tests failed out of 29
+retire-final self_fini=ok last_peer=ok
+retire-final direct=0 trials=20 blocked=20 peer_completed=20
+PASS retire-final single direct=0 iterations=20 admitted=0
+PASS retire-final multi direct=0 iterations=20 admitted=0
+PASS retire-final events direct=0 iterations=20 admitted=0
+PASS retire-final retain direct=0 iterations=20 admitted=5120
+PASS retire-final clear direct=0 iterations=20 admitted=0
+PASS retire-final shutdown direct=0 iterations=1 admitted=0
+PASS retire-final pin direct=0 iterations=20 admitted=0
+PASS retire-final raw direct=0 iterations=20 admitted=0
+PASS retire-final last direct=0 iterations=20 admitted=0
+PASS retire-final batch direct=0 iterations=20 admitted=0
+retire-final self_fini=ok last_peer=ok
+retire-final direct=1 trials=20 blocked=20 peer_completed=20
+PASS retire-final single direct=1 iterations=20 admitted=0
+PASS retire-final multi direct=1 iterations=20 admitted=0
+PASS retire-final events direct=1 iterations=20 admitted=0
+PASS retire-final retain direct=1 iterations=20 admitted=0
+PASS retire-final clear direct=1 iterations=20 admitted=0
+PASS retire-final shutdown direct=1 iterations=1 admitted=0
+PASS retire-final pin direct=1 iterations=20 admitted=0
+PASS retire-final raw direct=1 iterations=20 admitted=0
+PASS retire-final last direct=1 iterations=20 admitted=0
+PASS retire-final batch direct=1 iterations=20 admitted=0
+PASS retire-final group contexts=20 readers=320
+PASS retire-final loss contexts=20 readers=20
+empty resident=0
+external resident=0 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+inline resident=1 tasks_restored=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
+exit callback_returned=1
