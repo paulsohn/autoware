@@ -1,0 +1,5 @@
+case,arm,run,reason
+coarse,cyclone,1,AssertionError: edge-received.csv
+coarse,cyclone,2,AssertionError: edge-received.csv
+coarse,cyclone,3,AssertionError: edge-received.csv
+fine,cyclone,2,"AssertionError: (1797525668530860689, 'unexpected point payload')"

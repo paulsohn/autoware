@@ -1,0 +1,23 @@
+trial,status,frames,peak_bytes,sync_input
+cpp-coarse-1,pass,285,1009344512,views=855 copies=0
+cpp-coarse-2,pass,285,1037582336,views=855 copies=0
+cpp-coarse-cpu1,pass,285,1089146880,views=0 copies=855
+cpp-coarse-cpu2,pass,285,1097117696,views=0 copies=855
+cpp-fine-1,pass,285,1950257152,views=855 copies=0
+cpp-fine-2,pass,285,1113243648,views=855 copies=0
+cpp-fine-cpu1,pass,285,1268498432,views=0 copies=855
+cpp-fine-cpu2,pass,285,1063940096,views=0 copies=855
+cyclone-coarse-1,AssertionError: edge-received.csv,281,984129536,
+cyclone-coarse-2,AssertionError: edge-received.csv,284,1032396800,
+cyclone-coarse-3,AssertionError: edge-received.csv,284,1015455744,
+cyclone-fine-1,pass,285,1009688576,
+cyclone-fine-2,"AssertionError: (1797525668530860689, 'unexpected point payload')",285,1106362368,
+cyclone-fine-3,pass,285,1050439680,
+native-coarse-1,pass,285,1052774400,views=855 copies=0
+native-coarse-2,pass,285,1092603904,views=855 copies=0
+native-fine-1,pass,285,1062518784,views=855 copies=0
+native-fine-2,pass,285,1257574400,views=855 copies=0
+zenoh-coarse-1,pass,285,1095049216,
+zenoh-coarse-2,pass,285,1095008256,
+zenoh-fine-1,pass,285,1098338304,
+zenoh-fine-2,pass,285,1323823104,

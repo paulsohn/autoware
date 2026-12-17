@@ -1,0 +1,5 @@
+log,observations,min_available_mib,suspend_seconds
+dec/host,266,14913,0.0
+dec/extended-host,262,14675,0.0
+dec/late-host,537,14425,3e-05
+dec18/host,1921,14144,3e-05

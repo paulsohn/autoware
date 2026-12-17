@@ -1,0 +1,7 @@
+tag,mode,raw,sent,crop,first,shutdown_ms
+churn-candidate-1,standalone,78,78,59,0,15.3
+churn-candidate-2,standalone,78,78,59,0,15.3
+churn-cyclone-1,cyclone,78,78,59,0,263.7
+churn-cyclone-2,cyclone,78,78,59,0,263.8
+churn-zenoh-1,zenoh,78,78,59,0,31.5
+churn-zenoh-2,zenoh,78,78,59,0,31.4

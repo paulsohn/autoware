@@ -1,0 +1,24 @@
+set -eo pipefail
+q=experiments/rmw-agnocast/qualification-dec
+o=build/composition/dec
+for round in "$@"; do
+ frames=110
+ if [[ $round == 0 ]]; then frames=6; fi
+ arms=(native agnocast view loan cyclone zenoh)
+ for hz in 10 50; do
+ for j in {0..5}; do
+ arm=${arms[$(((j+round)%6))]}
+ args=(); stack=$arm
+ case $arm in
+ native) cases="separate ipc";;
+ loan) stack=agnocast; args=(--view --loan); cases=separate;;
+ view) stack=agnocast; args=(--view); cases=separate;;
+ *) cases="separate ipc";;
+ esac
+ tag=c-$hz-$round-$arm
+ echo "$(date -Iseconds) $tag"
+ bash "$q/compose.sh" "$stack" "$tag" "$((1000/hz))" --frames "$frames" "${args[@]}" --cases $cases >"$o/$tag.log" 2>&1 || { tail -9 "$o/$tag.log"; echo "$tag" >>"$o/failed"; }
+ done
+ if [[ $round == 0 ]]; then break; fi
+ done
+done

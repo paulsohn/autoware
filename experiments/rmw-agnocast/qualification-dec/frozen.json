@@ -1,0 +1,8 @@
+{
+  "/work/candidate/install/rcl/lib/librcl.so": "0b7c7a9265228b7968762d876f039b38ffc21d991fbde110f0f817cd04be4993",
+  "/work/candidate/install/rclcpp/lib/librclcpp.so": "7b55f0d334a475c91eaeb2116ac58d1046a0039a952478b8b3b013bf0bbadf83",
+  "/work/candidate/install/agnocastlib/lib/libagnocast.so": "197e43032a47db0a786039bef48bb80f518fdcf1fd52c2a522fffe49ef8ff060",
+  "/work/candidate/install/rmw_agnocast/lib/librmw_agnocast.so": "40482c253941a0ed844b1145a9dea30b53cbe843045d6eb2671fe75e711988e8",
+  "/hook/libagnocast_heaphook.so": "cedeec37b527823fa1340e5b5ad3250562d2382ad37cbb1b367077471a502634",
+  "/sys/module/agnocast/notes/.note.gnu.build-id": "7d5a572169e5e7d15f43dcce6d4c40781d947c105426c32d488575dba5dab478"
+}

@@ -11519,3 +11519,14 @@ with the commands and selected original logs. The grace period failed for
 a longer pause and after process exit. Keep application coordination for
 one-shot replies. No change to the runtime. Verified patch applicability,
 script syntax and log coverage during archival. No new runtime replay.
+
+### 2026-12-18 — Quiet laptop qualification after the pilot audit
+
+Ran the [integrated comparison](../rmw-agnocast/qualification-dec/README.md)
+with the pilot driver and checked userspace mappings. The report records
+revisions, replay commands, fixture corrections and delivery denominators.
+Of 652 workload runs, 648 passed their checks. Four Cyclone road controls
+failed, including all three coarse trials. Preserve those failures. The
+pilot remained near native in three-LiDAR and tracker workloads, with
+clear exceptions for Path, Image and some crop or copy measurements.
+No implementation promotion, driver change or physical network claim.
