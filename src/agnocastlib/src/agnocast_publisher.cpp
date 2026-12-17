@@ -4,6 +4,7 @@
 #define TRACEPOINT_DEFINE
 #include "agnocast/agnocast_tracepoint_call.h"
 
+#include <cerrno>
 #include <system_error>
 
 namespace agnocast
@@ -56,8 +57,22 @@ TypeErasedPublisher::TypeErasedPublisher(
   id_ = args.ret_id;
 }
 
+bool TypeErasedPublisher::remove_publisher_batch(ioctl_remove_publisher_and_release_args & batch)
+{
+  batch.publisher.topic_name = {topic_name_.c_str(), topic_name_.size()};
+  batch.publisher.publisher_id = id_;
+  while (ioctl(agnocast_fd, AGNOCAST_REMOVE_PUBLISHER_AND_RELEASE_CMD, &batch) < 0) {
+    if (errno == EINTR) continue;
+    // Older drivers only support unregistering in the destructor.
+    return false;
+  }
+  if (!batch.ret_more && !batch.ret_pending) id_ = -1;
+  return true;
+}
+
 TypeErasedPublisher::~TypeErasedPublisher()
 {
+  if (id_ < 0) return;
   ioctl_remove_publisher_args args{};
   args.topic_name = {topic_name_.c_str(), topic_name_.size()};
   args.publisher_id = id_;
@@ -74,9 +89,11 @@ ioctl_publish_msg_args TypeErasedPublisher::publish_core(uint64_t msg_virtual_ad
   publish_msg_args.msg_virtual_address = msg_virtual_address;
 
   if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD, &publish_msg_args) < 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_PUBLISH_MSG_CMD failed: %s", strerror(errno));
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
+    const int error = errno;
+    // Only ENOMEM is handled as a known rejection. The result copy can fail
+    // after delivery, so other errors must not free or resubmit the payload.
+    if (error == ENOMEM) throw PublishRejected{};
+    throw std::system_error(error, std::generic_category(), "IPC publication outcome unknown");
   }
 
   tracepoint(agnocast, agnocast_publish, this, publish_msg_args.ret_entry_id);

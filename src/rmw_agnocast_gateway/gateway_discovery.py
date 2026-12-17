@@ -8,6 +8,8 @@ import subprocess
 import sys
 import time
 
+from gateway_config import Route
+
 CONTROL = "/_rmw_agnocast/discovery_v2"
 INTERVAL = .5
 LEASE = 3.
@@ -81,6 +83,41 @@ def wanted_routes(local, remote, fixed):
     return {topic: next(iter(options)) for topic, options in candidates.items() if len(options)==1}
 
 
+def native_loop(node, channel, config, ready):
+    import rclpy
+    from rclpy.serialization import serialize_message
+    from rmw_agnocast_discovery_msgs.msg import IslandSnapshot
+
+    prefix = config.get("discovery_namespace", "/").rstrip("/") + "/"
+    message = IslandSnapshot(
+        host_uuid=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+        ipc_ns_inode=os.stat("/proc/self/ns/ipc").st_ino,
+        generation=time.monotonic_ns())
+    empty = serialize_message(message)
+    paused = False
+
+    def scan():
+        nonlocal paused
+        message.endpoints = snapshot(node, prefix)
+        data = serialize_message(message)
+        oversized = len(data) > MAX_PACKET
+        if oversized != paused:
+            paused = oversized
+            state = "paused" if paused else "resumed"
+            print(f"Dynamic discovery {state} (inventory {len(data)} bytes, limit {MAX_PACKET})",
+                  file=sys.stderr, flush=True)
+        # Withdraw the whole inventory until it fits. A partial list could hide
+        # a conflicting type or direction. Fixed routes run independently.
+        try:
+            channel.send(empty if paused else data)
+        except BlockingIOError:
+            pass  # The next scan sends a complete snapshot again.
+
+    node.create_timer(INTERVAL, scan)
+    os.write(ready, b"1")
+    rclpy.spin(node)
+
+
 def network_loop(node, channel, config, gateway, ready):
     import rclpy
     from rclpy.serialization import deserialize_message
@@ -125,6 +162,9 @@ def network_loop(node, channel, config, gateway, ready):
         prefix = config.get("discovery_namespace", "/").rstrip("/") + "/"
         remote.update(endpoint_rows(snapshot(node, prefix)))
         wanted = wanted_routes(local, remote, config["fixed"])
+        for topic in list(retry):
+            if retry[topic] <= now:
+                del retry[topic]
         for topic, (spec, proc) in list(active.items()):
             if proc.poll() is not None or wanted.get(topic)!=spec:
                 if proc.poll() is None:
@@ -136,10 +176,10 @@ def network_loop(node, channel, config, gateway, ready):
             if topic in active or now < retry.get(topic,0):
                 continue
             direction, cls, reliability = spec
-            words=[sys.executable, gateway, direction, cls, topic, topic, "--network-rmw",config["network_rmw"],
-                   "--heaphook",config["heaphook"], "--input-reliability",reliability,
-                   "--output-reliability",reliability, "--depth",str(config.get("qos",{}).get("depth",10)),
-                   "--parent-pid",str(os.getpid())]
+            route = Route(direction, cls, topic, topic, config["network_rmw"], Path(config["heaphook"]),
+                          depth=config.get("qos", {}).get("depth", Route.depth),
+                          input_reliability=reliability, output_reliability=reliability)
+            words = [sys.executable, gateway, *route.arguments(), "--parent-pid", str(os.getpid())]
             active[topic]=(spec,subprocess.Popen(words))
             print("discovered",direction,topic,cls,flush=True)
     node.create_timer(INTERVAL,reconcile)
@@ -167,24 +207,7 @@ if __name__ == "__main__":
     node=rclpy.create_node("gateway_discovery_"+role)
     try:
         if role=="native":
-            prefix=config.get("discovery_namespace","/").rstrip("/")+"/"
-            from rclpy.serialization import serialize_message
-            from rmw_agnocast_discovery_msgs.msg import IslandSnapshot
-            message = IslandSnapshot(host_uuid=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
-                                     ipc_ns_inode=os.stat("/proc/self/ns/ipc").st_ino,
-                                     generation=time.monotonic_ns())
-            def scan():
-                message.endpoints = snapshot(node, prefix)
-                data = serialize_message(message)
-                if len(data)>MAX_PACKET:
-                    raise RuntimeError("native discovery snapshot exceeds size limit")
-                try:
-                    channel.send(data)
-                except BlockingIOError:
-                    pass
-            node.create_timer(INTERVAL,scan)
-            os.write(int(ready),b"1")
-            rclpy.spin(node)
+            native_loop(node, channel, config, int(ready))
         else:
             network_loop(node,channel,config,gateway,int(ready))
     except (KeyboardInterrupt, ExternalShutdownException):

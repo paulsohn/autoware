@@ -7,13 +7,21 @@
 
 #include <rcutils/sha256.h>
 #include <rosidl_runtime_c/type_description/type_description__struct.h>
+#include <dlfcn.h>
+#include <link.h>
+#include <pthread.h>
 #include <sys/random.h>
+
+#include <condition_variable>
+#include <system_error>
 
 #include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <string_view>
 #include <filesystem>
+#include <mutex>
+#include <unordered_map>
 
 namespace rmw_agnocast::endpoints
 {
@@ -51,6 +59,26 @@ uint32_t transient_history_limit()
   return limit;
 }
 
+/// Keep one generated dispatcher per library path until the RMW unloads.
+/// Dropping the last endpoint would otherwise discard the dispatch table
+/// and cause subsequent lookups to allocate backend handles again.
+std::shared_ptr<rcpputils::SharedLibrary> cpp_dispatcher(const std::string & path)
+{
+  static std::mutex mutex;
+  static std::unordered_map<std::string, std::shared_ptr<rcpputils::SharedLibrary>> libraries;
+  {
+    std::lock_guard lock(mutex);
+    auto it = libraries.find(path);
+    if (it != libraries.end()) return it->second;
+  }
+
+  // Constructors and destructors can reenter the loader. If two callers
+  // race, drop the extra reference only after releasing the cache lock.
+  auto candidate = std::make_shared<rcpputils::SharedLibrary>(path);
+  std::lock_guard lock(mutex);
+  return libraries.try_emplace(path, candidate).first->second;
+}
+
 /// Resolve the generated C++ layout for C clients. The endpoint must keep the library
 /// loaded while it uses the returned handle and its introspection callbacks.
 const rosidl_message_type_support_t * load_cpp_support(
@@ -68,7 +96,7 @@ const rosidl_message_type_support_t * load_cpp_support(
   const auto path = rcpputils::path_for_library(
     (prefix / "lib").string(), package + "__rosidl_typesupport_cpp");
   if (path.empty()) throw std::runtime_error("missing C++ type support for " + type);
-  library = std::make_shared<rcpputils::SharedLibrary>(path);
+  library = cpp_dispatcher(path);
 
   // ROSIDL joins the package, module and type with double underscores in the C symbol.
   const auto symbol = "rosidl_typesupport_cpp__get_message_type_support_handle__" + package +
@@ -91,6 +119,21 @@ bool has_buffer(const MessageMembers & m)
       return true;
   }
   return false;
+}
+
+/// Only inline fields can be filled without the borrowing thread's pool allocator.
+bool has_inline_storage(const MessageMembers & members)
+{
+  for (size_t i = 0; i < members.member_count_; ++i) {
+    const auto & f = members.members_[i];
+    if (f.is_rosidl_buffer_ || (f.is_array_ && (!f.array_size_ || f.is_upper_bound_)) ||
+        f.type_id_ == ROS_TYPE_STRING || f.type_id_ == ROS_TYPE_WSTRING)
+      return false;
+    if (f.type_id_ == ROS_TYPE_MESSAGE &&
+        !has_inline_storage(*static_cast<const MessageMembers *>(f.members_->data)))
+      return false;
+  }
+  return true;
 }
 
 }  // namespace
@@ -174,10 +217,13 @@ Endpoint::Endpoint(
     }
     members = static_cast<const MessageMembers *>(intro->data);
     cdr_wire = has_buffer(*members);
-    // C endpoints can exchange plain CDR without using the C++ codec.
-    // Keep their dispatch handles so unused codecs stay unloaded.
-    if (cdr_wire && native_ts == ts) {
-      application_ts = buffer_codec_support(ts);
+    // A C publisher converts to the native C++ layout during a shared loan.
+    // Resolve both codecs here so their process-lifetime allocations stay private.
+    if (library && !cdr_wire) {
+      application_ts = resolve_codec_support(ts);
+      native_ts = resolve_codec_support(native_ts);
+    } else if (cdr_wire && native_ts == ts) {
+      application_ts = resolve_codec_support(ts);
       native_ts = application_ts;
     }
     type = std::string(members->message_namespace_) + "/" + members->message_name_;
@@ -254,7 +300,7 @@ agnocast::ipc_shared_ptr<void> Writer::borrow()
   return loan;
 }
 
-void BufferLoan::reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, size_t available)
+void LocalPublisherLoan::reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, size_t available)
 {
   if (!requested || requested > available || !buffer.empty() || buffer.capacity()) return;
   // Only the vector allocation enters the shared pool. The application may
@@ -279,7 +325,7 @@ void BufferLoan::reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, siz
   capacity = buffer.capacity();
 }
 
-bool BufferLoan::can_transfer(rosidl::Buffer<uint8_t> & buffer) const
+bool LocalPublisherLoan::can_transfer(rosidl::Buffer<uint8_t> & buffer) const
 {
   // A retained frame owns the vector capacity for its whole lifetime. Copy
   // after a steep size drop to keep that capacity within twice the payload.
@@ -351,13 +397,158 @@ void Writer::send(agnocast::ipc_shared_ptr<void> && loan)
     if (duration < INT64_MAX - now) header.expiry = now + duration;
   }
   std::memcpy(static_cast<char *>(loan.get()) + wire_size(), &header, sizeof(header));
-  publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
+  try {
+    publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
+  } catch (const agnocast::PublishRejected &) {
+    // The send lock still protects both numbering and KEEP_ALL accounting.
+    --sequence;
+    throw;
+  }
   if (deadline) deadline->sample();
 }
 
+// An endpoint can disappear before a remote reader returns a sample. Retain
+// only the transport registration and the code needed to destroy its payload.
+struct RetiredWriter
+{
+  using Finalizer = void (*)(void *);
+  struct CloseModule
+  {
+    void operator()(void * handle) const { dlclose(handle); }
+  };
+  std::unique_ptr<void, CloseModule> module;
+  Finalizer finalize;
+  std::optional<agnocast::TypeErasedPublisher> publisher;
+
+  explicit RetiredWriter(const Writer & writer)
+  {
+    if (writer.internal) {
+      finalize = [](void * p) { std::destroy_at(static_cast<RpcFrame *>(p)); };
+    } else if (writer.cdr_wire) {
+      finalize = [](void * p) { std::destroy_at(static_cast<BufferFrame *>(p)); };
+    } else {
+      // The application can unload its type support as soon as the writer closes.
+      finalize = writer.members->fini_function;
+      Dl_info info{};
+      void * map = nullptr;
+      if (!dladdr1(reinterpret_cast<void *>(finalize), &info, &map, RTLD_DL_LINKMAP))
+        throw std::runtime_error("cannot locate message finalizer");
+      // The main executable has an empty link-map name and cannot be unloaded.
+      // A failed lookup for a shared object must never be treated as equivalent.
+      if (static_cast<const link_map *>(map)->l_name[0] == '\0') return;
+      auto * handle = dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD);
+      if (!handle) throw std::runtime_error("cannot retain message finalizer");
+      module.reset(handle);
+    }
+  }
+
+  bool pending()
+  {
+    return publisher->remove_and_release([this](void * p) {
+      finalize(p);
+      ::operator delete(p);
+    });
+  }
+};
+
+namespace
+{
+// Reserve one sleeping worker before the first writer can hand out a loan.
+// Resource exhaustion can then fail creation instead of stranding a finalizer.
+// Never hold the queue mutex across an ioctl or a user message destructor.
+class HistoryReturns
+{
+  std::mutex mutex_;
+  std::condition_variable changed_;
+  std::list<RetiredWriter> incoming_;
+  bool stopping_{};
+  pthread_t worker_{};
+  std::once_flag pin_;
+  inline static const char anchor_{};
+
+  void run()
+  {
+    std::list<RetiredWriter> pending;
+    std::unique_lock lock(mutex_);
+    while (!stopping_) {
+      if (pending.empty()) {
+        changed_.wait(lock, [this] { return stopping_ || !incoming_.empty(); });
+      } else {
+        changed_.wait_for(lock, std::chrono::milliseconds(5), [this] { return stopping_; });
+      }
+      pending.splice(pending.end(), incoming_);
+      lock.unlock();
+      pending.remove_if([](RetiredWriter & item) { return !item.pending(); });
+      lock.lock();
+    }
+  }
+
+  static void pin_library()
+  {
+    // A remote reader can outlive the last local context. Once cleanup is
+    // asynchronous, keep this worker's code resident until process exit.
+    // Joining it from dlclose can deadlock when it releases a type library.
+    Dl_info info{};
+    if (!dladdr(&anchor_, &info))
+      throw std::runtime_error("cannot locate history cleanup library");
+    auto * handle = dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
+    if (!handle) throw std::runtime_error("cannot retain history cleanup library");
+    dlclose(handle);
+  }
+
+  HistoryReturns()
+  {
+    const int rc = pthread_create(&worker_, nullptr, [](void * self) -> void * {
+      static_cast<HistoryReturns *>(self)->run();
+      return nullptr;
+    }, this);
+    if (rc) throw std::system_error(rc, std::generic_category(), "start publisher history worker");
+  }
+
+public:
+  static HistoryReturns & instance()
+  {
+    static HistoryReturns returns;
+    return returns;
+  }
+
+  void add(Writer & writer)
+  {
+    // Ordinary writers still allow the RMW to unload once they close.
+    std::call_once(pin_, pin_library);
+    {
+      std::lock_guard lock(mutex_);
+      writer.retirement.front().publisher.emplace(std::move(writer.publisher));
+      incoming_.splice(incoming_.end(), writer.retirement);
+    }
+    changed_.notify_one();
+  }
+
+  ~HistoryReturns()
+  {
+    {
+      std::lock_guard lock(mutex_);
+      stopping_ = true;
+    }
+    changed_.notify_one();
+    pthread_join(worker_, nullptr);
+  }
+};
+}  // namespace
+
 Writer::~Writer()
 {
-  for (auto & entry : borrowed) cancel(std::move(entry.second));
+  for (auto & entry : borrowed) {
+    agnocast::increment_borrowed_publisher_num();
+    cancel(std::move(entry.second));
+  }
+  if (!retirement.empty() && publisher.remove_and_release([this](void * p) { destroy(p); })) {
+    try {
+      HistoryReturns::instance().add(*this);
+    } catch (const std::exception & error) {
+      RCUTILS_LOG_ERROR_NAMED("rmw_agnocast", "Cannot defer payload cleanup: %s", error.what());
+    }
+  }
 }
 
 Writer::Writer(
@@ -370,6 +561,10 @@ Writer::Writer(
       (qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL ? "/t" : "/v"),
     transport_qos())
 {
+  if (state(owner->context)->deferred_history) {
+    HistoryReturns::instance();
+    retirement.emplace_back(*this);
+  }
   configure_deadline(true);
   if (getrandom(gid.data, sizeof(gid.data), 0) != sizeof(gid.data))
     throw std::runtime_error("native publisher ID unavailable");
@@ -385,6 +580,7 @@ Writer::Writer(
       }
     }
   }
+  fixed_loan = !library && typed_wire() && has_inline_storage(*members);
   handle = {id, this, topic.c_str(), options, !library && (typed_wire() || buffer_offset)};
 }
 

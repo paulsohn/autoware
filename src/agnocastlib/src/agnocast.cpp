@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
-#include <vector>
+#include <system_error>
 
 extern "C" {
 const char * agnocast_get_version()
@@ -31,8 +31,6 @@ uint32_t get_registered_domain_id() noexcept
 }
 
 int agnocast_fd = -1;
-std::vector<int> shm_fds;
-std::mutex shm_fds_mtx;
 // The kernel reports a pool only on its first receive in the process.
 // Serialize receive through mmap so another reader cannot see an unmapped
 // address or advance the same subscriber cursor concurrently.
@@ -51,39 +49,31 @@ void * map_area(
     RCUTILS_LOG_ERROR_NAMED(
       logger, "shm_open failed: %s (pool=%s operation=%s caller_pid=%d)", strerror(open_errno),
       shm_name.c_str(), writable ? "create" : "open", static_cast<int>(getpid()));
-    close(agnocast_fd);
+    errno = open_errno;
     return nullptr;
   }
 
-  {
-    std::lock_guard<std::mutex> lock(shm_fds_mtx);
-    shm_fds.push_back(shm_fd);
-  }
-
-  auto cleanup_shm_fd = [&]() {
-    {
-      std::lock_guard<std::mutex> lock(shm_fds_mtx);
-      shm_fds.erase(std::remove(shm_fds.begin(), shm_fds.end(), shm_fd), shm_fds.end());
-    }
+  auto cleanup_shm_fd = [&](int error) {
     close(shm_fd);
     if (writable) {
       shm_unlink(shm_name.c_str());
     }
+    errno = error;
   };
 
   if (writable) {
     if (ftruncate(shm_fd, static_cast<off_t>(shm_size)) == -1) {
-      RCUTILS_LOG_ERROR_NAMED(logger, "ftruncate failed: %s", strerror(errno));
-      cleanup_shm_fd();
-      close(agnocast_fd);
+      const int error = errno;
+      RCUTILS_LOG_ERROR_NAMED(logger, "ftruncate failed: %s", strerror(error));
+      cleanup_shm_fd(error);
       return nullptr;
     }
 
     const int new_shm_mode = 0444;
     if (fchmod(shm_fd, new_shm_mode) == -1) {
-      RCUTILS_LOG_ERROR_NAMED(logger, "fchmod failed: %s", strerror(errno));
-      cleanup_shm_fd();
-      close(agnocast_fd);
+      const int error = errno;
+      RCUTILS_LOG_ERROR_NAMED(logger, "fchmod failed: %s", strerror(error));
+      cleanup_shm_fd(error);
       return nullptr;
     }
   }
@@ -94,12 +84,14 @@ void * map_area(
     0);
 
   if (ret == MAP_FAILED) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "mmap failed: %s", strerror(errno));
-    cleanup_shm_fd();
-    close(agnocast_fd);
+    const int error = errno;
+    RCUTILS_LOG_ERROR_NAMED(logger, "mmap failed: %s", strerror(error));
+    cleanup_shm_fd(error);
     return nullptr;
   }
 
+  // The mapping holds its own file reference until it is unmapped.
+  close(shm_fd);
   return ret;
 }
 
@@ -131,7 +123,7 @@ void * map_writable_area(const pid_t pid, const uint64_t shm_addr, const uint64_
 void map_read_only_area(const pid_t pid, const uint64_t shm_addr, const uint64_t shm_size)
 {
   if (map_area(pid, shm_addr, shm_size, false) == nullptr) {
-    exit(EXIT_FAILURE);
+    throw std::system_error(errno, std::generic_category(), "map publisher pool");
   }
 }
 
@@ -438,29 +430,5 @@ extern "C" initialize_agnocast_result initialize_agnocast(
   result.mempool_size = add_process_args.ret_shm_size;
   return result;
 }
-
-static void shutdown_agnocast()
-{
-  std::lock_guard<std::mutex> lock(shm_fds_mtx);
-  for (int fd : shm_fds) {
-    if (close(fd) == -1) {
-      perror("[ERROR] [Agnocast] close shm_fd failed");
-    }
-  }
-}
-
-class Cleanup
-{
-public:
-  Cleanup(const Cleanup &) = delete;
-  Cleanup & operator=(const Cleanup &) = delete;
-  Cleanup(Cleanup &&) = delete;
-  Cleanup & operator=(Cleanup &&) = delete;
-
-  Cleanup() = default;
-  ~Cleanup() { shutdown_agnocast(); }
-};
-
-static Cleanup cleanup;
 
 }  // namespace agnocast

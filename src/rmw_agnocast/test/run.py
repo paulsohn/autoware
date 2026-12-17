@@ -74,8 +74,8 @@ def run(probe, case, library_dir):
             check(reader)
             return 0
         if case.startswith("topic_"):
-            if case == "topic_loan":
-                env.update(CHECK_NATIVE_LOAN="1", ROS_DISABLE_LOANED_MESSAGES="0")
+            if case in ("topic_loan", "topic_handoff"):
+                env.update(CHECK_NATIVE_LOAN=case, ROS_DISABLE_LOANED_MESSAGES="0")
             elif case == "topic_batch":
                 env["CHECK_BATCH"] = "1"
             if case == "topic_domain":
@@ -120,6 +120,8 @@ def run(probe, case, library_dir):
         elif case == "history":
             env["RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT"] = "2"
             check(start(case))
+        elif case == "dispatcher":
+            check(start())
         elif case in ("topics", "best_available"):
             check(start(case))
         elif case in ("graph_api", "deadline", "buffer_roundtrip"):
@@ -127,12 +129,18 @@ def run(probe, case, library_dir):
                 env["ROS_DISABLE_LOANED_MESSAGES"] = "0"
                 env["RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT"] = "1"
             check(start(name))
+        elif case in ("retirement", "retirement_direct"):
+            if case == "retirement_direct":
+                env["AGNOCAST_RMW_POLL_TOPIC"] = name
+            check(start(name))
         elif case.startswith("poll_"):
             env["AGNOCAST_RMW_POLL_TOPIC"] = name
             check(start("events") if case == "poll_events" else start())
         elif case.startswith(("direct_", "background_")):
             if case.startswith("direct_"):
                 env["AGNOCAST_RMW_POLL_TOPIC"] = "/failure"
+            if case.startswith("direct_wait_"):
+                env["CHECK_WAIT_FIRST"] = "1"
             if case.endswith("_bad_alloc"):
                 env["FAIL_ALLOC"] = "1"
             check(start())

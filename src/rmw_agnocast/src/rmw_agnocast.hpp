@@ -19,8 +19,8 @@
 namespace rmw_agnocast
 {
 inline constexpr char id[] = "rmw_agnocast";
-/// Resolve a generated Buffer endpoint's CDR handle while its type support is loaded.
-const rosidl_message_type_support_t * buffer_codec_support(const rosidl_message_type_support_t * ts);
+/// Resolve a generated CDR handle before shared allocation begins, if available.
+const rosidl_message_type_support_t * resolve_codec_support(const rosidl_message_type_support_t * ts);
 
 /// Check that a handle is initialized and belongs to this RMW.
 template <class Handle>
@@ -51,6 +51,30 @@ inline bool valid_ros_topic(const char * name)
 struct GraphCache;
 struct Context
 {
+  // When a notification releases the last reader handle, destroy_endpoint
+  // transfers deletion to the worker. Each worker joins its predecessor.
+  // An external finalizer joins the last worker. If a worker finalizes its
+  // own context, the last worker deletes it and hands its thread to FinalJoin.
+  struct ReaderRetirement
+  {
+    std::mutex mutex;
+    std::condition_variable changed;
+    size_t pending{};
+    std::thread last;
+
+    Context * deferred{};
+    /// Count this worker and mark it so drain() cannot wait for itself.
+    void begin_worker();
+    void defer(Context * owner);
+    void complete(std::thread worker);
+    /// Return false when the caller must defer context deletion.
+    bool drain();
+
+  private:
+    /// Count a future join without changing the caller's context marker.
+    void reserve_join();
+  } retirement;
+  bool deferred_history{};
   std::shared_ptr<GraphCache> graph_cache;
   std::mutex mutex;
   struct Waiter
