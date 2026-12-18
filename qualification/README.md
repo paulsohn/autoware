@@ -35,7 +35,7 @@ export AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnoc
 sha256sum "$AGNOCAST_HOOK"
 ```
 
-For pilot.1 expect driver 2.4.1+rmw.1 and protocol 2.4.1.
+For pilot.3 expect driver 2.4.1+rmw.1 and protocol 2.4.1.
 The runner requires deferred history support. Check the logged driver and
 source version against your own module build as well.
 
