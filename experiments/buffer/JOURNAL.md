@@ -11530,3 +11530,13 @@ failed, including all three coarse trials. Preserve those failures. The
 pilot remained near native in three-LiDAR and tracker workloads, with
 clear exceptions for Path, Image and some crop or copy measurements.
 No implementation promotion, driver change or physical network claim.
+
+### 2026-12-18 — Universe composition and separate processes
+
+Extended the quiet replay with the [composition matrix](../rmw-agnocast/composed-dec/README.md).
+The [method](../rmw-agnocast/composed-dec/METHOD.md) records prerequisites,
+launch commands, corrected fixtures and callback checks. The pilot passed
+100/100 including view controls, Zenoh 60/60, native 39/40 and Cyclone
+50/60. All eleven failures occurred in road replay. Keep both process
+layouts and the startup frames in future comparisons. No changes to the
+pilot or driver.

@@ -1,0 +1,12 @@
+tag,sent,received,missing_one_based,ipc_calls,diagnostic
+coarse-cyclone-ipc-cpu-2,285,285,,852,"AssertionError: (1797555613918891156, 'unexpected point payload')"
+coarse-cyclone-off-cpu-1,285,285,,0,"AssertionError: {'live': [39, 233], 'MCAP': [235]}"
+coarse-cyclone-off-cpu-2,285,285,,0,"AssertionError: (1797555735752691906, 'unexpected point payload')"
+coarse-cyclone-sep-cpu-1,285,285,,0,"AssertionError: (1797553921848790353, 'unexpected point payload')"
+coarse-cyclone-sep-cpu-2,285,285,,0,"AssertionError: (1797555351769511717, 'unexpected point payload')"
+coarse-native-sep-cpu-2,285,285,,0,"AssertionError: {'live': [244], 'MCAP': [273]}"
+fine-cyclone-ipc-cpu-1,285,284,1,850,AssertionError: edge-received.csv
+fine-cyclone-off-cpu-1,285,284,1,0,AssertionError: edge-received.csv
+fine-cyclone-off-cpu-2,285,284,1,0,AssertionError: edge-received.csv
+fine-cyclone-sep-cpu-1,285,284,1,0,AssertionError: edge-received.csv
+fine-cyclone-sep-cpu-2,285,283,1 17,0,AssertionError: edge-received.csv
