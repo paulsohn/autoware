@@ -186,9 +186,15 @@ using the same object and module names also passed.
 
 A separate `strace -ff` of make and its descendants captured creation,
 three successful read opens and finally the linker's ENOENT. No traced
-process unlinked or renamed that object. The evidence points to deletion
-outside the traced process tree. Identifying the actor requires a
-host file-deletion trace. Stock 2.4.1 and Pilot 3 also reproduced the
+process unlinked or renamed that object. During another failed
+build, a host trace of `vfs_unlink` filtered by the basename
+`agnocast_main.o` recorded a single call by `s1-agent` with parent
+`s1-orchestrator`. The linker reported the same missing object.
+This identifies the calling process. The trace did not capture the
+full path, syscall result or policy decision. Check the host agent's
+event log before drawing conclusions about why it removed the file.
+
+Stock 2.4.1 and Pilot 3 also reproduced the
 first-build failure. An immediate retry succeeded for all three versions,
 so a retry alone cannot qualify a clean install.
 
