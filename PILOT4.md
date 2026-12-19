@@ -164,9 +164,33 @@ guest source ID and passed graph_api, buffer_ipc and deadline. On stock
 talker exited 1 during startup without a useful diagnostic. Do not rely
 on the protocol string to identify the required driver.
 
-On this laptop, clean builds against 7.0.0-44-generic headers failed
-to link because agnocast_main.o was missing. This reproduced with stock,
-Pilot 3 and the packaged Pilot 4 sources. Repeating the same make command
-succeeded on all three. The cause is unresolved. The host module was never
-changed. A clean host DKMS installation, extended endurance, multi-host
-delivery and latency qualification remain open.
+### Clean installation and missing object investigation
+
+In a fresh Ubuntu 24.04.5 amd64 VM with build-essential, DKMS and the
+running kernel's headers, apt installed `rmw-agnocast-kmod_2.4.1+rmw.2-1_all.deb`
+on 6.8.0-155-generic. DKMS reported installed. After `modprobe agnocast`
+and `udevadm settle`, /dev/agnocast was a character device and sysfs
+reported version 2.4.1+rmw.2 and source ID 187F756DA940B0C0B85AE7E.
+Unloading and purging the package left no Agnocast DKMS registration.
+A separate first build in that VM with the laptop's 7.0.0-44-generic
+headers produced the expected source ID A4F95CFDB5923B6F25E2BA4.
+Only the 6.8 module was loaded in this test.
+
+On the laptop, use a fresh copy of the package's /usr/src/agnocast-2.4.1+rmw.2
+for each build. From that copy run `make -C "$headers" M="$PWD" -j1 modules`.
+With 7.0.0-{38,42,43,44}-generic headers in both /tmp and the workspace,
+all eight builds failed at link time. Inotify recorded agnocast_main.o
+being written, closed and deleted 151–653 ms after close. All eight
+two-source control modules built successfully. An additional control
+using the same object and module names also passed.
+
+A separate `strace -ff` of make and its descendants captured creation,
+three successful read opens and finally the linker's ENOENT. No traced
+process unlinked or renamed that object. The evidence points to deletion
+outside the traced process tree. Identifying the actor requires a
+host file-deletion trace. Stock 2.4.1 and Pilot 3 also reproduced the
+first-build failure. An immediate retry succeeded for all three versions,
+so a retry alone cannot qualify a clean install.
+
+The host stayed on 2.4.1+rmw.1. Host DKMS installation, extended
+endurance, multi-host delivery and latency qualification remain open.
