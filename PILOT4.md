@@ -80,3 +80,42 @@ underlay. The link and IPC checks passed. The native listener advanced
 from 1 to 34 callbacks during buffer_ipc, deadline and graph_api. The
 separate RMW suite passed all 31 cases. Native discovery, bridging, the
 full native test suite, clean installation and timing remain unqualified.
+
+## Persistent readers and pool capacity, 19 December 2026
+
+This limit predates the split and #1663. In Linux 6.12 guests, load each
+driver once with `mempool_num=16`. Use a direct ioctl fixture built against
+that driver's headers. Register one reader, then start successive writer
+processes on one topic. Each publishes one sample. Map and verify the byte,
+close the descriptor, release the sample, let the writer exit and wait 50 ms.
+For the named implementations, unlink the file after opening it to isolate
+mapping lifetime from daemon cleanup. For memfd, use the delivered descriptor.
+
+| Guest driver | Receive | Take | Receive with explicit munmap after release |
+| --- | ---: | ---: | ---: |
+| Stock 2.4.1 | 15 | 15 | 15 |
+| Pilot 3 | 15 | 15 | 15 |
+| AWF baseline | 15 | 15 | 15 |
+| Pilot 4 | 15 | 15 | 15 |
+
+The next writer failed process registration with ENOMEM. Repeating with
+a fresh reader after one second restored the same capacity without reloading
+the driver. A control with no delivery completed 32 process registrations.
+These numbers count distinct writer processes, not messages or endpoints.
+
+[The allocator](agnocast_kmod/agnocast_memory_allocator.c) assigns a slot
+only when mapped_num is zero. First delivery records the reader PID.
+Releasing the loan does not release that record. Process exit removes it.
+Reusing a fixed address prematurely could expose stale data to a reader.
+
+In a second run each process touched 1 MiB. Guest /proc/meminfo Shmem
+fell by about 16 MiB on reader exit on all four normal paths. With forced
+early munmap it fell by about 1 MiB for stock and Pilot 3, versus about
+16 MiB for both memfd builds. The driver holds the file until the last
+registered mapping goes away. Early munmap was a diagnostic control.
+A userspace-only unmap cannot reclaim slots and could break later reads.
+
+For restart-heavy workloads, plan for all processes whose pools the
+surviving readers have mapped. The default is 4096 slots across the driver.
+A safe reclamation design needs to retire outstanding views and coordinate
+unmapping with the driver before reassigning an address.
