@@ -1,5 +1,9 @@
 # Pilot 3 evaluation notes
 
+> **Pilot 4 development branch.** See [reconstruction and guest tests](PILOT4.md).
+> The Pilot 3 installation and compatibility instructions apply only to the tagged release.
+> Do not use the Pilot 3 driver with this checkout.
+
 The [evaluated implementation](https://github.com/paulsohn/autoware/commit/70becca947150c2a4d428261a8dc9248359bf0a8)
 is the source baseline for `v0.1.0-pilot.3`. The release adds documentation
 only. The standalone history is temporarily hosted on the

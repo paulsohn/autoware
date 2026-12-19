@@ -1,5 +1,9 @@
 # Host deployment validation
 
+> **Pilot 4 development branch.** See [reconstruction and guest tests](PILOT4.md).
+> The Pilot 3 installation and compatibility instructions apply only to the tagged release.
+> Do not use the Pilot 3 driver with this checkout.
+
 Tested on 2026-12-16 from standalone 8d2b5fc with this branch's packaging
 and diagnostic changes. No host driver installation is required for the
 guest tests. See [the host procedure](TUTORIAL.md#3-install-the-host-runtime)

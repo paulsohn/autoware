@@ -1,0 +1,82 @@
+# Pilot 4 reconstruction
+
+This branch brings two clients into one Lyrical checkout. Choose the client
+at build time by selecting the packages your application needs.
+
+| Application | Package | Library |
+| --- | --- | --- |
+| Ordinary ROS 2 nodes | `rmw_agnocast` | `librmw_agnocast.so` |
+| Native Agnocast C++ nodes | `agnocastlib` | `libagnocast_client.so` |
+| Both | `agnocast_transport` | `libagnocast.so` |
+
+The native target remains `agnocastlib::agnocast`. The heap hook resolves
+its original library name to the transport. Each client can be built without
+the other. Coexistence means separate applications share the same driver.
+It does not imply shared graph discovery or automatic message exchange
+between the APIs.
+
+## What changed
+
+The standalone base is `v0.1.0-pilot.3`. The patched ROS client libraries
+and Buffer implementation are unchanged. The RMW switches to the transport
+headers and CMake target. The native source and host runtime come from the
+following local Agnocast history.
+
+| Agnocast revision | Scope |
+| --- | --- |
+| `6fb87a75` | AWF baseline, 2.4.1 plus only the net [#1663](https://github.com/autowarefoundation/agnocast/pull/1663) diff from `2e2d282d` to `445d5cbb`. |
+| `70270a37` | AWF plus fixes. Includes #1605 and #1606 separately and reserves descriptors before advancing either subscriber cursor. |
+| `9174452d` | Lyrical compatibility for native packages. |
+| `468e7f8c` | Pilot driver extensions including deferred history, exit handling, subscriber slot reuse and retry capability reporting. |
+| `8ec1ab0d` | Shared transport and native client split. |
+
+## Runtime boundary
+
+Use a disposable guest with the driver built from this checkout.
+The experimental module version is `2.4.1+rmw.2`. The reported protocol
+`2.4.1` is common to incompatible builds. Match the loaded module's
+`srcversion` to the actual build too. The released 2.4.1 heap hook can be
+reused. The Rust change from #1663 affects test initialization only.
+
+Publisher pools use sealed memfds. The driver delivers a descriptor on
+first access. The ROS graph still uses shared files in /dev/shm.
+A tmpfs size limit on that mount no longer bounds publisher pool usage.
+A reader keeps successful mappings until exit, even after releasing loans.
+
+The retry guarantee covers descriptor reservation failure. The caller
+must make another receive or take call. The guarantee does not extend to
+a failed mapping or a failed copy to userspace.
+
+See [the guest checks](qualification/transport/README.md) for the build
+and test procedure. This development branch has no qualified host upgrade
+path or performance claim.
+
+## Reconstruction checks, 19 December 2026
+
+A Linux 6.12 KVM guest exercised each driver separately. All three
+completed 450 registrations including 225 forced exits, late reading
+after writer exit and separate tmpfs mounts. With 16 pool slots and one
+persistent reader, each reached capacity after 15 successive writers.
+
+| Layer | Guest module srcversion | First delivery under descriptor pressure |
+| --- | --- | --- |
+| AWF | `B2B1C55049F76EDE05488C5` | Receive and take failed with EMFILE. After recovery the next sample lacked its mapping descriptor. |
+| AWF plus fixes | `396ECB0238E86BB1EC08D6F` | Both paths returned the two original samples after 32 failures each. |
+| Pilot 4 | `187F756DA940B0C0B85AE7E` | Same result at both the ioctl and C++ transport boundaries. No descriptor leak detected. |
+
+For AWF, use the native include directory for the static probe and the
+`receive` and `take` modes instead of `retry` and `retry_take`. These
+negative controls deliberately avoid dereferencing an unmapped address.
+For AWF plus fixes use the retry modes with the native include directory.
+Only Pilot 4 ran the two-client guest check.
+
+The Pilot 4 driver passed 272 KUnit cases with no skips. The scratch
+KUnit build omitted the GCOV requirement and instrumentation. The live
+guest used the unmodified module build. The host retained its Pilot 3 driver.
+
+Colcon rebuilt the transport, native client, component containers, sample
+application and RMW serially in Release mode on an existing Lyrical
+underlay. The link and IPC checks passed. The native listener advanced
+from 1 to 34 callbacks during buffer_ipc, deadline and graph_api. The
+separate RMW suite passed all 31 cases. Native discovery, bridging, the
+full native test suite, clean installation and timing remain unqualified.

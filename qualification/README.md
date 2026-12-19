@@ -1,5 +1,9 @@
 # Rehearse a standalone pilot deployment
 
+> **Pilot 4 development branch.** See [reconstruction and guest tests](../PILOT4.md).
+> The Pilot 3 installation and compatibility instructions apply only to the tagged release.
+> Do not use the Pilot 3 driver with this checkout.
+
 Run this check in a disposable Linux environment with an exclusive ROS domain.
 It kills and replaces its own example processes. It also writes temporary bags.
 A guest with local loopback is sufficient. The run checks integrity, progress
