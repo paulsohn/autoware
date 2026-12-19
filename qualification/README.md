@@ -92,13 +92,13 @@ does not qualify. Start a fresh run to repeat it.
   [contract tests](../src/rmw_agnocast/test/README.md) for scope.
 - Approximately every ten seconds the supervisor records worker RSS in
   KiB, threads and file descriptors, plus anonymous RSS, Agnocast pool
-  RSS, global shared memory usage and module references. Counts are the
+  RSS from memfd mappings, /dev/shm usage and module references. Counts are the
   last sent and received sequence numbers and completed churn cycles.
   Summary message totals include sequence zero.
 
 The live guard fails on stalled counters, growth above the initial sample
 by more than 64 MiB RSS, four threads or 16 descriptors in any continuous
-worker, or 128 MiB additional global shared memory use. These are rehearsal
+worker, or 128 MiB additional /dev/shm use. This mount excludes memfd pools. These are rehearsal
 limits. A smaller steady increase also deserves investigation. Resident
 pages do not count live allocations, loans or kernel objects.
 

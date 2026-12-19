@@ -78,8 +78,8 @@ Colcon rebuilt the transport, native client, component containers, sample
 application and RMW serially in Release mode on an existing Lyrical
 underlay. The link and IPC checks passed. The native listener advanced
 from 1 to 34 callbacks during buffer_ipc, deadline and graph_api. The
-separate RMW suite passed all 31 cases. Native discovery, bridging, the
-full native test suite, clean installation and timing remain unqualified.
+separate RMW suite passed all 31 cases. The follow-up below covers native
+discovery, bridging and a clean workspace build.
 
 ## Persistent readers and pool capacity, 19 December 2026
 
@@ -119,3 +119,54 @@ For restart-heavy workloads, plan for all processes whose pools the
 surviving readers have mapped. The default is 4096 slots across the driver.
 A safe reclamation design needs to retire outstanding views and coordinate
 unmapping with the driver before reassigning an address.
+
+## Non-timing qualification, 19 December 2026
+
+Built from an empty workspace with the Lyrical underlay, Clang 21,
+Release and one job. First build rcl, rclcpp, agnocast_buffer and
+rmw_agnocast_discovery_msgs with testing off. Source that install, set
+ENABLE_AGNOCAST=1 and build the remaining packages under src and examples
+with tests enabled. Use Cyclone DDS for ordinary ROS endpoints. For the
+native tests, copy the 2.4.1 heap hook to install/agnocastlib/lib as
+libagnocast_heaphook.so. The runtime checks used isolated Linux 6.12
+guests with loopback and driver 187F756DA940B0C0B85AE7E.
+
+- All 21 packages built. Both clients resolved the same transport library.
+  All 31 RMW contracts and four gateway tests passed. The native listener
+  advanced from 2 to 36 callbacks during the three concurrent contracts.
+  All 31 contracts passed again after the native processes stopped.
+- With native bridging enabled and automatic discovery disabled, all 20
+  agnocastlib CTest programs passed. The XML case names and outcomes
+  matched the previous coupled control. There were 667 completed cases
+  and five existing CIE timer skips. These skips remain unqualified.
+- The configurator passed 5/5 tests and the native launch suite passed 8/8.
+  CLI and discovery-agent pytest suites passed 93 and 147 cases respectively.
+  The native discovery smoke test from the Agnocast checkout verified
+  automatic startup, QoS, graph contents and the type registry.
+- Dynamic bridging passed the nine service configurations and the 1:1,
+  2:2 and reversed 1:1 topic cases. The same matrix passed with generated
+  std_msgs/msg/Int64 and agnocast_sample_interfaces/srv/SumIntArray plugins.
+  Process maps confirmed the library loaded. They cannot identify the
+  handler selected for each sample. These are same-guest tests.
+- The [900-second rehearsal](qualification/README.md) and offline review
+  passed. The reader received all 17,150 messages. There were 8,406 endpoint
+  churn cycles, 2,115 verified recorded messages, 15 gateway routes and 30
+  forced restarts. Across 90 samples, first-to-last RSS grew 0 KiB for the
+  writer, 128 KiB for the reader and 384 KiB for churn. The updated monitor
+  reads memfd RSS separately from usage of the /dev/shm mount.
+
+### Installation boundary
+
+Built the Debian package in Ubuntu 24.04 with build-essential, debhelper
+and dh-dkms. The module built from its extracted sources had the same
+guest source ID and passed graph_api, buffer_ipc and deadline. On stock
+2.4.1 and Pilot 3 guest drivers, both the preloaded RMW check and native
+talker exited 1 during startup without a useful diagnostic. Do not rely
+on the protocol string to identify the required driver.
+
+On this laptop, clean builds against 7.0.0-44-generic headers failed
+to link because agnocast_main.o was missing. This reproduced with stock,
+Pilot 3 and the packaged Pilot 4 sources. Repeating the same make command
+succeeded on all three. The cause is unresolved. The host module was never
+changed. A clean host DKMS installation, extended endurance, multi-host
+delivery and latency qualification remain open.
