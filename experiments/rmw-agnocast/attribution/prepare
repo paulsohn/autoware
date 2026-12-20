@@ -1,0 +1,17 @@
+# Use the frozen Pilot 4 Lyrical build. Stage under the experiment's build directory.
+set -euo pipefail
+src=$(realpath "$(dirname "$0")")
+repo=$(realpath "$src/../../..")
+cd "$repo/build"
+test "$(cat soak4/revision)" = 30b1aa245e61db53151c64953473ca8054bab63f
+mkdir attribution
+cd attribution
+mkdir -p ws/src
+cp -a ../soak4/ws/install ws/
+cp ../soak4/hook.so ws/libagnocast_heaphook.so
+cp -a "$repo/src/callback_isolated_executor" "$src"/{probe,trace} ws/src/
+cp "$src"/{go,graphs.py} ws/
+cp "$src"/{build,compile,watch.py,run,start,container,review.py,freeze} .
+bash build >compile.log 2>&1
+bash freeze
+bash container check

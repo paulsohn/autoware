@@ -1,0 +1,42 @@
+set -euo pipefail
+out=$1
+mkdir -p ../native4
+exec 9>../native4/lock
+flock -n 9
+cleanup(){
+ rc=$?
+ trap - EXIT
+ if [[ -n ${watch:-} ]];then kill "$watch" 2>/dev/null || true;fi
+ if [[ $rc != 0 ]];then echo FAILED >"$out/status";fi
+ echo "$(date -Is) $(cat "$out/status")"
+ exit "$rc"
+}
+trap cleanup EXIT
+echo RUNNING >"$out/status"
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(df -Pk . |awk 'END{print $4}')" -gt 2000000
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8000000
+test "$(cat /sys/devices/system/cpu/cpu{4,6,8}/topology/thread_siblings_list|sort -u|wc -l)" = 3
+python3 watch.py "$out" >"$out/host" &
+watch=$!
+sleep 1
+test -e "$out/watch-ready"
+sha256sum -c --quiet inputs.sha256
+cp inputs.sha256 "$out/"
+cat /sys/devices/system/cpu/online >"$out/cpus"
+bash container check
+bash container "$out" &
+child=$!
+while kill -0 "$child" 2>/dev/null;do
+ if ! kill -0 "$watch" 2>/dev/null;then touch "$out/STOP";fi
+ sleep 2
+done
+wait "$child"
+kill -0 "$watch"
+sleep 3
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+sha256sum -c --quiet inputs.sha256
+python3 review.py "$out"
+kill -0 "$watch"
+awk 'NR==1{a=$3;b=$4} END{print "Swap pages in/out",$3-a,$4-b}' "$out/host"
+echo COMPLETE >"$out/status"

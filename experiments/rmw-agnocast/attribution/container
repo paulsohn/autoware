@@ -1,0 +1,18 @@
+set -euo pipefail
+root=$(cat ~/workspace/autoware-buffer-clean/build/agnocast-lyrical/universe-root)
+args=()
+if [[ $1 == check ]];then
+ cmd=(-ec 'source /opt/ros/lyrical/setup.bash
+ source install/local_setup.bash
+ for f in install/payload_matrix/bin/* install/arrival_trace/lib/libarrival.so;do
+   libs=$(ldd "$f")
+   if grep -q "not found" <<<"$libs";then echo "$f";echo "$libs"|grep "not found";exit 1;fi
+ done
+ echo "Loader checks passed"')
+else
+ args+=(--device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" -v "$PWD/$1:/logs" --name "pilot4-attribution-$UID")
+ cmd=(/ws/go full 4 6 8)
+fi
+docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --user "$(id -u):$(id -g)" \
+ -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$PWD/ws:/ws:ro" -w /ws -e HOME=/tmp -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp "${args[@]}" --entrypoint /bin/bash local/autoware-migration:awf-buffer-lyrical-zenoh "${cmd[@]}"

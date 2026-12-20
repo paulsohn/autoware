@@ -1,0 +1,7 @@
+set -euo pipefail
+for lib in agnocast_transport/lib/libagnocast.so agnocastlib/lib/libagnocast_client.so \
+           rmw_agnocast/lib/librmw_agnocast.so rcl/lib/librcl.so rclcpp/lib/librclcpp.so;do
+ cmp "../soak4/ws/install/$lib" "ws/install/$lib"
+done
+echo 'cedeec37b527823fa1340e5b5ad3250562d2382ad37cbb1b367077471a502634  ws/libagnocast_heaphook.so'|sha256sum -c -
+find ws/install ws/libagnocast_heaphook.so ws/graphs.py ws/go start run watch.py review.py container -type f -print0 |sort -z|xargs -0 sha256sum >inputs.sha256

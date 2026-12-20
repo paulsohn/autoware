@@ -1,0 +1,8 @@
+# Guest only. Uses the qualified soak directory's kernel, module and initramfs inputs.
+set -euo pipefail
+cp -a ../soak4/live .
+cp ../soak4/watch.py guest-watch.py
+echo 'exec bash /ws/go smoke 0 1 2' >live/run.sh
+sed -e 's@-kernel guest@-kernel ../soak4/guest@' -e 's/python3 watch.py/python3 guest-watch.py/' -e '/^python3 ws\/qualification/d' ../soak4/boot >boot
+bash boot "$1" 170
+python3 review.py "$1" smoke
