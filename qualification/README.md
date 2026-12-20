@@ -1,5 +1,8 @@
 # Rehearse a standalone pilot deployment
 
+> [Pilot 4](../PILOT4.md) requires the matching **2.4.1+rmw.2** driver.
+> Stock 2.4.1 and Pilot 3 drivers are incompatible despite the common protocol number.
+
 Run this check in a disposable Linux environment with an exclusive ROS domain.
 It kills and replaces its own example processes. It also writes temporary bags.
 A guest with local loopback is sufficient. The run checks integrity, progress
@@ -35,7 +38,7 @@ export AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnoc
 sha256sum "$AGNOCAST_HOOK"
 ```
 
-For pilot.1 expect driver 2.4.1+rmw.1 and protocol 2.4.1.
+For pilot.4 expect driver 2.4.1+rmw.2 and protocol 2.4.1.
 The runner requires deferred history support. Check the logged driver and
 source version against your own module build as well.
 
@@ -88,13 +91,13 @@ does not qualify. Start a fresh run to repeat it.
   [contract tests](../src/rmw_agnocast/test/README.md) for scope.
 - Approximately every ten seconds the supervisor records worker RSS in
   KiB, threads and file descriptors, plus anonymous RSS, Agnocast pool
-  RSS, global shared memory usage and module references. Counts are the
+  RSS from memfd mappings, /dev/shm usage and module references. Counts are the
   last sent and received sequence numbers and completed churn cycles.
   Summary message totals include sequence zero.
 
 The live guard fails on stalled counters, growth above the initial sample
 by more than 64 MiB RSS, four threads or 16 descriptors in any continuous
-worker, or 128 MiB additional global shared memory use. These are rehearsal
+worker, or 128 MiB additional /dev/shm use. This mount excludes memfd pools. These are rehearsal
 limits. A smaller steady increase also deserves investigation. Resident
 pages do not count live allocations, loans or kernel objects.
 

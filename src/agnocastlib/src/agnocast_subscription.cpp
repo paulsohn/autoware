@@ -1,159 +1,177 @@
-#include "agnocast/agnocast_subscription.hpp"
+#include "agnocast/ipc_endpoints.hpp"
+#include "agnocast/bridge/agnocast_bridge_node.hpp"
+#include "agnocast/internal/type_registry_writer.hpp"
+#include "agnocast/node/agnocast_node.hpp"
+#include "rclcpp/typesupport_helpers.hpp"
+#include "rclcpp/version.h"
+#include "rcpputils/shared_library.hpp"
 
+#include <rmw/rmw.h>
+#include <rmw/serialized_message.h>
 #include <sys/eventfd.h>
-
-#include <array>
-#include <system_error>
-#include <vector>
 
 namespace agnocast
 {
-IpcSubscription::IpcSubscription(
-  const std::string & node_name, const std::string & topic, const rmw_qos_profile_t & qos,
-  bool ignore_local)
-: topic_name_(topic)
-{
-  ioctl_add_subscriber_args args{};
-  args.topic_name = {topic_name_.c_str(), topic_name_.size()};
-  args.node_name = {node_name.c_str(), node_name.size()};
-  args.qos_depth = ipc_depth(qos);
-  args.qos_is_transient_local = qos.durability == RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL;
-  args.qos_is_reliable = qos.reliability == RMW_QOS_POLICY_RELIABILITY_RELIABLE;
-  args.ignore_local_publications = ignore_local;
 
-  // A late joiner must probe retained history even if the publisher stays idle.
-  notify_eventfd_ = eventfd(args.qos_is_transient_local ? 1 : 0, EFD_CLOEXEC | EFD_NONBLOCK);
-  if (notify_eventfd_ < 0) {
-    throw std::system_error(errno, std::generic_category(), "create IPC event descriptor");
-  }
-  args.eventfd = notify_eventfd_;
-  if (ioctl(agnocast_fd, AGNOCAST_ADD_SUBSCRIBER_CMD, &args) < 0) {
-    const int error = errno;
-    close(notify_eventfd_);
-    throw std::system_error(error, std::generic_category(), "register IPC subscription");
-  }
-  id_ = args.ret_id;
+SubscriptionBase::SubscriptionBase(rclcpp::Node * node, const std::string & topic_name)
+: topic_name_(node->get_node_topics_interface()->resolve_topic_name(topic_name))
+{
+  validate_ld_preload();
 }
 
-IpcSubscription::~IpcSubscription()
+SubscriptionBase::SubscriptionBase(
+  agnocast::Node * node, const std::string & topic_name)  // NOLINT(modernize-pass-by-value)
+: topic_name_(node->get_node_topics_interface()->resolve_topic_name(topic_name))
 {
-  ioctl_remove_subscriber_args args{};
-  args.topic_name = {topic_name_.c_str(), topic_name_.size()};
-  args.subscriber_id = id_;
-  if (ioctl(agnocast_fd, AGNOCAST_REMOVE_SUBSCRIBER_CMD, &args) < 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "remove IPC subscription: %s", strerror(errno));
-  }
-  close(notify_eventfd_);
+  validate_ld_preload();
 }
 
-uint32_t IpcSubscription::get_publisher_count() const
+void SubscriptionBase::initialize(
+  const rclcpp::QoS & qos, const bool is_take_sub, const bool ignore_local_publications,
+  SubscriptionRole role, const std::string & node_name, const std::string & type_name)
 {
-  ioctl_get_publisher_num_args args{};
-  args.topic_name = {topic_name_.c_str(), topic_name_.size()};
-  if (ioctl(agnocast_fd, AGNOCAST_GET_PUBLISHER_NUM_CMD, &args) < 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_PUBLISHER_NUM_CMD failed: %s", strerror(errno));
+  // Announce to the per-IPC-namespace discovery agent before the kmod call so
+  // the registry line is in place whenever a later snapshot sees the
+  // ioctl-side endpoint. Empty `type_name` (e.g. service types) skips this.
+  if (!type_name.empty()) {
+    internal::TypeRegistryWriter::instance().register_type(
+      topic_name_, type_name, "sub", node_name);
+  }
+
+  // Take subscribers poll and need no notification fd.
+  int efd = -1;
+  if (!is_take_sub) {
+    efd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+    if (efd == -1) {
+      RCLCPP_ERROR(logger, "eventfd creation failed: %s", strerror(errno));
+      close(agnocast_fd);
+      exit(EXIT_FAILURE);
+    }
+  }
+
+  union ioctl_add_subscriber_args add_subscriber_args = {};
+  if (ipc::add_subscriber(
+        add_subscriber_args, topic_name_, node_name, qos.get_rmw_qos_profile(), efd,
+        ignore_local_publications, role == SubscriptionRole::BridgeInternal) < 0) {
+    RCLCPP_ERROR(logger, "AGNOCAST_ADD_SUBSCRIBER_CMD failed: %s", strerror(errno));
+    if (efd >= 0) {
+      close(efd);
+    }
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   }
-  return args.ret_publisher_num;
-}
 
-void IpcSubscription::notify()
-{
-  while (eventfd_write(fd(), 1) < 0) {
-    if (errno == EINTR) continue;
-    if (errno == EAGAIN) return;  // The counter is already readable.
-    throw std::system_error(errno, std::generic_category(), "signal IPC subscription");
-  }
-}
+  id_ = add_subscriber_args.ret_id;
+  notify_eventfd_ = efd;
 
-namespace
-{
-// Protected by mmap_mtx. The driver sends a mapping record only once per
-// process, even when another subscription receives the next sample.
-struct FailedPool
-{
-  publisher_shm_info pool;
-  int error;
-};
-
-void receive_and_map(ioctl_receive_msg_args & batch, uint16_t & granted)
-{
-  std::array<publisher_shm_info, MAX_PUBLISHER_NUM> publishers;
-  batch.pub_shm_info_addr = reinterpret_cast<uint64_t>(publishers.data());
-  batch.pub_shm_info_size = publishers.size();
-
-  std::lock_guard lock(mmap_mtx);
-  static bool incomplete = false;
-  static std::vector<FailedPool> unavailable;
-  if (incomplete) {
-    throw std::system_error(EIO, std::generic_category(), "restart after incomplete mapping");
-  }
-
-  // If the ioctl result or our record of a failed range is lost, no reader
-  // can establish whether a future sample is mapped. Stop new receives.
-  incomplete = true;
-  if (ioctl(agnocast_fd, AGNOCAST_RECEIVE_MSG_CMD, &batch) < 0)
-    throw std::system_error(errno, std::generic_category(), "receive IPC batch");
-  granted = batch.ret_entry_num;
-  for (uint32_t i = 0; i < batch.ret_pub_shm_num; ++i) {
-    const auto & pub = publishers[i];
-    try {
-      map_read_only_area(pub.pid, pub.shm_addr, pub.shm_size);
-    } catch (const std::system_error & e) {
-      unavailable.push_back({pub, e.code().value()});
-    }
-  }
-  incomplete = false;
-
-  // The driver pins the address range for this process. A PID may be
-  // reused, so reopening the same name later could map a different pool.
-  if (unavailable.empty()) return;
-  for (uint16_t i = 0; i < granted; ++i) {
-    const auto address = batch.ret_entry_addrs[i];
-    for (const auto & failed : unavailable) {
-      const auto & pool = failed.pool;
-      if (address >= pool.shm_addr && address - pool.shm_addr < pool.shm_size) {
-        throw std::system_error(
-          failed.error, std::generic_category(), "publisher pool unavailable");
-      }
+  if (role == SubscriptionRole::Default) {
+    if (!type_name.empty()) {
+      register_pubsub_bridge_by_type_name(
+        topic_name_, id_, type_name, BridgeDirection::ROS2_TO_AGNOCAST);
+    } else {
+      RCLCPP_ERROR(
+        logger,
+        "R2A bridge registration is skipped because the type_name is empty (topic: '%s'). "
+        "Please make sure to specify the valid message type in normal use case.",
+        topic_name_.c_str());
     }
   }
 }
-}  // namespace
 
-void IpcSubscription::receive(const std::function<void(Loan)> & admit)
+template <typename NodeT>
+void SubscriptionBase::init_base(
+  NodeT * node, const rclcpp::QoS & qos, const std::string & type_name, bool is_take_sub,
+  const SubscriptionOptions & options, SubscriptionRole role)
 {
-  eventfd_t counter;
-  while (eventfd_read(fd(), &counter) < 0) {
-    if (errno == EINTR) continue;
-    if (errno == EAGAIN) return;  // Another waiter already drained this event.
-    throw std::system_error(errno, std::generic_category(), "read IPC subscription");
+  const bool override_qos = !options.qos_overriding_options.get_policy_kinds().empty();
+  rclcpp::node_interfaces::NodeParametersInterface::SharedPtr node_parameters =
+    override_qos ? node->get_node_parameters_interface() : nullptr;
+  actual_qos_ = override_qos ? rclcpp::detail::declare_qos_parameters(
+                                 options.qos_overriding_options, node_parameters, topic_name_, qos,
+                                 rclcpp::detail::SubscriptionQosParametersTraits{})
+                             : qos;
+
+  validate_subscription_qos(actual_qos_);
+
+  const std::string node_name = node->get_fully_qualified_name();
+  initialize(
+    actual_qos_, is_take_sub, options.ignore_local_publications, role, node_name, type_name);
+}
+
+template void SubscriptionBase::init_base<rclcpp::Node>(
+  rclcpp::Node *, const rclcpp::QoS &, const std::string &, bool, const SubscriptionOptions &,
+  SubscriptionRole);
+
+template void SubscriptionBase::init_base<agnocast::Node>(
+  agnocast::Node *, const rclcpp::QoS &, const std::string &, bool, const SubscriptionOptions &,
+  SubscriptionRole);
+
+uint32_t get_publisher_count_core(const std::string & topic_name)
+{
+  union ioctl_get_publisher_num_args args = {};
+  args.topic_name = {topic_name.c_str(), topic_name.size()};
+  if (ioctl(agnocast_fd, AGNOCAST_GET_PUBLISHER_NUM_CMD, &args) < 0) {
+    RCLCPP_ERROR(logger, "AGNOCAST_GET_PUBLISHER_NUM_CMD failed: %s", strerror(errno));
+    close(agnocast_fd);
+    exit(EXIT_FAILURE);
   }
 
-  ioctl_receive_msg_args batch{};
-  batch.topic_name = {topic_name_.c_str(), topic_name_.size()};
-  batch.subscriber_id = id_;
-
-  // A successful receive grants the entire batch before mapping. On failure
-  // release all unclaimed entries after dropping the process mapping lock.
-  uint16_t granted = 0;
-  uint16_t next = 0;
-  try {
-    receive_and_map(batch, granted);
-    if (batch.ret_call_again) notify();
-    while (next < granted) {
-      Loan sample(
-        reinterpret_cast<const void *>(batch.ret_entry_addrs[next]), topic_name_, id_,
-        batch.ret_entry_ids[next]);
-      ++next;
-      admit(std::move(sample));
-    }
-  } catch (...) {
-    for (; next < granted; ++next)
-      release_subscriber_reference(topic_name_, id_, batch.ret_entry_ids[next]);
-    throw;
+  uint32_t count = args.ret_publisher_num;
+  // If an R2A bridge exists, exclude the agnocast publisher created by the bridge
+  if (args.ret_r2a_bridge_exist && count > 0) {
+    count--;
   }
+
+  uint32_t ros2_count = args.ret_ros2_publisher_num;
+  // If an A2R bridge exists, exclude the ROS 2 publisher created by the bridge
+  if (args.ret_a2r_bridge_exist && ros2_count > 0) {
+    ros2_count--;
+  }
+
+  return count + ros2_count;
+}
+
+void close_notify_eventfd(int notify_eventfd)
+{
+  if (notify_eventfd >= 0) {
+    close(notify_eventfd);
+  }
+}
+
+rclcpp::CallbackGroup::SharedPtr get_default_callback_group_for_tracepoint(agnocast::Node * node)
+{
+  return node->get_node_base_interface()->get_default_callback_group();
+}
+
+GenericSubscription::TypeSupportBundle GenericSubscription::load_typesupport_impl(
+  const std::string & topic_type)
+{
+  TypeSupportBundle result;
+  result.library = rclcpp::get_typesupport_library(topic_type, "rosidl_typesupport_cpp");
+  // rclcpp::get_typesupport_handle() was deprecated in Jazzy (rclcpp 28) in favor of
+  // rclcpp::get_message_typesupport_handle() to distinguish message handles from service handles.
+#if RCLCPP_VERSION_MAJOR >= 28
+  result.handle =
+    rclcpp::get_message_typesupport_handle(topic_type, "rosidl_typesupport_cpp", *result.library);
+#else
+  result.handle =
+    rclcpp::get_typesupport_handle(topic_type, "rosidl_typesupport_cpp", *result.library);
+#endif
+  return result;
+}
+
+bool GenericSubscription::serialize_message(
+  const void * raw, const rosidl_message_type_support_t * type_support,
+  rclcpp::SerializedMessage & out)
+{
+  const rmw_ret_t ret = rmw_serialize(raw, type_support, &out.get_rcl_serialized_message());
+  if (ret != RMW_RET_OK) {
+    RCLCPP_ERROR(
+      logger, "rmw_serialize failed (rmw_ret=%d); skipping message", static_cast<int>(ret));
+    rmw_reset_error();
+    return false;
+  }
+  return true;
 }
 
 }  // namespace agnocast

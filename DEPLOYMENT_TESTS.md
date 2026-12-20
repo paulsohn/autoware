@@ -1,5 +1,8 @@
 # Host deployment validation
 
+> Historical Pilot 3 notes. [Pilot 4](PILOT4.md) requires the matching **2.4.1+rmw.2** driver.
+> Stock 2.4.1 and Pilot 3 drivers are incompatible despite the common protocol number.
+
 Tested on 2026-12-16 from standalone 8d2b5fc with this branch's packaging
 and diagnostic changes. No host driver installation is required for the
 guest tests. See [the host procedure](TUTORIAL.md#3-install-the-host-runtime)
