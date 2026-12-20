@@ -40518,3 +40518,28 @@ four Python regressions, transport IPC and heap-hook unit tests. The installed
 diagnostic passed the ready, strict, inactive-hook and missing-RMW checks.
 This run qualified native behavior on the patched driver. The stock driver,
 ARM64 and latency measurements remain outside this update.
+
+## 2026-12-21 — Pilot 4 shared transport
+
+Import standalone `0524b75ed` over `70becca94` as a squashed subtree.
+Move the Bazel transport module and its build rules from `src/agnocastlib`
+to `src/agnocast_transport` inside the subtree. Point the root override there
+and generate the version header with the new CMake project namespace. Keep
+the existing logical targets and shared library name: the released heap hook
+requires `libagnocast.so`. Upstream now ships a separate native client under
+`src/agnocastlib`. The RMW product consumes only the shared transport.
+
+Build the eight standalone RMW test targets from the December 17 entry,
+the transport IPC test and heap-hook unit tests with runtime/linux-x86_64.
+All ten built. `readelf -d bazel-bin/external/rmw_agnocast_standalone+/librmw_agnocast.so`
+showed the expected transport dependency. The heap-hook unit test and all four
+gateway package tests passed uncached. In an environment without the device,
+the upstream `test/runtime_check.py <indexed-check_runtime> missing` check passed.
+
+Read `/sys/module/agnocast/version` before preloading. Stock 2.4.1
+lacks the required memfd pool ABI. With driver `2.4.1+rmw.2` loaded
+(srcversion `A4F95CFDB5923B6F25E2BA4`), run the December 17 device checks
+on native x86-64, starting with the installed runtime diagnostic. All nine
+targets passed uncached: the diagnostic, transport IPC, all 31 middleware
+scenarios, pub/sub, both Cyclone gateway directions, and the four Python
+regressions for graph caching, long topics, mixed readers and descriptor limits.

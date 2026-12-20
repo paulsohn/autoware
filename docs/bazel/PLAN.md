@@ -4247,7 +4247,7 @@ pipeline. Selecting a wrapper default requires separate workload evidence.
 ## Phase 9.24 — Standalone Agnocast middleware (complete, native x86_64)
 
 Phase closeout used standalone revision `990eb5c197fe40a9912f3cb03f57ef399ef29a9d`
-at the native application boundary. The subsequent [single-subscription wait update](JOURNAL.md#2026-12-16--single-subscription-blocking-waits) qualified `19183e39f`. The [runtime and gateway update](JOURNAL.md#2026-12-17--standalone-runtime-and-gateway-contracts) imports `70becca94`. ROS nodes use rcl/rclcpp executors over
+at the native application boundary. The subsequent [single-subscription wait update](JOURNAL.md#2026-12-16--single-subscription-blocking-waits) qualified `19183e39f`. The [runtime and gateway update](JOURNAL.md#2026-12-17--standalone-runtime-and-gateway-contracts) qualified `70becca94`. The [Pilot 4 transport update](JOURNAL.md#2026-12-21--pilot-4-shared-transport) qualified `0524b75ed` on native x86-64 with driver `2.4.1+rmw.2`. ROS nodes use rcl/rclcpp executors over
 rmw_agnocast, with local transport supplied by agnocastlib. Upgrade endpoints
 together because the shared Buffer layout changed. Keep `--config=cyclonedds` and
 `--config=fastdds` as explicit DDS choices alongside the Agnocast default.

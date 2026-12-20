@@ -40,9 +40,9 @@ C++ test. For a rules_python entrypoint, append ` --python` inside the quoted
 interpreter. Tests that own child runners supply their own startup environment.
 Use `//bazel/tests/standalone_rmw:gateway_routes` to check network routing.
 Use `//bazel/tests/standalone_rmw:runtime_diagnostic` to check the installed
-`lib/rmw_agnocast/check_runtime` executable. The test expects a driver with
-deferred-history support by default. For a stock driver, pass
-`--test_env=AGNOCAST_EXPECTED_RUNTIME=compatibility`.
+`lib/rmw_agnocast/check_runtime` executable. Pilot 4 requires the matched `2.4.1+rmw.2` memfd driver before starting
+a preloaded process. Check the loaded version and source fingerprint using
+the [host runtime procedure](../../../src/core/rmw_agnocast_standalone/TUTORIAL.md).
 
 ## Expensive targets
 

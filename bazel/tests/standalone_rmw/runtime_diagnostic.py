@@ -9,6 +9,8 @@ import sys
 prefix = Path(os.environ["TEST_SRCDIR"]) / "_main"
 script, hook = (prefix / path for path in sys.argv[1:])
 binary = prefix / "lib/rmw_agnocast/check_runtime"
-expected = os.environ.get("AGNOCAST_EXPECTED_RUNTIME", "ready")
+driver = Path("/sys/module/agnocast/version").read_text().strip()
+if driver != "2.4.1+rmw.2":
+    raise SystemExit(f"Pilot 4 requires agnocast 2.4.1+rmw.2, found {driver}")
 env = dict(os.environ, LD_LIBRARY_PATH=str(prefix / "lib"), AGNOCAST_HOOK=str(hook))
-subprocess.run([sys.executable, script, binary, expected], env=env, check=True)
+subprocess.run([sys.executable, script, binary, "ready"], env=env, check=True)

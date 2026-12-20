@@ -615,7 +615,7 @@ local_path_override(
 bazel_dep(name = "agnocast_transport")
 local_path_override(
     module_name = "agnocast_transport",
-    path = "src/core/rmw_agnocast_standalone/src/agnocastlib",
+    path = "src/core/rmw_agnocast_standalone/src/agnocast_transport",
 )
 
 bazel_dep(name = "agnocast_buffer")
