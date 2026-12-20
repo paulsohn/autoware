@@ -4,7 +4,7 @@
   <name>agnocastlib</name>
   <version>2.4.1</version>
   <description>
-    Shared-memory transport for rmw_agnocast. Requires the matching Agnocast heaphook and kernel module.
+    True Zero Copy Communication Middleware for Unsized ROS 2 Message Types.
   </description>
   <maintainer email="sykwer@gmail.com">Takahiro Ishikawa-Aso</maintainer>
   <maintainer email="atsushi.yano.2@tier4.jp">Atsushi Yano</maintainer>
@@ -20,9 +20,47 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>ament_index_cpp</depend>
+  <depend>libgoogle-glog-dev</depend>
   <depend>liblttng-ust-dev</depend>
-  <depend>rcutils</depend>
+  <depend>message_filters</depend>
+  <depend>rcl_yaml_param_parser</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_components</depend>
+  <depend>rcpputils</depend>
   <depend>rmw</depend>
+  <depend>agnocast_transport</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>rosidl_typesupport_introspection_cpp</depend>
+  <!-- service_msgs does not exist before Iron. -->
+  <depend condition="$ROS_DISTRO &gt;= iron">service_msgs</depend>
+  <depend>tracetools</depend>
+
+  <depend>agnocast_cie_config_msgs</depend>
+  <depend>agnocast_cie_thread_configurator</depend>
+  <depend>diagnostic_msgs</depend>
+  <depend>diagnostic_updater</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_msgs</depend>
+  <depend>tf2_ros</depend>
+
+  <!-- Uncomment when agnocast_kmod is released from PPA -->
+  <!-- <exec_depend>agnocast_kmod</exec_depend> -->
+
+  <!-- Uncomment when agnocast_heaphook is released from PPA -->
+  <!-- <exec_depend>agnocast_heaphook</exec_depend> -->
+
+  <!-- initialize_agnocast() forks+execs `agnocast_discovery_agent`, so the package must be present
+       at runtime. Runtime-only, so it does not affect build order. -->
+  <exec_depend>ros2agnocast_discovery_agent</exec_depend>
+
+  <test_depend>ament_cmake_gmock</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+  <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>std_msgs</test_depend>
+  <test_depend>std_srvs</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

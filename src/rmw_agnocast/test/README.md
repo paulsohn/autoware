@@ -1,6 +1,6 @@
 # RMW contract tests
 
-Use a Lyrical workspace with the patched rcl and rclcpp, agnocast_buffer and the matching agnocastlib.
+Use a Lyrical workspace with the patched rcl and rclcpp, agnocast_buffer and the matching agnocast_transport.
 The tests use the real driver and heap hook. Choose an unused ROS domain
 because some cases check exact endpoint counts. The domain isolation test
 also uses the next domain modulo 101.
@@ -79,8 +79,9 @@ quota. An isolated test UID can avoid contention with desktop applications.
 
 Use a sourced build and set `AGNOCAST_HOOK` as above. Run the check once
 per environment. Choose the expected state independently of the tool's
-output. Use `ready` on a host with the patched driver, `compatibility` with
-the stock driver, or `missing` in a container without the device.
+output. Use `ready` with the matching Pilot 4 driver or `missing` without the device.
+The older `compatibility` scenario does not apply to Pilot 4. An incompatible
+driver can fail during preload before the diagnostic writes JSON.
 
 ```bash
 probe="$(ros2 pkg prefix rmw_agnocast)/lib/rmw_agnocast/check_runtime"
