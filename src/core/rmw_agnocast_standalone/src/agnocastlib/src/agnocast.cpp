@@ -1,299 +1,176 @@
-#include "agnocast/agnocast_utils.hpp"
-#include "agnocast_version.hpp"
+#include "agnocast/agnocast.hpp"
 
-#include <fcntl.h>
-#include <sys/mman.h>
+#include "agnocast/agnocast_ioctl.hpp"
+#include "agnocast/ipc_utils.hpp"
+#include "agnocast/bridge/agnocast_bridge_manager.hpp"
+
+#include <ament_index_cpp/get_package_prefix.hpp>
+
+#include <dlfcn.h>
+#include <strings.h>
 #include <sys/stat.h>
-#include <unistd.h>
+#include <sys/types.h>
 
+#include <algorithm>
 #include <array>
-#include <cstdio>
-#include <cstdlib>
+#include <atomic>
+#include <cstdint>
 #include <cstring>
-#include <sstream>
-#include <system_error>
-
-extern "C" {
-const char * agnocast_get_version()
-{
-  return agnocastlib::VERSION;
-}
-}
+#include <mutex>
+#include <span>
+#include <string_view>
+#include <vector>
 
 namespace agnocast
 {
 
-static uint32_t registered_domain_id = AGNOCAST_DOMAIN_ID_NONE;
-
-uint32_t get_registered_domain_id() noexcept
+// Initializes the child allocator for bridge functionality.
+// Note: This function must only be called in a forked child process before TLSF initialization.
+// Calling it after initialization will result in double initialization.
+void initialize_bridge_allocator(void * mempool_ptr, size_t mempool_size)
 {
-  return registered_domain_id;
-}
-
-int agnocast_fd = -1;
-// The kernel reports a pool only on its first receive in the process.
-// Serialize receive through mmap so another reader cannot see an unmapped
-// address or advance the same subscriber cursor concurrently.
-std::mutex mmap_mtx;
-
-void * map_area(
-  const pid_t pid, const uint64_t shm_addr, const uint64_t shm_size, const bool writable)
-{
-  const std::string shm_name = create_shm_name(pid);
-
-  int oflag = writable ? O_CREAT | O_EXCL | O_RDWR : O_RDONLY;
-  const int shm_mode = 0666;
-  int shm_fd = shm_open(shm_name.c_str(), oflag, shm_mode);
-  if (shm_fd == -1) {
-    const int open_errno = errno;
-    RCUTILS_LOG_ERROR_NAMED(
-      logger, "shm_open failed: %s (pool=%s operation=%s caller_pid=%d)", strerror(open_errno),
-      shm_name.c_str(), writable ? "create" : "open", static_cast<int>(getpid()));
-    errno = open_errno;
-    return nullptr;
+  void * handle = dlopen(nullptr, RTLD_NOW);
+  if (handle == nullptr) {
+    const char * err_msg = dlerror();
+    throw std::runtime_error(
+      std::string("dlopen failed: ") + (err_msg != nullptr ? err_msg : "Unknown"));
   }
 
-  auto cleanup_shm_fd = [&](int error) {
-    close(shm_fd);
-    if (writable) {
-      shm_unlink(shm_name.c_str());
-    }
-    errno = error;
-  };
+  using InitFunc = bool (*)(void *, size_t);
+  auto init_func = reinterpret_cast<InitFunc>(dlsym(handle, "init_child_allocator"));
 
-  if (writable) {
-    if (ftruncate(shm_fd, static_cast<off_t>(shm_size)) == -1) {
-      const int error = errno;
-      RCUTILS_LOG_ERROR_NAMED(logger, "ftruncate failed: %s", strerror(error));
-      cleanup_shm_fd(error);
-      return nullptr;
-    }
-
-    const int new_shm_mode = 0444;
-    if (fchmod(shm_fd, new_shm_mode) == -1) {
-      const int error = errno;
-      RCUTILS_LOG_ERROR_NAMED(logger, "fchmod failed: %s", strerror(error));
-      cleanup_shm_fd(error);
-      return nullptr;
-    }
+  const char * dlsym_error = dlerror();
+  if ((dlsym_error != nullptr) || (init_func == nullptr)) {
+    dlclose(handle);
+    throw std::runtime_error(
+      std::string("dlsym 'init_child_allocator' failed: ") +
+      (dlsym_error != nullptr ? dlsym_error : "Symbol is null"));
   }
 
-  int prot = writable ? PROT_READ | PROT_WRITE : PROT_READ;
-  void * ret = mmap(
-    reinterpret_cast<void *>(shm_addr), shm_size, prot, MAP_SHARED | MAP_FIXED_NOREPLACE, shm_fd,
-    0);
+  bool success = init_func(mempool_ptr, mempool_size);
 
-  if (ret == MAP_FAILED) {
-    const int error = errno;
-    RCUTILS_LOG_ERROR_NAMED(logger, "mmap failed: %s", strerror(error));
-    cleanup_shm_fd(error);
-    return nullptr;
-  }
-
-  // The mapping holds its own file reference until it is unmapped.
-  close(shm_fd);
-  return ret;
-}
-
-// Set during process initialization, before worker threads start. A forked
-// child inherits the mapping but must register its own pool before using it.
-static pid_t local_pool_pid = -1;
-static uintptr_t local_pool_begin = 0;
-static uint64_t local_pool_size = 0;
-
-bool is_in_local_mempool(const void * data, std::size_t bytes) noexcept
-{
-  const auto address = reinterpret_cast<uintptr_t>(data);
-  // Subtract only after the lower-bound checks so neither endpoint can wrap.
-  return data != nullptr && bytes != 0 && bytes <= local_pool_size && address >= local_pool_begin &&
-         address - local_pool_begin <= local_pool_size - bytes && getpid() == local_pool_pid;
-}
-
-void * map_writable_area(const pid_t pid, const uint64_t shm_addr, const uint64_t shm_size)
-{
-  void * const pool = map_area(pid, shm_addr, shm_size, true);
-  if (pool != nullptr) {
-    local_pool_pid = pid;
-    local_pool_begin = reinterpret_cast<uintptr_t>(pool);
-    local_pool_size = shm_size;
-  }
-  return pool;
-}
-
-void map_read_only_area(const pid_t pid, const uint64_t shm_addr, const uint64_t shm_size)
-{
-  if (map_area(pid, shm_addr, shm_size, false) == nullptr) {
-    throw std::system_error(errno, std::generic_category(), "map publisher pool");
+  if (!success) {
+    throw std::runtime_error("init_child_allocator returned false.");
   }
 }
 
-/// Remove pools owned by exited processes in this IPC namespace.
-[[noreturn]] static void poll_for_unlink()
+initialize_agnocast_result acquire_agnocast_resources_for_bridge()
 {
-  // Register so the kernel module can tell a live daemon from a dead one. No domain_id: the
-  // kernel module records this daemon as belonging to none.
   union ioctl_add_process_args add_process_args = {};
-  add_process_args.role = PROCESS_ROLE_UNLINK_DAEMON;
+  add_process_args.role = PROCESS_ROLE_BRIDGE_MANAGER;
+  add_process_args.domain_id = get_ros_domain_id();
   if (ioctl(agnocast_fd, AGNOCAST_ADD_PROCESS_CMD, &add_process_args) < 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
+    throw std::runtime_error(std::string("AGNOCAST_ADD_PROCESS_CMD failed: ") + strerror(errno));
   }
 
-  // Another daemon won the race and registered first; this one has nothing to do.
-  if (add_process_args.ret_unlink_daemon_exist) {
+  if (add_process_args.ret_bridge_daemon_exist) {
     close(agnocast_fd);
     exit(EXIT_SUCCESS);
   }
 
-  while (true) {
-    sleep(1);
+  void * mempool_ptr =
+    map_writable_area(add_process_args.ret_addr, add_process_args.ret_shm_size);
 
-    struct ioctl_get_exit_process_args get_exit_process_args = {};
-    do {
-      if (ioctl(agnocast_fd, AGNOCAST_GET_EXIT_PROCESS_CMD, &get_exit_process_args) < 0) {
-        RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_EXIT_PROCESS_CMD failed: %s", strerror(errno));
-        close(agnocast_fd);
-        exit(EXIT_FAILURE);
-      }
-
-      if (get_exit_process_args.ret_pid > 0) {
-        const std::string shm_name = create_shm_name(get_exit_process_args.ret_pid);
-        shm_unlink(shm_name.c_str());
-      }
-    } while (get_exit_process_args.ret_pid > 0);
-
-    if (get_exit_process_args.ret_daemon_should_exit) {
-      break;
-    }
+  if (mempool_ptr == nullptr) {
+    throw std::runtime_error("map_writable_area failed.");
   }
 
+  return {
+    mempool_ptr,
+    add_process_args.ret_shm_size,
+  };
+}
+
+void poll_for_bridge_manager()
+{
+  try {
+    const auto resources = acquire_agnocast_resources_for_bridge();
+    initialize_bridge_allocator(resources.mempool_ptr, resources.mempool_size);
+    BridgeManager manager;
+    manager.run();
+  } catch (const std::exception & e) {
+    RCLCPP_ERROR(logger, "BridgeManager crashed: %s", e.what());
+    exit(EXIT_FAILURE);
+  }
   exit(0);
 }
 
-struct semver
+// For the forked child, which by convention here sticks to async-signal-safe calls: no
+// RCLCPP_ERROR, no strerror().
+void write_stderr_with_errno(const std::string_view msg, const int err)
 {
-  int major;
-  int minor;
-  int patch;
-};
-
-bool parse_semver(const char * version, struct semver * out_ver)
-{
-  if (version == nullptr || out_ver == nullptr) {
-    return false;
+  constexpr size_t buf_size = 256;
+  std::array<char, buf_size> buf = {};
+  const int len = snprintf(
+    buf.data(), buf.size(), "%.*s (errno=%d)\n", static_cast<int>(msg.size()), msg.data(), err);
+  if (len > 0) {
+    const ssize_t written =
+      write(STDERR_FILENO, buf.data(), std::min(static_cast<size_t>(len), buf.size() - 1));
+    static_cast<void>(written);
   }
-
-  out_ver->major = 0;
-  out_ver->minor = 0;
-  out_ver->patch = 0;
-
-  std::string version_str(version);
-  std::stringstream ss(version_str);
-
-  int64_t major = 0;
-  int64_t minor = 0;
-  int64_t patch = 0;
-
-  if (!(ss >> major) || ss.get() != '.') {
-    return false;
-  }
-
-  if (!(ss >> minor) || ss.get() != '.') {
-    return false;
-  }
-
-  if (!(ss >> patch)) {
-    return false;
-  }
-
-  if (!ss.eof()) {
-    char remaining = '\0';
-    if (ss >> remaining) {
-      return false;
-    }
-  }
-
-  if (major < 0 || minor < 0 || patch < 0) {
-    return false;
-  }
-
-  out_ver->major = static_cast<int>(major);
-  out_ver->minor = static_cast<int>(minor);
-  out_ver->patch = static_cast<int>(patch);
-
-  return true;
 }
 
-bool compare_to_minor_version(const struct semver * v1, const struct semver * v2)
-{
-  if (v1 == nullptr || v2 == nullptr) {
-    return false;
-  }
+constexpr const char * DISCOVERY_AGENT_PACKAGE = "ros2agnocast_discovery_agent";
+constexpr const char * DISCOVERY_AGENT_EXECUTABLE = "agnocast_discovery_agent";
 
-  return (v1->major == v2->major && v1->minor == v2->minor);
+std::string resolve_discovery_agent_path()
+{
+  std::string candidate;
+  try {
+    candidate = ament_index_cpp::get_package_prefix(DISCOVERY_AGENT_PACKAGE) + "/lib/" +
+                DISCOVERY_AGENT_PACKAGE + "/" + DISCOVERY_AGENT_EXECUTABLE;
+  } catch (const std::exception &) {
+    // AMENT_PREFIX_PATH unset or empty, or the package is not indexed.
+    return "";
+  }
+  // R_OK too: the agent is a shebang script, so the interpreter has to read it.
+  return access(candidate.c_str(), R_OK | X_OK) == 0 ? candidate : "";
 }
 
-bool compare_to_patch_version(const struct semver * v1, const struct semver * v2)
-{
-  if (v1 == nullptr || v2 == nullptr) {
-    return false;
-  }
+enum class claim_result { won, lost, failed };
 
-  return (v1->major == v2->major && v1->minor == v2->minor && v1->patch == v2->patch);
+claim_result claim_discovery_agent(const uint32_t domain_id)
+{
+  struct ioctl_add_discovery_agent_args args = {};
+  args.domain_id = domain_id;
+  if (ioctl(agnocast_fd, AGNOCAST_ADD_DISCOVERY_AGENT_CMD, &args) < 0) {
+    write_stderr_with_errno(
+      "[ERROR] [Agnocast] Failed to claim the discovery agent singleton", errno);
+    return claim_result::failed;
+  }
+  return args.ret_owned_by_caller ? claim_result::won : claim_result::lost;
 }
 
-bool is_version_consistent(
-  const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len,
-  struct ioctl_get_version_args kmod_version)
+// Not `ros2 run`, which would Popen the agent as a grandchild under a different PID than the one
+// that claimed the singleton. exec preserves the pid, so the agent's own claim hits the kmod's
+// idempotent path and wins.
+[[noreturn]] void exec_discovery_agent(const char * agent_path)
 {
-  std::array<char, VERSION_BUFFER_LEN> heaphook_version_arr{};
-  struct semver lib_ver{};
-  struct semver heaphook_ver{};
-  struct semver kmod_ver{};
-
-  size_t copy_len = heaphook_version_str_len < (VERSION_BUFFER_LEN - 1) ? heaphook_version_str_len
-                                                                        : (VERSION_BUFFER_LEN - 1);
-  std::memcpy(heaphook_version_arr.data(), heaphook_version_ptr, copy_len);
-  heaphook_version_arr[copy_len] = '\0';
-
-  bool parse_lib_result = parse_semver(agnocastlib::VERSION, &lib_ver);
-  bool parse_heaphook_result = parse_semver(heaphook_version_arr.data(), &heaphook_ver);
-  bool parse_kmod_result =
-    parse_semver(static_cast<const char *>(&kmod_version.ret_version[0]), &kmod_ver);
-
-  if (!parse_lib_result || !parse_heaphook_result || !parse_kmod_result) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "Failed to parse one or more version strings");
-    return false;
-  }
-
-  if (!compare_to_patch_version(&lib_ver, &heaphook_ver)) {
-    RCUTILS_LOG_ERROR_NAMED(
-      logger,
-      "Agnocast Heaphook and Agnocastlib versions must match exactly: Major, Minor, and Patch "
-      "versions must all be identical. (agnocast-heaphook(%d.%d.%d), agnocast(%d.%d.%d))",
-      heaphook_ver.major, heaphook_ver.minor, heaphook_ver.patch, lib_ver.major, lib_ver.minor,
-      lib_ver.patch);
-    return false;
-  }
-
-  if (!compare_to_minor_version(&lib_ver, &kmod_ver)) {
-    RCUTILS_LOG_ERROR_NAMED(
-      logger,
-      "Agnocast Kernel Module and Agnocastlib must be compatible: Major and Minor versions must "
-      "match. (agnocast-kmod(%d.%d.%d), agnocast(%d.%d.%d))",
-      kmod_ver.major, kmod_ver.minor, kmod_ver.patch, lib_ver.major, lib_ver.minor, lib_ver.patch);
-    return false;
-  }
-
-  return true;
+  // const_cast is safe: execv does not modify argv.
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-const-cast)
+  std::array<char *, 3> argv = {
+    const_cast<char *>(agent_path), const_cast<char *>("--exit-when-idle"), nullptr};
+  // NOLINTEND(cppcoreguidelines-pro-type-const-cast)
+  execv(agent_path, argv.data());
+  // The kmod releases the claim on process exit, so the slot is not leaked.
+  write_stderr_with_errno("[ERROR] [Agnocast] Failed to exec the discovery agent", errno);
+  _exit(EXIT_FAILURE);
 }
 
-/// Fork the pool cleanup daemon before the application starts its workers.
-static void spawn_unlink_daemon()
+// Opt-out for deployments that manage the discovery agent themselves. getenv()
+// does not allocate, so this is safe before agnocast's allocator is ready.
+bool discovery_agent_auto_fork_disabled()
+{
+  const char * v = getenv("AGNOCAST_NO_DISCOVERY_AGENT");
+  return v != nullptr &&
+         (strcmp(v, "1") == 0 || strcasecmp(v, "true") == 0 || strcasecmp(v, "yes") == 0);
+}
+
+template <typename Func>
+pid_t spawn_daemon_process(Func && func)
 {
   auto fail = [](const char * err_fmt) {
-    RCUTILS_LOG_ERROR_NAMED(logger, err_fmt, strerror(errno));
+    RCLCPP_ERROR(logger, err_fmt, strerror(errno));
     close(agnocast_fd);
     exit(EXIT_FAILURE);
   };
@@ -303,6 +180,7 @@ static void spawn_unlink_daemon()
     fail("fork failed: %s");
   }
   if (pid == 0) {
+    agnocast::is_bridge_process = true;
     unsetenv("LD_PRELOAD");
 
     // Redirect stdio to /dev/null when stdout or stderr is an inherited pipe or socket. In that
@@ -351,84 +229,50 @@ static void spawn_unlink_daemon()
       fail("setsid failed: %s");
     }
 
-    poll_for_unlink();
+    func();
+    exit(0);
   }
+
+  return pid;
 }
 
-// The preloaded allocator consumes this pair by value through the C ABI.
-struct initialize_agnocast_result
+// Called before the heap hook initializes TLSF. Fork the native daemons only
+// when this client is linked. The transport already owns the unlink daemon.
+extern "C" void agnocast_start_client_daemons(
+  uint32_t domain_id, const ioctl_add_process_args & add_process_args)
 {
-  void * mempool_ptr;
-  uint64_t mempool_size;
-};
-
-/// Register the process and return its writable pool to the heaphook.
-extern "C" initialize_agnocast_result initialize_agnocast(
-  const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len)
-{
-  if (agnocast_fd >= 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "Agnocast is already open");
-    exit(EXIT_FAILURE);
+  const auto bridge_mode = get_bridge_mode();
+  if (bridge_mode == BridgeMode::On && !add_process_args.ret_bridge_daemon_exist) {
+    spawn_daemon_process([]() { poll_for_bridge_manager(); });
   }
 
-  agnocast_fd = open("/dev/agnocast", O_RDWR);
-  if (agnocast_fd < 0) {
-    if (errno == ENOENT) {
-      RCUTILS_LOG_ERROR_NAMED(logger, "%s", AGNOCAST_DEVICE_NOT_FOUND_MSG);
+  // The forked agent inherits this process's IPC namespace and ROS_DOMAIN_ID, and self-exits when
+  // the scope empties. A missing agent is not fatal because the data plane does not depend on
+  // the observer; a fork() failure still is, as for the other daemons spawned here.
+  // ret_discovery_agent_exist is only an early-out hint.
+  if (!add_process_args.ret_discovery_agent_exist && !discovery_agent_auto_fork_disabled()) {
+    const std::string agent_path = resolve_discovery_agent_path();
+    if (agent_path.empty()) {
+      RCLCPP_WARN(
+        logger,
+        "The discovery agent executable was not found in AMENT_PREFIX_PATH, so it is not "
+        "auto-started. Source the workspace that installs ros2agnocast_discovery_agent to enable "
+        "Agnocast observability.");
     } else {
-      RCUTILS_LOG_ERROR_NAMED(logger, "Failed to open /dev/agnocast: %s", strerror(errno));
+      spawn_daemon_process([domain_id, agent_path]() {
+        // Claiming here rather than in the agent keeps the launch O(1): N processes starting at
+        // once cost one fork each, not N Python interpreters.
+        switch (claim_discovery_agent(domain_id)) {
+          case claim_result::won:
+            exec_discovery_agent(agent_path.c_str());
+          case claim_result::lost:
+            _exit(EXIT_SUCCESS);
+          case claim_result::failed:
+            _exit(EXIT_FAILURE);
+        }
+      });
     }
-    exit(EXIT_FAILURE);
   }
-
-  struct ioctl_get_version_args get_version_args = {};
-  if (ioctl(agnocast_fd, AGNOCAST_GET_VERSION_CMD, &get_version_args) < 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_GET_VERSION_CMD failed: %s", strerror(errno));
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
-  }
-
-  if (!is_version_consistent(heaphook_version_ptr, heaphook_version_str_len, get_version_args)) {
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
-  }
-
-  // add_process_args is a union, so ADD_PROCESS overwrites domain_id with its ret_* fields.
-  const uint32_t domain_id = get_ros_domain_id();
-  if (domain_id == AGNOCAST_DOMAIN_ID_NONE) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "ROS_DOMAIN_ID=%u is reserved by Agnocast", domain_id);
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
-  }
-
-  union ioctl_add_process_args add_process_args = {};
-  add_process_args.role = PROCESS_ROLE_APPLICATION;
-  add_process_args.domain_id = domain_id;
-  if (ioctl(agnocast_fd, AGNOCAST_ADD_PROCESS_CMD, &add_process_args) < 0) {
-    RCUTILS_LOG_ERROR_NAMED(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
-  }
-
-  registered_domain_id = domain_id;
-
-  // Create a shm_unlink daemon process if it doesn't exist in its ipc namespace.
-  // ret_unlink_daemon_exist is only an early-out hint: poll_for_unlink() makes the singleton
-  // decision when it registers.
-  if (!add_process_args.ret_unlink_daemon_exist) {
-    spawn_unlink_daemon();
-  }
-  void * mempool_ptr =
-    map_writable_area(getpid(), add_process_args.ret_addr, add_process_args.ret_shm_size);
-  if (mempool_ptr == nullptr) {
-    close(agnocast_fd);
-    exit(EXIT_FAILURE);
-  }
-
-  struct initialize_agnocast_result result = {};
-  result.mempool_ptr = mempool_ptr;
-  result.mempool_size = add_process_args.ret_shm_size;
-  return result;
 }
 
 }  // namespace agnocast

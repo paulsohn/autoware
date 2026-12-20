@@ -1,9 +1,70 @@
 # rmw_agnocast
 
-A ROS 2 Lyrical middleware for same-host communication using Agnocast shared memory. Ordinary ROS applications select it with `RMW_IMPLEMENTATION=rmw_agnocast`. Use the released Agnocast 2.4.1 heap hook and the patched kernel module in this checkout. The stock driver supports short compatibility tests but can retain publisher history until process exit. An optional gateway connects selected topics to a Cyclone DDS or Zenoh network.
+> [Pilot 4](PILOT4.md) requires the matching **2.4.1+rmw.2** driver.
+> Stock 2.4.1 and Pilot 3 drivers are incompatible despite the common protocol number.
 
-[Build the overlay, run the examples, record locally, and configure a gateway](TUTORIAL.md).
-[Read the architecture, ownership rules and design tradeoffs](ARCHITECTURE.md).
+Run ordinary ROS 2 Lyrical nodes in separate processes on one Linux host
+using Agnocast shared memory. Select `RMW_IMPLEMENTATION=rmw_agnocast`
+after installing the host runtime and building against the overlay. Local
+topics use shared memory by default. The middleware has no DDS fallback.
+
+**Pilot 4 is an independent, AI-assisted research implementation for
+evaluation on a test machine.** It has not had a production design review
+or safety qualification. It is unaffiliated with the upstream ROS and
+Autoware projects.
+
+## Try Pilot 4
+
+Use a disposable Linux guest. The tag contains only the standalone workspace.
+
+```bash
+git clone --depth 1 --branch v0.1.0-pilot.4 https://github.com/paulsohn/autoware.git "$HOME/rmw_agnocast"
+cd "$HOME/rmw_agnocast"
+git describe --tags --exact-match
+```
+
+Start with a pair of C++ nodes that already communicate over Cyclone DDS.
+The [tutorial](TUTORIAL.md) walks through the included talker and listener,
+a service call, recording and rollback. You need an amd64 Linux test host
+with administrative access for a kernel module. A container shares that
+module with its host.
+
+1. Build the patched `rcl`, `rclcpp` and middleware with colcon. Build your
+   project against that overlay. Keep your existing ROS publishers,
+   subscriptions and executor. No Agnocast wrapper or CIE is required.
+2. Install the matching patched driver and the released 2.4.1 heap hook.
+   The driver reclaims publisher history after outstanding references drain.
+   Load the hook with `LD_PRELOAD` in each local ROS process.
+3. Run the [strict runtime check](TUTORIAL.md#check-the-ros-process) before
+   starting both ends with the same build, user, domain and IPC namespace.
+   Use a separate overlay for applications using the upstream Agnocast API.
+
+For the smallest possible graph, also try ROS intra-process communication
+if the nodes can share a process. For graphs that need process isolation,
+compare the same workload with the pilot. Shared transport alone does not
+eliminate application copies. The [ownership guide](ARCHITECTURE.md) explains
+when a loan or an optional read-only Buffer view can avoid one.
+
+## Evaluation and limits
+
+The [Pilot 4 qualification record](PILOT4.md) covers both clients, their
+shared driver, the eight-hour guest run and the limits of the native timing
+comparison. The [experiment archive](https://github.com/paulsohn/autoware/tree/experiment/rosidl-buffer-clean/experiments/rmw-agnocast/pilot4) contains the timing scripts and compact results.
+
+- [Pilot 3 evidence and limitations](PILOT.md) covers deployment assumptions,
+  latency tradeoffs, failed runs and the scope of testing.
+- [RMW tests](src/rmw_agnocast/test/README.md) and the
+  [standalone rehearsal](qualification/README.md) exercise a local install
+  without Autoware. [Pilot 3 lifecycle tests](DEPLOYMENT_TESTS.md) covered
+  packaging and recovery in a guest.
+- [Topic gateway](TUTORIAL.md#7-record-the-native-talker-from-a-cyclone-peer)
+  connects selected topics to Cyclone DDS or Zenoh. A network peer cannot
+  directly subscribe to the local shared-memory graph.
+
+For feedback, include the commit, ROS distribution, kernel and driver
+versions, strict diagnostic output, endpoint QoS, process layout and a
+minimal reproducer. For timing comparisons, include payload size, rate,
+executor, warmup, missing messages and what each timestamp measures.
 
 ## Source layout and provenance
 
@@ -11,8 +72,9 @@ A ROS 2 Lyrical middleware for same-host communication using Agnocast shared mem
 |---|---|
 | `src/rcl` | Patched [ros2/rcl Lyrical 10.4.6](https://github.com/ros2/rcl/tree/3266126f461b1f6774769d632f75248b4cd50179/rcl). A per-node lock protects type registrations and type-description responses. |
 | `src/rclcpp` | Patched rclcpp package from [ros2/rclcpp 32.0.3](https://github.com/ros2/rclcpp/tree/9a1e199abeea7ac07363d5c890bdf9078d2d3b3d/rclcpp), including shared ownership for retained subscription loans. |
-| `agnocast_heaphook/`, `agnocast_kmod/` | Host runtime sources from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846). The kernel module includes local patches for publisher history reclamation. Both host components sit outside the colcon overlay. |
-| `src/agnocastlib` | IPC transport derived from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846), including the Lyrical and standalone middleware changes. |
+| `agnocast_heaphook/`, `agnocast_kmod/` | Host runtime sources from [AWF Agnocast 2.4.1](https://github.com/autowarefoundation/agnocast/tree/a6034b52ef9ce798a668fbafba9ce15e46436846). The kernel module includes the #1663 memfd changes and local fixes. Both host components sit outside the colcon overlay. |
+| `src/agnocast_transport` | Shared transport and heap hook entry point derived from AWF Agnocast 2.4.1 and the memfd work in #1663. |
+| `src/agnocastlib` | Native C++ client, executors and bridge. Native discovery, CLI tools and components are sibling packages. |
 | `src/agnocast_buffer` | Optional read-only access to shared ROS Buffer payloads for C++ subscribers. |
 | `src/rmw_agnocast` | Native RMW implementation. |
 | `src/rmw_agnocast_gateway`, `src/rmw_agnocast_discovery_msgs` | Gateway, installed network configurations and discovery interfaces. |
@@ -22,14 +84,4 @@ The original overlay history was extracted with `git filter-repo` from [the test
 
 The host runtime history was filtered separately from the same upstream release. It includes the earlier paths `kmod/`, `src/agnocast_heaphook_rust/` and `src/agnocast_heaphook/`. To follow an individual file across renames, run `git log --follow -- agnocast_kmod/agnocast_main.c` or `git log --follow -- agnocast_heaphook/src/lib.rs`.
 
-This agnocastlib provides kernel registration, shared pools, event notifications and message loans. It omits the native node API, bundled executors, bridge and discovery agent. Use a separate overlay for applications built against the upstream Agnocast C++ API. Local graph queries use the RMW graph registry. Cross-island route discovery uses the gateway and `rmw_agnocast_discovery_msgs`. Native observer tools that read the upstream type files cannot obtain those endpoint annotations from this build.
-
-## Performance regression benchmark
-
-The Autoware colcon experiment hosts the native Agnocast, standalone RMW, Cyclone DDS and Zenoh workload suite. From the provisioned experiment checkout, run the following command with the path to this repository. The historical crop and synchronizer fixtures expect the old PointCloud2 backend. Use the pinned revision below to reproduce that matrix. For the current Buffer layout, see the [RMW contract tests](src/rmw_agnocast/test/README.md).
-
-```bash
-bash experiments/rmw-agnocast/standalone/benchmark.sh full build/replay-main ../rmw_agnocast f9a71798315b55eacff4b1673545be3fd594ecb6
-```
-
-Use `smoke` in place of `full` for the four-stack Path check. The optional fourth argument selects a Git revision. The command pins the historical standalone commit directly. See the [benchmark guide](https://github.com/paulsohn/autoware/blob/b8fd77b8c70f06d1be972b1322ae77dc68959840/experiments/rmw-agnocast/standalone/BENCHMARK.md).
+Both clients depend on `agnocast_transport`. Applications using the ROS middleware can omit the native client and its tools. Local graph queries use the RMW graph registry. Cross-island route discovery uses the gateway and `rmw_agnocast_discovery_msgs`. Native observer tools do not receive endpoint annotations from the RMW.
