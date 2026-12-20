@@ -48,8 +48,8 @@ must make another receive or take call. The guarantee does not extend to
 a failed mapping or a failed copy to userspace.
 
 See [the guest checks](qualification/transport/README.md) for the build
-and test procedure. This development branch has no qualified host upgrade
-path or performance claim.
+and test procedure. The [promotion evidence](#promotion-evidence-20-december-2026)
+separates guest checks from host timing.
 
 ## Reconstruction checks, 19 December 2026
 
@@ -198,5 +198,103 @@ Stock 2.4.1 and Pilot 3 also reproduced the
 first-build failure. An immediate retry succeeded for all three versions,
 so a retry alone cannot qualify a clean install.
 
-The host stayed on 2.4.1+rmw.1. Host DKMS installation, extended
-endurance, multi-host delivery and latency qualification remain open.
+The host stayed on 2.4.1+rmw.1 during that installation investigation.
+The later host comparison used a temporary Pilot 4 module.
+
+## Build a native application
+
+Start in a new workspace with the Lyrical underlay, compiler settings
+and schema catalog from the [tutorial](TUTORIAL.md). Select the native
+sample to build its dependencies, including components and discovery.
+For the RMW-only build follow step 2 of the tutorial instead.
+
+```bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ENABLE_AGNOCAST=1
+colcon build --base-paths src --executor sequential \
+  --packages-up-to rcl rclcpp agnocast_sample_application agnocast_components \
+  --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+source install/local_setup.bash
+ros2 pkg prefix agnocast_transport
+ros2 pkg prefix agnocastlib
+ldd "$(ros2 pkg prefix agnocastlib)/lib/libagnocast_client.so"
+```
+
+Check that `libagnocast.so` resolves to this overlay's transport.
+Verify the [driver and heap hook](TUTORIAL.md#3-install-the-host-runtime)
+first. In two terminals source Lyrical and the same overlay, set
+`AGNOCAST_HOOK` to the released hook path and run the following setup.
+
+```bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export ENABLE_AGNOCAST=1
+export AGNOCAST_BRIDGE_MODE=OFF
+export AGNOCAST_NO_DISCOVERY_AGENT=1
+bin="$(ros2 pkg prefix agnocast_sample_application)/lib/agnocast_sample_application"
+```
+
+In the first terminal run `LD_PRELOAD="$AGNOCAST_HOOK" "$bin/listener"`.
+In the second run `LD_PRELOAD="$AGNOCAST_HOOK" "$bin/talker"`.
+Look for increasing message IDs. These settings isolate native delivery.
+The native bridge and the RMW gateway are separate mechanisms.
+
+## Promotion evidence, 20 December 2026
+
+The implementation is `30b1aa245e61db53151c64953473ca8054bab63f`.
+The release changes its documentation only. This pilot is for independent
+evaluation. It has no safety qualification or supported in-place upgrade.
+
+**Package isolation.** Two separate Release builds reused only the
+patched Lyrical rcl and rclcpp prefixes. Each rebuilt its own transport.
+The RMW build omitted native client sources and included the gateway
+and ordinary ROS examples. The native build omitted the RMW, gateway
+and Buffer sources. In a Linux 7.0.0-44 guest both pairs delivered at
+least five messages and exited cleanly. Process maps verified each
+pair's transport, client and heap hook. The strict RMW check passed.
+The transport loaded neither client nor rcl or rclcpp.
+
+**Endurance.** A separate four-vCPU, 3 GiB guest ran both clients for
+28,801 seconds on the same 7.0.0-44 driver with the released 2.4.1 hook.
+The RMW reader verified 573,114 of 573,114 messages. There were 270,864
+churn cycles, 70,060 recorded messages, 480 gateway routes and 960
+deliberate worker crashes. The native listener continued to advance.
+The offline review reported no errors. The reader's anonymous RSS grew
+by 28 KiB. Publisher pools use memfd, so the shared filesystem high-water
+mark alone cannot establish memory stability.
+
+**Native client comparison.** The coupled Lyrical port at `9174452d`
+and the split client used the same Pilot 4 host driver and released hook.
+Eight alternating rounds compared median and p95 latency. For each
+metric take the median of the paired split/coupled ratios separately
+for the two quantiles. The goal was at most 1.05 for both, aiming for
+1.00. Related metrics share samples.
+
+| Workload | Metrics meeting both targets |
+| --- | ---: |
+| Payload | 13/30 |
+| Single-threaded composition | 24/24 |
+| CIE composition | 14/24 |
+| Universe crop | 6/6 |
+| Three-LiDAR synchronization | 14/15 |
+| Services and bridges | 5/6 |
+| Total | 76/105 |
+
+The eight-byte export initially measured 1.142 and 1.131. A separate
+12-round crossover with both sender and receiver variants measured
+1.047 and 1.016 for the uninstrumented split pair versus the coupled
+pair. Individual rounds varied substantially. Tracing did not isolate
+a consistent delay. Paging occurred in both runs. The results support
+trying the refactor on similar graphs but do not establish equivalence
+or a universal 5% bound. Service and bridge fixtures were reconstructed
+after reboot and used identically for both arms.
+
+**Scope.** This comparison isolates native client changes. It cannot
+establish a Pilot 4 versus Pilot 3 RMW latency ratio. The earlier
+same-revision RMW sweeps included display and placement controls for
+Path. Their temporary raw traces were lost at reboot. Treat those
+observations as exploratory. Keep Pilot 3's published RMW timings
+separate. Physical multi-host delivery, automatic boot activation and
+a clean first DKMS build on the managed laptop remain unqualified.
+The stock laptop driver was restored after timing.

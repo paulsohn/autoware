@@ -1,8 +1,7 @@
 # Pilot 3 evaluation notes
 
-> **Pilot 4 development branch.** See [reconstruction and guest tests](PILOT4.md).
-> The Pilot 3 installation and compatibility instructions apply only to the tagged release.
-> Do not use the Pilot 3 driver with this checkout.
+> Historical Pilot 3 notes. [Pilot 4](PILOT4.md) requires the matching **2.4.1+rmw.2** driver.
+> Stock 2.4.1 and Pilot 3 drivers are incompatible despite the common protocol number.
 
 The [evaluated implementation](https://github.com/paulsohn/autoware/commit/70becca947150c2a4d428261a8dc9248359bf0a8)
 is the source baseline for `v0.1.0-pilot.3`. The release adds documentation
@@ -16,7 +15,7 @@ cd "$HOME/rmw_agnocast"
 git describe --tags --exact-match
 ```
 
-Follow the [installation tutorial](TUTORIAL.md) from that directory.
+Follow the [installation tutorial](https://github.com/paulsohn/autoware/blob/v0.1.0-pilot.3/TUTORIAL.md) from that directory.
 
 ## What changed since pilot 2
 

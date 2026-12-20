@@ -1,8 +1,7 @@
 # Rehearse a standalone pilot deployment
 
-> **Pilot 4 development branch.** See [reconstruction and guest tests](../PILOT4.md).
-> The Pilot 3 installation and compatibility instructions apply only to the tagged release.
-> Do not use the Pilot 3 driver with this checkout.
+> [Pilot 4](../PILOT4.md) requires the matching **2.4.1+rmw.2** driver.
+> Stock 2.4.1 and Pilot 3 drivers are incompatible despite the common protocol number.
 
 Run this check in a disposable Linux environment with an exclusive ROS domain.
 It kills and replaces its own example processes. It also writes temporary bags.
@@ -39,7 +38,7 @@ export AGNOCAST_HOOK="$(dpkg-query -L agnocast-heaphook-v2.4.1 | grep '/libagnoc
 sha256sum "$AGNOCAST_HOOK"
 ```
 
-For pilot.3 expect driver 2.4.1+rmw.1 and protocol 2.4.1.
+For pilot.4 expect driver 2.4.1+rmw.2 and protocol 2.4.1.
 The runner requires deferred history support. Check the logged driver and
 source version against your own module build as well.
 
