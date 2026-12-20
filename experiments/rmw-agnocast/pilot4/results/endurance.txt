@@ -1,0 +1,16 @@
+{'event': 'runtime', 'seconds': 0.03, 'driver': '2.4.1+rmw.2', 'srcversion': 'A4F95CFDB5923B6F25E2BA4', 'protocol': '2.4.1', 'device': True, 'hook_registered': True, 'rmw_selected': True, 'deferred_history': True, 'errno': 0, 'status': 'ready'}
+{'event': 'summary', 'seconds': 28801.16, 'status': 'passed', 'errors': [], 'sent': 573114, 'received': 573114, 'churn': 270864, 'recorded': 70060, 'rounds': 480, 'crashes': 960, 'routes': 480}
+2865 resource samples. First / last / peak in KiB
+writer peak threads 14 peak fds 40
+  RSS 58048 58136 58136
+  anonymous 30072 30092 30092
+  pool 404 444 444
+reader peak threads 15 peak fds 45
+  RSS 58316 58384 58384
+  anonymous 30116 30144 30144
+  pool 408 448 448
+churn peak threads 15 peak fds 44
+  RSS 58124 58220 58224
+  anonymous 30108 30204 30208
+  pool 24 24 24
+Peak /dev/shm use (bytes) 315392

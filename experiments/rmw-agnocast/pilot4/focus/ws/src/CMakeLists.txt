@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(bridge_timing)
+find_package(rcl REQUIRED)
+add_library(mark SHARED mark.cpp)
+target_link_libraries(mark rcl::rcl dl)
+install(TARGETS mark DESTINATION lib)

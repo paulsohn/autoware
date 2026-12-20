@@ -1,0 +1,39 @@
+# Stage a fresh comparison outside the source tree.
+set -euo pipefail
+src=$(realpath "$(dirname "$0")")
+dest=$(realpath -m "$1")
+: "${LYRICAL_ROOT:?}" "${AGNOCAST_HOOK:?}" "${PILOT_INSTALL:?}" "${AW_INSTALL:?}"
+repo=$(realpath "$src/../../..")
+export AW_SRC=$repo/src
+mkdir "$dest"
+cp -a "$src/." "$dest/"
+cd "$dest"
+realpath "$LYRICAL_ROOT" >rootfs
+cp rootfs focus/
+for arm in A B;do
+ mkdir -p "$arm/ws/install" "$arm/ws/src"
+ cp rootfs compile fixtures build-fixtures "$arm/"
+ for pkg in rcl rclcpp agnocast_buffer agnocast_cie_config_msgs agnocast_cie_thread_configurator agnocast_ioctl_wrapper agnocast_sample_interfaces ros2agnocast_discovery_agent ros2agnocast_discovery_msgs;do
+   cp -aL "$PILOT_INSTALL/$pkg" "$arm/ws/install/"
+ done
+ cp -a "$PILOT_INSTALL"/{local_setup.*,setup.*,_local_setup_util*,COLCON_IGNORE} "$arm/ws/install/"
+ for pkg in autoware_agnocast_wrapper autoware_internal_debug_msgs autoware_internal_msgs autoware_sensing_msgs autoware_utils_rclcpp managed_transform_buffer point_cloud_msg_wrapper;do
+   cp -aL "$AW_INSTALL/$pkg" "$arm/ws/install/"
+ done
+ cp -a "$AW_SRC"/{universe_crop_benchmark,universe_sync_benchmark} "$arm/ws/src/"
+ sed -i 's@"${CMAKE_CURRENT_SOURCE_DIR}/.."@"/aw"@; /find_package(rmw_agnocast REQUIRED)/d' "$arm"/ws/src/*/CMakeLists.txt
+ sed -i 's@../../experiments/rmw-agnocast/standalone/road/host_cloud_view.hpp@/common/host_cloud_view.hpp@' "$arm"/ws/src/universe_sync_benchmark/{native_cloud,sync_input}.hpp
+ if [[ $arm == A ]];then
+   cp -a "$AW_SRC"/core/agnocast/src/{agnocastlib,agnocast_components} A/ws/src/
+   (cd A/ws;git apply --unidiff-zero ../../coupled.patch)
+   sed 's@PWD/fixtures@PWD/compile@' A/build-fixtures >A/build
+   (cd A;bash build)
+ else
+   cp -aL "$PILOT_INSTALL"/{agnocastlib,agnocast_transport,agnocast_components} B/ws/install/
+ fi
+ cp "$AGNOCAST_HOOK" "$arm/ws/install/agnocastlib/lib/libagnocast_heaphook.so"
+ (cd "$arm";bash build-fixtures)
+done
+(cd focus;bash build;cp ws/install/bridge_timing/lib/libmark.so bench/)
+find A/ws/install B/ws/install bench common focus/bench container run start report.py watch.py -type f -print0 |sort -z|xargs -0 sha256sum >inputs.sha256
+bash container check

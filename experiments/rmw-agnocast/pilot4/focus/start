@@ -1,0 +1,11 @@
+set -euo pipefail
+cd "$(dirname "$0")/.."
+test "$UID" != 0
+test "$(cat /sys/module/agnocast/srcversion)" = A4F95CFDB5923B6F25E2BA4 || { echo 'Run bash driver pilot4 first';exit 1; }
+xset q | grep 'Monitor is On'
+docker info --format '{{.ServerVersion}}'
+out=focus/run-$(date +%Y%m%d-%H%M%S)
+mkdir "$out"
+systemd-run --user --unit=native4-focus --collect --working-directory="$PWD" --setenv="DISPLAY=$DISPLAY" --setenv="XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}" --property="StandardOutput=append:$PWD/$out/console" --property=StandardError=inherit systemd-inhibit --what=sleep:idle --why="Native client timing" bash focus/run "$out"
+ln -sfn "${out#focus/}" focus/latest
+echo "Logs in $out. Follow with tail -F focus/latest/console"

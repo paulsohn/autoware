@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(native_extra)
+foreach(pkg IN ITEMS agnocastlib agnocast_sample_interfaces rclcpp)
+ find_package(${pkg} REQUIRED)
+endforeach()
+add_executable(extra extra.cpp)
+target_link_libraries(extra ${agnocastlib_TARGETS} ${agnocast_sample_interfaces_TARGETS} rclcpp::rclcpp)
+install(TARGETS extra DESTINATION bin)

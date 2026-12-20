@@ -1,0 +1,47 @@
+set -euo pipefail
+out=$1
+exec 9>lock
+flock -n 9
+cleanup(){
+ rc=$?
+ trap - EXIT
+ if [[ -n ${watch:-} ]];then kill "$watch" 2>/dev/null || true;fi
+ if [[ $rc != 0 ]];then echo FAILED >"$out/status";fi
+ echo "$(date -Is) $(cat "$out/status"). Restore with bash driver stock after the container exits."
+ exit "$rc"
+}
+trap cleanup EXIT
+echo RUNNING >"$out/status"
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2
+test "$(df -Pk . |awk 'END{print $4}')" -gt 12000000
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8000000
+python3 watch.py "$out" >"$out/host" &
+watch=$!
+sleep 1
+test -e "$out/watch-ready"
+sha256sum -c --quiet inputs.sha256
+cp inputs.sha256 "$out/"
+bash focus/container check
+for n in 12;do
+ dir=$out/$n
+ mkdir -p "$dir"/{A,B}
+ echo "$(date -Is) round $n"
+ test ! -e "$out/STOP"
+ kill -0 "$watch"
+ bash focus/container "$dir" "$n" &
+ child=$!
+ while kill -0 "$child" 2>/dev/null;do
+   if [[ -e "$out/STOP" ]] || ! kill -0 "$watch" 2>/dev/null;then touch "$dir/STOP";fi
+   sleep 2
+ done
+ wait "$child"
+ kill -0 "$watch"
+ sleep 3
+ test "$(cat /sys/module/agnocast/refcnt)" = 0
+done
+sha256sum -c --quiet inputs.sha256
+kill -0 "$watch"
+python3 focus/review.py "$out/12" 12
+awk 'NR==1{a=$3;b=$4} END{print "Swap pages in/out",$3-a,$4-b}' "$out/host"
+echo COMPLETE >"$out/status"

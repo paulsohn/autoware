@@ -1,0 +1,51 @@
+set -eo pipefail
+export AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF OPENBLAS_NUM_THREADS=1
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>'
+for arm in A B; do (
+ cd /arms/$arm
+ source /opt/ros/lyrical/setup.bash
+ source install/local_setup.bash
+ transport=$PWD/install/agnocast_transport/lib/libagnocast.so
+ deps=$(ldd "$transport")
+ ! grep -E 'not found|librcl(cpp)?\.so|libagnocast_client|librmw_agnocast' <<<"$deps" || exit 1
+ if [[ $arm == A ]];then
+   test ! -e install/agnocastlib
+   export RMW_IMPLEMENTATION=rmw_agnocast
+   sub=install/examples_rclcpp_minimal_subscriber/lib/examples_rclcpp_minimal_subscriber/subscriber_member_function
+   pub=install/examples_rclcpp_minimal_publisher/lib/examples_rclcpp_minimal_publisher/publisher_member_function
+   expected='I heard:'
+   client=install/rmw_agnocast/lib/librmw_agnocast.so
+   LD_PRELOAD=/libagnocast_heaphook.so install/rmw_agnocast/lib/rmw_agnocast/check_runtime --json --require-deferred-history
+ else
+   test ! -e install/rmw_agnocast
+   export ENABLE_AGNOCAST=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+   bin=install/agnocast_sample_application/lib/agnocast_sample_application
+   sub=$bin/listener
+   pub=$bin/talker
+   expected='subscribe message:'
+   client=install/agnocastlib/lib/libagnocast_client.so
+ fi
+ deps=$(ldd "$client")
+ grep -F "$transport" <<<"$deps"
+ if grep -E 'not found|libagnocast_client|librmw_agnocast' <<<"$deps";then exit 1;fi
+ LD_PRELOAD=/libagnocast_heaphook.so "$sub" >/logs/$arm/listener 2>&1 &
+ r=$!
+ LD_PRELOAD=/libagnocast_heaphook.so "$pub" >/logs/$arm/talker 2>&1 &
+ w=$!
+ for i in {1..100};do
+   kill -0 "$r" "$w"
+   if [[ $(grep -c "$expected" /logs/$arm/listener) -ge 5 ]];then break;fi
+   sleep .2
+ done
+ test "$(grep -c "$expected" /logs/$arm/listener)" -ge 5
+ for pid in "$r" "$w";do
+   cp /proc/$pid/maps /logs/$arm/maps-$pid
+   grep -Fq "$transport" /logs/$arm/maps-$pid
+   grep -Fq "$PWD/$client" /logs/$arm/maps-$pid
+   grep -Fq /libagnocast_heaphook.so /logs/$arm/maps-$pid
+ done
+ kill -INT "$w" "$r"
+ wait "$w"
+ wait "$r"
+ echo "isolated $arm passed"
+);done

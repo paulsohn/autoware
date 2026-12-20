@@ -1,0 +1,13 @@
+set -euo pipefail
+root=$(cat "$(dirname "$0")/rootfs")
+args=()
+if [[ $1 == check ]];then
+ cmd=(bash /bench/check)
+else
+ args+=(--device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" -v "$PWD/$1:/logs" -v "$PWD/$1/A:/arms/A/out" -v "$PWD/$1/B:/arms/B/out" --name "n4focus-$UID")
+ cmd=(bash /bench/go "$2")
+fi
+docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --user "$(id -u):$(id -g)" \
+ -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$PWD/A/ws/install:/arms/A/install:ro" -v "$PWD/B/ws/install:/arms/B/install:ro" -v "$PWD/focus/bench:/bench:ro" \
+ -e HOME=/tmp -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp "${args[@]}" --entrypoint /bin/bash local/autoware-migration:awf-buffer-lyrical-zenoh "${cmd[@]:1}"

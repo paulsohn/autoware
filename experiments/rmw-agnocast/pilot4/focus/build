@@ -1,0 +1,7 @@
+set -eu
+root=$(cat "$(dirname "$0")/rootfs")
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 7000000
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 5;done >memory &
+pid=$!
+trap 'kill "$pid" || true' EXIT
+docker run --rm --network none --memory 4g --memory-swap 4g --user "$(id -u):$(id -g)" -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" -v "$PWD/ws:/ws" -v "$PWD/fixtures:/compile:ro" -w /ws -e HOME=/tmp --entrypoint bash local/autoware-migration:awf-buffer-lyrical-zenoh /compile

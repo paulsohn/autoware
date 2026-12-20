@@ -1,6 +1,8 @@
 # Whole-message loans with Agnocast storage
 
-For current build instructions and verified behavior, see the [standalone same-host RMW](standalone/README.md).
+For Pilot 4 see the [native client qualification](pilot4/README.md) and
+[standalone release](https://github.com/paulsohn/autoware/tree/v0.1.0-pilot.4).
+The [previous experiment](standalone/README.md) documents earlier layouts.
 
 The [migration tutorial](TUTORIAL.md) builds the standalone overlay and runs ordinary ROS nodes and a local recorder. Historical Cyclone-dependent measurements use `1a7d9b42`. The [standalone RMW milestone](BRIDGE_PLAN.md#standalone-rmw-milestone) defines default shared-memory delivery and the dependency boundary for the intended implementation.
 

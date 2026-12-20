@@ -1,0 +1,20 @@
+set -e
+cd "$(mktemp -d)"
+export AGNOCAST_BRIDGE_MODE=ON AGNOCAST_NO_DISCOVERY_AGENT=1 ENABLE_AGNOCAST=1
+endpoint(){
+ prefix=/arms/$1/install
+ source /opt/ros/lyrical/setup.bash
+ source "$prefix/local_setup.bash"
+ if [[ $2 == source ]];then
+   export LD_PRELOAD=$prefix/agnocastlib/lib/libagnocast_heaphook.so
+   if [[ $4 == trace ]];then export LD_PRELOAD=$LD_PRELOAD:/bench/libmark.so;fi
+ fi
+ exec "$prefix/native_extra/bin/extra" "$2" "$3" 8
+}
+endpoint "$2" sink ros "$3" &
+pid=$!
+trap 'kill -INT "$pid" || true' EXIT
+(endpoint "$1" source native "$3")
+kill -INT "$pid"
+trap - EXIT
+wait "$pid"

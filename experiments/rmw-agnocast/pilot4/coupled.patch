@@ -1,0 +1,1618 @@
+diff --git a/src/agnocastlib/CMakeLists.txt b/src/agnocastlib/CMakeLists.txt
+index 54e994aa..ca8f4e2d 100644
+--- a/src/agnocastlib/CMakeLists.txt
++++ b/src/agnocastlib/CMakeLists.txt
+@@ -26 +25,0 @@ find_package(rmw REQUIRED)
+-find_package(agnocast_transport REQUIRED)
+@@ -51 +50 @@ add_library(agnocast SHARED
+-  src/agnocast_callback_info.cpp src/agnocast_epoll.cpp src/agnocast_epoll_update_dispatcher.cpp src/agnocast_timer_info.cpp src/agnocast_timer.cpp src/agnocast_executor.cpp
++  src/agnocast_smart_pointer.cpp src/agnocast_callback_info.cpp src/agnocast_epoll.cpp src/agnocast_epoll_update_dispatcher.cpp src/agnocast_timer_info.cpp src/agnocast_timer.cpp src/agnocast_executor.cpp
+@@ -68 +66,0 @@ target_link_libraries(agnocast
+-  agnocast_transport::agnocast_transport
+@@ -143,2 +140,0 @@ install(
+-set_target_properties(agnocast PROPERTIES OUTPUT_NAME agnocast_client)
+-
+@@ -494 +490 @@ ament_export_include_directories(include)
+-ament_export_dependencies(agnocast_transport rclcpp rcpputils rmw rosgraph_msgs ament_index_cpp rosidl_typesupport_introspection_cpp
++ament_export_dependencies(rclcpp rcpputils rmw rosgraph_msgs ament_index_cpp rosidl_typesupport_introspection_cpp
+diff --git a/src/agnocastlib/include/agnocast/agnocast_callback_info.hpp b/src/agnocastlib/include/agnocast/agnocast_callback_info.hpp
+index f69b0f53..a45d2a26 100644
+--- a/src/agnocastlib/include/agnocast/agnocast_callback_info.hpp
++++ b/src/agnocastlib/include/agnocast/agnocast_callback_info.hpp
+@@ -6 +5,0 @@
+-#include "agnocast/agnocast_utils.hpp"
+diff --git a/src/agnocastlib/include/agnocast/agnocast_executor.hpp b/src/agnocastlib/include/agnocast/agnocast_executor.hpp
+index 4a2f9530..22fea431 100644
+--- a/src/agnocastlib/include/agnocast/agnocast_executor.hpp
++++ b/src/agnocastlib/include/agnocast/agnocast_executor.hpp
+@@ -14,0 +15,2 @@ extern std::mutex mmap_mtx;
++void map_read_only_area(int32_t memfd, const uint64_t shm_addr, const uint64_t shm_size);
++
+diff --git a/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp b/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp
+new file mode 100644
+index 00000000..7d00ce6f
+--- /dev/null
++++ b/src/agnocastlib/include/agnocast/agnocast_ioctl.hpp
+@@ -0,0 +1,389 @@
++#pragma once
++
++#include <sys/ioctl.h>
++#include <sys/types.h>
++
++#include <algorithm>
++#include <cstdint>
++
++namespace agnocast
++{
++
++#define MAX_PUBLISHER_NUM 1024   // Maximum number of publishers per topic
++#define MAX_TOPIC_LOCAL_ID 4096  // Bitmap size for per-entry subscriber reference tracking
++#define MAX_SUBSCRIBER_NUM \
++  (MAX_TOPIC_LOCAL_ID - MAX_PUBLISHER_NUM)  // Maximum number of subscribers per topic
++/* Maximum number of entries that can be received at one ioctl. This value is heuristically set to
++ * balance the number of calling ioctl and the overhead of copying data between user and kernel
++ * space. */
++#define MAX_RECEIVE_NUM 10
++#define MAX_RELEASE_NUM 3      // Maximum number of entries that can be released at one ioctl
++#define VERSION_BUFFER_LEN 32  // Maximum size of version number represented as a string
++
++#define MAX_TOPIC_INFO_RET_NUM std::max(MAX_PUBLISHER_NUM, MAX_SUBSCRIBER_NUM)
++
++#define NODE_NAME_BUFFER_SIZE 256
++#define MAX_NODE_NUM 1024  // Maximum number of node names returned by GET_NODE_NAMES
++#define TOPIC_NAME_BUFFER_SIZE 256
++
++constexpr const char * AGNOCAST_DEVICE_NOT_FOUND_MSG =
++  "Failed to open /dev/agnocast: Device not found. "
++  "Please ensure the agnocast kernel module is installed. "
++  "Run 'sudo modprobe agnocast' or 'sudo insmod <path-to-agnocast.ko>' to load the module.";
++
++using topic_local_id_t = int32_t;
++struct publisher_shm_info
++{
++  int32_t memfd;
++  uint64_t shm_addr;
++  uint64_t shm_size;
++};
++struct name_info
++{
++  const char * ptr;
++  uint64_t len;
++};
++
++struct ioctl_get_version_args
++{
++  char ret_version[VERSION_BUFFER_LEN];
++};
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_get_node_names_args {
++  struct
++  {
++    uint64_t node_name_buffer_addr;
++    uint32_t node_name_buffer_size;
++  };
++  uint32_t ret_node_num;
++};
++#pragma GCC diagnostic pop
++
++// Mirrors enum process_role in the kernel module.
++enum process_role {
++  PROCESS_ROLE_APPLICATION = 0,
++  PROCESS_ROLE_BRIDGE_MANAGER = 1,
++};
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_add_process_args {
++  struct
++  {
++    uint32_t role;       // enum process_role
++    uint32_t domain_id;  // The process's ROS_DOMAIN_ID (0 if unset).
++  };
++  struct
++  {
++    uint64_t ret_addr;
++    uint64_t ret_shm_size;
++    bool ret_bridge_daemon_exist;
++    bool ret_discovery_agent_exist;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_add_subscriber_args {
++  struct
++  {
++    struct name_info topic_name;
++    struct name_info node_name;
++    uint32_t qos_depth;
++    bool qos_is_transient_local;
++    bool qos_is_reliable;
++    bool is_take_sub;
++    bool ignore_local_publications;
++    bool is_bridge;
++    int32_t eventfd;
++  };
++  struct
++  {
++    topic_local_id_t ret_id;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_add_publisher_args {
++  struct
++  {
++    struct name_info topic_name;
++    struct name_info node_name;
++    uint32_t qos_depth;
++    bool qos_is_transient_local;
++    bool is_bridge;
++  };
++  struct
++  {
++    topic_local_id_t ret_id;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++struct ioctl_update_entry_args
++{
++  struct name_info topic_name;
++  topic_local_id_t pubsub_id;
++  int64_t entry_id;
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_receive_msg_args {
++  struct
++  {
++    struct name_info topic_name;
++    topic_local_id_t subscriber_id;
++    // Unlike ret_* fields which are returned via the union copy, publisher shm info is written
++    // directly to this user-space buffer via copy_to_user. The caller must ensure the buffer
++    // remains valid until the ioctl returns.
++    uint64_t pub_shm_info_addr;
++    uint32_t pub_shm_info_size;
++  };
++  struct
++  {
++    uint16_t ret_entry_num;
++    bool ret_call_again;
++    int64_t ret_entry_ids[MAX_RECEIVE_NUM];
++    uint64_t ret_entry_addrs[MAX_RECEIVE_NUM];
++    uint32_t ret_pub_shm_num;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_publish_msg_args {
++  struct
++  {
++    struct name_info topic_name;
++    topic_local_id_t publisher_id;
++    uint64_t msg_virtual_address;
++  };
++  struct
++  {
++    int64_t ret_entry_id;
++    uint32_t ret_released_num;
++    uint64_t ret_released_addrs[MAX_RELEASE_NUM];
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_take_msg_args {
++  struct
++  {
++    struct name_info topic_name;
++    topic_local_id_t subscriber_id;
++    bool allow_same_message;
++    // Unlike ret_* fields which are returned via the union copy, publisher shm info is written
++    // directly to this user-space buffer via copy_to_user. The caller must ensure the buffer
++    // remains valid until the ioctl returns.
++    uint64_t pub_shm_info_addr;
++    uint32_t pub_shm_info_size;
++  };
++  struct
++  {
++    uint64_t ret_addr;
++    int64_t ret_entry_id;
++    uint32_t ret_pub_shm_num;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_get_subscriber_num_args {
++  struct name_info topic_name;
++  struct
++  {
++    uint32_t ret_other_process_subscriber_num;
++    uint32_t ret_same_process_subscriber_num;
++    uint32_t ret_ros2_subscriber_num;
++    // Subscribers in the domain a bridge rule pairs this one with, counted only where the rule
++    // delivers this way round. Disjoint from the own-domain counts above.
++    uint32_t ret_other_domain_subscriber_num;
++    bool ret_a2r_bridge_exist;
++    bool ret_r2a_bridge_exist;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_get_publisher_num_args {
++  struct name_info topic_name;
++  struct
++  {
++    uint32_t ret_publisher_num;
++    uint32_t ret_ros2_publisher_num;
++    bool ret_r2a_bridge_exist;
++    bool ret_a2r_bridge_exist;
++  };
++};
++#pragma GCC diagnostic pop
++
++struct topic_info_ret
++{
++  char node_name[NODE_NAME_BUFFER_SIZE];
++  uint32_t qos_depth;
++  bool qos_is_transient_local;
++  bool qos_is_reliable;
++  bool is_bridge;
++};
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++union ioctl_topic_info_args {
++  struct
++  {
++    struct name_info topic_name;
++    uint64_t topic_info_ret_buffer_addr;
++    uint32_t topic_info_ret_buffer_size;
++    // Which domain's endpoints to return (0 = default domain). Must mirror
++    // agnocast_kmod/agnocast.h so _IOWR encodes the same size.
++    uint32_t domain_id;
++  };
++  uint32_t ret_topic_info_ret_num;
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++struct ioctl_get_subscriber_qos_args
++{
++  struct
++  {
++    struct name_info topic_name;
++    topic_local_id_t subscriber_id;
++  };
++  struct
++  {
++    uint32_t ret_depth;
++    bool ret_is_transient_local;
++    bool ret_is_reliable;
++  };
++};
++#pragma GCC diagnostic pop
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++struct ioctl_get_publisher_qos_args
++{
++  struct
++  {
++    struct name_info topic_name;
++    topic_local_id_t publisher_id;
++  };
++  struct
++  {
++    uint32_t ret_depth;
++    bool ret_is_transient_local;
++  };
++};
++#pragma GCC diagnostic pop
++
++struct ioctl_remove_subscriber_args
++{
++  struct name_info topic_name;
++  topic_local_id_t subscriber_id;
++};
++
++struct ioctl_remove_publisher_args
++{
++  struct name_info topic_name;
++  topic_local_id_t publisher_id;
++};
++
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wpedantic"
++struct ioctl_add_bridge_args
++{
++  struct
++  {
++    struct name_info topic_name;
++    bool is_r2a;
++  };
++  struct
++  {
++    pid_t ret_pid;
++    bool ret_has_r2a;
++    bool ret_has_a2r;
++  };
++};
++#pragma GCC diagnostic pop
++
++struct ioctl_remove_bridge_args
++{
++  struct name_info topic_name;
++  bool is_r2a;
++};
++
++struct ioctl_check_and_request_bridge_shutdown_args
++{
++  bool ret_should_shutdown;
++};
++
++struct ioctl_set_ros2_subscriber_num_args
++{
++  struct name_info topic_name;
++  uint32_t ros2_subscriber_num;
++};
++
++struct ioctl_set_ros2_publisher_num_args
++{
++  struct name_info topic_name;
++  uint32_t ros2_publisher_num;
++};
++
++// Decided atomically by the kmod, which keys the singleton on the caller's IPC namespace and
++// domain, and its liveness on the calling PID: the caller must be the process that becomes the
++// agent.
++struct ioctl_add_discovery_agent_args
++{
++  uint32_t domain_id;
++  bool ret_owned_by_caller;
++};
++
++struct ioctl_register_process_shm_args
++{
++  int32_t memfd;
++};
++
++#define AGNOCAST_GET_VERSION_CMD _IOR(0xA6, 1, struct ioctl_get_version_args)
++#define AGNOCAST_ADD_PROCESS_CMD _IOWR(0xA6, 2, union ioctl_add_process_args)
++#define AGNOCAST_ADD_SUBSCRIBER_CMD _IOWR(0xA6, 3, union ioctl_add_subscriber_args)
++#define AGNOCAST_ADD_PUBLISHER_CMD _IOWR(0xA6, 4, union ioctl_add_publisher_args)
++#define AGNOCAST_RELEASE_SUB_REF_CMD _IOW(0xA6, 6, struct ioctl_update_entry_args)
++#define AGNOCAST_PUBLISH_MSG_CMD _IOWR(0xA6, 7, union ioctl_publish_msg_args)
++#define AGNOCAST_RECEIVE_MSG_CMD _IOWR(0xA6, 8, union ioctl_receive_msg_args)
++#define AGNOCAST_TAKE_MSG_CMD _IOWR(0xA6, 9, union ioctl_take_msg_args)
++#define AGNOCAST_GET_SUBSCRIBER_NUM_CMD _IOWR(0xA6, 10, union ioctl_get_subscriber_num_args)
++#define AGNOCAST_GET_SUBSCRIBER_QOS_CMD _IOWR(0xA6, 12, struct ioctl_get_subscriber_qos_args)
++#define AGNOCAST_GET_PUBLISHER_QOS_CMD _IOWR(0xA6, 13, struct ioctl_get_publisher_qos_args)
++#define AGNOCAST_ADD_BRIDGE_CMD _IOWR(0xA6, 14, struct ioctl_add_bridge_args)
++#define AGNOCAST_REMOVE_BRIDGE_CMD _IOW(0xA6, 15, struct ioctl_remove_bridge_args)
++#define AGNOCAST_GET_PUBLISHER_NUM_CMD _IOWR(0xA6, 16, union ioctl_get_publisher_num_args)
++#define AGNOCAST_REMOVE_SUBSCRIBER_CMD _IOW(0xA6, 17, struct ioctl_remove_subscriber_args)
++#define AGNOCAST_REMOVE_PUBLISHER_CMD _IOW(0xA6, 18, struct ioctl_remove_publisher_args)
++#define AGNOCAST_CHECK_AND_REQUEST_BRIDGE_SHUTDOWN_CMD \
++  _IOR(0xA6, 19, struct ioctl_check_and_request_bridge_shutdown_args)
++#define AGNOCAST_GET_TOPIC_SUBSCRIBER_INFO_CMD _IOWR(0xA6, 21, union ioctl_topic_info_args)
++#define AGNOCAST_SET_ROS2_SUBSCRIBER_NUM_CMD \
++  _IOW(0xA6, 25, struct ioctl_set_ros2_subscriber_num_args)
++#define AGNOCAST_SET_ROS2_PUBLISHER_NUM_CMD _IOW(0xA6, 26, struct ioctl_set_ros2_publisher_num_args)
++#define AGNOCAST_NOTIFY_BRIDGE_SHUTDOWN_CMD _IO(0xA6, 27)
++#define AGNOCAST_ADD_DISCOVERY_AGENT_CMD _IOWR(0xA6, 30, struct ioctl_add_discovery_agent_args)
++#define AGNOCAST_GET_NODE_NAMES_CMD _IOWR(0xA6, 33, union ioctl_get_node_names_args)
++#define AGNOCAST_REGISTER_PROCESS_SHM_CMD _IOW(0xA6, 34, struct ioctl_register_process_shm_args)
++
++}  // namespace agnocast
+diff --git a/src/agnocastlib/include/agnocast/agnocast_public_api.hpp b/src/agnocastlib/include/agnocast/agnocast_public_api.hpp
+new file mode 100644
+index 00000000..b0a2c0ff
+--- /dev/null
++++ b/src/agnocastlib/include/agnocast/agnocast_public_api.hpp
+@@ -0,0 +1,10 @@
++#pragma once
++
++// AGNOCAST_PUBLIC marks a symbol as part of the stable public API.
++// It can be applied to functions, methods, classes, structs, type aliases,
++// and data members. Changing the signature or layout of an AGNOCAST_PUBLIC
++// symbol requires a major version bump.
++//
++// The macro itself expands to nothing — it exists purely as documentation for
++// developers and as a filter for tooling (Doxygen, linters, etc.).
++#define AGNOCAST_PUBLIC /* public API — do not change without major version bump */
+diff --git a/src/agnocastlib/include/agnocast/agnocast_smart_pointer.hpp b/src/agnocastlib/include/agnocast/agnocast_smart_pointer.hpp
+new file mode 100644
+index 00000000..e7cc06a1
+--- /dev/null
++++ b/src/agnocastlib/include/agnocast/agnocast_smart_pointer.hpp
+@@ -0,0 +1,403 @@
++#pragma once
++
++#include "agnocast/agnocast_ioctl.hpp"
++#include "agnocast/agnocast_public_api.hpp"
++#include "agnocast/agnocast_utils.hpp"
++
++#include <fcntl.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <atomic>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <memory>
++#include <type_traits>
++
++// Branch prediction hints for GCC/Clang; fallback to identity on other compilers
++#if defined(__GNUC__) || defined(__clang__)
++#define AGNOCAST_LIKELY(x) __builtin_expect(!!(x), 1)
++#define AGNOCAST_UNLIKELY(x) __builtin_expect(!!(x), 0)
++#else
++#define AGNOCAST_LIKELY(x) (!!(x))
++#define AGNOCAST_UNLIKELY(x) (!!(x))
++#endif
++
++namespace agnocast
++{
++
++void release_subscriber_reference(
++  const std::string & topic_name, const topic_local_id_t pubsub_id, const int64_t entry_id);
++void decrement_borrowed_publisher_num();
++
++extern int agnocast_fd;
++
++// Sentinel value indicating entry_id has not been assigned (publisher-side, before publish).
++constexpr int64_t ENTRY_ID_NOT_ASSIGNED = -1;
++
++// Forward declaration for friend access
++template <typename MessageT>
++class Publisher;
++
++class TypeErasedPublisher;
++
++namespace detail
++{
++
++// Defined outside ipc_shared_ptr<T> because converting constructors (e.g., ipc_shared_ptr<T> to
++// ipc_shared_ptr<const T>) need to share control_block pointers. If control_block were nested
++// inside the template, each instantiation would create a distinct type (ipc_shared_ptr<T>::
++// control_block vs ipc_shared_ptr<const T>::control_block), preventing pointer assignment.
++// Member order is optimized for minimal padding (largest alignment first).
++struct control_block
++{
++  std::string topic_name;               // 8-byte alignment
++  int64_t entry_id;                     // 8-byte alignment
++  std::atomic<uint32_t> ref_count{1U};  // 4-byte alignment
++  topic_local_id_t pubsub_id;           // 4-byte alignment
++  std::atomic<bool> valid{true};        // 1-byte alignment
++
++  control_block(std::string topic, topic_local_id_t pubsub, int64_t entry)
++  : topic_name(std::move(topic)), entry_id(entry), pubsub_id(pubsub)
++  {
++  }
++
++  void increment() noexcept { ref_count.fetch_add(1, std::memory_order_relaxed); }
++
++  // Returns true if this was the last reference (i.e., previous count was 1).
++  bool decrement_and_check() noexcept
++  {
++    return ref_count.fetch_sub(1, std::memory_order_acq_rel) == 1;
++  }
++};
++
++}  // namespace detail
++
++/**
++ * @brief Smart pointer for zero-copy IPC message sharing between publishers and subscribers.
++ *
++ * `ipc_shared_ptr` manages the lifetime of messages allocated in shared memory. Publishers
++ * obtain an instance via Publisher::borrow_loaned_message(), fill in message fields, and
++ * transfer ownership with Publisher::publish(). Subscribers receive `ipc_shared_ptr<const
++ * MessageT>` in their callbacks; the kernel-side reference is released when all copies are
++ * destroyed.
++ *
++ * @par Thread Safety
++ * Multiple threads can safely hold and destroy **different copies** of the same pointer
++ * (reference counting is atomic). Concurrent access to the **same instance** requires
++ * external synchronization, same as `std::shared_ptr`.
++ *
++ * @par Invalidation
++ * After publish(), every copy sharing the same control block becomes **invalidated**:
++ * - `get()` returns `nullptr`, `operator bool()` returns `false`.
++ * - `operator->()` and `operator*()` call `std::terminate()`.
++ *
++ * @tparam T  The message type (or `const`-qualified message type on the subscriber side).
++ */
++AGNOCAST_PUBLIC
++template <typename T>
++class ipc_shared_ptr
++{
++  // Allow Publisher and TypeErasedPublisher to call invalidate_all_references()
++  template <typename MessageT>
++  friend class Publisher;
++
++  friend class TypeErasedPublisher;
++
++  // Allow converting constructors to access private members of ipc_shared_ptr<U>
++  template <typename U>
++  friend class ipc_shared_ptr;
++
++  T * ptr_ = nullptr;
++  detail::control_block * control_ = nullptr;
++
++  // Unimplemented operators. If these are called, a compile error is raised.
++  bool operator==(const ipc_shared_ptr & r) const = delete;
++  bool operator!=(const ipc_shared_ptr & r) const = delete;
++
++  // Check if this handle has been invalidated (publisher-side invalidation).
++  bool is_invalidated_() const noexcept
++  {
++    return control_ && !control_->valid.load(std::memory_order_acquire);
++  }
++
++  // Invalidates all references sharing this handle's control block (publisher-side only).
++  // After this call, any dereference (operator->, operator*) on copies will std::terminate(),
++  // and get()/operator bool() will return nullptr/false.
++  // Private: only Publisher::publish() should call this.
++  void invalidate_all_references() noexcept
++  {
++    if (control_) {
++      control_->valid.store(false, std::memory_order_release);
++    }
++  }
++
++  // Publisher-side constructor (entry_id not yet assigned).
++  // Creates control block for reference counting and one-shot invalidation.
++  // Private: users must call Publisher::borrow_loaned_message() instead of constructing
++  // directly. This ensures proper memory allocation via the heaphook allocator.
++  // Note: ptr must point to heap-allocated memory; destructor calls delete if not published.
++  explicit ipc_shared_ptr(T * ptr, const std::string & topic_name, const topic_local_id_t pubsub_id)
++  : ptr_(ptr),
++    control_(
++      ptr ? new detail::control_block(topic_name, pubsub_id, ENTRY_ID_NOT_ASSIGNED) : nullptr)
++  {
++  }
++
++public:
++  using element_type = T;
++
++  const std::string get_topic_name() const { return control_ ? control_->topic_name : ""; }
++  topic_local_id_t get_pubsub_id() const { return control_ ? control_->pubsub_id : -1; }
++  int64_t get_entry_id() const { return control_ ? control_->entry_id : ENTRY_ID_NOT_ASSIGNED; }
++
++  /// Construct an empty (null) `ipc_shared_ptr`.
++  AGNOCAST_PUBLIC
++  ipc_shared_ptr() = default;
++
++  // Subscriber-side constructor (entry_id already assigned).
++  // Creates control block for reference counting.
++  // Note: Unlike the publisher-side constructor, this does NOT delete ptr on destruction.
++  // Instead, it notifies the kernel via release_subscriber_reference().
++  explicit ipc_shared_ptr(
++    T * ptr, const std::string & topic_name, const topic_local_id_t pubsub_id,
++    const int64_t entry_id)
++  : ptr_(ptr), control_(ptr ? new detail::control_block(topic_name, pubsub_id, entry_id) : nullptr)
++  {
++  }
++
++  ~ipc_shared_ptr() { reset(); }
++
++  /// Copy constructor. Creates a new reference to the same message.
++  /// The reference count is incremented atomically, so it is safe to copy
++  /// **from** an instance that another thread also copies from.
++  /// However, two threads must not copy-from and write-to the **same** instance concurrently.
++  AGNOCAST_PUBLIC
++  ipc_shared_ptr(const ipc_shared_ptr & r) : ptr_(r.ptr_), control_(r.control_)
++  {
++    if (control_) {
++      control_->increment();
++    }
++  }
++
++  /// Copy assignment. Releases the current reference and shares ownership with `r`.
++  /// Same thread-safety guarantees as the copy constructor.
++  /// @return Reference to `*this`.
++  AGNOCAST_PUBLIC
++  ipc_shared_ptr & operator=(const ipc_shared_ptr & r)
++  {
++    if (this != &r) {
++      reset();
++      ptr_ = r.ptr_;
++      control_ = r.control_;
++      if (control_) {
++        control_->increment();
++      }
++    }
++    return *this;
++  }
++
++  /// Move constructor. Transfers ownership from `r` without changing the reference count.
++  /// Not thread-safe: the caller must ensure no other thread accesses `r` concurrently.
++  AGNOCAST_PUBLIC
++  ipc_shared_ptr(ipc_shared_ptr && r) noexcept : ptr_(r.ptr_), control_(r.control_)
++  {
++    r.ptr_ = nullptr;
++    r.control_ = nullptr;
++  }
++
++  /// Move assignment. Releases the current reference and takes ownership from `r`.
++  /// Not thread-safe: the caller must ensure no other thread accesses `r` concurrently.
++  /// @return Reference to `*this`.
++  AGNOCAST_PUBLIC
++  ipc_shared_ptr & operator=(ipc_shared_ptr && r) noexcept
++  {
++    if (this != &r) {
++      reset();
++      ptr_ = r.ptr_;
++      control_ = r.control_;
++
++      r.ptr_ = nullptr;
++      r.control_ = nullptr;
++    }
++    return *this;
++  }
++
++  /// Converting copy constructor (e.g., `ipc_shared_ptr<T>` to `ipc_shared_ptr<const T>`).
++  /// Enabled only when `U*` is implicitly convertible to `T*`.
++  AGNOCAST_PUBLIC
++  template <typename U, typename = std::enable_if_t<std::is_convertible_v<U *, T *>>>
++  ipc_shared_ptr(const ipc_shared_ptr<U> & r)  // NOLINT(google-explicit-constructor)
++  : ptr_(r.ptr_), control_(r.control_)
++  {
++    if (control_) {
++      control_->increment();
++    }
++  }
++
++  /// Converting move constructor (e.g., `ipc_shared_ptr<T>` to `ipc_shared_ptr<const T>`).
++  /// Enabled only when `U*` is implicitly convertible to `T*`.
++  AGNOCAST_PUBLIC
++  template <typename U, typename = std::enable_if_t<std::is_convertible_v<U *, T *>>>
++  ipc_shared_ptr(ipc_shared_ptr<U> && r)  // NOLINT(google-explicit-constructor)
++  : ptr_(r.ptr_), control_(r.control_)
++  {
++    r.ptr_ = nullptr;
++    r.control_ = nullptr;
++  }
++
++  /// Converting copy assignment (e.g., `ipc_shared_ptr<T>` to `ipc_shared_ptr<const T>`).
++  /// Enabled only when `U*` is implicitly convertible to `T*`.
++  /// @return Reference to `*this`.
++  AGNOCAST_PUBLIC
++  template <typename U, typename = std::enable_if_t<std::is_convertible_v<U *, T *>>>
++  ipc_shared_ptr & operator=(const ipc_shared_ptr<U> & r)
++  {
++    reset();
++    ptr_ = r.ptr_;
++    control_ = r.control_;
++    if (control_) {
++      control_->increment();
++    }
++    return *this;
++  }
++
++  /// Converting move assignment (e.g., `ipc_shared_ptr<T>` to `ipc_shared_ptr<const T>`).
++  /// Enabled only when `U*` is implicitly convertible to `T*`.
++  /// @return Reference to `*this`.
++  AGNOCAST_PUBLIC
++  template <typename U, typename = std::enable_if_t<std::is_convertible_v<U *, T *>>>
++  ipc_shared_ptr & operator=(ipc_shared_ptr<U> && r)
++  {
++    reset();
++    ptr_ = r.ptr_;
++    control_ = r.control_;
++    r.ptr_ = nullptr;
++    r.control_ = nullptr;
++    return *this;
++  }
++
++  // Aliasing constructor: shares ownership with r but stores ptr.
++  template <typename U>
++  ipc_shared_ptr(const ipc_shared_ptr<U> & r, T * ptr) noexcept : ptr_(ptr), control_(r.control_)
++  {
++    if (control_) {
++      control_->increment();
++    }
++  }
++
++  // Aliasing move constructor: transfers ownership from r but stores ptr.
++  template <typename U>
++  ipc_shared_ptr(ipc_shared_ptr<U> && r, T * ptr) noexcept : ptr_(ptr), control_(r.control_)
++  {
++    r.ptr_ = nullptr;
++    r.control_ = nullptr;
++  }
++
++  /// Dereference the managed message. Calls std::terminate() if the pointer has been invalidated
++  /// by publish().
++  /// @return Reference to the managed message.
++  AGNOCAST_PUBLIC
++  template <typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
++  U & operator*() const noexcept
++  {
++    if (AGNOCAST_UNLIKELY(is_invalidated_())) {
++      std::fprintf(
++        stderr,
++        "[agnocast] FATAL: Attempted to dereference an invalidated ipc_shared_ptr.\n"
++        "The message has already been published and this handle is no longer valid.\n"
++        "Do not access message data after calling publish(). Please rewrite your application.\n");
++      std::terminate();
++    }
++    return *ptr_;
++  }
++
++  /// Access a member of the managed message. Calls std::terminate() if the pointer has been
++  /// invalidated by publish().
++  /// @return Pointer to the managed message.
++  AGNOCAST_PUBLIC
++  template <typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
++  U * operator->() const noexcept
++  {
++    if (AGNOCAST_UNLIKELY(is_invalidated_())) {
++      std::fprintf(
++        stderr,
++        "[agnocast] FATAL: Attempted to access an invalidated ipc_shared_ptr.\n"
++        "The message has already been published and this handle is no longer valid.\n"
++        "Do not access message data after calling publish(). Please rewrite your application.\n");
++      std::terminate();
++    }
++    return ptr_;
++  }
++
++  /// Return `true` if the pointer is non-null and has not been invalidated.
++  /// @return True if non-null and not invalidated.
++  AGNOCAST_PUBLIC
++  operator bool() const noexcept { return ptr_ != nullptr && !is_invalidated_(); }
++
++  /// Return the raw pointer, or `nullptr` if empty or invalidated.
++  /// @return Raw pointer, or nullptr if empty or invalidated.
++  AGNOCAST_PUBLIC
++  T * get() const noexcept { return is_invalidated_() ? nullptr : ptr_; }
++
++  /**
++   * @brief Release ownership of the managed message. If this is the last reference: on the
++   * subscriber side, notifies the kernel module that the message can be reclaimed; on the
++   * publisher side (if unpublished), frees the allocated memory.
++   */
++  AGNOCAST_PUBLIC
++  void reset()
++  {
++    if (control_ == nullptr) return;
++
++    // Atomically decrement and check if we were the last reference.
++    // fetch_sub returns the previous value, so if it was 1, we're now at 0 (last reference).
++    const bool was_last = control_->decrement_and_check();
++
++    if (was_last) {
++      if (control_->entry_id != ENTRY_ID_NOT_ASSIGNED) {
++        // Subscriber side: notify kmod that all references are released.
++        release_subscriber_reference(control_->topic_name, control_->pubsub_id, control_->entry_id);
++      } else if (control_->valid.load(std::memory_order_acquire)) {
++        // Publisher side, last reference, not published: delete the memory.
++        // This handles the case where borrow_loaned_message() was called but publish() was not.
++        decrement_borrowed_publisher_num();
++        if constexpr (!std::is_void_v<T>) {
++          delete ptr_;
++        } else {
++          std::fprintf(
++            stderr,
++            "[agnocast] FATAL: Type-erased message was dropped before being published.\n"
++            "This is not allowed because there is no well-defined way to free a type-erased "
++            "message.\n");
++          std::terminate();
++        }
++      }
++      delete control_;
++    }
++
++    ptr_ = nullptr;
++    // Suppress false positive from clang-tidy: atomic reference counting ensures no leak.
++    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
++    control_ = nullptr;
++  }
++};
++
++template <typename T, typename U>
++ipc_shared_ptr<T> static_ipc_shared_ptr_cast(const ipc_shared_ptr<U> & r) noexcept
++{
++  T * ptr = static_cast<T *>(r.get());
++  return ipc_shared_ptr<T>(r, ptr);
++}
++template <typename T, typename U>
++ipc_shared_ptr<T> static_ipc_shared_ptr_cast(ipc_shared_ptr<U> && r) noexcept
++{
++  T * ptr = static_cast<T *>(r.get());
++  return ipc_shared_ptr<T>(std::move(r), ptr);
++}
++
++}  // namespace agnocast
+diff --git a/src/agnocastlib/include/agnocast/agnocast_subscription.hpp b/src/agnocastlib/include/agnocast/agnocast_subscription.hpp
+index 7751774a..501ee068 100644
+--- a/src/agnocastlib/include/agnocast/agnocast_subscription.hpp
++++ b/src/agnocastlib/include/agnocast/agnocast_subscription.hpp
+@@ -26,0 +27,2 @@ extern std::mutex mmap_mtx;
++void map_read_only_area(int32_t memfd, const uint64_t shm_addr, const uint64_t shm_size);
++
+@@ -395,0 +398,2 @@ public:
++    publisher_shm_info pub_shm_infos[MAX_PUBLISHER_NUM]{};
++
+@@ -400,6 +404,22 @@ public:
+-    try {
+-      take_and_map(take_args);
+-    } catch (const std::system_error & error) {
+-      RCLCPP_ERROR(logger, "AGNOCAST_TAKE_MSG_CMD failed: %s", error.what());
+-      close(agnocast_fd);
+-      exit(EXIT_FAILURE);
++    take_args.pub_shm_info_addr = reinterpret_cast<uint64_t>(pub_shm_infos);
++    take_args.pub_shm_info_size = MAX_PUBLISHER_NUM;
++
++    {
++      // Must cover the ioctl and the mapping below: it pairs the returned publisher info with the
++      // mmap that makes it usable, and it is what serializes same-subscriber takes for the kernel
++      // module, which holds only a topic read lock. See mmap_mtx in agnocast.cpp.
++      std::lock_guard<std::mutex> lock(mmap_mtx);
++
++      if (ioctl(agnocast_fd, AGNOCAST_TAKE_MSG_CMD, &take_args) < 0) {
++        RCLCPP_ERROR(logger, "AGNOCAST_TAKE_MSG_CMD failed: %s", strerror(errno));
++        close(agnocast_fd);
++        exit(EXIT_FAILURE);
++      }
++
++      for (uint32_t i = 0; i < take_args.ret_pub_shm_num; i++) {
++        const int32_t memfd = pub_shm_infos[i].memfd;
++        const uint64_t addr = pub_shm_infos[i].shm_addr;
++        const uint64_t size = pub_shm_infos[i].shm_size;
++        map_read_only_area(memfd, addr, size);
++        // memfd is closed during the call to map_read_only_area()
++      }
+diff --git a/src/agnocastlib/include/agnocast/agnocast_tracepoint_call.h b/src/agnocastlib/include/agnocast/agnocast_tracepoint_call.h
+new file mode 100644
+index 00000000..f3f9de03
+--- /dev/null
++++ b/src/agnocastlib/include/agnocast/agnocast_tracepoint_call.h
+@@ -0,0 +1,222 @@
++// Provide fake header guard for cpplint
++#undef AGNOCAST__TRACEPOINT_H_
++#ifndef AGNOCAST__TRACEPOINT_H_
++#define AGNOCAST__TRACEPOINT_H_
++
++#undef TRACEPOINT_PROVIDER
++#define TRACEPOINT_PROVIDER agnocast
++
++#undef TRACEPOINT_INCLUDE
++#define TRACEPOINT_INCLUDE "agnocast/agnocast_tracepoint_call.h"
++
++#if !defined(_TP_H) || defined(TRACEPOINT_HEADER_MULTI_READ)
++#define _TP_H
++
++// clang-format off
++
++#include <lttng/tracepoint.h>
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_init,
++  TP_ARGS(
++    const void *, context_handle_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, context_handle, context_handle_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_node_init,
++  TP_ARGS(
++    const void *, node_handle_arg,
++    const char *, node_name_arg,
++    const char *, namespace_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, node_handle, node_handle_arg)
++    ctf_string(node_name, node_name_arg)
++    ctf_string(namespace, namespace_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_publisher_init,
++  TP_ARGS(
++    const void *, publisher_handle_arg,
++    const void *, node_handle_arg,
++    const char *, topic_name_arg,
++    const size_t, queue_depth_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, publisher_handle, publisher_handle_arg)
++    ctf_integer_hex(const void *, node_handle, node_handle_arg)
++    ctf_string(topic_name, topic_name_arg)
++    ctf_integer(const size_t, queue_depth, queue_depth_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_subscription_init,
++  TP_ARGS(
++    const void *, subscription_handle_arg,
++    const void *, node_handle_arg,
++    const void *, callback_arg,
++    const void *, callback_group_arg,
++    const char *, symbol_arg,
++    const char *, topic_name_arg,
++    const size_t, queue_depth_arg,
++    const uint64_t, pid_callback_info_id_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, subscription_handle, subscription_handle_arg)
++    ctf_integer_hex(const void *, node_handle, node_handle_arg)
++    ctf_integer_hex(const void *, callback, callback_arg)
++    ctf_integer_hex(const void *, callback_group, callback_group_arg)
++    ctf_string(symbol, symbol_arg)
++    ctf_string(topic_name, topic_name_arg)
++    ctf_integer(const size_t, queue_depth, queue_depth_arg)
++    ctf_integer(const uint64_t, pid_callback_info_id, pid_callback_info_id_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_timer_init,
++  TP_ARGS(
++    const void *, timer_handle_arg,
++    const void *, node_handle_arg,
++    const void *, callback_arg,
++    const void *, callback_group_arg,
++    const char *, symbol_arg,
++    int64_t, period_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, timer_handle, timer_handle_arg)
++    ctf_integer_hex(const void *, node_handle, node_handle_arg)
++    ctf_integer_hex(const void *, callback, callback_arg)
++    ctf_integer_hex(const void *, callback_group, callback_group_arg)
++    ctf_string(symbol, symbol_arg)
++    ctf_integer(const int64_t, period, period_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_add_callback_group,
++  TP_ARGS(
++    const void *, executor_addr_arg,
++    const void *, node_handle_arg,
++    const void *, callback_group_addr_arg,
++    const char *, group_type_name_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, executor_addr, executor_addr_arg)
++    ctf_integer_hex(const void *, node_handle, node_handle_arg)
++    ctf_integer_hex(const void *, callback_group_addr, callback_group_addr_arg)
++    ctf_string(group_type_name, group_type_name_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_publish,
++  TP_ARGS(
++    const void *, publisher_handle_arg,
++    const int64_t, entry_id_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, publisher_handle, publisher_handle_arg)
++    ctf_integer(const int64_t, entry_id, entry_id_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_create_callable,
++  TP_ARGS(
++    const void *, callable_arg,
++    const int64_t, entry_id_arg,
++    const uint64_t, pid_callback_info_id_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, callable, callable_arg)
++    ctf_integer(const int64_t, entry_id, entry_id_arg)
++    ctf_integer(const uint64_t, pid_callback_info_id, pid_callback_info_id_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_create_timer_callable,
++  TP_ARGS(
++    const void *, callable_arg,
++    const void *, timer_handle_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, callable, callable_arg)
++    ctf_integer_hex(const void *, timer_handle, timer_handle_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_callable_start,
++  TP_ARGS(
++    const void *, callable_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, callable, callable_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_callable_end,
++  TP_ARGS(
++    const void *, callable_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, callable, callable_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_take,
++  TP_ARGS(
++    const void *, subscription_handle_arg,
++    const void *, message_arg,
++    const int64_t, entry_id_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, subscription_handle, subscription_handle_arg)
++    ctf_integer_hex(const void *, message, message_arg)
++    ctf_integer(const int64_t, entry_id, entry_id_arg)
++  )
++)
++
++TRACEPOINT_EVENT(
++  TRACEPOINT_PROVIDER,
++  agnocast_construct_executor,
++  TP_ARGS(
++    const void *, executor_addr_arg,
++    const char *, executor_type_name_arg
++  ),
++  TP_FIELDS(
++    ctf_integer_hex(const void *, executor_addr, executor_addr_arg)
++    ctf_string(executor_type_name, executor_type_name_arg)
++  )
++)
++
++// clang-format on
++
++#endif /* _TP_H */
++
++#include <lttng/tracepoint-event.h>
++
++#endif  // AGNOCAST__TRACEPOINT_H_
+diff --git a/src/agnocastlib/package.xml b/src/agnocastlib/package.xml
+index 4700191a..c1235a2c 100644
+--- a/src/agnocastlib/package.xml
++++ b/src/agnocastlib/package.xml
+@@ -32 +31,0 @@
+-  <depend>agnocast_transport</depend>
+diff --git a/src/agnocastlib/src/agnocast.cpp b/src/agnocastlib/src/agnocast.cpp
+index 97e6557b..f3d328ed 100644
+--- a/src/agnocastlib/src/agnocast.cpp
++++ b/src/agnocastlib/src/agnocast.cpp
+@@ -4 +4 @@
+-#include "agnocast/ipc_utils.hpp"
++#include "agnocast/agnocast_version.hpp"
+@@ -9,0 +10 @@
++#include <fcntl.h>
+@@ -23,0 +25,7 @@
++extern "C" {
++const char * agnocast_get_version()
++{
++  return agnocastlib::VERSION;
++}
++}
++
+@@ -26,0 +35,88 @@ namespace agnocast
++int agnocast_fd = -1;
++std::mutex mmap_mtx;
++// mmap_mtx serves two distinct purposes. Both require it to be held across the whole
++// receive/take ioctl *and* the shared-memory mapping that follows it, so it must stay
++// process-global and must not be narrowed to per-subscription or per-executor scope.
++//
++// (1) Prevents a race condition and segfault between two threads
++// in a multithreaded executor using the same eventfd.
++//
++// Race Scenario:
++// 1. Thread 1 (T1):
++//    - Calls epoll_wait(), reads the eventfd, then ioctl(RECEIVE_CMD), initially obtaining
++//      publisher info (PID, shared memory address `shm_addr`).
++//    - Critical: OS context switch occurs *after* ioctl() but *before* T1 fully
++//      processes/maps `shm_addr`.
++// 2. Thread 2 (T2):
++//    - Calls epoll_wait(), reads the eventfd, then ioctl(RECEIVE_CMD) on the same eventfd,
++//      but does *not* receive publisher info (assuming it's already set up).
++//    - Proceeds to a callback which attempts to use `shm_addr`, leading to a SEGFAULT.
++//
++// Root Cause: T2's callback uses `shm_addr` that T1 fetched but hadn't initialized/mapped yet.
++// This mutex ensures atomicity for T1's critical section: from ioctl fetching publisher
++// info through to completing shared memory setup.
++//
++// (2) Serializes RECEIVE_CMD/TAKE_CMD process-wide, which the kernel module depends on.
++// agnocast_ioctl_receive_msg and agnocast_ioctl_take_msg take only a *read* lock on the topic, so
++// the kernel lets receives on one topic run concurrently and relies on this mutex to keep two of
++// them from overlapping within one process. That matters most under a Reentrant callback group,
++// where one subscription's callback runs on several threads at once: two concurrent calls for the
++// same subscriber would read the same sub_info->latest_received_entry_id and walk the same
++// entries, and the loser would fail the ioctl with -EALREADY, which every call site below treats
++// as fatal.
++// RELEASE_SUB_REF_CMD deliberately stays outside this mutex, to keep the ipc_shared_ptr
++// destructor path from contending on the receive fast path.
++
++int map_writable_area(const uint64_t shm_addr, const uint64_t shm_size)
++{
++  int memfd = memfd_create("agnocast_shm", MFD_CLOEXEC | MFD_ALLOW_SEALING);
++  if (memfd < 0) {
++    RCLCPP_ERROR(logger, "memfd_create failed: %s", strerror(errno));
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  if (ftruncate(memfd, static_cast<off_t>(shm_size)) == -1) {
++    RCLCPP_ERROR(logger, "ftruncate failed: %s", strerror(errno));
++    close(memfd);
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  int prot = PROT_READ | PROT_WRITE;
++  const void * mapped_addr = mmap(
++    reinterpret_cast<void *>(shm_addr), shm_size, prot, MAP_SHARED | MAP_FIXED_NOREPLACE, memfd, 0);
++  if (mapped_addr == MAP_FAILED) {
++    RCLCPP_ERROR(logger, "mmap failed: %s", strerror(errno));
++    close(memfd);
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  // Seal the memfd: prevent resizing, and block writes except through existing
++  // mappings.
++  int seals = F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_FUTURE_WRITE;
++  if (fcntl(memfd, F_ADD_SEALS, seals) == -1) {
++    RCLCPP_ERROR(logger, "fcntl(F_ADD_SEALS) failed: %s", strerror(errno));
++    close(memfd);
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  return memfd;
++}
++
++void map_read_only_area(int32_t memfd, const uint64_t shm_addr, const uint64_t shm_size)
++{
++  int prot = PROT_READ;
++  const void * mapped_addr = mmap(
++    reinterpret_cast<void *>(shm_addr), shm_size, prot, MAP_SHARED | MAP_FIXED_NOREPLACE, memfd, 0);
++  if (mapped_addr == MAP_FAILED) {
++    RCLCPP_ERROR(logger, "mmap failed: %s", strerror(errno));
++    close(memfd);
++    exit(EXIT_FAILURE);
++  }
++
++  close(memfd);
++}
++
+@@ -71,5 +167,6 @@ initialize_agnocast_result acquire_agnocast_resources_for_bridge()
+-  void * mempool_ptr =
+-    map_writable_area(add_process_args.ret_addr, add_process_args.ret_shm_size);
+-
+-  if (mempool_ptr == nullptr) {
+-    throw std::runtime_error("map_writable_area failed.");
++  int memfd = map_writable_area(add_process_args.ret_addr, add_process_args.ret_shm_size);
++  struct ioctl_register_process_shm_args register_process_shm_args = {};
++  register_process_shm_args.memfd = memfd;
++  if (ioctl(agnocast_fd, AGNOCAST_REGISTER_PROCESS_SHM_CMD, &register_process_shm_args) < 0) {
++    throw std::runtime_error(
++      std::string("AGNOCAST_REGISTER_PROCESS_SHM_CMD failed: ") + strerror(errno));
+@@ -76,0 +174,2 @@ initialize_agnocast_result acquire_agnocast_resources_for_bridge()
++  // Closing memfd here does not destroy the mapping created in map_writable_area().
++  close(memfd);
+@@ -77,0 +177 @@ initialize_agnocast_result acquire_agnocast_resources_for_bridge()
++  // map_writable_area() uses MAP_FIXED_NOREPLACE, so the mapping is at ret_addr.
+@@ -79 +179 @@ initialize_agnocast_result acquire_agnocast_resources_for_bridge()
+-    mempool_ptr,
++    reinterpret_cast<void *>(add_process_args.ret_addr),
+@@ -159,0 +260,124 @@ claim_result claim_discovery_agent(const uint32_t domain_id)
++struct semver
++{
++  int major;
++  int minor;
++  int patch;
++};
++
++bool parse_semver(const char * version, struct semver * out_ver)
++{
++  if (version == nullptr || out_ver == nullptr) {
++    return false;
++  }
++
++  out_ver->major = 0;
++  out_ver->minor = 0;
++  out_ver->patch = 0;
++
++  std::string version_str(version);
++  std::stringstream ss(version_str);
++
++  int64_t major = 0;
++  int64_t minor = 0;
++  int64_t patch = 0;
++
++  if (!(ss >> major) || ss.get() != '.') {
++    return false;
++  }
++
++  if (!(ss >> minor) || ss.get() != '.') {
++    return false;
++  }
++
++  if (!(ss >> patch)) {
++    return false;
++  }
++
++  if (!ss.eof()) {
++    char remaining = '\0';
++    if (ss >> remaining) {
++      return false;
++    }
++  }
++
++  if (major < 0 || minor < 0 || patch < 0) {
++    return false;
++  }
++
++  out_ver->major = static_cast<int>(major);
++  out_ver->minor = static_cast<int>(minor);
++  out_ver->patch = static_cast<int>(patch);
++
++  return true;
++}
++
++bool compare_to_minor_version(const struct semver * v1, const struct semver * v2)
++{
++  if (v1 == nullptr || v2 == nullptr) {
++    return false;
++  }
++
++  return (v1->major == v2->major && v1->minor == v2->minor);
++}
++
++bool compare_to_patch_version(const struct semver * v1, const struct semver * v2)
++{
++  if (v1 == nullptr || v2 == nullptr) {
++    return false;
++  }
++
++  return (v1->major == v2->major && v1->minor == v2->minor && v1->patch == v2->patch);
++}
++
++bool is_version_consistent(
++  const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len,
++  struct ioctl_get_version_args kmod_version)
++{
++  std::array<char, VERSION_BUFFER_LEN> heaphook_version_arr{};
++  struct semver lib_ver
++  {
++  };
++  struct semver heaphook_ver
++  {
++  };
++  struct semver kmod_ver
++  {
++  };
++
++  size_t copy_len = heaphook_version_str_len < (VERSION_BUFFER_LEN - 1) ? heaphook_version_str_len
++                                                                        : (VERSION_BUFFER_LEN - 1);
++  std::memcpy(heaphook_version_arr.data(), heaphook_version_ptr, copy_len);
++  heaphook_version_arr[copy_len] = '\0';
++
++  bool parse_lib_result = parse_semver(agnocastlib::VERSION, &lib_ver);
++  bool parse_heaphook_result = parse_semver(heaphook_version_arr.data(), &heaphook_ver);
++  bool parse_kmod_result =
++    parse_semver(static_cast<const char *>(&kmod_version.ret_version[0]), &kmod_ver);
++
++  if (!parse_lib_result || !parse_heaphook_result || !parse_kmod_result) {
++    RCLCPP_ERROR(logger, "Failed to parse one or more version strings");
++    return false;
++  }
++
++  if (!compare_to_patch_version(&lib_ver, &heaphook_ver)) {
++    RCLCPP_ERROR(
++      logger,
++      "Agnocast Heaphook and Agnocastlib versions must match exactly: Major, Minor, and Patch "
++      "versions must all be identical. (agnocast-heaphook(%d.%d.%d), agnocast(%d.%d.%d))",
++      heaphook_ver.major, heaphook_ver.minor, heaphook_ver.patch, lib_ver.major, lib_ver.minor,
++      lib_ver.patch);
++    return false;
++  }
++
++  if (!compare_to_minor_version(&lib_ver, &kmod_ver)) {
++    RCLCPP_ERROR(
++      logger,
++      "Agnocast Kernel Module and Agnocastlib must be compatible: Major and Minor versions must "
++      "match. (agnocast-kmod(%d.%d.%d), agnocast(%d.%d.%d))",
++      kmod_ver.major, kmod_ver.minor, kmod_ver.patch, lib_ver.major, lib_ver.minor, lib_ver.patch);
++    return false;
++  }
++
++  return true;
++}
++
+@@ -239,4 +463,3 @@ pid_t spawn_daemon_process(Func && func)
+-// Called before the heap hook initializes TLSF. Fork the native daemons only
+-// when this client is linked. The transport already owns the unlink daemon.
+-extern "C" void agnocast_start_client_daemons(
+-  uint32_t domain_id, const ioctl_add_process_args & add_process_args)
++// NOTE: Avoid heap allocation inside initialize_agnocast. TLSF is not initialized yet.
++struct initialize_agnocast_result initialize_agnocast(
++  const unsigned char * heaphook_version_ptr, const size_t heaphook_version_str_len)
+@@ -244 +467,41 @@ extern "C" void agnocast_start_client_daemons(
+-  const auto bridge_mode = get_bridge_mode();
++  if (agnocast_fd >= 0) {
++    RCLCPP_ERROR(logger, "Agnocast is already open");
++    exit(EXIT_FAILURE);
++  }
++
++  agnocast_fd = open("/dev/agnocast", O_RDWR);
++  if (agnocast_fd < 0) {
++    if (errno == ENOENT) {
++      RCLCPP_ERROR(logger, "%s", AGNOCAST_DEVICE_NOT_FOUND_MSG);
++    } else {
++      RCLCPP_ERROR(logger, "Failed to open /dev/agnocast: %s", strerror(errno));
++    }
++    exit(EXIT_FAILURE);
++  }
++
++  struct ioctl_get_version_args get_version_args = {};
++  if (ioctl(agnocast_fd, AGNOCAST_GET_VERSION_CMD, &get_version_args) < 0) {
++    RCLCPP_ERROR(logger, "AGNOCAST_GET_VERSION_CMD failed: %s", strerror(errno));
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  if (!is_version_consistent(heaphook_version_ptr, heaphook_version_str_len, get_version_args)) {
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  const uint32_t domain_id = get_ros_domain_id();
++
++  union ioctl_add_process_args add_process_args = {};
++  add_process_args.role = PROCESS_ROLE_APPLICATION;
++  add_process_args.domain_id = domain_id;
++  if (ioctl(agnocast_fd, AGNOCAST_ADD_PROCESS_CMD, &add_process_args) < 0) {
++    RCLCPP_ERROR(logger, "AGNOCAST_ADD_PROCESS_CMD failed: %s", strerror(errno));
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++
++  bool should_spawn_bridge = false;
++  auto bridge_mode = get_bridge_mode();
++
+@@ -245,0 +509,4 @@ extern "C" void agnocast_start_client_daemons(
++    should_spawn_bridge = true;
++  }
++
++  if (should_spawn_bridge) {
+@@ -275,0 +543,17 @@ extern "C" void agnocast_start_client_daemons(
++
++  int memfd = map_writable_area(add_process_args.ret_addr, add_process_args.ret_shm_size);
++  struct ioctl_register_process_shm_args register_process_shm_args = {};
++  register_process_shm_args.memfd = memfd;
++  if (ioctl(agnocast_fd, AGNOCAST_REGISTER_PROCESS_SHM_CMD, &register_process_shm_args) < 0) {
++    RCLCPP_ERROR(logger, "AGNOCAST_REGISTER_PROCESS_SHM_CMD failed: %s", strerror(errno));
++    close(memfd);
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++  // Closing memfd here does not destroy the mapping created in map_writable_area().
++  close(memfd);
++
++  struct initialize_agnocast_result result = {};
++  result.mempool_ptr = reinterpret_cast<void *>(add_process_args.ret_addr);
++  result.mempool_size = add_process_args.ret_shm_size;
++  return result;
+diff --git a/src/agnocastlib/src/agnocast_callback_info.cpp b/src/agnocastlib/src/agnocast_callback_info.cpp
+index 4c58fa0e..d8d42446 100644
+--- a/src/agnocastlib/src/agnocast_callback_info.cpp
++++ b/src/agnocastlib/src/agnocast_callback_info.cpp
+@@ -37,0 +38,2 @@ void receive_and_execute_message(
++  std::array<publisher_shm_info, MAX_PUBLISHER_NUM> pub_shm_infos{};
++
+@@ -41,7 +43,23 @@ void receive_and_execute_message(
+-  uint16_t granted = 0;
+-  try {
+-    receive_and_map(receive_args, granted);
+-  } catch (const std::system_error & error) {
+-    RCLCPP_ERROR(logger, "AGNOCAST_RECEIVE_MSG_CMD failed: %s", error.what());
+-    close(agnocast_fd);
+-    exit(EXIT_FAILURE);
++  receive_args.pub_shm_info_addr = reinterpret_cast<uint64_t>(pub_shm_infos.data());
++  receive_args.pub_shm_info_size = MAX_PUBLISHER_NUM;
++
++  {
++    // Must cover the ioctl and the mapping below: it pairs the returned publisher info with the
++    // mmap that makes it usable, and it is what serializes same-subscriber receives for the kernel
++    // module, which holds only a topic read lock. See mmap_mtx in agnocast.cpp.
++    std::lock_guard<std::mutex> lock(mmap_mtx);
++
++    if (ioctl(agnocast_fd, AGNOCAST_RECEIVE_MSG_CMD, &receive_args) < 0) {
++      RCLCPP_ERROR(logger, "AGNOCAST_RECEIVE_MSG_CMD failed: %s", strerror(errno));
++      close(agnocast_fd);
++      exit(EXIT_FAILURE);
++    }
++
++    // Map the shared memory region with read permissions whenever a new publisher is discovered.
++    for (uint32_t i = 0; i < receive_args.ret_pub_shm_num; i++) {
++      const int32_t memfd = pub_shm_infos[i].memfd;
++      const uint64_t addr = pub_shm_infos[i].shm_addr;
++      const uint64_t size = pub_shm_infos[i].shm_size;
++      map_read_only_area(memfd, addr, size);
++      // memfd is closed during the call to map_read_only_area()
++    }
+diff --git a/src/agnocastlib/src/agnocast_publisher.cpp b/src/agnocastlib/src/agnocast_publisher.cpp
+index 09b92029..276aa807 100644
+--- a/src/agnocastlib/src/agnocast_publisher.cpp
++++ b/src/agnocastlib/src/agnocast_publisher.cpp
+@@ -1 +0,0 @@
+-#include "agnocast/ipc_endpoints.hpp"
+@@ -21,0 +21,32 @@ namespace agnocast
++// Keep the initial-exec TLS model here: it avoids the following infinite recursion that causes a
++// SIGSEGV:
++// 1. heaphook malloc() is called.
++// 2. agnocast_get_borrowed_publisher_num() is called and accesses a thread_local variable.
++// 3. __tls_get_addr() is called to resolve the address.
++// 4. _dl_resize_dtv() is called to resize the DTV region. This occurs when new .so libraries are
++//    loaded via dlopen() and the number of managed TLS variables increases.
++// 5. _dl_resize_dtv() calls malloc(), which loops back to step 1.
++__attribute__((tls_model("initial-exec"))) thread_local uint32_t borrowed_publisher_num = 0;
++
++extern "C" uint32_t agnocast_get_borrowed_publisher_num()
++{
++  return borrowed_publisher_num;
++}
++
++void increment_borrowed_publisher_num()
++{
++  borrowed_publisher_num++;
++}
++
++void decrement_borrowed_publisher_num()
++{
++  if (borrowed_publisher_num == 0) {
++    RCLCPP_ERROR(
++      logger,
++      "The number of publish() called exceeds the number of borrow_loaned_message() called.");
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++  borrowed_publisher_num--;
++}
++
+@@ -36,3 +67,6 @@ topic_local_id_t initialize_publisher(
+-  if (ipc::add_publisher(
+-        pub_args, topic_name, node_name, qos.depth(),
+-        qos.durability() == rclcpp::DurabilityPolicy::TransientLocal, is_bridge) < 0) {
++  pub_args.topic_name = {topic_name.c_str(), topic_name.size()};
++  pub_args.node_name = {node_name.c_str(), node_name.size()};
++  pub_args.qos_depth = qos.depth();
++  pub_args.qos_is_transient_local = qos.durability() == rclcpp::DurabilityPolicy::TransientLocal;
++  pub_args.is_bridge = is_bridge;
++  if (ioctl(agnocast_fd, AGNOCAST_ADD_PUBLISHER_CMD, &pub_args) < 0) {
+@@ -52 +86,5 @@ union ioctl_publish_msg_args publish_core(
+-  if (ipc::publish(publish_msg_args, topic_name, publisher_id, msg_virtual_address) < 0) {
++  publish_msg_args.topic_name = {topic_name.c_str(), topic_name.size()};
++  publish_msg_args.publisher_id = publisher_id;
++  publish_msg_args.msg_virtual_address = msg_virtual_address;
++
++  if (ioctl(agnocast_fd, AGNOCAST_PUBLISH_MSG_CMD, &publish_msg_args) < 0) {
+diff --git a/src/agnocastlib/src/agnocast_smart_pointer.cpp b/src/agnocastlib/src/agnocast_smart_pointer.cpp
+new file mode 100644
+index 00000000..19a93859
+--- /dev/null
++++ b/src/agnocastlib/src/agnocast_smart_pointer.cpp
+@@ -0,0 +1,20 @@
++#include "agnocast/agnocast_smart_pointer.hpp"
++
++namespace agnocast
++{
++
++void release_subscriber_reference(
++  const std::string & topic_name, const topic_local_id_t pubsub_id, const int64_t entry_id)
++{
++  struct ioctl_update_entry_args entry_args = {};
++  entry_args.topic_name = {topic_name.c_str(), topic_name.size()};
++  entry_args.pubsub_id = pubsub_id;
++  entry_args.entry_id = entry_id;
++  if (ioctl(agnocast_fd, AGNOCAST_RELEASE_SUB_REF_CMD, &entry_args) < 0) {
++    RCLCPP_ERROR(logger, "AGNOCAST_RELEASE_SUB_REF_CMD failed: %s", strerror(errno));
++    close(agnocast_fd);
++    exit(EXIT_FAILURE);
++  }
++}
++
++}  // namespace agnocast
+diff --git a/src/agnocastlib/src/agnocast_subscription.cpp b/src/agnocastlib/src/agnocast_subscription.cpp
+index 5a18f520..c027fe13 100644
+--- a/src/agnocastlib/src/agnocast_subscription.cpp
++++ b/src/agnocastlib/src/agnocast_subscription.cpp
+@@ -1 +0,0 @@
+-#include "agnocast/ipc_endpoints.hpp"
+@@ -53,3 +52,11 @@ void SubscriptionBase::initialize(
+-  if (ipc::add_subscriber(
+-        add_subscriber_args, topic_name_, node_name, qos.get_rmw_qos_profile(), efd,
+-        ignore_local_publications, role == SubscriptionRole::BridgeInternal) < 0) {
++  add_subscriber_args.topic_name = {topic_name_.c_str(), topic_name_.size()};
++  add_subscriber_args.node_name = {node_name.c_str(), node_name.size()};
++  add_subscriber_args.qos_depth = static_cast<uint32_t>(qos.depth());
++  add_subscriber_args.qos_is_transient_local =
++    qos.durability() == rclcpp::DurabilityPolicy::TransientLocal;
++  add_subscriber_args.qos_is_reliable = qos.reliability() == rclcpp::ReliabilityPolicy::Reliable;
++  add_subscriber_args.is_take_sub = is_take_sub;
++  add_subscriber_args.ignore_local_publications = ignore_local_publications;
++  add_subscriber_args.is_bridge = (role == SubscriptionRole::BridgeInternal);
++  add_subscriber_args.eventfd = efd;
++  if (ioctl(agnocast_fd, AGNOCAST_ADD_SUBSCRIBER_CMD, &add_subscriber_args) < 0) {
+diff --git a/src/agnocastlib/src/agnocast_tracepoint_wrapper.c b/src/agnocastlib/src/agnocast_tracepoint_wrapper.c
+index 4dfb838f..ad4df510 100644
+--- a/src/agnocastlib/src/agnocast_tracepoint_wrapper.c
++++ b/src/agnocastlib/src/agnocast_tracepoint_wrapper.c
+@@ -9,0 +10,2 @@
++#define TRACEPOINT_CREATE_PROBES
++#define TRACEPOINT_DEFINE
+diff --git a/src/agnocastlib/src/agnocast_utils.cpp b/src/agnocastlib/src/agnocast_utils.cpp
+index 81f7c1da..f62d4bf1 100644
+--- a/src/agnocastlib/src/agnocast_utils.cpp
++++ b/src/agnocastlib/src/agnocast_utils.cpp
+@@ -52,0 +53,17 @@ void validate_ld_preload()
++uint32_t get_ros_domain_id()
++{
++  const char * domain_id_env = getenv("ROS_DOMAIN_ID");
++  if (domain_id_env == nullptr || *domain_id_env == '\0') {
++    return 0;
++  }
++  char * end = nullptr;
++  errno = 0;
++  const uint64_t value = std::strtoul(domain_id_env, &end, 10);
++  // Out-of-range values would silently wrap into an unintended domain (e.g. 0),
++  // breaking isolation, so reject them rather than truncate.
++  if (*end != '\0' || errno != 0 || value > std::numeric_limits<uint32_t>::max()) {
++    return 0;
++  }
++  return static_cast<uint32_t>(value);
++}
++

@@ -1,0 +1,13 @@
+set -e
+for arm in A B;do (
+ cd /arms/$arm
+ source /opt/ros/lyrical/setup.bash
+ source install/local_setup.bash
+ python3 -c "import rclpy, rosbag2_py, launch_ros"
+ for file in install/{native_extra/bin/extra,payload_matrix/bin/native_*,universe_crop_benchmark/lib/universe_crop_benchmark/*,universe_sync_benchmark/lib/universe_sync_benchmark/*,composition_probe/lib/libprobe.so};do
+  test -f "$file"
+  libs=$(ldd "$file")
+  if grep -q "not found" <<<"$libs";then echo "$file";echo "$libs"|grep "not found";exit 1;fi
+ done
+ echo "$arm loader checks passed"
+);done

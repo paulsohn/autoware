@@ -21,14 +21,14 @@ git rev-parse --short HEAD
 cat src/core/agnocast/agnocast_kmod/version.txt
 ```
 
-Save the commit ID alongside your project's dependencies. The automated rehearsal records the exact middleware revision and application hashes for each run. The released kernel module used for the compatibility example is **2.4.1**. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
+Save the commit ID alongside your project's dependencies. The automated rehearsal records the exact middleware revision and application hashes for each run. Install the build tools on the development host if missing. These instructions assume your existing ROS apt repository and rosdep initialization.
 
 ```bash
 sudo apt install clang-21 g++-15 curl python3-colcon-common-extensions python3-rosdep ros-lyrical-rmw-cyclonedds-cpp ros-lyrical-rmw-zenoh-cpp ros-lyrical-ros2bag ros-lyrical-rosbag2-storage-mcap ros-lyrical-rosbag2-storage-default-plugins
 rosdep update --rosdistro lyrical
 rosdep install --rosdistro lyrical --ignore-src -t build -t buildtool -t build_export -t buildtool_export -t exec --from-paths \
-  src/rclcpp/rclcpp \
-  src/core/agnocast/src/agnocastlib \
+  src/rcl src/rclcpp/rclcpp \
+  src/core/agnocast/src/agnocast_transport \
   src/agnocast_buffer \
   src/rmw_agnocast
 ```
@@ -43,9 +43,9 @@ echo '<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog"><uri name="ht
 export XML_CATALOG_FILES="$PWD/build/migration-guide/schema/catalog.xml"
 ```
 
-## 2. Build the four-package middleware overlay
+## 2. Build the five-package middleware overlay
 
-The checkout supplies rclcpp, agnocastlib, agnocast_buffer and rmw_agnocast. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
+The checkout supplies rcl, rclcpp, agnocast_transport, agnocast_buffer and rmw_agnocast. The generated CDR codecs are used for serialized ROS traffic. Generic ROS CMake packages also look for an installed RMW while configuring. This recipe selects Zenoh for that lookup. The finished native processes do not need a Zenoh router or DDS participant.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
@@ -58,26 +58,31 @@ colcon --log-base build/migration-guide/log build \
   --build-base build/migration-guide/obj \
   --install-base build/migration-guide/install \
   --executor sequential \
-  --paths src/rclcpp/rclcpp \
-          src/core/agnocast/src/agnocastlib \
+  --paths src/rcl src/rclcpp/rclcpp \
+          src/core/agnocast/src/agnocast_transport \
           src/agnocast_buffer \
           src/rmw_agnocast \
   --cmake-args -DRMW_IMPLEMENTATION=rmw_zenoh_cpp -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
                -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 \
                -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 source build/migration-guide/install/local_setup.bash
+ros2 pkg prefix rcl
 ros2 pkg prefix rclcpp
 ros2 pkg prefix rmw_agnocast
-ros2 pkg prefix agnocastlib
+ros2 pkg prefix agnocast_transport
 ros2 pkg prefix agnocast_buffer
 ldd "$(ros2 pkg prefix rmw_agnocast)/lib/librmw_agnocast.so"
 ```
 
-Expect four packages finished and all four prefixes under build/migration-guide/install. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
+Expect five packages finished and all five prefixes under build/migration-guide/install. Check ldd for missing libraries. The native RMW and transport libraries should load without `librclcpp`, `librcl`, `librmw_cyclonedds_cpp` or `libddsc`.
 
-Keep the patched `rclcpp` overlay for C++ applications. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker. If upgrading an earlier checkout, build `agnocastlib` and `rmw_agnocast` together in a fresh overlay because the C++ transport interface changed.
+Keep both client libraries in the overlay. The patched `rcl` protects the node’s type cache when endpoints register and unregister concurrently. This does not make every operation on the node thread-safe. The patched `rclcpp` handles C++ message ownership. It keeps subscription loans alive until the last shared reference is released. The gateway also uses `rclcpp` for its C++ export worker.
 
-Use a fresh install prefix. This IPC-only agnocastlib shares a library name with upstream Agnocast. Keep the upstream native C++ library and bundled CIE out of this overlay. Ordinary ROS executors work without CIE.
+Use a fresh prefix. The heap hook loads `libagnocast.so` from
+`agnocast_transport`. Keep upstream installations with that library name
+out of the search path. Ordinary ROS nodes need neither `agnocastlib`
+nor CIE. See [native applications](https://github.com/paulsohn/autoware/blob/v0.1.0-pilot.4/PILOT4.md#build-a-native-application)
+for the other client of this transport.
 
 ## 3. Install the host runtime
 
@@ -86,16 +91,10 @@ publisher history reclamation. Build the driver and middleware from
 the same checkout. The driver is shared by every container on the host.
 Colcon builds only the ROS overlay.
 
-| Loaded driver | Protocol | Behavior |
-|---|---|---|
-| `2.4.1+rmw.1` | 2.4.1 | Readers can retain views across publisher teardown. A worker returns history after the last reader releases it. |
-| Upstream `2.4.1` | 2.4.1 | Compatibility mode. Retired publishers can retain memory or occupy publisher slots until process exit. Restarting a ROS context in the same process does not clear the pool. |
-
-At initialization the RMW queries the driver capability directly.
-The warning `Driver lacks deferred publisher history reclamation`
-means compatibility mode is active. Other query failures stop initialization.
-If the first publisher reports `start publisher history worker`, check
-process and container thread limits.
+Only `2.4.1+rmw.2` from this checkout is supported. Stock and Pilot 3
+drivers report the same protocol number but use a different pool interface.
+With the wrong module, preload can exit before any ROS diagnostic appears.
+Compare the loaded source fingerprint with the module you built.
 
 ### Install the heap hook
 
@@ -136,7 +135,7 @@ git rev-parse HEAD
 cd src/core/agnocast/agnocast_kmod
 dpkg-buildpackage -us -uc -b -j1
 cd ..
-sha256sum rmw-agnocast-kmod_2.4.1+rmw.1-1_all.deb
+sha256sum rmw-agnocast-kmod_2.4.1+rmw.2-1_all.deb
 ```
 
 Keep the commit ID, package hash and previous working package. Schedule
@@ -145,7 +144,7 @@ containers and gateways. Review apt's proposed replacement of the stock
 driver. The two packages provide the same module and cannot coexist.
 
 ```bash
-sudo apt install ./rmw-agnocast-kmod_2.4.1+rmw.1-1_all.deb
+sudo apt install ./rmw-agnocast-kmod_2.4.1+rmw.2-1_all.deb
 dkms status -m agnocast
 modinfo -F version agnocast
 ```
@@ -170,26 +169,20 @@ or after successful removal, load the installed driver.
 sudo modprobe agnocast
 sudo udevadm settle
 cat /sys/module/agnocast/version
+modinfo -F srcversion agnocast
 cat /sys/module/agnocast/srcversion
 ls -l /dev/agnocast
 test -r /dev/agnocast
 test -w /dev/agnocast
 ```
 
-The loaded version should be `2.4.1+rmw.1`. DKMS rebuilds for new kernels
-when headers are installed. After reboot, check for `/dev/agnocast`. If it
-is absent, repeat the load and verification commands above. On a fresh
-Ubuntu 26.04 guest, the module was installed after reboot and required
-manual loading. Automatic loading is a separate host policy.
+Check for `2.4.1+rmw.2` and matching source fingerprints before starting
+a client. Repeat this check after reboot or a kernel upgrade. Successful
+guest installation does not establish automatic loading on the host.
 
-If you previously used upstream 2.4.1 and the stock package is available,
-stop applications and install the stock package. Repeat activation and
-verification. Confirm compatibility mode in
-the next step.
-
-```bash
-sudo apt install agnocast-kmod-v2.4.1
-```
+For rollback, stop both clients and their gateways. Restore the previous
+driver package and matching userspace together. Verify the loaded module
+again before restarting any applications.
 
 ### Check the ROS process
 
@@ -207,8 +200,7 @@ LD_PRELOAD="$AGNOCAST_HOOK" ros2 run rmw_agnocast check_runtime
 LD_PRELOAD="$AGNOCAST_HOOK" ros2 run rmw_agnocast check_runtime --json --require-deferred-history
 ```
 
-Expect `ready`. Compatibility mode returns success only without the strict
-flag. A missing hook, inaccessible device, failed query or wrong RMW
+Expect `ready`. A missing hook, inaccessible device, failed query or wrong RMW
 selection returns an error. If the preload itself prevents startup,
 unset `LD_PRELOAD` and run the diagnostic to inspect the device alone.
 The tool reports the kernel source fingerprint and the actual hook

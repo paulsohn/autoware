@@ -1,0 +1,7 @@
+set -e
+source /opt/ros/lyrical/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 PYTHON_CPU_COUNT=1 XML_CATALOG_FILES=/ws/build/schema/catalog.xml
+flags=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+source install/local_setup.bash
+export ENABLE_AGNOCAST=1
+colcon build --paths src/agnocastlib src/agnocast_components --executor sequential --cmake-args "${flags[@]}" -DBUILD_TESTING=OFF

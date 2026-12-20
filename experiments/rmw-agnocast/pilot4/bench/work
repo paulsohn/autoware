@@ -1,0 +1,46 @@
+set -eo pipefail
+kind=$1
+n=$2
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+export AGNOCAST_BRIDGE_MODE=OFF AGNOCAST_NO_DISCOVERY_AGENT=1 ENABLE_AGNOCAST=1
+export AGNOCAST_HOOK=$PWD/install/agnocastlib/lib/libagnocast_heaphook.so
+export BENCH_HEAPHOOK=$AGNOCAST_HOOK EXPECTED=libagnocast.so:libagnocast_heaphook.so
+if [[ $PWD == /arms/B ]];then export EXPECTED=$EXPECTED:libagnocast_client.so;fi
+export RESULT=$PWD/out/$kind-$n
+frames=60
+if [[ $n == 0 ]];then frames=14;fi
+case "$kind" in
+micro) mkdir -p out/sweep;python3 /bench/sweep.py native "$n";;
+single*|cie*) export PERIOD=$((1000/${kind//[a-z]/}));python3 /bench/compose.py native --executor "${kind//[0-9]/}" --frames "$frames" --cases separate ipc fanout mixed;;
+straight*|branched*) args=();if [[ $kind == branched* ]];then args+=(--branched);fi
+ python3 /bench/run_case.py agnocast "$RESULT.csv" --period-ms "$((1000/${kind//[a-z]/}))" --resources "$RESULT-cpu.csv" "${args[@]}";;
+nominal|double|regions|jitter|fast)
+ export SYNC_SHORT_WAIT=1 ENABLE_AGNOCAST=0
+ case $kind in double|fast) export SYNC_DOUBLE_RATE=1;;esac
+ case $kind in regions|jitter|fast) export SYNC_REGIONS=1;;esac
+ if [[ $kind == jitter ]]; then export SYNC_TOP_JITTER=1;fi
+ ros2 launch universe_sync_benchmark three_lidar.launch.py mode:=native fixture_directory:="$(mktemp -d)";;
+*)
+ exe=$PWD/install/native_extra/bin/extra
+ cd "$(mktemp -d)"
+ export AGNOCAST_BRIDGE_MODE=ON
+ hook=(env LD_PRELOAD="$AGNOCAST_HOOK")
+ first=("${hook[@]}" "$exe" server native 0)
+ second=("$exe" client ros 0)
+ size=${kind//[a-z]/}
+ case $kind in
+ service) export AGNOCAST_BRIDGE_MODE=OFF;second=("${hook[@]}" "$exe" client native 0);;
+ bridge) ;;
+ export*) first=("$exe" sink ros "$size");second=("${hook[@]}" "$exe" source native "$size");;
+ import*) first=("${hook[@]}" "$exe" sink native "$size");second=("$exe" source ros "$size");;
+ *) exit 2;;
+ esac
+ "${first[@]}" &
+ pid=$!
+ trap 'kill -INT "$pid" || true' EXIT
+ "${second[@]}"
+ kill -INT "$pid"
+ trap - EXIT
+ wait "$pid";;
+esac
