@@ -1,11 +1,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
-test "$UID" != 0
-test "$(cat /sys/module/agnocast/srcversion)" = A4F95CFDB5923B6F25E2BA4 || { echo 'Pilot 4 module required';exit 1; }
-xset q | grep 'Monitor is On'
-docker info --format '{{.ServerVersion}}'
+if (( UID == 0 )); then echo 'Run as your logged-in Docker user without sudo.' >&2; exit 1; fi
+if (( $# > 1 )) || [[ ${1:-} != '' && ${1:-} != --check ]]; then echo 'Usage: bash start [--check]' >&2; exit 2; fi
+python3 watch.py --check >/dev/null
+service=(systemd-run --user --collect --working-directory="$PWD"
+  --setenv="DISPLAY=$DISPLAY" --setenv="XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}")
+inhibit=(systemd-inhibit --what=sleep:idle --why="Pilot 4 attribution")
+"${service[@]}" --wait --pipe "${inhibit[@]}" bash ./run --check
+if [[ ${1:-} == --check ]]; then exit 0; fi
 out=run-$(date +%Y%m%d-%H%M%S)
 mkdir "$out"
-systemd-run --user --unit=pilot4-attribution --collect --working-directory="$PWD" --setenv="DISPLAY=$DISPLAY" --setenv="XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}" --property="StandardOutput=append:$PWD/$out/console" --property=StandardError=inherit systemd-inhibit --what=sleep:idle --why="Pilot 4 attribution" bash ./run "$out"
+"${service[@]}" --unit=pilot4-attribution --property="StandardOutput=append:$PWD/$out/console" \
+  --property=StandardError=inherit "${inhibit[@]}" bash ./run "$out"
 ln -sfn "$out" latest
 echo "Logs in $out. Follow with tail -F latest/console"

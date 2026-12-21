@@ -4,6 +4,27 @@ src=$(realpath "$(dirname "$0")")
 repo=$(realpath "$src/../../..")
 cd "$repo/build"
 test "$(cat soak4/revision)" = 30b1aa245e61db53151c64953473ca8054bab63f
+if [[ ${1:-} == --restore ]]; then
+ cd attribution
+ mkdir -p ../native4
+ exec 9>../native4/lock
+ flock -n 9 || { echo 'Benchmark active. Wait for it to exit.' >&2; exit 1; }
+ # Only refresh launch scripts. Never bless a changed library or probe.
+ saved=$(mktemp -d saved-launcher.XXXXXX)
+ cp inputs.sha256 "$saved/"
+ for f in start run watch.py; do
+   if [[ -f $f ]]; then cp "$f" "$saved/"; fi
+ done
+ grep -Ev '  (start|run|watch[.]py)$' inputs.sha256 >"$saved/unchanged"
+ sha256sum --quiet -c "$saved/unchanged"
+ cp "$src"/{start,run,watch.py} .
+ sha256sum start run watch.py >>"$saved/unchanged"
+ sort -k2 "$saved/unchanged" >"$saved/new.sha256"
+ mv "$saved/new.sha256" inputs.sha256
+ echo "Launcher restored. Previous files saved under $saved."
+ exit 0
+fi
+if (( $# )); then echo 'Usage: bash prepare [--restore]' >&2; exit 2; fi
 mkdir attribution
 cd attribution
 mkdir -p ws/src

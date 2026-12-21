@@ -9,7 +9,9 @@ CIE announcements alone. Data subscriptions use KeepLast(4).
 ## Run
 
 The prepared directory is build/attribution in the experiment checkout.
-From there run `bash start` as the logged-in Docker user, with the screen on,
+Run `bash start --check` there to verify the host, frozen inputs and Docker
+loader without running any graphs or changing `latest`. A normal launch
+performs these checks before detaching. Run `bash start` as the logged-in Docker user, with the screen on,
 AC connected, other Agnocast processes stopped and the laptop quiet.
 Leave the session logged in. The user service inhibits sleep and idle.
 It requires the 7.0.0-44-generic Pilot 4 module with source fingerprint
@@ -21,6 +23,11 @@ FAILED. Wait for `cat latest/status` to read COMPLETE. Check latest/host
 for available MiB, swap-in and swap-out page counters, display, AC and
 driver. The monitor requests a stop after a graph on suspend, a display,
 power or module mismatch, or available memory below 4 GiB.
+
+To restore only the launcher, run
+`bash experiments/rmw-agnocast/attribution/prepare --restore` from the
+checkout root. It backs up the launcher and checks the remaining files
+against the original manifest. It preserves earlier results.
 
 To recreate the directory from the checkout root, run
 `bash experiments/rmw-agnocast/attribution/prepare` with no existing

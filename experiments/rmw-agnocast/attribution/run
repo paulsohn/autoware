@@ -2,7 +2,20 @@ set -euo pipefail
 out=$1
 mkdir -p ../native4
 exec 9>../native4/lock
-flock -n 9
+flock -n 9 || { echo 'Another benchmark holds the driver lock.' >&2; exit 1; }
+preflight(){
+ python3 watch.py --check >/dev/null
+ test "$(cat /sys/module/agnocast/refcnt)" = 0 || { echo 'Agnocast driver is busy.' >&2; exit 1; }
+ test "$(df -Pk . |awk 'END{print $4}')" -gt 2000000 || { echo 'Need 2 GB of free disk.' >&2; exit 1; }
+ test "$(cat /sys/devices/system/cpu/cpu{4,6,8}/topology/thread_siblings_list|sort -u|wc -l)" = 3 || { echo 'Expected three distinct cores on CPUs 4, 6, 8.' >&2; exit 1; }
+ sha256sum -c --quiet inputs.sha256
+ bash container check
+}
+if [[ "$out" == --check ]]; then
+ preflight
+ echo 'Preflight passed. Display on, AC online, Pilot 4 idle, inputs verified.'
+ exit 0
+fi
 cleanup(){
  rc=$?
  trap - EXIT
@@ -13,18 +26,17 @@ cleanup(){
 }
 trap cleanup EXIT
 echo RUNNING >"$out/status"
-test "$(cat /sys/module/agnocast/refcnt)" = 0
-test "$(df -Pk . |awk 'END{print $4}')" -gt 2000000
-test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8000000
-test "$(cat /sys/devices/system/cpu/cpu{4,6,8}/topology/thread_siblings_list|sort -u|wc -l)" = 3
+preflight
 python3 watch.py "$out" >"$out/host" &
 watch=$!
-sleep 1
-test -e "$out/watch-ready"
-sha256sum -c --quiet inputs.sha256
+for attempt in {1..60}; do
+ if [[ -e "$out/watch-ready" ]]; then break; fi
+ kill -0 "$watch" 2>/dev/null || wait "$watch"
+ sleep 0.1
+done
+test -e "$out/watch-ready" || { echo 'Host monitor did not start.' >&2; exit 1; }
 cp inputs.sha256 "$out/"
 cat /sys/devices/system/cpu/online >"$out/cpus"
-bash container check
 bash container "$out" &
 child=$!
 while kill -0 "$child" 2>/dev/null;do
