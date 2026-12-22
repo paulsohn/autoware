@@ -228,3 +228,19 @@ A take can leave a stale lower bound and cause an extra scan. With no
 finite lifespan there is no scan. The worst case is linear in the bounded
 queue size under the context lock. This preserves the existing overflow
 policies when all entries are live.
+
+## Stage 3 — Reader sample ownership
+
+SampleQueue owns the pending deque, reception sequence, expiry hint and
+outstanding return table. A reader stops its transport worker before
+destruction. Member order then releases the queue before registrations.
+The context lock spans selection through conversion and commit. A failed
+conversion leaves the sample queued. A failed loan insertion does not
+publish the pointer or metadata. A duplicate outstanding pointer fails
+explicitly. RPC extracts the loan before unlocking to decode the envelope.
+The queue adds no worker or lock. Retained views still pin registrations
+independently of reader lifetime.
+
+The Release build, all 37 guest contracts and automatic gateway lifecycle
+passed. No fault injection for map allocation or duplicate pointers was
+performed. Both remain separate from the tested foreign-reader rejection.
