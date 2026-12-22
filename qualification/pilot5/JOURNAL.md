@@ -244,3 +244,13 @@ independently of reader lifetime.
 The Release build, all 37 guest contracts and automatic gateway lifecycle
 passed. No fault injection for map allocation or duplicate pointers was
 performed. Both remain separate from the tested foreign-reader rejection.
+
+## Stage 3 — Conversion and delivery
+
+Message conversion and fixed-field copy plans now live in message_codec.
+Publication and take entry points have their own files. A loaned take
+passes through the same queue commit as a successful copy and bypasses
+conversion. The subscription handle records loan eligibility at creation.
+Retired Buffer backends are still released after the context lock.
+No type-specific path was added. The Release build and guest checks passed
+37/37 and automatic gateway recovery.
