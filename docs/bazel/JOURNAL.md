@@ -40631,3 +40631,58 @@ compression. Four considerations apply to reproducing this step:
    `systemctl poweroff` ended with `reboot: Power down` on the serial console.
    The 24 GiB sparse disk occupied 2.8 GiB after shutdown. This qualifies the
    first boot. Update, rollback and GPU replay have separate acceptance gates.
+
+## 2026-12-22: Bootc update and rollback of the headless core
+
+Use the Phase 11.2 disk, its normalized OCI layout (**A**) and a single QEMU
+instance across both reboots. The changed image (**B**) adds one file under
+`/usr/lib/autoware`. Keeping the kernel, driver and application identical
+makes an unexpected change in transport behavior attributable to the deployment
+experiment. A second marker in `/var/lib/autoware`, the service's persistent
+state directory, distinguishes deployment rollback from restoration of a disk
+snapshot.
+
+Start the guest as in the preceding entry. Copy the host OCI layout into
+`/var/tmp/phase11/oci` in the guest. Run the following in the guest as root
+with fresh paths for the example files:
+
+```sh
+cd /var/tmp/phase11
+cat /proc/sys/kernel/random/uuid > /var/lib/autoware/phase11-state
+sha256sum /var/lib/autoware/phase11-state
+skopeo copy oci:oci:pilot4-bootc containers-storage:localhost/autoware-core:phase11-a
+mkdir candidate
+printf '%s\n' phase-11.3 >candidate/qualification-release
+printf '%s\n' 'FROM localhost/autoware-core:phase11-a' \
+  'COPY qualification-release /usr/lib/autoware/qualification-release' >candidate/Containerfile
+podman build --pull=never --network=none --format oci -t localhost/autoware-core:phase11-b candidate
+skopeo copy containers-storage:localhost/autoware-core:phase11-b oci:/var/tmp/phase11/b:phase11-b
+bootc switch --transport oci /var/tmp/phase11/b:phase11-b
+bootc status --json | jq '.status | [.booted, .staged, .rollback] | map(.image.imageDigest)'
+```
+
+Read the expected image digests with `jq -r '.manifests[0].digest'` on each
+layout's index.json. Before reboot, expect A booted, B staged and the release
+file absent. Run `systemctl reboot` and reconnect to the same disk. Expect B
+booted, A available for rollback and the release file containing `phase-11.3`.
+After `bootc rollback` inspect the queued boot order and reboot again. Expect A
+booted, B available for rollback and the release file absent. At each boot,
+record `/proc/sys/kernel/random/boot_id`, verify the state file's checksum,
+and repeat the Phase 11.2 kernel, device, service and map-callback checks using
+the current boot's journal (`journalctl -b -u autoware-core`).
+
+**Observed.** A was `sha256:2face802b3aceea660423b306b8d39ac416ac9385def3473f0455f95cb98521e`.
+B was `sha256:cf98c59ce6e1f104ac4faa919645447a6b2a13ed6de6bf3fce407997db6760be`.
+At staging bootc reported 71 layers already present and one new layer (211
+bytes). Both reboots selected the expected image digest and retained the other
+as the rollback deployment. The three kernel boot IDs differed. The original
+state checksum matched throughout. On B we also ran
+`cat /proc/sys/kernel/random/boot_id > /var/lib/autoware/written-on-b`.
+After rollback the file still contained B's boot ID, while B's release marker
+under /usr had disappeared. Both B and the rolled-back A loaded driver
+`2.4.1+rmw.2` on kernel `6.12.0-284.el10.x86_64`, exposed /dev/agnocast,
+and delivered the map to the separate visualizer process over rmw_agnocast.
+The final service stop returned success and exit status 0. The guest powered
+off on A. This gate covers offline deployment selection, persistence and
+rollback. Registry distribution and application state-schema migration remain
+outside the experiment.

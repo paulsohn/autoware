@@ -4508,8 +4508,9 @@ and [GCS retention controls](https://docs.cloud.google.com/storage/docs/using-bu
 - **11.2, complete.** Boot the installed disk under UEFI QEMU/KVM. Confirm the
   running kernel and loaded module, map delivery between processes, service
   shutdown and guest poweroff. See the [kernel and guest experiment](JOURNAL.md#2026-12-22-pair-the-headless-core-with-a-guest-kernel).
-- **11.3, next.** Stage a second image, reboot into it, roll back and reboot
-  again. Check deployment identities, persistent state and transport on both.
+- **11.3, complete.** Staged a second image, booted it and rolled back to the
+  original. Both boots verified the deployment digest, persistent state and
+  Agnocast map delivery. See the [update and rollback experiment](JOURNAL.md#2026-12-22-bootc-update-and-rollback-of-the-headless-core).
 - **11.4, planned.** Add a Yocto BSP integration after the bootable product
   contract stabilizes. BitBake selects the machine kernel and builds the same
   Agnocast sources with the external-module class. An image recipe installs
