@@ -19,6 +19,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 expected = set(Path(sys.argv[2]).read_text().splitlines())
+expected.update({"init_options", "context_lifecycle"})
 cases = list(ET.parse(sys.argv[1]).iter("testcase"))
 names = {case.attrib["name"] for case in cases}
 if len(names) != len(cases) or expected - names:
@@ -26,5 +27,5 @@ if len(names) != len(cases) or expected - names:
 for case in cases:
     if case.get("status") != "run" or any(case.find(tag) is not None for tag in ("skipped", "error", "failure")):
         sys.exit(f"Did not pass: {case.get('name')}")
-print(f"Passed {len(cases)} tests including all {len(expected)} Pilot 4 contracts")
+print(f"Passed {len(cases)} tests including all {len(expected)} required contracts")
 PY

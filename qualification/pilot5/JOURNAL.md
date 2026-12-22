@@ -76,3 +76,29 @@ finalization and observes two registered waits under the context and signal
 locks before shutdown. The runner timeout bounds a missed wakeup. Each
 probe repeats the sequence twice. The retirement tests separately cover
 finalization from inside a notification.
+
+## Stage 2 — Context ownership and shutdown
+
+The lifecycle implementation resolves the process domain and probes history
+support before copying options. The context and the allocator-owned copy
+roll back independently until the final handle assignment. Constructor
+exceptions now return RMW errors. A GatewayMembership owns the stop event,
+monitor thread and lease. Recovery receives just the lease reference and
+stop descriptor. Destruction joins before accessing the replaceable lease.
+Finalization checks shutdown under the context lock and releases it before
+draining workers. The wait algorithm and acquisition paths are unchanged.
+
+The Release build and two fresh guest checks passed 33/33 each. The
+exported rmw_ symbol names still match Pilot 4. The check now requires
+the two new tests in addition to the frozen 31. In an isolated guest with
+the gateway installed and the same environment, also run
+
+```bash
+RMW_IMPLEMENTATION=rmw_agnocast LD_PRELOAD="$AGNOCAST_HOOK" python3 qualification/pilot5/gateway_lifecycle.py
+```
+
+Both Pilot 4 and the candidate recovered the automatic Cyclone DDS export
+on the first retry after SIGTERM, shared the replacement with a second
+context and exited after finalization. This checks lease lifetime only.
+No traffic was sent. Failure to create the monitor thread remains a fault
+injection case for stage 8.
