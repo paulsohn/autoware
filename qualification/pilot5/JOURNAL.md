@@ -504,3 +504,24 @@ would require a new deployment and recovery contract.
 The graph5 Release guest passed 43/43 contracts and automatic gateway
 replacement. This includes graph_churn, topic_domain, lease (stop, resume
 and process death), topics, best_available, deadline and queue_expiry.
+
+## Stage 6 — RPC ownership and API inventory
+
+Private request and reply routes now have unique owners with the
+node-aware public retirement calls as deleters. Declaration order
+stops the heartbeat before retiring the reader, writers and lease.
+A response cache miss builds the writer before insertion. A failed
+allocation unwinds without a placeholder. Kept per-client routes and
+serialized lookup through send. A shared reply topic would also send
+unrelated traffic to each client and require new filtering guarantees.
+
+The rpc6 guest passed 43/43 and automatic gateway replacement. Checked
+concurrent_clients, late_reply, lease and the driverless unsupported
+diagnostics. Compared sorted names from nm -D --defined-only filtered
+to rmw_ symbols on the Pilot 4 library, installed candidate and Lyrical
+librmw_implementation.so. All three export the same 97 names. This
+checks symbol coverage only. The five unconditional stubs remain in
+unsupported.cpp. Reviewed conditional limits separately in the tutorial.
+The context still rejects incompatible process domains and enforced
+security. No new network runtime appeared in the shared library's
+direct dependencies.
