@@ -392,3 +392,85 @@ The same admission_check executable passed admission_single,
 admission_multi and admission_events against the frozen Pilot 4 install
 via run.py in the guest. The Stage 3 Release control passed 40/40
 contracts and automatic gateway recovery.
+
+## Stage 4 — Admission, waiting and notification
+
+Moved wait argument inspection and filtering to wait.cpp. WaitRegistry
+owns registration lifetimes and targeted notifications. Register under
+the context lock, never reacquire it under the registry lock, and
+unregister before modifying the borrowed arrays. Direct readers retain
+the poll signal until wait-set destruction. Graph changes, missed
+deadlines and lost samples share Event::dispatch after committing state.
+Retained independent workers and the opportunistic path. A single inline
+receiver would leave the second sample unclaimed during a blocked callback.
+
+The Release guest passed all 40 required scenarios, automatic gateway
+replacement and finalization. The host used the Stage 3 protocol with
+candidate SHA256 a2aa3577a2c3df72b220f7c811fc781c7b936989f37d84fd7673c8724389dda6.
+Each arm ran 60 frames, dropping ten warmups for latency. Checked all 60
+sequence numbers on both ends, the backend, loaded hashes and actual
+rate. Recomputed callback entry, ready and copy quantiles from the raw
+timestamps. Every host run retained power, display and driver identity
+with zero swap traffic. All tables use median paired ratios. CPU includes
+startup. Each CSV uses reference first on even rounds starting at zero.
+
+[Initial sweep](stage4-rounds.csv), rounds-20261223-013457, took 430 s
+with 10,642 MiB minimum available. IPC is the intra-process control.
+
+| Hz | Mode | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU |
+|---|---|---:|---:|---:|---:|---:|
+| 10 | plain | 1.038 | 0.991 | 1.071 | 0.972 | 1.046 |
+| 10 | view | 1.027 | 1.034 | 1.025 | 1.061 | 0.989 |
+| 10 | loan | 1.139 | 1.137 | 1.126 | 1.210 | 1.006 |
+| 10 | ipc | 0.957 | 1.124 | 0.959 | 1.094 | 1.007 |
+| 50 | plain | 0.971 | 1.044 | 0.964 | 1.052 | 1.000 |
+| 50 | view | 0.972 | 0.910 | 0.979 | 0.915 | 1.025 |
+| 50 | loan | 1.064 | 0.939 | 1.093 | 0.939 | 1.003 |
+| 50 | ipc | 0.873 | 0.952 | 0.923 | 0.985 | 0.992 |
+
+[Repeat](stage4-repeat.csv), rounds-20261223-014223, took 604 s
+with 10,723 MiB minimum available. Repeated every interprocess case with
+a latency miss. Follow the Stage 3 repeat recipe with 12 blocks, the
+following case order and 61 CSV lines per arm.
+
+| Hz | Mode | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU |
+|---|---|---:|---:|---:|---:|---:|
+| 10 | loan | 0.997 | 0.995 | 1.006 | 1.084 | 1.020 |
+| 50 | plain | 0.992 | 1.043 | 0.987 | 1.049 | 1.006 |
+| 10 | view | 0.987 | 0.915 | 0.992 | 0.918 | 1.008 |
+| 50 | loan | 1.073 | 1.117 | 1.042 | 1.052 | 0.995 |
+| 10 | plain | 1.040 | 0.969 | 1.016 | 0.950 | 0.998 |
+
+[Loan-only run](stage4-loans.csv), rounds-20261223-015246, took 438 s
+with 10,836 MiB minimum available. Used 24 blocks with loan at 10 then
+50 Hz and 49 CSV lines per arm. The last two rows include the first six
+pairs and twelve repeats, so all 18,720 delivered frames across the
+three experiments contribute to the record.
+
+| Pairs | Hz | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU |
+|---|---|---:|---:|---:|---:|---:|
+| 24 | 10 | 1.014 | 0.973 | 0.964 | 0.950 | 1.013 |
+| 24 | 50 | 1.001 | 1.070 | 1.020 | 0.994 | 1.002 |
+| 42 | 10 | 1.021 | 1.006 | 0.998 | 1.031 | 1.014 |
+| 42 | 50 | 1.014 | 1.078 | 1.020 | 1.004 | 1.001 |
+
+The original 10 Hz copy p95 miss reversed on the isolated test. At 50 Hz
+ready p95 missed in 22/42 pairs. The focused 24 pairs differed by +4.83 µs
+at ready and +4.93 µs at callback entry. The pooled ratio was 0.986 with
+Pilot 4 first and 1.105 with Pilot 5 first. Pairing opposite orders as
+in Stage 3 gives 1.047. Resampling 21 observations per order 10,000 times
+(seed 20261223) gives a descriptive 95% interval of 0.951–1.169. This
+leaves uncertainty about a small regression. Keep this metric in Stage 9.
+
+[Direct comparison](stage4-direct.csv), rounds-20261223-020025, used
+Stage 3 (07ff52c1a179931c8c2013d28e1f93ffb45c0ed7c29fba6506aa72b7cfce1be9)
+as reference. Updated its manifest entry and ran 24 pairs of 50 Hz
+loans, 25 CSV lines per arm. All 2,880 frames arrived in 106 s with
+10,880 MiB minimum available. Ready and copy p95 ratios were 1.001
+and 1.030. Ready and copy medians were 1.068 and 1.075 (+3.03 and
++5.65 µs), with ratios 0.930 and 0.968 when Stage 3 ran first, 1.147
+and 1.088 in reverse order. CPU was 1.008. The ready tail did not
+reproduce against Stage 3 and neither median consistently regressed
+against Pilot 4. Accept Stage 4 for continued development. Revisit both
+medians and the ready tail in qualification. This is not a claim of
+equivalence within 5%.
