@@ -27,6 +27,10 @@ between old and new code on a per-topic basis.
 
 ## Sequence and exit criteria
 
+Stages 0–7 are complete for continued development. Stage 8 is next.
+Carry the 50 Hz loan ready p95 and launch-order sensitivity into Stage 9.
+The Stage 4 timing data predates the graph and RPC changes.
+
 | Stage | Work | Evidence to proceed |
 |---|---|---|
 | 0 | Freeze the reference and test inventory | All 31 named scenarios run with the matched driver, with no skips |

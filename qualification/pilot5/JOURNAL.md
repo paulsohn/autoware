@@ -525,3 +525,58 @@ unsupported.cpp. Reviewed conditional limits separately in the tutorial.
 The context still rejects incompatible process domains and enforced
 security. No new network runtime appeared in the shared library's
 direct dependencies.
+
+## Stage 7 — Optional gateway
+
+Reviewed local startup and lease recovery in gateway_start.cpp, supervisor
+ownership and route locks in gateway.py, and endpoint reconciliation in
+gateway_discovery.py. Kept process separation. The local node selects
+rmw_agnocast and only the network worker needs the requested network
+RMW. Embedding that worker would mix two middleware selections and hook
+environments in one process. Static routes remain useful for remapping
+and predictable recording. Discovery requires compatible peers and
+reconciles route withdrawals, so allow time for convergence.
+
+Build rmw_agnocast_gateway with BUILD_TESTING=ON in the same Release
+workspace. In the Stage 0 guest with loopback up, the examples installed
+and the same AGNOCAST_HOOK and EXPECTED_DRIVER_ID, run from /ws with
+writable CTest Testing directories and no global preload.
+
+```bash
+bash qualification/pilot5/check
+bash qualification/pilot5/check_gateway
+```
+
+The original owner-only test could pass without forwarding a message.
+Now a local writer must deliver a fresh random value to a Cyclone reader
+both before and after supervisor replacement. A second context joins
+the replacement and leaves while the original writer remains active.
+The first test revision held Python references while expecting the
+last lease to close and timed out. Releasing references with collection
+passed. Letting the node and writer leave scope passed without forced
+collection. Check release after context finalization. The shutdown
+signal alone does not destroy every handle.
+
+The manual discovery test first delivers a local sample without a
+network node or gateway and checks the selected middleware and loaded
+libraries. It then starts the gateway, sends a unique string through a
+discovered import and gets it back via a discovered export. Removing
+the network reader must withdraw the export. Recreating the reader
+must deliver a second token. The manual fixed-route check uses a
+remapped export alongside local MCAP recording, readback of the bounded
+recording interval, peer replacement and concurrent endpoint churn.
+
+The gateway7c guest passed all four named gateway CTests without skips
+and all of the above checks. It delivered 177/177 live samples with 85
+churn iterations and verified 147 recorded messages. Two intentional
+peer deaths recovered. These tests exercise Cyclone DDS on loopback.
+The one-cycle recording test does not establish endurance, a physical
+two-host deployment or Zenoh behavior.
+
+
+The final integrated7 guest ran both commands in sequence. All 43 RMW
+and four gateway cases passed without skips. Delivery before and after
+supervisor replacement, offline local delivery and both discovered
+directions passed. The cycle delivered 179/179 messages, verified 148
+MCAP messages, completed 87 churn iterations and recovered both peers.
+The endurance runner removes each temporary bag after readback.
