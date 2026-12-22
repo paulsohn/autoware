@@ -254,3 +254,18 @@ conversion. The subscription handle records loan eligibility at creation.
 Retired Buffer backends are still released after the context lock.
 No type-specific path was added. The Release build and guest checks passed
 37/37 and automatic gateway recovery.
+
+## Stage 3 — Publisher loan ownership
+
+Writer now owns its loan mutex, fixed and staged loan maps and reservation
+accounting privately. The C functions validate handles and delegate. A
+fixed loan closes the transport allocation scope on the completing thread.
+A staged loan leaves the table before conversion. Its capacity remains
+charged while a backend can reenter application code. Completion destroys
+the local message before locking to release the charge.
+
+The Release build passed all 37 contracts plus automatic gateway recovery.
+This includes cross-thread handoff, loan cancellation, Buffer fallback,
+retained views and pressure. The 97 exported rmw_ names match Pilot 4.
+The migration has not changed the driver, hook, native transport, native
+client, rcl or rclcpp. No performance claim follows from the guest checks.
