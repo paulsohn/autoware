@@ -38,3 +38,30 @@ The [driverless command](../../src/rmw_agnocast/test/README.md#tests-without-a-d
 passed without preload or device access. All three copy allocation
 positions were exercised. This establishes a preservation test, not a
 reproduction of a Pilot 4 defect.
+
+## Stage 2 started — Initialization options
+
+Moved init, copy and finalization to `src/rmw_agnocast/src/init_options.cpp`.
+Build a private options value with the caller's allocator. Publish it only
+on success. After discovery is owned, error paths use the same field cleanup
+as finalization without temporarily labeling an incomplete handle valid.
+Preserve the original discovery error precedence when both cleanups fail.
+
+With the Lyrical underlay and the frozen Pilot 4 dependency install sourced,
+use a private workspace at /ws. Keep the same Release compiler and flags.
+
+```bash
+export CC=clang-21
+export CXX=clang++-21
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+colcon build --paths src/rmw_agnocast --executor sequential --cmake-args -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+ctest --test-dir build/rmw_agnocast -L driverless --no-tests=error -V
+```
+
+The direct test passed again. Repeating the guest procedure above passed
+32/32 including every reference scenario. The built and installed libraries
+had matching ELF build IDs and identical .text sections. The 97 exported
+rmw_ names were unchanged. This checks symbol presence only. The rest of
+stage 2 begins with context startup rollback, including failure to acquire
+a configured gateway, and controlled shutdown of blocked wait sets.
