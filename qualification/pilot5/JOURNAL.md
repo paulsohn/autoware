@@ -102,3 +102,24 @@ on the first retry after SIGTERM, shared the replacement with a second
 context and exited after finalization. This checks lease lifetime only.
 No traffic was sent. Failure to create the monitor thread remains a fault
 injection case for stage 8.
+
+## Stage 3 control — Bounded reader admission
+
+With the test runner setting RMW_AGNOCAST_TRANSIENT_HISTORY_LIMIT to 2,
+queue_expiry fills a transient KEEP_ALL reader from a KEEP_LAST writer.
+It changes only the oldest local header under the context lock to simulate
+expiry. The third arrival must replace the expired entry without reporting
+loss. Typed takes must return 2 then 3 and then an empty queue. This isolates
+front expiry from scheduler timing. It makes no assertion about expired
+entries behind a live front.
+
+The same probe passed in a fresh guest with the Pilot 4 install selected
+and in the candidate suite (34/34, followed by automatic gateway recovery).
+For the reference use the same private layout as Pilot 4 and run from the
+frozen overlay with AGNOCAST_HOOK exported.
+
+```bash
+python3 run.py /ws/queue_check queue_expiry /ws/install/rmw_agnocast/lib
+```
+
+No admission or loan path has changed yet.

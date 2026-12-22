@@ -19,7 +19,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 expected = set(Path(sys.argv[2]).read_text().splitlines())
-expected.update({"init_options", "context_lifecycle"})
+expected.update({"init_options", "context_lifecycle", "queue_expiry"})
 cases = list(ET.parse(sys.argv[1]).iter("testcase"))
 names = {case.attrib["name"] for case in cases}
 if len(names) != len(cases) or expected - names:
