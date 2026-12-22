@@ -62,3 +62,12 @@ Proceed without scheduled approval pauses. Escalate incompatible public
 behavior, significant unresolved regressions or a need for privileged
 host changes. Keep the current release intact until a separate promotion.
 See the [implementation journal](qualification/pilot5/JOURNAL.md).
+
+## Unattended qualification
+
+Stage 9 can precede the Stage 8 endurance run while the Pilot 4 and
+Pilot 5 binaries remain frozen. Use the [overnight instructions](qualification/pilot5/overnight/README.md)
+for the comparison and automatic handoff. Keep the shared Pilot 4 driver
+for both RMWs and the split native client. Defer coupled 2.4.1 to a
+separate driver window. Record each result independently. A later
+implementation change requires repeating the affected qualification.

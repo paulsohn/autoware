@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+set -- "${1:-check}" "${2:-}" "${3:-}"
+case $1 in
+ status)
+   if [[ -f latest/status ]]; then cat latest/status; else systemctl --user is-active pilot5-soak.service || true; fi
+   if [[ -f latest/console ]]; then tail -3 latest/console; fi
+   exit 0;;
+ stop) touch latest/STOP; exit;;
+ check|start|run|rehearse) ;;
+ *) exit 2;;
+esac
+if [[ $1 == run ]]; then
+  exec 8>../qualification.lock
+  flock -n 8
+  out=$2
+  trap 'mkdir -p "$out"; echo FAILED > "$out/status"' ERR
+  sha256sum --quiet -c inputs.sha256
+  cp inputs.sha256 "$out-manifest"
+  bash boot "$out" "$3"
+  sha256sum --quiet -c inputs.sha256
+  grep -qx passed "$out/status"
+  exit
+fi
+test -r /dev/kvm
+test -w /dev/kvm
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 7000000
+test "$(cat rehearsal/status)" = passed
+sha256sum --quiet -c inputs.sha256
+if [[ $1 == check ]]; then echo "Soak preflight passed";exit;fi
+seconds=28800
+if [[ $1 == rehearse ]]; then seconds=60; fi
+out=$1-$(date +%Y%m%d-%H%M%S)
+systemd-run --user --collect --unit=pilot5-soak --working-directory="$PWD" \
+ systemd-inhibit --what=sleep:idle --why='Pilot 5 endurance' bash launch run "$out" "$seconds"
+ln -sfn "$out" latest

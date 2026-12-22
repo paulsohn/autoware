@@ -1,0 +1,17 @@
+set -eo pipefail
+root=$(cat rootfs)
+arm=$1
+prefix=$arm
+case $arm in zenoh|cyclone) prefix=p4;; native|p4|p5);; *) exit 1;; esac
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(cat /sys/module/agnocast/srcversion)" = A4F95CFDB5923B6F25E2BA4
+mkdir "$3"
+chmod g+w "$3"
+uid=65534
+docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+ --user "$uid:$(id -g)" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
+ -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$PWD/$prefix/install:/ws/install:ro" -v "$PWD/bench:/bench:ro" -v "$PWD/road:/road:ro" -v "$PWD/$3:/logs" \
+ -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 \
+ -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -w /ws --entrypoint python3 local/autoware-migration:awf-buffer-lyrical-zenoh /bench/measure.py "$1" "$2" "$4"
+test "$(cat /sys/module/agnocast/refcnt)" = 0

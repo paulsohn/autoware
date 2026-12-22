@@ -580,3 +580,60 @@ supervisor replacement, offline local delivery and both discovered
 directions passed. The cycle delivered 179/179 messages, verified 148
 MCAP messages, completed 87 churn iterations and recovered both peers.
 The endurance runner removes each temporary bag after readback.
+
+## 2026-12-23 — Stage 9 and Stage 8 endurance preparation
+
+The [overnight runner](overnight/README.md) reuses the Stage 3 Pilot 4
+reference and Stage 7 candidate at c74f71e. The respective RMW library
+hashes begin with 6ac50d271908 and 8b2558f42b64. The guest uses the same
+candidate. All three Agnocast prefixes match on the transport, heaphook,
+rcl and rclcpp libraries. Use the loaded 2.4.1+rmw.2 module with source
+ID A4F95CFDB5923B6F25E2BA4. The native arm comes from native4/B and
+uses the split client. Reassembling the benchmark under a temporary
+directory reproduced the complete input manifest.
+
+Plan 186 blocks and 792 launches. Pilot 4 and Pilot 5 each run 186.
+The split client runs 132. Cyclone DDS and Zenoh each run 144. Common
+cases include scalar, Path, image, separate processes, composition,
+fanout, recording, straight and branched crops, three LiDARs and a slow
+sink. The slow sink exercises the same pressure mechanism across all
+arms. The earlier stall injection depended on the native build. Keep
+Buffer view and publisher loan checks specific to the two RMW versions.
+The road graph has no matched split-native handoff, so use only the two
+RMWs and the two network controls for both clustering grids. Native
+performance on that graph remains open.
+
+Both RMWs exhausted the desktop user's inotify allowance on the road
+graph. Running all arms as UID 65534 inside their containers with a
+group-writable log directory let both complete without changing host
+limits. The first rehearsal completed all graph checks but the report
+included raw road metadata where it expected metric triples. Separate
+the raw result from the metric accumulator. Reanalysis produced 221 rows.
+
+The guest passes through read-only Lyrical and workspace trees, boots
+its own matching module and runs native peers alongside the RMW traffic.
+The first 60-second guest check delivered 1,200/1,200 messages, read
+back 147 recorded samples, completed 572 churn iterations and recovered
+both deliberately stopped peers. For the full test require 480 cycles,
+960 peer crashes, continuous delivery and successful host review.
+
+A second rehearsal stopped in the coarse road control on Cyclone DDS.
+Frames 1 and 2 arrived after 83.32 and 82.96 ms with 20,723 and 21,066
+points. Their CRCs match input segments 1 then 0 exactly. Segment 2
+was absent, consistent with the 80 ms synchronizer timeout. Both pilot
+arms delivered all three segments. This isolates the symptom, without
+establishing the reason for the missing input. Preserve the failed bag
+and keep the original deadline and payload checks. The runner now
+withholds failed blocks, continues independent blocks and requires a
+complete campaign before the automatic handoff. Both runner unit tests
+passed, covering the planned arm counts and complete-block retry.
+
+The final `bash build/pilot5/stage9/launch rehearse soak` run at 02:45 JST
+completed 48 launches in 11 blocks, including a complete Cyclone DDS
+road replay, and emitted 221 comparison rows. Minimum observed available
+host memory during the benchmark rehearsal was 10,691 MiB. The automatic
+handoff launched the KVM guest at 02:48 JST. It delivered 1,201/1,201,
+read back 152 recordings, completed 573 churn iterations, exercised one
+route and recovered both peers. The guest powered off cleanly and host
+review passed. These are preparation checks only. The six-round timings
+and eight-hour endurance run remain outstanding.

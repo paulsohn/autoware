@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+cmd=${1:-check}
+if [[ $cmd == execute ]]; then
+  python3 -u stage9.py "$2" "$3"
+  if [[ $4 == soak && ! -e $3/STOP ]]; then
+    bash ../soak/launch "$5"
+  fi
+  exit 0
+fi
+case "$cmd" in
+ status) cat latest/status;tail -5 latest/console;exit;;
+ stop) touch latest/STOP;exit;;
+ start|resume|check|rehearse) ;;
+ *) exit 2;;
+esac
+after=${2:-none}
+case $after in
+  none) ;;
+  soak) bash ../soak/launch check;;
+  *) exit 2;;
+esac
+test "$(id -u)" != 0
+test "$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)" = "$(cat image)"
+python3 stage9.py check >preflight.log
+test "$cmd" != check || { echo 'Stage 9 preflight passed';exit 0; }
+if systemctl --user is-active --quiet pilot5-stage9.service; then exit 1;fi
+mode=run
+next=start
+if [[ $cmd == rehearse ]];then mode=rehearse;next=rehearse;fi
+if [[ $cmd == resume ]];then
+ out=$(readlink latest)
+ [[ $out == run-* ]]
+ cmp inputs.sha256 "$out/inputs.sha256"
+ test "$(cat "$out/status")" != COMPLETE
+ if [[ -f "$out/STOP" ]];then mv "$out/STOP" "$out/stop-$(date +%s)";fi
+else
+ out=$mode-$(date +%Y%m%d-%H%M%S)
+ mkdir "$out"
+ cp inputs.sha256 revision image "$out/"
+ uname -a >"$out/kernel"
+ lscpu >"$out/cpu"
+ ln -sfn "$out" latest
+fi
+echo STARTING >"$out/status"
+systemd-run --user --collect --working-directory="$PWD" --unit=pilot5-stage9 \
+ --setenv="DISPLAY=$DISPLAY" --setenv="XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}" \
+ --property="StandardOutput=append:$PWD/$out/console" --property=StandardError=inherit \
+ systemd-inhibit --what=sleep:idle --why='Pilot 5 comparison' bash launch execute "$mode" "$out" "$after" "$next"
+echo "Logs in $PWD/$out"

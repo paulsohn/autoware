@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Reassemble from the laptop's existing, separately built qualification prefixes.
+set -euo pipefail
+cd "$(dirname "$0")"
+scripts=$PWD
+cd ../../../
+test ! -e build/pilot5/stage9
+test ! -e build/pilot5/soak
+diff -qr src/rmw_agnocast build/pilot5/ws/src/rmw_agnocast
+(
+t=build/pilot5
+b=../autoware-rmw-transport/build
+d=$t/stage9
+mkdir -p "$d"/{p4,p5,native,bench}
+cp -a "$b/native4/B/ws/install" "$d/native/"
+cp -a "$t/timing/ws/install" "$d/p4/"
+r=../autoware-buffer-clean/build/ipc-stage/ros/install
+cp -a "$r"/{universe_crop_benchmark,universe_sync_benchmark,autoware_sensing_msgs,autoware_agnocast_wrapper,point_cloud_msg_wrapper,managed_transform_buffer} "$d/p4/install/"
+cp "$t/timing/ws/libagnocast_heaphook.so" "$d/p4/install/agnocastlib/lib/"
+cp -a "$d/p4/install" "$d/p5/"
+cp -a "$t/ws/install/rmw_agnocast/." "$d/p5/install/rmw_agnocast/"
+cp "$b/overnight/bench"/{run_case.py,crop_box_filter_node.param.yaml,sweep.py} "$d/bench/"
+cp "$t/timing/ws/compose.py" "$d/bench/"
+cp "$b/overnight"/{monitor.py,watch.py,rootfs} "$d/"
+sed -i '/^cases = /,/^if trial==/c kind,size,hops,hz=sys.argv[3:]\ncases=[(kind,int(size),int(hops),int(hz))]' "$d/bench/sweep.py"
+sed -i "s/arm, trial = sys.argv\[1:\]/arm, trial = sys.argv[1:3]/;s@base = Path.cwd()/'out'@base = Path('/logs')@" "$d/bench/sweep.py"
+git rev-parse HEAD >"$d/revision"
+cd "$d"
+b=$HOME/workspace/autoware-buffer-clean
+r=$HOME/workspace/autoware-rmw-transport/experiments/rmw-agnocast
+mkdir -p road/{build/{road,perception-replay,tracker-replay},standalone/road,install}
+cp -a "$r"/{replay-tracks.py,replay-clusters.py,summarize-isolation.py} road/
+cp -a "$r"/standalone/road/{drive,source,check,road.launch}.py road/standalone/road/
+sed -i 's@/pending/baseline/librmw_agnocast.so@/ws/install/rmw_agnocast/lib/librmw_agnocast.so@g' road/standalone/road/drive.py
+cp -a "$b"/build/road/{index.json,clouds.bin} road/build/road/
+for name in road perception-replay tracker-replay;do cp -aL "$b/build/$name/install" "road/build/$name/";done
+cp -aL "$b"/install/autoware_stop_filter road/install/
+(cd "$b";cp -a --parents src/core/autoware_core/localization/autoware_{gyro_odometer,stop_filter}/config src/universe/autoware_universe/perception/autoware_{euclidean_cluster,multi_object_tracker}/config "$OLDPWD/road/")
+cp -a "$scripts"/stage9/{launch,stage9.py,container,bench} .
+# RMW Path has dynamic storage. Check storage per type in stage9.py.
+sed -i "s/if shared and kind not in ('image','view'):/if arm=='native' and kind not in ('image','view'):/" bench/sweep.py
+for a in p4 p5; do
+  cp -a native/install/{autoware_internal_debug_msgs,autoware_internal_msgs,autoware_utils_rclcpp} "$a/install/"
+  cp -aL "$b"/install/{shmem,cuda}_buffer{,_backend_msgs} "$a/install/"
+  cp -L /usr/local/cuda-13.0/targets/x86_64-linux/lib/libcudart.so.13 /usr/lib/x86_64-linux-gnu/libcuda.so.1 "$a/install/cuda_buffer/lib/"
+  for lib in rcl/lib/librcl.so rclcpp/lib/librclcpp.so agnocast_transport/lib/libagnocast.so agnocastlib/lib/libagnocast_heaphook.so; do
+    cmp "native/install/$lib" "$a/install/$lib"
+  done
+done
+diff -qr ../ws/install/rmw_agnocast p5/install/rmw_agnocast
+docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh >image
+find road p4 p5 native bench -type f ! -name '*.pyc' -print0|sort -z|xargs -0 sha256sum >inputs.sha256;sha256sum image launch container stage9.py watch.py monitor.py rootfs revision >> inputs.sha256;
+bash launch check
+)
+t=build/pilot5
+d=$t/soak
+z=../autoware-rmw-transport/build/soak4
+mkdir "$d"
+cp -a "$t"/{ws,guest,live} "$d/"
+cp qualification/review.py "$d/ws/qualification/"
+cp "$z"/{boot,watch.py} "$scripts/soak/launch" "$d/"
+cp "$z/live/run.sh" "$d/live/run.sh"
+git rev-parse HEAD >"$d/revision"
+cd "$d"
+find ws/install ws/qualification ws/build/rmw_agnocast/test live guest -type f ! -path live/duration -print0 | sort -z | xargs -0 sha256sum >inputs.sha256
+sha256sum boot watch.py revision launch >>inputs.sha256
+bash boot rehearsal 60
+bash launch check
