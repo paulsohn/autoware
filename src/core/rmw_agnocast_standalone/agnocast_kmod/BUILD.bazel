@@ -1,0 +1,5 @@
+filegroup(
+    name = "sources",
+    srcs = glob(["*.c", "*.h"]) + ["Makefile", "dkms.conf", "version.txt"],
+    visibility = ["//visibility:public"],
+)

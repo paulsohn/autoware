@@ -1,0 +1,13 @@
+FROM quay.io/centos-bootc/centos-bootc@sha256:0df2ed8fd881b36b34f559c59eb5c4a51992f69b1ce05203307ce29ed1a76f87 AS base
+FROM base AS driver
+ARG KREL=6.12.0-284.el10.x86_64
+RUN dnf -y install "kernel-devel-$KREL" gcc make elfutils-libelf-devel && dnf clean all
+COPY kmod/ /src/
+RUN make -j1 -C /usr/src/kernels/$KREL M=/src KVERSION=$KREL modules && test "$(modinfo -F version /src/agnocast.ko)" = '2.4.1+rmw.2' && test "$(modinfo -F vermagic /src/agnocast.ko | cut -d' ' -f1)" = "$KREL"
+
+FROM base
+COPY --from=driver /src/agnocast.ko /usr/lib/modules/6.12.0-284.el10.x86_64/updates/agnocast.ko
+RUN depmod 6.12.0-284.el10.x86_64 && echo agnocast > /usr/lib/modules-load.d/agnocast.conf && echo 'SUBSYSTEM=="agnocast_class", KERNEL=="agnocast", TAG+="systemd"' > /usr/lib/udev/rules.d/80-autoware-agnocast.rules
+ADD core_bundle.tar.gz /usr/lib/autoware/
+COPY autoware-core.service /usr/lib/systemd/system/
+RUN systemctl enable autoware-core.service && bootc container lint

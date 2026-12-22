@@ -1,0 +1,18 @@
+[Unit]
+Description=Autoware headless core with Pilot 4 transport
+After=systemd-modules-load.service network.target
+Requires=dev-agnocast.device
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=autoware
+WorkingDirectory=/var/lib/autoware
+Environment=HOME=/var/lib/autoware
+ExecStartPre=/usr/bin/bash -ec 'source /usr/lib/autoware/core_setup.bash; export LD_PRELOAD="$$AMENT_PREFIX_PATH/lib/libagnocast_heaphook.so"; exec "$$AMENT_PREFIX_PATH/lib/rmw_agnocast/check_runtime" --require-deferred-history'
+ExecStart=/usr/lib/autoware/run
+KillSignal=SIGINT
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

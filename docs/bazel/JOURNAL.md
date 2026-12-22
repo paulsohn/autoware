@@ -40543,3 +40543,91 @@ on native x86-64, starting with the installed runtime diagnostic. All nine
 targets passed uncached: the diagnostic, transport IPC, all 31 middleware
 scenarios, pub/sub, both Cyclone gateway directions, and the four Python
 regressions for graph caching, long topics, mixed readers and descriptor limits.
+
+## 2026-12-22: Pair the headless core with a guest kernel
+
+Build the x86-64 core bundle with the default Pilot 4 RMW. Export the standalone
+driver's C sources, headers, Makefile, version.txt and dkms.conf from their own
+Bazel module. The last two files set the driver's advertised version. Package
+these inputs alongside the application archive in a build context. The machine
+image selects the kernel. The application build can therefore run on a host
+with a different kernel.
+
+Build the context and compose the OS image:
+
+```sh
+bazel build --config=linux-x86_64 --config=runtime --config=expensive //bazel/deployments/bootc:core_context
+docker build -t autoware-core:pilot4-bootc -f Containerfile - < bazel-bin/bazel/deployments/bootc/core_context.tar
+```
+
+The CentOS Stream 10 bootc base supplies the prebuilt kernel. Install the
+matching kernel-devel RPM in a build stage and invoke upstream Kbuild with
+`KVERSION` set explicitly. The version/vermagic checks passed for driver
+`2.4.1+rmw.2` and kernel `6.12.0-284.el10.x86_64`. The final stage installs
+the module under this kernel's updates directory, runs depmod and enables
+module loading at boot. The core bundle expands directly under
+`/usr/lib/autoware`. Its systemd unit checks the installed transport before
+launch. The image passed 13 bootc lint checks, with one skipped and one
+base-image warning for a build metadata file in /var. Kernel-devel availability
+in the distribution repository is an external prerequisite.
+
+For the disk gate, export the image as an OCI layout with gzip-compressed OCI
+layers. The Docker archive reader failed with `invalid gzip header`. Reading
+the exported `oci-layout`, `index.json` and `blobs/` directly preserved the
+compression. Four considerations apply to reproducing this step:
+
+1. Select the manifest identified by index.json. The legacy Docker builder
+   produced mixed layer descriptors. bootc 1.17.1 rejected
+   `application/vnd.docker.image.rootfs.diff.tar.gzip` in this manifest.
+   For each such layer we checked the gzip magic, set its descriptor to
+   `application/vnd.oci.image.layer.v1.tar+gzip`, wrote the resulting manifest
+   under its new SHA-256 and updated the digest and size in index.json. All
+   layer blobs retained their original bytes. Retain the ref-name annotation
+   `pilot4-bootc`. With a native OCI exporter, inspect these descriptors first.
+2. Create a new scratch directory, an ephemeral SSH key and a fresh sparse
+   disk. For example, with the normalized layout at `$dir/oci`:
+
+   ```sh
+   ssh-keygen -q -t ed25519 -N '' -f "$dir/guest-key"
+   truncate -s 24G "$dir/core.raw"
+   docker run --rm --privileged --network=none --memory=4g --memory-swap=4g \
+     -v /dev:/dev -v /run/udev:/run/udev:ro \
+     -v "$dir/core.raw:/output/core.raw" -v "$dir/oci:/input/oci:ro" \
+     -v "$dir/guest-key.pub:/input/guest-key.pub:ro" \
+     --entrypoint bootc autoware-core:pilot4-bootc install to-disk \
+     --via-loopback --generic-image --filesystem ext4 \
+     --source-imgref oci:/input/oci:pilot4-bootc \
+     --target-imgref localhost/autoware-core:pilot4-bootc \
+     --root-ssh-authorized-keys /input/guest-key.pub \
+     --karg console=ttyS0,115200n8 /output/core.raw
+   ```
+
+   The target is the new regular file. The installer needs the partition
+   devices created *after* it starts. Docker's initial device list alone made
+   the new root partition appear to have no GPT type.
+3. Copy OVMF variable storage per guest and boot the installed disk:
+
+   ```sh
+   cp /usr/share/OVMF/OVMF_VARS_4M.fd "$dir/OVMF_VARS.fd"
+   qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 4096 \
+     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+     -drive if=pflash,format=raw,file="$dir/OVMF_VARS.fd" \
+     -drive if=virtio,format=raw,file="$dir/core.raw" \
+     -netdev user,id=n,hostfwd=tcp:127.0.0.1:22227-:22 \
+     -device virtio-net-pci,netdev=n -display none -monitor none \
+     -serial file:"$dir/serial.log" -daemonize -pidfile "$dir/qemu.pid"
+   ssh -i "$dir/guest-key" -p 22227 root@127.0.0.1
+   ```
+
+4. In the guest, inspect `bootc status`, `uname -r`,
+   `cat /sys/module/agnocast/version`, `ls -l /dev/agnocast` and
+   `journalctl -b -u autoware-core`. The guest booted an OSTree deployment,
+   loaded the matching module and started 26 processes. The map loader (PID
+   2049) published the map. The visualizer (PID 2051) logged `Map is loaded`
+   from its subscription callback after decoding the received LaneletMapBin.
+   Both ran inside the guest and nodes reported `rmw_agnocast`.
+   After `systemctl stop autoware-core`, `systemctl show autoware-core -p Result
+   -p ExecMainStatus -p ActiveState` reported success, 0 and inactive.
+   `systemctl poweroff` ended with `reboot: Power down` on the serial console.
+   The 24 GiB sparse disk occupied 2.8 GiB after shutdown. This qualifies the
+   first boot. Update, rollback and GPU replay have separate acceptance gates.

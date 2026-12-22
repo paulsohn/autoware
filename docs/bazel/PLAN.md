@@ -4500,6 +4500,26 @@ References checked while planning:
 [cache flags](https://bazel.build/reference/command-line-reference#flag--remote_cache)
 and [GCS retention controls](https://docs.cloud.google.com/storage/docs/using-bucket-lock).
 
+## Phase 11: Bootable vehicle OS deployment
+
+- **11.1, complete.** Select a pinned x86-64 bootc base with a prebuilt kernel.
+  Compile the Pilot 4 module with the matching kernel-devel package. Compose the
+  module, bootloader, headless core bundle and systemd service into one guest OS.
+- **11.2, complete.** Boot the installed disk under UEFI QEMU/KVM. Confirm the
+  running kernel and loaded module, map delivery between processes, service
+  shutdown and guest poweroff. See the [kernel and guest experiment](JOURNAL.md#2026-12-22-pair-the-headless-core-with-a-guest-kernel).
+- **11.3, next.** Stage a second image, reboot into it, roll back and reboot
+  again. Check deployment identities, persistent state and transport on both.
+- **11.4, planned.** Add a Yocto BSP integration after the bootable product
+  contract stabilizes. BitBake selects the machine kernel and builds the same
+  Agnocast sources with the external-module class. An image recipe installs
+  the compatible Bazel application tree and service. Start with qemux86-64
+  and repeat the boot and IPC gates before selecting an ARM board. Validate
+  the target libc and ELF interpreter against the Bazel sysroot per machine.
+- **11.5, planned.** Compose the Universe modular replay product on a GPU-capable
+  host with matching NVIDIA kernel and userspace drivers. Repeat its replay
+  gate on that hardware.
+
 ## Commit and publication policy
 
 Use signed-off Conventional Commits and validate each task in proportion to its
