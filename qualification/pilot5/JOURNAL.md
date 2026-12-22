@@ -175,3 +175,32 @@ loader and verification. Retain rounds.csv, raw frames, process maps and
 host log in the timestamped directory. Check swap activity and competing
 workloads before accepting a COMPLETE run. A paired comparison still
 needs both builds after the rewrite.
+
+## 2026-12-23 — Frozen Pilot 4 cloud reference
+
+Ran the prepared host command above on Linux with the matched Pilot 4
+module, source ID A4F95CFDB5923B6F25E2BA4. Both manifest checks passed.
+Raw frames, topology, CPU model, kernel, image, loaded library hashes and
+host samples remain in build/pilot5/timing/rounds-20261223-005826.
+All 48 graphs delivered 60/60 frames (2,880 total). Host monitoring covered
+220 seconds with at least 9,376 MiB available, no swap traffic, AC online,
+screen on and no detected suspend.
+
+Recheck with python3 qualification/pilot5/report_baseline.py followed by
+the raw directory. Each latency column is the median across six per-graph
+quantiles in microseconds. CPU seconds include the loader and teardown.
+
+| Hz | Mode | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU s |
+|---|---|---|---|---|---|---|
+| 10 | plain | 195.25 | 307.03 | 235.34 | 389.88 | 0.54 |
+| 10 | view | 135.68 | 187.45 | 178.39 | 259.98 | 0.53 |
+| 10 | loan | 79.90 | 117.35 | 124.40 | 186.86 | 0.53 |
+| 10 | ipc | 50.40 | 69.06 | 94.44 | 146.45 | 0.43 |
+| 50 | plain | 142.62 | 218.71 | 172.19 | 256.62 | 0.51 |
+| 50 | view | 104.05 | 164.60 | 140.29 | 208.11 | 0.51 |
+| 50 | loan | 45.92 | 71.66 | 78.40 | 122.34 | 0.50 |
+| 50 | ipc | 42.75 | 54.60 | 82.19 | 121.02 | 0.41 |
+
+At 50 Hz the loan plus shared view had similar completed-copy times to
+composition. At 10 Hz the gap remained visible at both observation points.
+This is a reference for the rewrite. It does not establish candidate performance.
