@@ -474,3 +474,13 @@ reproduce against Stage 3 and neither median consistently regressed
 against Pilot 4. Accept Stage 4 for continued development. Revisit both
 medians and the ready tail in qualification. This is not a claim of
 equivalence within 5%.
+
+## Stages 5 and 6 controls
+
+Built the three new scenarios before changing graph, QoS or service
+implementation. In the reference guest with the Pilot 4 library first
+on LD_LIBRARY_PATH, ran unsupported_check directly and passed churn_check
+and service_check through run.py with graph_churn and late_reply.
+All three passed, as did 43/43 on the Stage 4 build with the same probes.
+Cancellation here removes rclcpp pending state. It cannot recall an
+already delivered request or stop the server executing it.
