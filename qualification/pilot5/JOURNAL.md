@@ -65,3 +65,14 @@ had matching ELF build IDs and identical .text sections. The 97 exported
 rmw_ names were unchanged. This checks symbol presence only. The rest of
 stage 2 begins with context startup rollback, including failure to acquire
 a configured gateway, and controlled shutdown of blocked wait sets.
+
+## Stage 2 control — Context lifecycle
+
+Repeated the Release build and guest check above before replacing the
+lifecycle code. All 33 tests passed. The new context_lifecycle scenario
+uses a missing configuration to exercise optional gateway startup failure.
+It checks descriptor balance, retries the same handle, rejects premature
+finalization and observes two registered waits under the context and signal
+locks before shutdown. The runner timeout bounds a missed wakeup. Each
+probe repeats the sequence twice. The retirement tests separately cover
+finalization from inside a notification.
