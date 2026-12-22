@@ -13,18 +13,43 @@ def require(condition, detail):
 
 def report(root):
     require((root / 'status').read_text().strip() == 'COMPLETE', 'unfinished baseline')
-    with (root / 'rounds.csv').open() as stream:
-        data = list(csv.DictReader(stream))
-    require(len(data) == 48, 'expected six rounds of eight graphs')
     host = [line.split() for line in (root / 'host').read_text().splitlines()]
     require(all(row[4:] == ['True', 'True', 'A4F95CFDB5923B6F25E2BA4'] for row in host),
             'display, power or driver changed')
     print('Elapsed seconds', int(host[-1][0]) - int(host[0][0]))
     print('Minimum available MiB', min(int(row[1]) for row in host))
     print('Swap pages in/out', *(int(host[-1][i]) - int(host[0][i]) for i in (2, 3)))
-    print('| Hz | Mode | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU s |')
-    print('|---|---|---|---|---|---|---|')
-    fields = ('ready50_us', 'ready95_us', 'copy50_us', 'copy95_us', 'cpu_s')
+    if (root / 'candidate').is_dir():
+        print('Pilot 4')
+        reference = report_arm(root / 'reference')
+        print('Pilot 5')
+        candidate = report_arm(root / 'candidate')
+        print('Median of six paired Pilot 5 / Pilot 4 ratios')
+        print(HEADER)
+        for key in reference:
+            ratios = paired_ratios(reference[key], candidate[key])
+            print('|', key[0], '|', key[1], '|', ' | '.join(f'{v:.3f}' for v in ratios), '|')
+    else:
+        report_arm(root)
+
+
+FIELDS = ('ready50_us', 'ready95_us', 'copy50_us', 'copy95_us', 'cpu_s')
+HEADER = ('| Hz | Mode | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU s |\n'
+          '|---|---|---|---|---|---|---|')
+
+
+def paired_ratios(reference, candidate):
+    require(reference.keys() == candidate.keys(), 'unpaired rounds')
+    return [median(float(candidate[i][key]) / float(reference[i][key]) for i in reference)
+            for key in FIELDS]
+
+
+def report_arm(root):
+    with (root / 'rounds.csv').open() as stream:
+        data = list(csv.DictReader(stream))
+    require(len(data) == 48, 'expected six rounds of eight graphs')
+    print(HEADER)
+    rounds = {}
     for rate in ('10', '50'):
         for mode in ('plain', 'view', 'loan', 'ipc'):
             rows = [r for r in data if r['mode'] == mode and r['hz'] == rate]
@@ -40,8 +65,10 @@ def report(root):
                     if role == 'reader':
                         backend = 'cpu' if mode in ('plain', 'ipc') else 'agnocast'
                         require(all(f['backend'] == backend for f in frames), case)
-            values = [median(float(row[k]) for row in rows) for k in fields]
+            rounds[rate, mode] = {int(r['round']): r for r in rows}
+            values = [median(float(row[k]) for row in rows) for k in FIELDS]
             print('|', rate, '|', mode, '|', ' | '.join(f'{v:.2f}' for v in values), '|')
+    return rounds
 
 
 if __name__ == '__main__':

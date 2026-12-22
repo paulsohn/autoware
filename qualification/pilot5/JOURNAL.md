@@ -269,3 +269,28 @@ This includes cross-thread handoff, loan cancellation, Buffer fallback,
 retained views and pressure. The 97 exported rmw_ names match Pilot 4.
 The migration has not changed the driver, hook, native transport, native
 client, rcl or rclcpp. No performance claim follows from the guest checks.
+
+## Stage 3 timing checkpoint prepared
+
+Compare e09194f to the frozen reference before changing waiter scheduling.
+This separates the cost of the ownership and conversion changes from any
+later wakeup effects. Keep the original baseline directory unchanged.
+Make a second copy of the prepared timing workspace with the current
+baseline.py and run-baseline. Place only the candidate librmw_agnocast.so
+in ws/candidate and include it in inputs.sha256. The local prepared copy
+uses SHA256 07ff52c1a179931c8c2013d28e1f93ffb45c0ed7c29fba6506aa72b7cfce1be9.
+The runner detects the second library, alternates the first arm by round
+and checks the selected library path and hash in both endpoint maps.
+Both sides of each graph use the same build.
+
+The paired guest smoke test passed all 16 six-frame graphs. The host
+preflight passed without opening the device. The report reproduced the
+original baseline and a synthetic check distinguished the median of
+paired ratios from a ratio of medians. No host comparison has run yet.
+
+```bash
+bash build/pilot5/paired/host --run
+```
+
+Pass the printed output directory to qualification/pilot5/report_baseline.py
+with Python 3. Retain the raw rounds whether the timing goal is met or missed.

@@ -5,6 +5,17 @@ set -euo pipefail
 : "${LYRICAL_IMAGE:?set the local Lyrical container image}"
 mode=${1:---check}
 case "$mode" in --check|--run) ;; *) exit 2;; esac
+comparison=
+outputs=("")
+if [[ -f ws/candidate/librmw_agnocast.so ]]; then
+  comparison=--paired
+  outputs=(/reference /candidate)
+  grep -q '  ws/candidate/librmw_agnocast.so$' inputs.sha256
+  if cmp -s ws/candidate/librmw_agnocast.so ws/install/rmw_agnocast/lib/librmw_agnocast.so; then
+    echo "Candidate and reference libraries are identical" >&2
+    exit 1
+  fi
+fi
 test -z "${LD_PRELOAD:-}"
 test -f ws/compose.py
 test -f ws/baseline.py
@@ -24,7 +35,7 @@ setup='source /opt/ros/lyrical/setup.bash
 source install/local_setup.bash'
 docker run "${args[@]}" "$LYRICAL_IMAGE" -ec "$setup
 python3 compose.py --help >/dev/null
-for lib in install/composition_probe/lib/libprobe.so install/rmw_agnocast/lib/librmw_agnocast.so; do
+for lib in install/composition_probe/lib/libprobe.so install/rmw_agnocast/lib/librmw_agnocast.so ${comparison:+candidate/librmw_agnocast.so}; do
   libs=\$(ldd \"\$lib\")
   if grep -q 'not found' <<<\"\$libs\"; then echo \"\$libs\"; exit 1; fi
 done"
@@ -51,7 +62,7 @@ done
 test -e "$out/watch-ready"
 docker run "${args[@]}" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
   -v "$out:/logs" "$LYRICAL_IMAGE" -ec "$setup
-python3 -u baseline.py" >"$out/console" 2>&1 &
+python3 -u baseline.py $comparison" >"$out/console" 2>&1 &
 child=$!
 while kill -0 "$child" 2>/dev/null; do
   if ! kill -0 "$watch" 2>/dev/null; then touch "$out/STOP"; fi
@@ -60,7 +71,9 @@ done
 wait "$child"
 sleep 3
 kill -0 "$watch"
-test "$(wc -l <"$out/rounds.csv")" = 49
+for arm in "${outputs[@]}"; do
+  test "$(wc -l <"$out$arm/rounds.csv")" = 49
+done
 test "$(cat /sys/module/agnocast/refcnt)" = 0
 sha256sum --quiet -c inputs.sha256
 awk 'NR==1{a=$3;b=$4} END{print "Swap pages in/out",$3-a,$4-b}' "$out/host"
