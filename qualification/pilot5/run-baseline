@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Run from the frozen experiment directory. The check mode never opens the device.
+set -euo pipefail
+: "${LYRICAL_ROOT:?set the path to the Lyrical root filesystem}"
+: "${LYRICAL_IMAGE:?set the local Lyrical container image}"
+mode=${1:---check}
+case "$mode" in --check|--run) ;; *) exit 2;; esac
+test -z "${LD_PRELOAD:-}"
+test -f ws/compose.py
+test -f ws/baseline.py
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2
+python3 watch.py --check
+sha256sum --quiet -c inputs.sha256
+args=(--rm --network none --memory 4g --memory-swap 4g --shm-size 1g
+  --user "$(id -u):$(id -g)" -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1
+  -e ROS_DOMAIN_ID=173 -e PYTHONDONTWRITEBYTECODE=1 -e RMW_IMPLEMENTATION=rmw_agnocast
+  -e EXPECTED_DRIVER_ID=A4F95CFDB5923B6F25E2BA4
+  -v "$PWD/ws:/ws:ro" --entrypoint /bin/bash)
+for dir in usr etc/alternatives etc/ld.so.cache opt/ros/lyrical; do
+  args+=(-v "$LYRICAL_ROOT/$dir:/$dir:ro")
+done
+setup='source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash'
+docker run "${args[@]}" "$LYRICAL_IMAGE" -ec "$setup
+python3 compose.py --help >/dev/null
+for lib in install/composition_probe/lib/libprobe.so install/rmw_agnocast/lib/librmw_agnocast.so; do
+  libs=\$(ldd \"\$lib\")
+  if grep -q 'not found' <<<\"\$libs\"; then echo \"\$libs\"; exit 1; fi
+done"
+if [[ $mode == --check ]]; then
+  echo "Pilot 4 baseline loader and host checks passed"
+  exit 0
+fi
+
+out="$PWD/rounds-$(date +%Y%m%d-%H%M%S)"
+mkdir "$out"
+echo "$out"
+cp inputs.sha256 "$out/"
+uname -a >"$out/kernel"
+lscpu >"$out/cpu"
+docker image inspect --format '{{.Id}}' "$LYRICAL_IMAGE" >"$out/image"
+python3 watch.py "$out" >"$out/host" &
+watch=$!
+trap 'kill "$watch" 2>/dev/null || true' EXIT
+for attempt in {1..60}; do
+  if [[ -e "$out/watch-ready" ]]; then break; fi
+  kill -0 "$watch"
+  sleep 0.1
+done
+test -e "$out/watch-ready"
+docker run "${args[@]}" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
+  -v "$out:/logs" "$LYRICAL_IMAGE" -ec "$setup
+python3 -u baseline.py" >"$out/console" 2>&1 &
+child=$!
+while kill -0 "$child" 2>/dev/null; do
+  if ! kill -0 "$watch" 2>/dev/null; then touch "$out/STOP"; fi
+  sleep 2
+done
+wait "$child"
+sleep 3
+kill -0 "$watch"
+test "$(wc -l <"$out/rounds.csv")" = 49
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+sha256sum --quiet -c inputs.sha256
+awk 'NR==1{a=$3;b=$4} END{print "Swap pages in/out",$3-a,$4-b}' "$out/host"
+echo COMPLETE >"$out/status"

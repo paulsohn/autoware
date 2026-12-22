@@ -123,3 +123,55 @@ python3 run.py /ws/queue_check queue_expiry /ws/install/rmw_agnocast/lib
 ```
 
 No admission or loan path has changed yet.
+
+## Quiet baseline preparation
+
+The six-round Pilot 4 attribution campaign run-20261222-020456 includes
+untraced RMW traffic. The installed RMW hash matches the frozen install.
+The host recorded 127124 swap-ins and 11227 swap-outs in pages. Its callback
+arrival timestamps cannot supply the completed private copy comparison.
+Keep it for diagnostics. Before rewriting sample handling collect the
+missing measurements in a quiet window.
+
+Use the experiment repository at b763134de64b33019eb978c07eb82ec4496263a5,
+under experiments/rmw-agnocast. Copy its frozen attribution workspace
+install and hook into a separate ws directory as install and
+libagnocast_heaphook.so. The Pilot 4 installed librmw_agnocast.so SHA256 is
+6ac50d271908d49fa2d49a6abc2cd70af7eb3b24e90d265f5c4471569f8ff05e.
+Use composition/probe as ws/src/probe with probe.cpp from
+pilot4/common/composition. Build only that package with the same colcon
+settings as stage 2, C++20 and ENABLE_AGNOCAST unset. Copy
+pilot4/bench/compose.py and [baseline.py](baseline.py) to ws, and
+attribution/watch.py and [run-baseline](run-baseline) beside ws.
+Set LYRICAL_ROOT and LYRICAL_IMAGE for the local Docker environment.
+Freeze once before the rehearsal and reuse the same manifest.
+
+```bash
+find ws/install -type f -print0 | sort -z | xargs -0 sha256sum >inputs.sha256
+sha256sum ws/{baseline.py,compose.py,libagnocast_heaphook.so} watch.py run-baseline >>inputs.sha256
+bash run-baseline --check
+```
+
+The local prepared directory is build/pilot5/timing. From this repository
+use the local wrapper below once the host is quiet and on AC with display on.
+
+```bash
+bash build/pilot5/timing/host --run
+```
+
+Clang 21 Release (-O3) built the probe. The loader and host checks passed.
+In the isolated guest with /logs writable and the frozen workspace at /ws,
+RMW_IMPLEMENTATION=rmw_agnocast python3 /ws/baseline.py --smoke passed
+eight six-frame scenarios. These are functional results only.
+
+The full capture uses standalone CIE with 1 MiB clouds at 10 and 50 Hz,
+six alternating rounds of four cases. Plain CPU delivery, a shared reader
+view and publisher loan plus shared view use separate processes. IPC is
+the composable control. Each graph verifies 60 frames and excludes the
+first ten from timing. Both delays start immediately before publication.
+Ready means the consumer can read the bytes. Copy means the explicit
+private vector copy has finished. CPU seconds include process startup,
+loader and verification. Retain rounds.csv, raw frames, process maps and
+host log in the timestamped directory. Check swap activity and competing
+workloads before accepting a COMPLETE run. A paired comparison still
+needs both builds after the rewrite.
