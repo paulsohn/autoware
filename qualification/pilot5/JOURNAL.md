@@ -28,3 +28,13 @@ and the selected RMW. All 31 named contracts passed without skips. The
 guest exited cleanly. The wrapper also fails on missing cases, duplicate
 names, failed cases and tests that CTest reports as skipped. Gateway and
 endurance tests remain separate. See [the plan](../../PILOT5.md).
+
+## Initialization options control
+
+Added a direct check linked to the selected RMW. Built the unchanged
+Pilot 4 implementation with the new probe using Clang 21, Release, one
+colcon job and testing enabled against the frozen Lyrical overlay.
+The [driverless command](../../src/rmw_agnocast/test/README.md#tests-without-a-driver)
+passed without preload or device access. All three copy allocation
+positions were exercised. This establishes a preservation test, not a
+reproduction of a Pilot 4 defect.
