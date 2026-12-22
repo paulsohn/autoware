@@ -204,3 +204,27 @@ quantiles in microseconds. CPU seconds include the loader and teardown.
 At 50 Hz the loan plus shared view had similar completed-copy times to
 composition. At 10 Hz the gap remained visible at both observation points.
 This is a reference for the rewrite. It does not establish candidate performance.
+
+## Stage 3 correction — Different publisher lifespans
+
+Two publishers share a two-slot reader. The first sample stays live, the
+second expires after 500 ms, then the first publisher sends again. Pilot 4
+only discarded expired entries from the front. KEEP_ALL refused the third
+arrival and signalled loss. KEEP_LAST evicted the first live sample.
+Reproduced both with internal observations and again using only public
+callbacks and takes. The released transport delivers the inputs correctly.
+The correction belongs to the RMW reader queue.
+
+Run the same guest procedure with queue_expiry, queue_all, queue_last and
+queue_loans through run.py. The final probe uses real lifespans for both
+expiry orders and replaces the earlier header mutation. Both builds passed
+front expiry and out-of-order loan return with a foreign reader rejection.
+Only the corrected build passed the two mixed cases. The full guest check
+passed 37/37 plus gateway recovery.
+
+Remember the earliest possible expiry. Only scan a full queue when that
+time has arrived. Stable compaction retains the order of live samples.
+A take can leave a stale lower bound and cause an extra scan. With no
+finite lifespan there is no scan. The worst case is linear in the bounded
+queue size under the context lock. This preserves the existing overflow
+policies when all entries are live.
