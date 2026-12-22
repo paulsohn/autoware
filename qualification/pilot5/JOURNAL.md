@@ -484,3 +484,23 @@ and service_check through run.py with graph_churn and late_reply.
 All three passed, as did 43/43 on the Stage 4 build with the same probes.
 Cancellation here removes rclcpp pending state. It cannot recall an
 already delivered request or stop the server executing it.
+
+## Stage 5 — Graph registry and QoS
+
+Moved directory watches, cache refresh, live service checks and lease
+ownership into graph_registry.cpp. A noncopyable Lease lends its
+descriptor to the service heartbeat. Graph queries hold an immutable
+snapshot while allocating user outputs. The cache mutex is already
+released at that point. Kept the targeted endpoint index for graph
+events to avoid rebuilding the whole graph on every notification.
+
+qos.cpp owns default resolution, validation and compatibility checks.
+Events use the same reliability, durability and deadline comparisons.
+The public query reports every mismatch. Events retain one policy,
+with deadline taking precedence over durability and reliability.
+Kept the locked file format and recovery rules. A central graph daemon
+would require a new deployment and recovery contract.
+
+The graph5 Release guest passed 43/43 contracts and automatic gateway
+replacement. This includes graph_churn, topic_domain, lease (stop, resume
+and process death), topics, best_available, deadline and queue_expiry.
