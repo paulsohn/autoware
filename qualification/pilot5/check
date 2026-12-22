@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Run inside a disposable Lyrical guest with its own matching driver.
+set -eo pipefail
+: "${AGNOCAST_HOOK:?absolute path to the 2.4.1 hook}"
+: "${EXPECTED_DRIVER_ID:?srcversion of the module built for this kernel}"
+test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2
+test "$(cat /sys/module/agnocast/srcversion)" = "$EXPECTED_DRIVER_ID"
+test -r "$AGNOCAST_HOOK"
+test -c /dev/agnocast
+test -z "${LD_PRELOAD:-}"
+export RMW_IMPLEMENTATION=rmw_agnocast OPENBLAS_NUM_THREADS=1
+LD_PRELOAD="$AGNOCAST_HOOK" install/rmw_agnocast/lib/rmw_agnocast/check_runtime --json --require-deferred-history
+out=$(mktemp -d)
+trap 'rm -f "$out/tests.xml"; rmdir "$out"' EXIT
+ctest --test-dir build/rmw_agnocast -j1 --output-on-failure --no-tests=error --output-junit "$out/tests.xml"
+python3 - "$out/tests.xml" "$(dirname "$0")/contracts" <<'PY'
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+expected = set(Path(sys.argv[2]).read_text().splitlines())
+cases = list(ET.parse(sys.argv[1]).iter("testcase"))
+names = {case.attrib["name"] for case in cases}
+if len(names) != len(cases) or expected - names:
+    sys.exit(f"Duplicate tests or missing contracts: {sorted(expected - names)}")
+for case in cases:
+    if case.get("status") != "run" or any(case.find(tag) is not None for tag in ("skipped", "error", "failure")):
+        sys.exit(f"Did not pass: {case.get('name')}")
+print(f"Passed {len(cases)} tests including all {len(expected)} Pilot 4 contracts")
+PY
