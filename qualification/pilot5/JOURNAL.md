@@ -343,3 +343,37 @@ from 0.677 to 1.400. This shows variability even when bypassing the RMW
 payload path. Preserve the candidate and repeat the 50 Hz shared-view
 case in isolation with counterbalanced order before attributing the
 difference to the rewrite or changing wait behavior.
+
+## Stage 3 repeat — 50 Hz shared view
+
+The earlier 1.146× ready p95 did not reproduce in isolation. Keep the
+Stage 3 implementation for Stage 4. Retain both results for the later
+mixed-workload comparison. The repeat does not establish equivalence or
+explain the original miss.
+
+Copied the verified paired setup to build/pilot5/view50. Kept the frozen
+binaries, probe, CIE, 1 MiB payload and 60 frames per graph. In baseline.py
+set cases to [('view', 50)] and the full block count to 24. In run-baseline
+require 25 CSV lines per arm. Update just these two hashes in inputs.sha256.
+Ran bash build/pilot5/view50/host --run. The [round summaries](stage3-view50.csv)
+come from rounds-20261223-012136. Reference ran first in even numbered
+rounds starting at zero. All 2,880 frames arrived in order. Recomputed
+each quantile from the final 50 frames per graph and confirmed every
+reader used the Agnocast backend. Host checks covered 105 seconds with
+9,352 MiB minimum available and zero swap traffic.
+
+| Metric | Median paired ratio | Median paired difference | Pilot 4 first | Pilot 5 first | Pairs over 1.05 |
+|---|---:|---:|---:|---:|---:|
+| Ready p50 | 0.997 | −0.37 µs | 0.965 | 1.040 | 10/24 |
+| Ready p95 | 0.983 | −2.67 µs | 0.907 | 1.059 | 10/24 |
+| Copy p50 | 0.975 | −3.41 µs | 0.947 | 1.027 | 8/24 |
+| Copy p95 | 0.974 | −5.32 µs | 0.887 | 1.008 | 7/24 |
+| CPU per graph | 1.003 | +0.0016 s | 1.015 | 0.998 | 6/24 |
+
+The launch order columns are medians of 12 paired ratios each. As a
+sensitivity check, take the geometric mean of each consecutive pair of
+ratios with opposite orders. The median across those 12 blocks is 0.979
+for ready p95 and 0.973 for copy p95. Resampling 12 pairs with replacement
+within each launch order 10,000 times gives a descriptive 95% percentile
+interval of 0.915–1.061 for median ready p95. It crosses 1.05. Adjacent
+runs may be correlated and the order split alone cannot establish causation.
