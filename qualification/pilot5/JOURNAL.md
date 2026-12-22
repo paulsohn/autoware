@@ -294,3 +294,52 @@ bash build/pilot5/paired/host --run
 
 Pass the printed output directory to qualification/pilot5/report_baseline.py
 with Python 3. Retain the raw rounds whether the timing goal is met or missed.
+
+## 2026-12-23 — Stage 3 paired host result
+
+Ran the preceding command with harness 33efe0d and candidate e09194f
+against Pilot 4. Raw directory build/pilot5/paired/rounds-20261223-011226
+contains the library maps, timing traces and host logs. The [round summaries](stage3-rounds.csv)
+retain the two arms separately. The first round ran Pilot 4 first and
+subsequent rounds alternated the first arm and reversed case order.
+All 96 graphs passed delivery checks (5,760 frames including warmup).
+Both arms ran standalone CIE with the same 1 MiB clouds. The monitor
+recorded 430 seconds, at least 9,356 MiB available, zero swap traffic,
+AC and display on, matching driver and no detected suspend.
+
+Each column is the median of six candidate/reference ratios for the same
+round, mode and frequency. CPU covers the whole graph including startup.
+| Hz | Mode | Ready p50 | Ready p95 | Copy p50 | Copy p95 | CPU s |
+|---|---|---|---|---|---|---|
+| 10 | plain | 1.038 | 0.991 | 1.008 | 0.985 | 0.985 |
+| 10 | view | 0.975 | 1.018 | 0.984 | 0.918 | 1.009 |
+| 10 | loan | 1.075 | 1.064 | 1.018 | 1.040 | 1.008 |
+| 10 | ipc | 0.976 | 0.947 | 1.025 | 0.897 | 1.008 |
+| 50 | plain | 0.981 | 1.042 | 0.996 | 1.025 | 1.002 |
+| 50 | view | 0.994 | 1.146 | 1.048 | 1.073 | 1.019 |
+| 50 | loan | 0.974 | 1.091 | 0.938 | 0.983 | 0.997 |
+| 50 | ipc | 1.110 | 0.971 | 1.069 | 1.012 | 1.008 |
+
+The 1.05 target was missed on 5 of 24 interprocess latency comparisons.
+Plain delivery passed at both rates. At 10 Hz the loan plus view missed
+ready median and p95 by comparison with Pilot 4 (+5.98 and +7.69 µs
+paired median differences). The p95 ratio exceeded 1.05 in all three
+reference-first pairs and none of the candidate-first pairs. Case order
+also reversed, so this cannot isolate a launch order effect.
+
+At 50 Hz the loan ready p95 difference was +6.40 µs. The shared view
+without a publisher loan deserves the first repeat. Its ready p95 ratios
+were 0.755, 1.029, 1.340, 1.246, 1.148 and 1.144. Both orders contributed
+to the four misses. Its paired p95 differences were +24.15 µs ready
+and +16.64 µs copied. Computing per-graph inclusive p95 from the 50
+post-warmup frames using reader begin_ns minus source ready_ns gives
++24.02 µs at callback entry. Reader ready_ns minus reader begin_ns gives
++0.03 µs. These quantiles are not additive. The difference is already
+visible before application access. Publishing, scheduling, take and
+conversion remain possible causes.
+
+The 50 Hz IPC control missed both medians, with ready ratios ranging
+from 0.677 to 1.400. This shows variability even when bypassing the RMW
+payload path. Preserve the candidate and repeat the 50 Hz shared-view
+case in isolation with counterbalanced order before attributing the
+difference to the rewrite or changing wait behavior.
