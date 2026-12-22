@@ -377,3 +377,18 @@ for ready p95 and 0.973 for copy p95. Resampling 12 pairs with replacement
 within each launch order 10,000 times gives a descriptive 95% percentile
 interval of 0.915–1.061 for median ready p95. It crosses 1.05. Adjacent
 runs may be correlated and the order split alone cannot establish causation.
+
+## Stage 4 control — Independent acquisition
+
+The admission probes block the first subscription callback on a promise,
+publish a second sample and require it to become ready before releasing
+the callback. A second wait set watches an idle and an active ordinary
+reader. This excludes the single-reader opportunistic acquisition path.
+The active slot must survive and the idle one must be cleared. Both
+callbacks must finish in order. The default mutually exclusive group
+keeps that constraint under two executor workers as well.
+
+The same admission_check executable passed admission_single,
+admission_multi and admission_events against the frozen Pilot 4 install
+via run.py in the guest. The Stage 3 Release control passed 40/40
+contracts and automatic gateway recovery.
