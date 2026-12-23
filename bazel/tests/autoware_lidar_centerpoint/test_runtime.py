@@ -46,12 +46,14 @@ def pointcloud():
 
 
 class CenterPoint(unittest.TestCase):
-    def run_bundle(self, bundle):
+    def run_bundle(self, bundle, samples=None):
+        cold, warm = samples or (pointcloud(), pointcloud())
         source = Path(get_package_share_directory(PACKAGE + '_models')) / bundle
         identities = {p.name: fingerprint(p) for p in source.glob('*.onnx')}
         with tempfile.TemporaryDirectory() as temporary:
             cache = Path(temporary) / bundle
             shutil.copytree(source, cache)
+            self.assertFalse(list(cache.glob('*.engine')))
             path = cache / 'ml_package.param.yaml'
             parameters = yaml.safe_load(path.read_text())
             parameters['/**']['ros__parameters']['trt_precision'] = 'fp16'
@@ -59,19 +61,19 @@ class CenterPoint(unittest.TestCase):
             common = Path(temporary) / 'common.yaml'
             parameters = yaml.safe_load((Path(get_package_share_directory(PACKAGE)) /
                 'config/centerpoint_common.param.yaml').read_text())
-            parameters['/**']['ros__parameters'].update(cloud_capacity=1024,
+            parameters['/**']['ros__parameters'].update(cloud_capacity=max(1024, cold.width * cold.height, warm.width * warm.height),
                 densification_params={'world_frame_id': 'base_link', 'num_past_frames': 0})
             common.write_text(yaml.safe_dump(parameters))
-            self.run_profile(cache, common)
+            self.run_profile(cache, common, cold, bool(samples))
             engines = list(cache.glob('*.engine'))
             self.assertEqual(len(engines), 2)
             self.assertTrue(all(p.stat().st_size > 0 for p in engines))
             prepared = {p.name: fingerprint(p) for p in engines}
-            self.run_profile(cache, common)
-            self.assertEqual(prepared, {p.name: fingerprint(p) for p in engines})
+            self.run_profile(cache, common, warm, bool(samples))
+            self.assertEqual(prepared, {p.name: fingerprint(p) for p in cache.glob('*.engine')})
         self.assertEqual(identities, {p.name: fingerprint(p) for p in source.glob('*.onnx')})
 
-    def run_profile(self, cache, common):
+    def run_profile(self, cache, common, sample, recorded):
         rclpy.init()
         peer = rclpy.create_node('centerpoint_fixture_peer')
         output, timing = [], []
@@ -83,7 +85,6 @@ class CenterPoint(unittest.TestCase):
             'model_path:=' + str(cache), 'common_param_path:=' + str(common),
             'use_pointcloud_container:=false', 'input/pointcloud:=/centerpoint_gate/input',
             'output/objects:=/centerpoint_gate/output']
-        sample = pointcloud()
         try:
             with tempfile.TemporaryFile(mode='w+') as log:
                 process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
@@ -108,6 +109,9 @@ class CenterPoint(unittest.TestCase):
                     self.assertEqual(message.header, sample.header)
                     self.assertTrue(math.isfinite(timing[-1].data))
                     self.assertGreater(timing[-1].data, 0.)
+                    if recorded:
+                        self.assertGreater(len(message.objects), 0)
+                        print(f'{sample.header.stamp}: {sample.width} points, {len(message.objects)} detections', flush=True)
                     for obj in message.objects:
                         self.assertTrue(obj.classification)
                         self.assertGreaterEqual(obj.existence_probability, 0.)
@@ -139,4 +143,12 @@ class CenterPoint(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    if sys.argv[1:2] == ['--recorded-clouds']:
+        from rclpy.serialization import deserialize_message
+        samples = [deserialize_message(Path(path).read_bytes(), PointCloud2) for path in sys.argv[2:]]
+        case = CenterPoint()
+        case.assertEqual(len(samples), 2)
+        case.assertNotEqual(samples[0].header.stamp, samples[1].header.stamp)
+        case.run_bundle('base', samples)
+    else:
+        unittest.main()

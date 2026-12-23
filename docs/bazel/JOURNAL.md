@@ -40988,3 +40988,60 @@ The existing A → B → A evidence covers composition and runtime; the pilot
 did not perform a fresh checkout or another product build for publication.
 The same archive and digest can be served from a versioned production artifact
 store by changing the provider URL.
+
+### Phase 11.5 — GPU-backed Universe replay
+
+**In progress.** Establish the native replay and inference controls before
+assigning the GPU to a guest. The modular replay launcher selects clustering.
+Its declared-rate load test supplies the CPU control. The recording contains
+Velodyne packets, and the replay sensing chain converts the decoded scans to
+PointXYZIRC in the concatenated cloud on `/sensing/lidar/concatenated/pointcloud`.
+CenterPoint checks the input point stride. Use the concatenated stream in
+`base_link` to qualify inference and match detection stamps to recorded input.
+
+**Host preflight.** Run `nvidia-smi` and check `/dev/agnocast` in the execution
+environment that will run the product. The native host exposed both devices
+with kernel `7.0.0-44-generic`, driver `595.99.02` and an RTX 5070 Laptop GPU.
+The previously built `//bazel/tests/autoware_lidar_centerpoint:kernels_test`
+executable passed all four CUDA cases. This establishes device execution only.
+
+**Native CPU control.** The declared-rate `//bazel/tests/modular_replay:load_test`
+passed in 65.6 seconds with the Cyclone DDS, runtime, expensive and linux-x86_64
+profiles. Its `load.json` recorded `functional_passed=true`, zero load-budget
+violations and 100% NDT stamp coverage. Object recognition used CPU clustering.
+
+**Native recorded-frame inference.** Run the sensing companion with
+`--test_arg=--capture-clouds` to export two differently stamped concatenated
+PointCloud2 messages in ROS CDR format. Copy its test outputs to a temporary
+directory before switching Bazel configurations. For example:
+
+```sh
+bazel test --config=cyclonedds --config=linux-x86_64 --config=runtime --config=expensive \
+  --test_arg=--capture-clouds //bazel/tests/modular_replay:sensing_test
+frames=$(mktemp -d)
+cp bazel-testlogs/bazel/tests/modular_replay/sensing_test/test.outputs/cloud-{1,2}.cdr "$frames/"
+bazel test --config=cyclonedds --config=runtime --nocache_test_results \
+  --test_arg=--recorded-clouds --test_arg="$frames/cloud-1.cdr" --test_arg="$frames/cloud-2.cdr" \
+  //bazel/tests/autoware_lidar_centerpoint:runtime_test
+```
+
+The host experiment invoked the existing Bazel executables with their runfiles.
+It replayed captured frames individually into the base FP16 detector. Use
+single-frame inference in `base_link`, size the cloud buffer for the larger
+frame and keep the indexed ONNX inputs separate from the writable cache.
+The first run produced four detections from 99,242 points; the restarted
+node produced six from 209,697. Both output headers matched the input, processing
+times were positive, both nodes stopped cleanly, and the two nonempty TensorRT
+engines retained their hashes and modification times. Both model-path checks and
+all four existing cold/warm runtime profiles passed. This checks functional
+inference and reuse. Sustained GPU replay rate and guest execution remain open.
+
+**Guest feasibility.** Use `lspci -Dnnk`, inspect the GPU's
+`/sys/bus/pci/devices/<BDF>/iommu_group/devices`, and correlate connected
+DRM connectors with `/sys/class/drm/card*/device`. Here group 13 contains only
+the GPU and its HDMI audio function. The AMD GPU drives the connected internal
+panel, but Xorg still holds the NVIDIA GPU. Complete native CUDA checks before
+assigning this group. With a maintenance window and independent console,
+release both functions from host use, assign them to the guest, and verify
+guest driver initialization, CUDA execution and return to host use. Group
+isolation alone does not qualify the guest.

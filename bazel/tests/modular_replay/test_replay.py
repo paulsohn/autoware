@@ -30,6 +30,9 @@ ENTRY = Path(sys.argv.pop(1)).resolve()
 REQUESTED_MODE = sys.argv.pop(1)
 LOAD = REQUESTED_MODE in ('load', 'load_probe')
 MODE = 'modular' if LOAD else REQUESTED_MODE
+CAPTURE = MODE == 'sensing' and sys.argv[1:2] == ['--capture-clouds']
+if CAPTURE:
+    sys.argv.pop(1)
 SCENARIO = Path(sys.argv.pop(1)).resolve() if MODE == 'modular' else None
 LOAD_PROFILE = Path(sys.argv.pop(1)).resolve() if LOAD else None
 INVENTORY = Path(sys.argv.pop(1)).resolve() if LOAD else None
@@ -237,7 +240,18 @@ class SensorReplay(unittest.TestCase):
                                          event_callbacks=measurement_events)
         else:
             raise ValueError('Unknown replay gate: ' + MODE)
+        captured_stamps = set()
+
         def save(name, message):
+            if CAPTURE and name == '/sensing/lidar/concatenated/pointcloud' and len(captured_stamps) < 2:
+                from rclpy.serialization import serialize_message
+                stamp = (message.header.stamp.sec, message.header.stamp.nanosec)
+                if stamp not in captured_stamps and message.width > 100:
+                    self.assertEqual(message.header.frame_id, 'base_link')
+                    self.assertEqual(message.point_step, 16)
+                    captured_stamps.add(stamp)
+                    (destination / f'cloud-{len(captured_stamps)}.cdr').write_bytes(serialize_message(message))
+
             if load is not None:
                 valid = (not isinstance(message, PointCloud2) or message.width * message.height > 100)
                 valid = valid and (not hasattr(message, 'points') or len(message.points) >= 2)
@@ -359,6 +373,8 @@ class SensorReplay(unittest.TestCase):
                             if route_future is not None and route_future.done():
                                 self.assertIsNone(route_future.exception())
                                 self.assertTrue(route_future.result().status.success, str(route_future.result().status))
+                        if CAPTURE and len(captured_stamps) < 2:
+                            continue
                         if set(received) == expected and {'velodyne_top', 'velodyne_left', 'velodyne_right'} <= frames:
                             if MODE in ('perception', 'modular') and not all(
                                 max_objects[topic] for topic in expected if 'object_recognition/' in topic
@@ -419,6 +435,8 @@ class SensorReplay(unittest.TestCase):
                     self.assertEqual(cloud.header.stamp.sec // 100, 15858972)
                     self.assertGreater(cloud.width * cloud.height, 100)
                     self.assertEqual(len(cloud.data), cloud.row_step * cloud.height)
+                    if CAPTURE:
+                        self.assertEqual(len(captured_stamps), 2)
                     imu = received['/sensing/imu/imu_data']
                     self.assertTrue(math.isfinite(imu.angular_velocity.z))
                     twist = received['/sensing/vehicle_velocity_converter/twist_with_covariance']

@@ -4518,9 +4518,17 @@ same QEMU platform. Schedule the GPU-backed Universe replay in 11.5 after 11.6.
   application together. The BSP-built Agnocast module delivered the map to the
   visualizer; the service and guest shut down cleanly. See the
   [Yocto guest experiment](JOURNAL.md#2026-12-22-compose-the-yocto-qemux86-64-headless-image).
-- **11.5, planned.** Compose the Universe modular replay product on a GPU-capable
-  host with matching NVIDIA kernel and userspace drivers. Repeat its replay
-  gate on that hardware.
+- **11.5, in progress.** Qualify the Universe modular replay product on an x86-64
+  NVIDIA platform. [Host and passthrough preflight](JOURNAL.md#phase-115--gpu-backed-universe-replay).
+  1. **Complete on native x86-64.** The CPU replay passed its load budgets.
+     CenterPoint produced timestamp-matched detections on two recorded clouds
+     across a cold start and a restart using the same engine cache.
+  2. Qualify a QEMU/KVM guest with a dedicated PCI GPU or a physical target.
+     The platform owns its kernel, Agnocast module and NVIDIA driver stack.
+     Require working CUDA in the booted platform before composing the product.
+  3. Compose the Universe bundle onto that platform. Check the installed
+     entrypoint, replay outputs, inference, writable engine cache reuse and
+     service shutdown. Retain the 11.6 headless product as a separate target.
 - **11.6, complete (pilot).** Yocto owns the kernel and Agnocast module. Git LFS
   on the separate `platform-artifacts` branch distributes the verified platform
   archive. The Bazel product pins its commit-qualified URL, SHA-256 and OSTree
