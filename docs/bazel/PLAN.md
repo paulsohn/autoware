@@ -4502,6 +4502,9 @@ and [GCS retention controls](https://docs.cloud.google.com/storage/docs/using-bu
 
 ## Phase 11: Bootable vehicle OS deployment
 
+After 11.4 passes its headless guest boot and IPC checks, run 11.6 on the
+same QEMU platform. Schedule the GPU-backed Universe replay in 11.5 after 11.6.
+
 - **11.1, complete.** Select a pinned x86-64 bootc base with a prebuilt kernel.
   Compile the Pilot 4 module with the matching kernel-devel package. Compose the
   module, bootloader, headless core bundle and systemd service into one guest OS.
@@ -4511,15 +4514,26 @@ and [GCS retention controls](https://docs.cloud.google.com/storage/docs/using-bu
 - **11.3, complete.** Staged a second image, booted it and rolled back to the
   original. Both boots verified the deployment digest, persistent state and
   Agnocast map delivery. See the [update and rollback experiment](JOURNAL.md#2026-12-22-bootc-update-and-rollback-of-the-headless-core).
-- **11.4, planned.** Add a Yocto BSP integration after the bootable product
-  contract stabilizes. BitBake selects the machine kernel and builds the same
-  Agnocast sources with the external-module class. An image recipe installs
-  the compatible Bazel application tree and service. Start with qemux86-64
-  and repeat the boot and IPC gates before selecting an ARM board. Validate
-  the target libc and ELF interpreter against the Bazel sysroot per machine.
+- **11.4, complete.** Booted the Yocto qemux86-64 kernel and Bazel headless
+  application together. The BSP-built Agnocast module delivered the map to the
+  visualizer; the service and guest shut down cleanly. See the
+  [Yocto guest experiment](JOURNAL.md#2026-12-22-compose-the-yocto-qemux86-64-headless-image).
 - **11.5, planned.** Compose the Universe modular replay product on a GPU-capable
   host with matching NVIDIA kernel and userspace drivers. Repeat its replay
   gate on that hardware.
+- **11.6, planned.** Qualify native OSTree composition from a separately
+  published Yocto platform commit. Platform CI exports a self-contained
+  repository archive for the selected bootable base, without the Autoware
+  bundle. Pin the machine, OSTree commit checksum and transport archive SHA-256
+  and a versioned download URL in Git. Publish the archive to a shared release
+  endpoint before pinning it. Prefer a tagged GitHub Release asset for the PoC
+  when the archive fits the per-file limit. Qualify on a second worker with a
+  fresh checkout, an empty Bazel repository cache, no preseeded distdir and no
+  BitBake installation. Fetch and verify the base from its declared URL, then
+  compose two product commits from that base and
+  successive application bundles. Boot, update and roll back on one guest
+  disk, checking deployment identity, service state and map delivery.
+  Defer OCI delivery of the Yocto-derived product.
 
 ## Commit and publication policy
 

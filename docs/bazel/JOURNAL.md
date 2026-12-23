@@ -40686,3 +40686,102 @@ The final service stop returned success and exit status 0. The guest powered
 off on A. This gate covers offline deployment selection, persistence and
 rollback. Registry distribution and application state-schema migration remain
 outside the experiment.
+
+## 2026-12-22: Compose the Yocto qemux86-64 headless image
+
+The machine BSP selects and builds the kernel. Use Poky Scarthgap 5.0.16
+(revision `1d54d1c4736a114e1cecbe85a0306e3814d5ce70`) with glibc and systemd.
+Its release tarball SHA-256 is
+`efb75697fa7a8e35a3f46abcfa706400f56ae1d1b5e360b48d6ffa81f6a675e8`.
+The distribution metadata in this tarball reports 5.0.15.
+The x86-64 Bazel map loader requests `/lib64/ld-linux-x86-64.so.2`; the
+Bazel compile sysroot uses glibc 2.34 and the selected Yocto recipe is 2.39.
+Guest execution is the compatibility gate.
+
+Prepare the same `//bazel/deployments/bootc:core_context` used in Phase 11.2.
+Extract `kmod/`, `core_bundle.tar.gz` and `autoware-core.service` from that
+tar to one input directory. Add `bazel/deployments/yocto/meta-autoware` to
+the BitBake build. In a shell with the release's host prerequisites:
+
+```sh
+source "$poky/oe-init-build-env" "$build"
+bitbake-layers add-layer "$workspace/bazel/deployments/yocto/meta-autoware"
+```
+
+In conf/local.conf select `MACHINE = "qemux86-64"`, `INIT_MANAGER = "systemd"`
+and set `AUTOWARE_INPUTS` to the absolute extracted input directory.
+Run `bitbake autoware-headless-image`. The module recipe inherits `module`
+and passes the BSP's staged kernel sources, build directory and target kernel
+version to upstream Kbuild. The image recipe preserves the runfiles and ELF
+bytes of the selected Bazel bundle when it expands it into /usr/lib/autoware.
+BitBake tracks the bundle and service contents as rootfs task inputs.
+
+Acceptance requires a boot from the resulting image, the target loader and
+libc, a loaded Pilot 4 module matching the guest kernel, a running service,
+map delivery in the visualizer callback and clean shutdown.
+
+The layer parsed and the image dry run resolved 5,418 tasks. The published
+Scarthgap qemux86-64 minimal reference tarball contains the loader at
+`/lib/ld-linux-x86-64.so.2` and lacks the /lib64 pathname requested by
+the Bazel binaries. The image creates the ELF interpreter link to its own
+`${base_libdir}` loader. As an independent preflight, verify the release's
+`core-image-minimal-qemux86-64.rootfs-20260216133451.tar.bz2.sha256sum`,
+extract the reference filesystem, and apply the image's install function
+with that root and its base library directory. From inside the resulting
+root, run:
+
+```sh
+prefix=/usr/lib/autoware/core_headless.runfiles/_main
+/lib64/ld-linux-x86-64.so.2 --library-path "$prefix/lib" --list \
+  "$prefix/lib/autoware_map_loader/autoware_lanelet2_map_loader"
+```
+
+The loader resolved every dependency, including libc.so.6 from the Yocto root.
+
+All 5,418 BitBake tasks succeeded. Boot the resulting kernel and ext4 image
+with a disposable disk overlay on an x86-64 KVM host:
+
+```sh
+deploy="$build/tmp/deploy/images/qemux86-64"
+qemu-system-x86_64 -machine q35,accel=kvm -cpu host -m 4096 -smp 2 \
+  -kernel "$deploy/bzImage" -append 'root=/dev/vda rw rootwait console=ttyS0 loglevel=3' \
+  -drive "if=virtio,format=raw,snapshot=on,file=$deploy/autoware-headless-image-qemux86-64.rootfs.ext4" \
+  -nic none -nographic -monitor none -no-reboot
+```
+
+Log in as root on the serial console of the development image
+(`debug-tweaks`). Run the checks in a subshell so a failed assertion returns
+a failure to the console. Sending the commands as plain shell avoids relying
+on a guest `base64` decoder: the original transfer pipeline ran an empty
+shell successfully when the decoder was missing.
+
+```sh
+(
+set -eu
+uname -r
+test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2
+test -c /dev/agnocast
+test -x /lib64/ld-linux-x86-64.so.2
+/lib64/ld-linux-x86-64.so.2 --version |head -n 1
+for n in $(seq 1 90); do
+  journalctl -b -u autoware-core -o cat |grep -F '[map.lanelet2_map_visualization]: Map is loaded' && break
+  sleep 1
+done
+systemctl is-active autoware-core
+journalctl -b -u autoware-core -o cat |grep -m1 'Starting node with RMW rmw_agnocast'
+journalctl -b -u autoware-core -o cat |grep -m1 '[m]ap.lanelet2_map_visualization]: Map is loaded'
+systemctl stop autoware-core
+test "$(systemctl show autoware-core -p Result --value)" = success
+test "$(systemctl show autoware-core -p ExecMainStatus --value)" = 0
+)
+echo "$?"
+systemctl poweroff
+```
+
+The checks returned zero on kernel `6.6.111-yocto-standard` with the Pilot 4
+module version `2.4.1+rmw.2`, its character device, and glibc 2.39. The
+service was active, nodes reported `rmw_agnocast`, and the lanelet visualizer
+callback logged `Map is loaded`. Stopping the unit returned `Result=success`
+and `ExecMainStatus=0`; the guest console ended with `reboot: Power down`.
+This qualifies the qemux86-64 headless product. Distribution of the platform
+base and native OSTree composition are the separate 11.6 gate.
