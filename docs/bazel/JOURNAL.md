@@ -40833,3 +40833,42 @@ reported `enabled`. These are image checks; the guest boot above uses Yocto.
 The rebuilt 11.4 headless image also passed its original map-delivery, service
 shutdown and guest poweroff checks with this source handoff. Native OSTree export, publication,
 fresh-worker composition and update/rollback are separate Phase 11.6 gates.
+
+## 2026-12-23: Export the Yocto platform as a native OSTree repository (in progress)
+
+Use the same Scarthgap BSP as 11.4. Add the layers `meta-oe`, `meta-python`,
+`meta-networking` and `meta-filesystems` from
+[meta-openembedded](https://github.com/openembedded/meta-openembedded/tree/4cfdccb464215941c86909ed2539908d6e264adb),
+then [meta-updater](https://github.com/uptane/meta-updater/tree/14d693d72551d8759c818b00d32bcdf9fc4c6063).
+The BSP's postread configuration selects the upstream OSTree filesystem
+and commit tasks, target OSTree tools, kernel and switch-root initramfs.
+From the configured build environment run:
+
+```sh
+cfg="$workspace/bazel/deployments/yocto/meta-autoware/conf/qemux86-64-ostree.inc"
+bitbake -R "$cfg" autoware-platform-image
+```
+
+BitBake completed all 6,101 tasks. Verify the transport independently of
+the producer repository, from the machine's deploy directory:
+
+```sh
+commit=f394ce1f42382c784da3037db9fadddedfb331e2e2e48d6700ecf04b2b6dcbed
+archive="autoware-platform-qemux86-64-$commit.tar"
+sha256sum -c "$archive.sha256"
+verify=$(mktemp -d)
+tar -xf "$archive" -C "$verify"
+ostree --repo="$verify/repo" fsck
+test "$(ostree --repo="$verify/repo" rev-parse autoware/qemux86-64/platform)" = "$commit"
+ostree --repo="$verify/repo" ls -R "$commit" /usr/lib/modules
+```
+
+The 50,309,120-byte archive had SHA-256
+`851799218ae3aba49a6e774ed09ad702791149af1f854cca90f9e1ffbe5eccf6`.
+Integrity verification passed for one commit and 3,209 objects. The kernel,
+initramfs and `updates/agnocast.ko` were present under
+`/usr/lib/modules/6.6.111-yocto-standard`. Both `/usr/lib/autoware` and the
+Autoware systemd unit were absent. The image class warned that entries in
+`/var/lib` and `/var` were omitted. Verify writable state on guest boot and
+across updates. Shared publication, product composition and the fresh-worker
+boot/update/rollback checks remain open.
