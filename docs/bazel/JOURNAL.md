@@ -40872,3 +40872,107 @@ Autoware systemd unit were absent. The image class warned that entries in
 `/var/lib` and `/var` were omitted. Verify writable state on guest boot and
 across updates. Shared publication, product composition and the fresh-worker
 boot/update/rollback checks remain open.
+
+## 2026-12-23: Compose and roll back headless OSTree products
+
+Test whether one Yocto platform can accept an independent Bazel software
+release, switch to its successor and roll back while retaining service state.
+Use the preceding qemux86-64 platform archive and checksum. This run supplied
+the archive locally. Publication and the independent-worker gate remain open.
+
+Load `headless_platform_product` from `//bazel/deployments/ostree:platform_product.bzl`.
+For a local qualification package containing the verified archive as
+`base.tar`, use the following declaration. Once published, pass the file label
+from the root-owned SHA-256-pinned download in place of `:base.tar`.
+
+```starlark
+headless_platform_product(
+    name = "product_a",
+    platform_archive = ":base.tar",
+    platform_commit = "f394ce1f42382c784da3037db9fadddedfb331e2e2e48d6700ecf04b2b6dcbed",
+    bundle = "//bazel/deployments:core_bundle",
+    release_epoch = 1797984000,
+)
+```
+
+For B, set `bundle` to a `pkg_tar` with `deps = ["//bazel/deployments:core_bundle"]`,
+`srcs = ["qualification-release"]`, `preserve_mode = True` and `stamp = 0`;
+the marker contained `phase-11.6-b` and a trailing newline. Use the same epoch
+to isolate the payload change. Build both products using the x86-64 runtime and
+expensive configurations. The action checks repository integrity and ref
+identity, starts from the platform commit's **tree**, prefixes the application
+tar entries with `usr/lib/autoware/`, and enables the supplied systemd unit.
+It also sets the platform commit as parent and records the bundle SHA-256.
+Each output tar contains a native OSTree repository with ref `autoware/headless`.
+
+**Disk preparation.** Extract each product into its own directory. With OSTree
+2024.5, initialize an empty sysroot and import both commits. Use a new working
+directory and absolute paths for the following commands:
+
+```sh
+mkdir "$root"
+ostree admin init-fs --modern "$root"
+ostree admin --sysroot="$root" os-init autoware
+repo="$root/ostree/repo"
+ostree --repo="$repo" config set sysroot.bootloader syslinux
+mkdir -p "$root/boot/loader.0" "$root/boot/syslinux"
+ln -s loader.0 "$root/boot/loader"
+touch "$root/boot/loader/syslinux.cfg"
+ln -s ../loader/syslinux.cfg "$root/boot/syslinux/syslinux.cfg"
+for release in a b; do
+    src="$PWD/product-$release/repo"
+    commit=$(ostree --repo="$src" rev-parse autoware/headless)
+    ostree --repo="$repo" pull-local "$src" "$commit"
+    ostree --repo="$repo" refs --create="qual/$release" "$commit"
+done
+ostree admin --sysroot="$root" deploy --os=autoware --no-prune \
+  --karg=root=LABEL=otaroot --karg=ostree_root=/dev/vda2 \
+  --karg=rw --karg=rootwait --karg=console=ttyS0 --karg=loglevel=3 qual/a
+```
+
+Preserve root ownership and hard links when creating the ext4 filesystem
+(`mke2fs -t ext4 -L otaroot -d "$root"`). Put it in partition 2 of a GPT disk;
+partition 1 is a FAT EFI System Partition containing GRUB at
+`EFI/BOOT/BOOTX64.EFI`. Use `grub-mkstandalone -O x86_64-efi` with the
+following embedded `boot/grub/grub.cfg`. GRUB reads the default selected by
+the guest; the host supplies no deployment ID on the QEMU command line.
+
+```sh
+serial --unit=0 --speed=115200
+terminal_input serial
+terminal_output serial
+search --no-floppy --label --set=root otaroot
+set timeout=0
+syslinux_source -r / -c / /boot/loader/syslinux.cfg
+boot
+```
+
+Boot that writable disk as virtio under q35/KVM with OVMF, 4 GiB RAM,
+two vCPUs and a serial console. Use the same disk and firmware variables at
+every power cycle. Check the deployment by resolving the kernel's `ostree=`
+argument under `/sysroot`, then repeat the 11.4 module, service, callback and
+shutdown checks. On the first A boot, save `/proc/sys/kernel/random/boot_id`
+to `/var/lib/autoware/phase116-state`. Use `ostree admin deploy --os=autoware
+--retain qual/b` and power cycle. On B, read the marker, verify the B-only
+file in `/usr/lib/autoware`, run `ostree admin set-default 1` after checking
+the rollback entry with `ostree admin status`, and power cycle once more.
+
+| Boot | Observed product commit | B-only file |
+| --- | --- | --- |
+| A | `5c8118f1aabc6be6598927bf9b546ebdc21feeecf81180d61998240e43741ae2` | absent |
+| B | `342c0b49c7be3d8f18c8a7d6ee332ba542eaff62bb78154b5d7938cc6f2b6e42` | present |
+| A after rollback | same A commit | absent |
+
+The persistent marker retained A's boot ID across both transitions. All three
+boots used kernel `6.6.111-yocto-standard`, driver `2.4.1+rmw.2` and
+`rmw_agnocast`; the visualizer received the map and the service stopped with
+status zero. The kernel, initramfs and driver object checksums matched the
+platform in both products. After importing A, importing B needed five new
+metadata objects and one 13-byte content object. Both commits were initially
+available on the disk; this exercises native selection and persistence offline.
+
+**Installer compatibility.** Preparing the first deployment with the 2026.4
+OSTree binary from the bootc container generated `.ostree.cfs`. The Yocto
+initramfs attempted to mount it and the kernel returned `No such device`.
+Preparing the disk with the project's OSTree 2024.5 SDK reproduced the guest's
+deployment format and booted the same product commits successfully.

@@ -4535,6 +4535,9 @@ same QEMU platform. Schedule the GPU-backed Universe replay in 11.5 after 11.6.
   compose two product commits from that base and
   successive application bundles. Boot, update and roll back on one guest
   disk, checking deployment identity, service state and map delivery.
+  The [local UEFI qualification](JOURNAL.md#2026-12-23-compose-and-roll-back-headless-ostree-products)
+  passed A → B → A using the producer's archive. Publication, a root fetch
+  pin and independent-worker qualification remain open.
   Defer OCI delivery of the Yocto-derived product.
 
 ## Commit and publication policy

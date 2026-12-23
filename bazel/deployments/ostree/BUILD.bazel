@@ -50,3 +50,9 @@ filegroup(
     name = "modular_replay_archive",
     srcs = ["modular_replay_ostree.tar.gz"],
 )
+
+py_binary(
+    name = "compose_platform",
+    srcs = ["compose_platform.py"],
+    deps = ["//third_party/ostree:tool"],
+)
