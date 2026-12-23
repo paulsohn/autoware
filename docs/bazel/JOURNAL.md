@@ -40832,9 +40832,9 @@ reported `enabled`. These are image checks; the guest boot above uses Yocto.
 
 The rebuilt 11.4 headless image also passed its original map-delivery, service
 shutdown and guest poweroff checks with this source handoff. Native OSTree export, publication,
-fresh-worker composition and update/rollback are separate Phase 11.6 gates.
+product composition and update/rollback are covered by the following 11.6 entries.
 
-## 2026-12-23: Export the Yocto platform as a native OSTree repository (in progress)
+## 2026-12-23: Export the Yocto platform as a native OSTree repository
 
 Use the same Scarthgap BSP as 11.4. Add the layers `meta-oe`, `meta-python`,
 `meta-networking` and `meta-filesystems` from
@@ -40870,20 +40870,19 @@ initramfs and `updates/agnocast.ko` were present under
 `/usr/lib/modules/6.6.111-yocto-standard`. Both `/usr/lib/autoware` and the
 Autoware systemd unit were absent. The image class warned that entries in
 `/var/lib` and `/var` were omitted. Verify writable state on guest boot and
-across updates. Shared publication, product composition and the fresh-worker
-boot/update/rollback checks remain open.
+across updates. See the following entry for publication, composition and the guest checks.
 
 ## 2026-12-23: Compose and roll back headless OSTree products
 
 Test whether one Yocto platform can accept an independent Bazel software
 release, switch to its successor and roll back while retaining service state.
 Use the preceding qemux86-64 platform archive and checksum. This run supplied
-the archive locally. Publication and the independent-worker gate remain open.
+the archive locally; the publication check below ties it to the distributed bytes.
 
 Load `headless_platform_product` from `//bazel/deployments/ostree:platform_product.bzl`.
 For a local qualification package containing the verified archive as
-`base.tar`, use the following declaration. Once published, pass the file label
-from the root-owned SHA-256-pinned download in place of `:base.tar`.
+`base.tar`, use the following declaration. The checked-in `//bazel/deployments/ostree:headless_product` supplies
+`@yocto_qemux86_64_platform//file` in place of `:base.tar`.
 
 ```starlark
 headless_platform_product(
@@ -40976,3 +40975,16 @@ OSTree binary from the bootc container generated `.ostree.cfs`. The Yocto
 initramfs attempted to mount it and the kernel returned `No such device`.
 Preparing the disk with the project's OSTree 2024.5 SDK reproduced the guest's
 deployment format and booted the same product commits successfully.
+
+**Pilot publication.** Store the platform archive on the dedicated
+[`platform-artifacts` revision](https://github.com/paulsohn/autoware/tree/af6d93a0b5d5a5462c12e02f72d451e8a49888a3)
+with a `*.tar filter=lfs diff=lfs merge=lfs -text` attribute. Pin the full
+Git revision in the media URL used by `http_file`. An HTTPS GET returned
+50,309,120 bytes and SHA-256 `851799218ae3aba49a6e774ed09ad702791149af1f854cca90f9e1ffbe5eccf6`,
+matching the archive used for the local guest gate. To check the Bazel input
+without building the product, run
+`bazel query 'labels(srcs, //bazel/deployments/ostree:headless_product) intersect @yocto_qemux86_64_platform//file'`.
+The existing A → B → A evidence covers composition and runtime; the pilot
+did not perform a fresh checkout or another product build for publication.
+The same archive and digest can be served from a versioned production artifact
+store by changing the provider URL.

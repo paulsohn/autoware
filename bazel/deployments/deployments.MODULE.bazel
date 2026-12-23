@@ -9,3 +9,12 @@ pull(
     registry = "index.docker.io",
     repository = "library/ubuntu",
 )
+
+# Pilot platform distribution. Keep the OSTree repository opaque until composition.
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "yocto_qemux86_64_platform",
+    sha256 = "851799218ae3aba49a6e774ed09ad702791149af1f854cca90f9e1ffbe5eccf6",
+    urls = ["https://media.githubusercontent.com/media/paulsohn/autoware/af6d93a0b5d5a5462c12e02f72d451e8a49888a3/autoware-platform-qemux86-64-f394ce1f42382c784da3037db9fadddedfb331e2e2e48d6700ecf04b2b6dcbed.tar"],
+)

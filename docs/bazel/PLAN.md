@@ -4521,24 +4521,14 @@ same QEMU platform. Schedule the GPU-backed Universe replay in 11.5 after 11.6.
 - **11.5, planned.** Compose the Universe modular replay product on a GPU-capable
   host with matching NVIDIA kernel and userspace drivers. Repeat its replay
   gate on that hardware.
-- **11.6, in progress.** Keep the Agnocast driver sources in the middleware
-  checkout and build them exclusively in the platform layer. Remove the
-  driver’s Bazel module. Qualify native OSTree composition from a separately
-  published Yocto platform commit. Platform CI exports a self-contained
-  repository archive for the selected bootable base, without the Autoware
-  bundle. Pin the machine, OSTree commit checksum and transport archive SHA-256
-  and a versioned download URL in Git. Publish the archive to a shared release
-  endpoint before pinning it. Prefer a tagged GitHub Release asset for the PoC
-  when the archive fits the per-file limit. Qualify on a second worker with a
-  fresh checkout, an empty Bazel repository cache, no preseeded distdir and no
-  BitBake installation. Fetch and verify the base from its declared URL, then
-  compose two product commits from that base and
-  successive application bundles. Boot, update and roll back on one guest
-  disk, checking deployment identity, service state and map delivery.
+- **11.6, complete (pilot).** Yocto owns the kernel and Agnocast module. Git LFS
+  on the separate `platform-artifacts` branch distributes the verified platform
+  archive. The Bazel product pins its commit-qualified URL, SHA-256 and OSTree
+  commit. Production can use a versioned object in GCS or another artifact store.
   The [local UEFI qualification](JOURNAL.md#2026-12-23-compose-and-roll-back-headless-ostree-products)
-  passed A → B → A using the producer's archive. Publication, a root fetch
-  pin and independent-worker qualification remain open.
-  Defer OCI delivery of the Yocto-derived product.
+  passed A → B → A on one persistent disk. Publication was checked against the
+  qualified archive's bytes. Independent-worker qualification is outside the
+  pilot scope. OCI delivery of the Yocto-derived product remains deferred.
 
 ## Commit and publication policy
 

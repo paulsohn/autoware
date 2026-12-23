@@ -1,5 +1,6 @@
 load("//bazel:expensive.bzl", "EXPENSIVE_TARGET_COMPATIBILITY")
 load("@rules_python//python:defs.bzl", "py_binary")
+load(":platform_product.bzl", "headless_platform_product")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -55,4 +56,12 @@ py_binary(
     name = "compose_platform",
     srcs = ["compose_platform.py"],
     deps = ["//third_party/ostree:tool"],
+)
+
+headless_platform_product(
+    name = "headless_product",
+    platform_archive = "@yocto_qemux86_64_platform//file",
+    platform_commit = "f394ce1f42382c784da3037db9fadddedfb331e2e2e48d6700ecf04b2b6dcbed",
+    bundle = "//bazel/deployments:core_bundle",
+    release_epoch = 1797984000,
 )
