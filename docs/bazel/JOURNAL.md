@@ -40785,3 +40785,51 @@ callback logged `Map is loaded`. Stopping the unit returned `Result=success`
 and `ExecMainStatus=0`; the guest console ended with `reboot: Power down`.
 This qualifies the qemux86-64 headless product. Distribution of the platform
 base and native OSTree composition are the separate 11.6 gate.
+
+## 2026-12-23: Move the Agnocast driver handoff into the platform build
+
+For Phase 11.6, keep the driver Makefile, sources and version in the selected
+middleware checkout. Remove its package-local Bazel files, the root dependency
+and override, and the bootc source-packaging rule. The application still owns
+the userspace transport. The two platform builders read the same checkout:
+
+- For Yocto, set `AGNOCAST_SOURCE_ROOT` in `local.conf` to the absolute path
+  of the checked-out `rmw_agnocast_standalone` repository. BitBake's
+  `file://agnocast_kmod` fetcher tracks the source directory and Kbuild uses
+  the staged BSP kernel. The platform-only target needs no `AUTOWARE_INPUTS`.
+  The 11.4 headless target still accepts a bundle and service in that directory.
+- For bootc, build the application context as in 11.2, then supply the
+  kernel sources as an independent BuildKit named context from the repository
+  root. Run:
+
+```sh
+docker buildx build --load \
+  --build-context kmod=src/core/rmw_agnocast_standalone/agnocast_kmod \
+  -t autoware-core:platform-check -f Containerfile - \
+  < bazel-bin/bazel/deployments/bootc/core_context.tar
+```
+
+`tar -tf` on the rebuilt Bazel context listed only `Containerfile`,
+`autoware-core.service` and `core_bundle.tar.gz`. Build the standalone platform
+with `bitbake autoware-platform-image`. All 5,418 tasks passed. To check
+the boundary, boot the platform ext4 with the QEMU command from 11.4,
+substituting `autoware-platform-image` in the rootfs filename. The guest
+checks below passed before poweroff:
+
+```sh
+test "$(uname -r)" = 6.6.111-yocto-standard &&
+test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2 &&
+test -c /dev/agnocast && test -x /lib64/ld-linux-x86-64.so.2 &&
+test ! -e /usr/lib/autoware &&
+test ! -e /usr/lib/systemd/system/autoware-core.service
+```
+
+The rebuilt bootc image passed its Containerfile's Kbuild version and vermagic
+checks and `bootc container lint` (one existing var-tmpfiles warning).
+Inside the final image, `modinfo -F vermagic` reported
+`6.12.0-284.el10.x86_64` and `systemctl is-enabled autoware-core.service`
+reported `enabled`. These are image checks; the guest boot above uses Yocto.
+
+The rebuilt 11.4 headless image also passed its original map-delivery, service
+shutdown and guest poweroff checks with this source handoff. Native OSTree export, publication,
+fresh-worker composition and update/rollback are separate Phase 11.6 gates.

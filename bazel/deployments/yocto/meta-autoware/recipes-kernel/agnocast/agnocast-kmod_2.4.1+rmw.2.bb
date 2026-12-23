@@ -4,9 +4,9 @@ LIC_FILES_CHKSUM = "file://agnocast_main.c;beginline=1;endline=1;md5=c17b26d4caf
 
 inherit module
 
-FILESEXTRAPATHS:prepend := "${AUTOWARE_INPUTS}:"
-SRC_URI = "file://kmod"
-S = "${WORKDIR}/kmod"
+FILESEXTRAPATHS:prepend := "${AGNOCAST_SOURCE_ROOT}:"
+SRC_URI = "file://agnocast_kmod"
+S = "${WORKDIR}/agnocast_kmod"
 
 # Use the BSP kernel for both Kbuild and the upstream version comparisons.
 EXTRA_OEMAKE += "-C ${STAGING_KERNEL_DIR} M=${S} KVERSION=${KERNEL_VERSION}"

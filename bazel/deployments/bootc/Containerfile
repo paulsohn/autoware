@@ -2,7 +2,7 @@ FROM quay.io/centos-bootc/centos-bootc@sha256:0df2ed8fd881b36b34f559c59eb5c4a519
 FROM base AS driver
 ARG KREL=6.12.0-284.el10.x86_64
 RUN dnf -y install "kernel-devel-$KREL" gcc make elfutils-libelf-devel && dnf clean all
-COPY kmod/ /src/
+COPY --from=kmod / /src/
 RUN make -j1 -C /usr/src/kernels/$KREL M=/src KVERSION=$KREL modules && test "$(modinfo -F version /src/agnocast.ko)" = '2.4.1+rmw.2' && test "$(modinfo -F vermagic /src/agnocast.ko | cut -d' ' -f1)" = "$KREL"
 
 FROM base

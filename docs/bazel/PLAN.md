@@ -4332,11 +4332,11 @@ The first implementation in `rmw_agnocast` has the following scope:
    Repeat the native latency comparison with the portable producer and verify
    its identical binary on Cyclone DDS. The [native comparison and portability results](../../bazel/tests/scoped_pointcloud_loans/results/2026-12-14/matched-native/portable-writer.md) record the tested settings.
 
-### Deferred task — Agnocast driver for a pinned OS image
+### Agnocast driver for a pinned OS image
 
-- [ ] When a deployment owns a pinned kernel, add an OS build target for
+- [x] Phase 11.4 qualified the platform build of
   `agnocast.ko`. Keep the existing Agnocast Makefile and Kbuild source list.
-  The root selects the target kernel release, architecture, configured build
+  The platform selects the target kernel release, architecture, configured build
   tree, symbol versions and toolchain. Pass the target release as `KVERSION`
   so a cross-build uses the deployment kernel. Package the module with the OS,
   boot that kernel, load the module and run the transport IPC test through
@@ -4521,7 +4521,9 @@ same QEMU platform. Schedule the GPU-backed Universe replay in 11.5 after 11.6.
 - **11.5, planned.** Compose the Universe modular replay product on a GPU-capable
   host with matching NVIDIA kernel and userspace drivers. Repeat its replay
   gate on that hardware.
-- **11.6, planned.** Qualify native OSTree composition from a separately
+- **11.6, in progress.** Keep the Agnocast driver sources in the middleware
+  checkout and build them exclusively in the platform layer. Remove the
+  driver’s Bazel module. Qualify native OSTree composition from a separately
   published Yocto platform commit. Platform CI exports a self-contained
   repository archive for the selected bootable base, without the Autoware
   bundle. Pin the machine, OSTree commit checksum and transport archive SHA-256
