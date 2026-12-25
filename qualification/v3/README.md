@@ -116,3 +116,102 @@ strict check. Both run the transport probe and the same RMW suite.
 Stock publisher teardown cannot return history allocations to a
 long-lived process. Passing these functional tests does not qualify it
 for repeated publisher replacement.
+
+## Reliability qualification
+
+Include the repository's examples directory in the split workspace. After
+split-build, run the following in the same Lyrical container.
+
+```bash
+bash /ws/qualification/v3/extra-build
+```
+
+From the host, select the extended module and the split workspace as above.
+Keep an unchanged control and a separate workspace for any candidate.
+Run each command with a fresh output directory.
+
+```bash
+"$HERE/vm" contracts rmw
+"$HERE/vm" client tests
+"$HERE/vm" replacement reliability
+"$HERE/vm" pressure pressure
+"$HERE/vm" gateway gateway
+"$HERE/vm" rehearsal soak
+python3 "$HERE/report.py" contracts client
+```
+
+The replacement test keeps one reader across 2,048 writers, checks a
+256 KiB loan after each writer is destroyed and then returns it. A 16 MiB
+allowance above the first 256 iterations catches linear shared RSS growth.
+Separate processes test owner death, reader death and a missing pool.
+Pressure reserves up to 1.5 GiB inside the guest. It cannot guarantee a
+particular distribution of free physical pages.
+
+The gateway test uses Cyclone DDS on loopback. It checks lifecycle,
+automatic discovery, route removal, rediscovery and MCAP readback.
+The rehearsal runs continuous Python traffic and native samples together.
+It checks for resident pool pages, peer replacement, gateway routing,
+recording and the short buffer and executor tests. Check the guest's
+status file, console and logs/result/events.jsonl. Missing status means
+the run did not qualify. An interrupted run cannot count as a pass.
+
+Only launch the eight-hour run after selecting a build and passing the
+one-minute rehearsal on it. The runner compares the recorded input hashes
+and paths, excluding the duration. Leave the workspace unchanged. Create
+overnight/logs/STOP to request an early stop.
+
+```bash
+export REHEARSAL="$PWD/rehearsal"
+SOAK_SECONDS=28800 "$HERE/vm" overnight soak
+```
+
+### Inject a receive allocation failure
+
+Use the matching kernel headers on the host. The following creates a
+separate **guest-only** module. Never install it or load it on the host.
+It returns ENOMEM before the receive allocation on topics containing
+`/active/`. Run this control once per workspace in a subshell.
+
+```bash
+bash "$HERE/fault-module" fault-build
+(
+  export MODULES="$PWD/fault-build/live"
+  export DRIVER_ID=$(modinfo -F srcversion "$MODULES/agnocast.ko")
+  "$HERE/vm" allocation-failure fault
+)
+```
+
+The control should expose both failures recorded in the journal. The
+affected reader must fail, another topic must still deliver, and each
+executor must report the error once. The admission programs intentionally
+exit 1. A hang, silent exit or duplicated diagnostic fails the check.
+For the candidate comparison, apply the following from the root of a
+separate source copy before the split build. Keep the same guest modules.
+
+```bash
+git apply qualification/v3/candidates/agnocast_subscription.patch
+git apply qualification/v3/candidates/reader.patch
+```
+
+The optional kvcalloc patch is a separate kernel experiment. Keep it out
+of the userspace comparison.
+
+### Payload rehearsal
+
+Use separate copies of the coupled and split installs, including build/schema.
+Copy the header-only agnocast_buffer install from the split build into
+the coupled workspace for CMake discovery. From each workspace root on
+the host, set EXPERIMENT to the Autoware transport experiment repository.
+The staging script pins the payload source and standalone CIE revision.
+
+```bash
+bash "$HERE/payload/stage" "$EXPERIMENT"
+cp "$HERE/payload/compile" .
+```
+
+Run `bash /ws/compile` from /ws inside the container. Select each workspace
+and matching driver on the host, then run `"$HERE/vm" smoke payload` with
+a distinct output directory for each combination. The coupled control
+can use either module. The split RMW requires deferred history.
+These smoke runs check frame delivery and ordering. They produce no
+latency CSV. Do not compare guest timings or reuse the 2.x launch paths.

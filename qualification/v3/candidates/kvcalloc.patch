@@ -1,0 +1,48 @@
+--- a/agnocast_kmod/agnocast_ioctl.c
++++ b/agnocast_kmod/agnocast_ioctl.c
+@@ -3476,7 +3476,7 @@
+   }
+
+   struct publisher_shm_info * pub_shm_infos =
+-    kcalloc(pub_shm_info_size, sizeof(struct publisher_shm_info), GFP_KERNEL);
++    kvcalloc(pub_shm_info_size, sizeof(struct publisher_shm_info), GFP_KERNEL);
+   if (!pub_shm_infos) {
+     return -ENOMEM;
+   }
+@@ -3489,11 +3489,11 @@
+     if (copy_to_user(
+           (struct publisher_shm_info __user *)pub_shm_info_addr, pub_shm_infos,
+           receive_msg_args.ret_pub_shm_num * sizeof(struct publisher_shm_info))) {
+-      kfree(pub_shm_infos);
++      kvfree(pub_shm_infos);
+       return -EFAULT;
+     }
+   }
+-  kfree(pub_shm_infos);
++  kvfree(pub_shm_infos);
+
+   if (ret == 0) {
+     if (copy_to_user(arg, &receive_msg_args, sizeof(receive_msg_args))) return -EFAULT;
+@@ -3547,7 +3547,7 @@
+   }
+
+   struct publisher_shm_info * pub_shm_infos =
+-    kcalloc(pub_shm_info_size, sizeof(struct publisher_shm_info), GFP_KERNEL);
++    kvcalloc(pub_shm_info_size, sizeof(struct publisher_shm_info), GFP_KERNEL);
+   if (!pub_shm_infos) {
+     return -ENOMEM;
+   }
+@@ -3560,11 +3560,11 @@
+     if (copy_to_user(
+           (struct publisher_shm_info __user *)pub_shm_info_addr, pub_shm_infos,
+           take_args.ret_pub_shm_num * sizeof(struct publisher_shm_info))) {
+-      kfree(pub_shm_infos);
++      kvfree(pub_shm_infos);
+       return -EFAULT;
+     }
+   }
+-  kfree(pub_shm_infos);
++  kvfree(pub_shm_infos);
+
+   if (ret == 0) {
+     if (copy_to_user(arg, &take_args, sizeof(take_args))) return -EFAULT;

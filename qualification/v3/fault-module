@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Test-only copy. Never install or load this module on the host.
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+dest=$(realpath -m "${1:?fresh staging directory}")
+mkdir "$dest"
+cp -aL "$here/../../agnocast_kmod" "$dest/module"
+cp -a "${MODULES:?guest modules}" "$dest/live"
+python3 - "$dest/module/agnocast_ioctl.c" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+text = p.read_text()
+allocation = '  struct publisher_shm_info * pub_shm_infos =\n    kcalloc('
+assert text.count(allocation) == 2
+first = text.index(allocation)
+assert text.index('ret = agnocast_ioctl_receive_msg(', first) < text.rindex(allocation)
+p.write_text(text.replace(allocation, '''  if (strstr(topic_name_buf, "/active/")) return -ENOMEM;
+
+''' + allocation, 1))
+PY
+make -j1 -C "/lib/modules/$(uname -r)/build" M="$dest/module" modules
+cp "$dest/module/agnocast.ko" "$dest/live/"
+modinfo -F srcversion "$dest/live/agnocast.ko"

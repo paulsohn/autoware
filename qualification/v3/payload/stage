@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stage into a copy of the matching /ws/install and build/schema.
+set -euo pipefail
+repo=${1:?Autoware transport experiment repository}
+revision=b763134de64b33019eb978c07eb82ec4496263a5
+here=$(dirname "$(realpath "$0")")
+mkdir payload
+cp "$here/CMakeLists.txt" payload/
+git -C "$repo" show "$revision:experiments/rmw-agnocast/attribution/probe/sample.cpp" >payload/sample.cpp
+if [[ -d install/agnocast_transport ]]; then
+  git -C "$repo" archive "$revision" src/callback_isolated_executor | tar xf -
+fi

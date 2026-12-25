@@ -309,3 +309,107 @@ python3 ../../qualification/v3/report.py stock-v1 rmw-v1 tests-v1 guest-v1 churn
 This is a functional attachment checkpoint. The RMW gateway, recorder,
 full native launch matrix, owner-death stress, endurance and latency
 still require separate 3.0.0 qualification.
+
+## 2026-12-25 — Reliability before timing
+
+Baseline e70c41f, extended 3.0.0 driver EC5AE9753A89A370697274E,
+released 3.0.0 hook, kernel 7.0.0-44-generic, Lyrical. Follow
+[the reliability procedure](README.md#reliability-qualification).
+All module changes were confined to 3 GiB guests. Builds used sequential
+colcon, Clang 21 Release, one job and a 4 GiB container limit with swap
+disabled. A clean split build reproduced identical shared library hashes
+for rcl, rclcpp, transport, native client and RMW. The native client
+and RMW link to the same transport. The RMW still builds first.
+
+### Loan and process lifetime
+
+With a persistent RMW reader and the extended driver, shared RSS was
+5,188 KiB at writers 256 and 2,048. The same checks with both userspace
+candidates measured 5,248 to 5,252 KiB. Each iteration destroyed the
+publisher while holding the loan, verified its size and boundary bytes,
+then returned it. The separate-process reader could read and return a
+mapped loan 1.2 seconds after SIGKILL of its owner. Killing the reader
+instead also allowed cleanup. Hiding the pool before first mapping
+returned a take error with no loan. Each case waited for pool unlink.
+The native held-loan limitation above remains outside the RMW claim.
+
+### Scratch allocation and fault isolation
+
+In each pressure run the guest held 1,536 MiB while running three pairs
+of 2,048 RMW replacements and 128 native fixed-writer deliveries. The
+unchanged extended module, kvcalloc variant (910F9F143C0F09413B37320)
+and forced virtual allocation (253E28FE702124FB1363B6C) all passed.
+For the forced check, replace the two kvcalloc calls in the optional
+variant with vzalloc of the same byte count and retain kvfree. Both
+variants also passed the native lifetime smoke. The 3.0.0 scratch array
+is 1,024 times 24 bytes, rounded to 32 KiB here. Reserving guest RAM
+does not reproduce physical fragmentation. Defer the kernel patch.
+
+The guest lacks CONFIG_FAULT_INJECTION. The test module
+E86BD1A5F362FF0DD91C3DE instead injects ENOMEM immediately before
+receive scratch allocation. This demonstrates consequences, not
+frequency. The unchanged transport left its process-wide incomplete
+flag set. A different topic then failed with EIO. The single-threaded
+and multithreaded executors each surfaced one error. EventsCBGExecutor
+surfaced none. All three admission programs exited 1.
+
+Two changes tested together in an isolated build are parked under
+candidates for review. Neither is active in the checkout.
+
+* agnocast_subscription.patch clears the incomplete flag only for
+  ENOMEM. In the audited 3.0.0 receive and take handlers this occurs
+  before cursor advance or mapping grants. Recheck that assumption on
+  any driver update. Injection exercised receive only. Other failures
+  still block reception if mapping completeness is unknown.
+* reader.patch logs the first terminal failure for callback-driven
+  readers. It creates no synthetic message event. An explicit take can
+  still return that error. The failed reader needs replacement.
+
+With these changes the unrelated transfer succeeded and all three
+executor probes emitted exactly one diagnostic. Retrying automatically
+would need a policy for persistent pressure and notification rearming.
+Clearing the flag on every ioctl error could hide a lost mapping record.
+
+### Regression evidence
+
+The candidate passed the 43 RMW contracts, including graph churn, loans,
+admission under three executors and shutdown checks. The native suite
+passed 758 cases across 21 executables with the same five upstream
+issue #1263 exclusions. The ordinary pressure run also passed.
+The four gateway tests and a loopback lifecycle and discovery exercise
+passed. The candidate delivered 171 of 171 local messages and verified
+138 recorded messages in the recording window. Its final one-minute
+rehearsal delivered 1,203 of 1,203 with 577 churn operations, 149
+recorded messages, two peer crashes, one route cycle and continuing
+native traffic. The recorder validates its own window independently.
+The RSS parser now recognizes named 3.0.0 pools and legacy memfd pools.
+The rehearsal requires nonzero pool observations for all three roles.
+
+The pinned payload probe completed the 12-frame functional checks for
+scalar, IMU, Path with 512 poses and 4 MiB Image. Coupled 3.0.0 ran
+with stock and extended drivers. Split native, RMW, Cyclone DDS and
+Zenoh ran on the extended guest. Coupled uses the distribution ROS
+libraries and split uses the overlay. Match these before attributing
+a timing difference to extraction alone. Payload preparation covers
+one hop, not the previous Universe workload or a performance result.
+
+The independent clean control passed 43 RMW contracts and 758 native
+cases with the same five skips. Use the fresh native-final run for
+evidence. An earlier native run launched twice into the same directory
+while the host wrapper was being edited and was excluded. Clean shared
+RSS rose from 5,252 to 5,508 KiB. Gateway delivery was 175/175 with
+144 recorded. The clean rehearsal delivered 1,201/1,201 with 573 churn
+operations and 149 verified records. Pointing the clean overnight
+launcher at the candidate rehearsal rejected the mismatch before boot.
+Both userspace patch outputs matched the tested source files byte for
+byte. No host module switch, latency benchmark or eight-hour run here.
+
+Local evidence under build, summarized from the checkout root
+
+```bash
+python3 qualification/v3/report.py build/clean/rmw-clean build/clean/native-final
+python3 qualification/v3/report.py build/trial/rmw2 build/trial/native-trial
+cat build/{split,trial}/fault-final/console
+tail -n 1 build/clean/rehearsal-clean/logs/result/events.jsonl
+tail -n 1 build/trial/rehearsal-final/logs/result/events.jsonl
+```

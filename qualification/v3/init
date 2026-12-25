@@ -19,6 +19,9 @@ mount -t 9p -o trans=virtio,version=9p2000.L,msize=524288 logs /logs
 share usr /usr
 share ros /opt/ros/lyrical
 share ws /ws
+if [ -f /ctest ]; then
+  mount -t tmpfs -o mode=1777 tmpfs /ws/build/rmw_agnocast/Testing
+fi
 mkdir -p /dev/mqueue
 mount -t mqueue mqueue /dev/mqueue
 ln -sf /usr/bin/bash /bin/bash
