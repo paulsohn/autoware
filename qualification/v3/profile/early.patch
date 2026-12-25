@@ -1,0 +1,20 @@
+--- a/src/rmw_agnocast/src/wait.cpp
++++ b/src/rmw_agnocast/src/wait.cpp
+@@ -194,6 +194,17 @@
+               return RMW_RET_ERROR;
+             }
+           if (descriptors.back().revents & POLLIN) {
++            // A worker may have already admitted the sample. Return it under
++            // the context lock. The next blocking wait drains stale signals
++            // before checking readiness, so this token can stay pending.
++            if (competing) {
++              lock.lock();
++              if (ready(starts.front().second)) {
++                awake = true;
++                break;
++              }
++              lock.unlock();
++            }
+             eventfd_t count;
+             while (eventfd_read(fd, &count) < 0 && errno == EINTR) {
+             }

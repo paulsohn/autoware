@@ -489,3 +489,36 @@ matched none. The shared-view 10 Hz paired total median reached 1.18x
 native but delivery was 1.83x. Path delivery was 1.92x. Profile both
 before the full matrix. Four rounds alone cannot establish an extraction
 regression or attribute the gap to the driver. No overnight run here.
+
+## 2026-12-26 — Attribute the three payload gaps
+
+See [procedure and intervals](profile/README.md) and [per-round evidence](profile/results.csv).
+On ca1903f, keep the 3.0.0 extended module and both reliability fixes.
+All three variants passed all 43 contracts in separate guests. The smoke
+directory was build/focus-smoke-20261226-004058. The lock remained held
+briefly on the immediate transition to measurement. Relaunching after
+release produced build/focus-measure-20261226-004142. All 120 timed
+launches verified 7,200 frames. Minimum sampled available RAM was
+13.33 GiB with swap off. The source patches reproduced each tested tree.
+
+* Direct admission improved IMU median in 4/4 rounds, paired ratio 0.935,
+  and p95 in 3/4. Path p95 regressed in 3/4. Keep independent admission.
+  Early readiness improved IMU by 5%/9% but had mixed results elsewhere.
+* With 512 poses, removing 80-character frame IDs cut the median from
+  call to writer stamp from 40.56 to 13.20 us. The change held in 4/4.
+  Empty labels still left 66.61 us delivery versus native 42.57 us.
+  The regular publisher transfers nested dynamic data into a new shared
+  loan inside publish. Native fills its shared loan during preparation.
+* Cached offsets alone showed no consistent gain. Packed metadata improved
+  10 Hz shared-view delivery median and p95 in 4/4, paired ratios 0.788
+  and 0.827. At 50 Hz median was mixed. Against native, packed shared-view
+  total medians were 1.023 and 1.042, delivery medians 1.731 and 1.652.
+* Private 10 Hz Image delivery p95 worsened in all four packed rounds.
+  Publisher p95 improved from 20.34 to 7.56 us but admission-to-callback
+  p95 grew from 275.49 to 389.69 us. This interval includes allocating
+  and copying a private payload. Its individual costs are unresolved.
+
+Keep the qualified code. Repeat private Image with allocation and copy
+markers before selecting packed. Measure the Path vector and string copy
+independently. Do not enable direct reads by default. No soak or full
+benchmark was run.

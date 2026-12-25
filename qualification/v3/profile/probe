@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+mkdir profile-probe
+cd profile-probe
+cp ../paired-split/{build,env} .
+cp -a --reflink=auto ../paired-split/ws .
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text().replace('std::chrono::steady_clock','std::chrono::system_clock')
+s=s.replace('using T = nav_msgs::msg::Path;', '''using T = nav_msgs::msg::Path;
+const int label_bytes = std::getenv("EMPTY_LABELS") ? 0 : 80;''')
+s=s.replace('assign(80,', 'assign(label_bytes,').replace('label(80,','label(label_bytes,')
+s=s.replace('int64_t arrival{},', 'int64_t sent{}, admitted{}, arrival{},')
+s=s.replace('    auto callback=[&](Ptr msg){','''#ifdef NATIVE
+    auto callback=[&](Ptr msg){
+#else
+    auto callback=[&](Ptr msg, const rclcpp::MessageInfo & info){
+#endif''').replace('      row.arrival=entered;', '''      row.arrival=entered;
+#ifndef NATIVE
+      row.sent=info.get_rmw_message_info().source_timestamp;
+      row.admitted=info.get_rmw_message_info().received_timestamp;
+#endif''').replace("<<x.cpu<<", "<<x.cpu<<' '<<x.sent<<' '<<x.admitted<<")
+assert 'row.admitted' in s and '<<x.admitted' in s
+p.write_text(s)
+PY
+sed '/^if \[\[ -d src\/agnocastlib/,$d' "$here/../payload/compile" >compile
+echo 'colcon build --paths payload --executor sequential --cmake-args "${flags[@]}" -DBUILD_ROS_PROBES=ON' >>compile
+bash build >compile.log 2>&1

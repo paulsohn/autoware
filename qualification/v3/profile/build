@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+for arm in "$@";do
+ mkdir "profile-$arm"
+ (
+ cd "profile-$arm"
+ cp ../trial/{build,compile,env} .
+ cp -a --reflink=auto ../trial/ws .
+ (cd ws; patch -p1 <"$here/$arm.patch")
+ sed -i 's/--paths src\/agnocast_transport src\/rmw_agnocast/--paths src\/rmw_agnocast/' compile
+ bash build >compile.log 2>&1
+ source ./env
+ "$here/../vm" contracts rmw
+ )
+done
