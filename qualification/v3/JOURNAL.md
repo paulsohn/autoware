@@ -425,3 +425,36 @@ were verified again. Repeating the fault procedure with the same guest
 module in adopted-fault confirmed unrelated delivery and exactly one error
 for each of the three executors. The driver and heap hook are unchanged.
 The eight-hour soak and sustained physical fragmentation remain untested.
+
+## 2026-12-26 — Matched payload and endurance preparation
+
+Follow the [campaign procedure](README.md#matched-single-hop-campaign)
+on ed557c4 plus these harness changes. The host helper selected extended
+3.0.0 EC5AE9753A89A370697274E for this boot. The installed module remains
+stock 68EDBA4928111204704F2F3. Both paired prefixes use identical rcl
+and rclcpp binaries. The coupled library was rebuilt with the overlay.
+The split transport, native client and RMW matched the qualified trial.
+
+The first host smoke incorrectly demanded publisher storage identity on
+the first shared-view Image. The writer learns the next reservation from
+the preceding publish. The revised check validates every payload and
+requires shared addresses after frame zero for the explicit view. The
+native check still requires matching addresses on every frame.
+The following commands passed. The timed and eight-hour modes were idle.
+
+```bash
+qualification/v3/campaign rehearse
+qualification/v3/campaign smoke
+```
+
+The rehearsal practice-20261226-001758 delivered 1,198/1,198 with 575
+churn operations, 150 recorded messages and two peer crashes.
+The frozen rehearsal-final remains the overnight input reference.
+The host run smoke-20261226-001950 passed both link audits and 21
+launches of 12 frames each. The view matched 11/12 addresses, including
+all 11 after the first. The six-round schedule and report were checked
+with 252 synthetic case files. Each timed launch will also record child
+user and system CPU seconds in cpu.csv, excluding the Zenoh router.
+Allow 25–30 minutes for this one-hop matrix. The 126 cases per frequency
+require about 15 minutes for frame spacing alone. This estimate excludes
+Universe replay, composition and a separate stock-driver comparison.

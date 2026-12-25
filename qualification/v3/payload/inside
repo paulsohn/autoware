@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><Peers><Peer Address="127.0.0.1"/></Peers></Discovery></Domain></CycloneDDS>'
+if [[ $2 == audit ]]; then
+  for probe in install/v3_payload/bin/*; do
+    deps=$(ldd "$probe")
+    if grep 'not found' <<<"$deps"; then exit 1; fi
+    grep -F '/ws/install/rclcpp/lib/librclcpp.so' <<<"$deps"
+    grep -F '/ws/install/rcl/lib/librcl.so' <<<"$deps"
+    if [[ $probe == */native_* ]]; then
+      grep -F '/ws/install/agnocast' <<<"$deps"
+    else
+      grep -F '/ws/install/callback_isolated_executor/' <<<"$deps"
+    fi
+  done
+  exit
+fi
+if [[ $1 == zenoh ]]; then
+  /opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd >/logs/router.log 2>&1 &
+  router=$!
+  trap 'kill -INT "$router" || true; wait "$router" || true' EXIT
+  sleep 1
+  kill -0 "$router"
+fi
+args=()
+if [[ $2 == smoke ]]; then args+=(--smoke);fi
+python3 /probe/run.py "$1" /logs/data "${args[@]}"

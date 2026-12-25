@@ -211,3 +211,62 @@ a distinct output directory for each combination. The coupled control
 can use either module. The split RMW requires deferred history.
 These smoke runs check frame delivery and ordering. They produce no
 latency CSV. Do not compare guest timings or reuse the 2.x launch paths.
+
+## Matched single-hop campaign
+
+Run from this checkout. The campaign uses the build directories on the
+qualification laptop. Keep the qualified split workspace at build/trial/ws
+and its one-minute guest result at build/trial/rehearsal-final. The trial
+environment file sets WS, KERNEL, MODULES, HOOK, HOOK_SHA256, DRIVER_ID
+and LYRICAL_ROOT as above. Use absolute paths or paths relative to
+build/trial. Make the extended module available at build/split/live/agnocast.ko.
+
+Stage the payload probe as above in two fresh workspaces.
+
+* In build/paired-split/ws copy the trial install and build/schema.
+* In build/paired-coupled/ws copy the unmodified native src, install
+  and build/schema. Copy the trial rcl, rclcpp and agnocast_buffer
+  package prefixes into install. The payload compile script rebuilds
+  agnocastlib from the coupled source against this overlay.
+
+Keep the module idle. The optional load-driver helper is specific to
+this laptop and module hash. It leaves the installed DKMS default intact.
+Run it only when switching from the previous pilot or stock driver.
+
+```bash
+qualification/v3/load-driver
+qualification/v3/campaign smoke
+```
+
+The smoke command prints an absolute result directory. Set SMOKE to that
+directory. The benchmark compares the input manifest and container image
+to the completed smoke before collecting samples. Start only during a
+quiet window. A failed launch leaves its logs and stops the run.
+
+```bash
+export SMOKE=/absolute/path/to/completed/smoke
+qualification/v3/campaign benchmark
+```
+
+The six rounds rotate the order of coupled Agnocast, split native,
+rmw_agnocast, Cyclone DDS, Zenoh and an extra rmw_agnocast Image
+subscriber requesting shared Buffer access. All Agnocast arms use the
+extended driver and matching released hook. Native uses bundled CIE.
+ROS uses standalone CIE. The shared-view arm covers only Image.
+Each full arm sends scalar, IMU, 512-pose Path and 4 MiB Image at 10 and
+50 Hz. Each launch checks 60 frames and retains the raw CSV. The report
+discards the first ten frames, calculates median and nearest-rank p95
+per launch, then reports the median of six paired ratios to each native
+reference. Delivery ends at callback entry. Total also includes message
+preparation. Callback processing and later copies are outside both.
+Inspect per-launch data for outliers, particularly for p95 with 50 samples.
+
+The guest soak runs separately and takes an exclusive lock shared with
+the benchmark. The rehearse command runs for one minute. The soak command
+requires the frozen rehearsal manifest and prints its output directory.
+Keep the host awake. To stop gracefully create logs/STOP in that directory.
+
+```bash
+qualification/v3/campaign rehearse
+qualification/v3/campaign soak
+```

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Current boot only. Keep the installed DKMS module as the recovery path.
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")/../../build"
+module=split/live/agnocast.ko
+echo "b0dad893fc4a0fd16e9e55339416a90db58dba885503069a12ad4ca3ed7f8965  $module" | sha256sum -c
+[[ $(modinfo -F vermagic "$module") == "$(uname -r) "* ]]
+[[ $(modinfo -F srcversion agnocast) == 68EDBA4928111204704F2F3 ]]
+expected=EC5AE9753A89A370697274E
+if [[ -f /sys/module/agnocast/srcversion ]]; then
+  current=$(cat /sys/module/agnocast/srcversion)
+  [[ $current != "$expected" ]] || exit 0
+  [[ $current == 87B998E64119975CFE16348 || $current == 68EDBA4928111204704F2F3 ]]
+  grep -qx 0 /sys/module/agnocast/refcnt
+  sudo rmmod agnocast
+fi
+if ! sudo insmod "$module"; then
+  sudo modprobe agnocast
+  exit 1
+fi
+grep -x "$expected" /sys/module/agnocast/srcversion

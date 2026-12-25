@@ -3,13 +3,14 @@ import argparse
 import csv
 import hashlib
 import os
+import resource
 from pathlib import Path
 import subprocess
 import tempfile
 import time
 
 parser = argparse.ArgumentParser()
-parser.add_argument("stack", choices=["coupled", "native", "rmw", "cyclone", "zenoh"])
+parser.add_argument("stack", choices=["coupled", "native", "rmw", "view", "cyclone", "zenoh"])
 parser.add_argument("output", type=Path)
 parser.add_argument("--smoke", action="store_true")
 args = parser.parse_args()
@@ -26,6 +27,9 @@ if driver != os.environ["EXPECTED_DRIVER_ID"]:
 hook = Path(os.environ["AGNOCAST_HOOK"])
 if hashlib.sha256(hook.read_bytes()).hexdigest() != os.environ["HOOK_SHA256"]:
     raise RuntimeError("unexpected hook")
+view = arm == "view"
+if view:
+    arm = "rmw"
 native = arm in ("coupled", "native")
 middleware = {"rmw": "rmw_agnocast", "zenoh": "rmw_zenoh_cpp"}.get(arm, "rmw_cyclonedds_cpp")
 env = dict(os.environ, RMW_IMPLEMENTATION=middleware, AGNOCAST_BRIDGE_MODE="off",
@@ -37,6 +41,8 @@ if native:
 if arm == "rmw":
     subprocess.run([prefix/"rmw_agnocast/lib/rmw_agnocast/check_runtime", "--require-deferred-history"],
                    check=True, env=env)
+if view:
+    env["PAYLOAD_VIEW"] = "1"
 if args.smoke:
     env["SHORT"] = "1"
 args.output.mkdir(parents=True)
@@ -48,6 +54,7 @@ def run(kind, size, hz):
     binary = ("native_" if native else "ros_") + kind
     exe = prefix/"v3_payload/bin"/binary
     with tempfile.TemporaryDirectory() as tmp, (args.output/(name+".log")).open("w") as log:
+        before = resource.getrusage(resource.RUSAGE_CHILDREN)
         children = []
         try:
             for stage in (1, 0):
@@ -68,17 +75,24 @@ def run(kind, size, hz):
             raise RuntimeError("incomplete payload run")
         values = []
         for i, (tx, rx) in enumerate(zip(*records)):
-            if not tx[1] <= tx[2] < rx[0] or (native and tx[6] != rx[5]):
+            if not tx[1] <= tx[2] < rx[0] or ((native or (view and i > 0)) and tx[6] != rx[5]):
                 raise RuntimeError(f"{arm} {name} frame {i} order or storage mismatch")
             values.append((i, tx[2]-tx[1], rx[0]-tx[2], rx[0]-tx[1], int(tx[6] == rx[5])))
+        if view:
+            print("image view matching addresses", sum(row[-1] for row in values), "of", len(values), flush=True)
         if not args.smoke:
+            after = resource.getrusage(resource.RUSAGE_CHILDREN)
+            with (args.output/"cpu.csv").open("a") as cpu:
+                csv.writer(cpu).writerow([name, after.ru_utime-before.ru_utime, after.ru_stime-before.ru_stime])
             with (args.output/(name+".csv")).open("x") as out:
                 writer = csv.writer(out)
                 writer.writerow(["frame", "prep_ns", "delivery_ns", "total_ns", "same_storage"])
                 writer.writerows(values)
-        print(arm, name, len(values), "frames verified", flush=True)
+        print(args.stack, name, len(values), "frames verified", flush=True)
 
 
 for kind, size in [("scalar", 8), ("imu", 0), ("path", 512), ("image", 4194304)]:
+    if view and kind != "image":
+        continue
     for rate in ([50] if args.smoke else [10, 50]):
         run(kind, size, rate)

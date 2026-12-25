@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Run from the v3 checkout after staging paired-coupled, paired-split and trial.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+base=$(realpath "$here/../../build")
+mode=${1:?choose audit, smoke, benchmark, rehearse or soak}
+case $mode in audit|smoke|benchmark|rehearse|soak) ;; *) exit 2;; esac
+cd "$base/trial"
+source ./env
+exec 9>"$base/campaign.lock"
+flock -n 9
+set -u
+export REHEARSAL=$PWD/rehearsal-final
+if [[ $mode == rehearse ]];then
+  SOAK_SECONDS=60 "$here/vm" "practice-$(date +%Y%m%d-%H%M%S)" soak
+  exit
+fi
+(cd "$REHEARSAL"; grep -qx passed status; sha256sum --quiet -c inputs.sha256)
+if [[ $mode == soak ]]; then
+  out=$PWD/overnight-$(date +%Y%m%d-%H%M%S)
+  echo "$out"
+  SOAK_SECONDS=28800 "$here/vm" "$out" soak
+  exit
+fi
+cd "$base"
+out=$base/$mode-$(date +%Y%m%d-%H%M%S)
+mkdir "$out"
+echo "$out"
+image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
+echo "$image" >"$out/image"
+check_host(){
+  grep -qx EC5AE9753A89A370697274E /sys/module/agnocast/srcversion
+  grep -qx 0 /sys/module/agnocast/refcnt
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 7000000
+}
+check_host
+for lib in rcl/lib/librcl.so rclcpp/lib/librclcpp.so rmw_agnocast/lib/librmw_agnocast.so agnocast_transport/lib/libagnocast.so agnocastlib/lib/libagnocast_client.so;do
+  cmp "trial/ws/install/$lib" "paired-split/ws/install/$lib"
+done
+for lib in rcl/lib/librcl.so rclcpp/lib/librclcpp.so;do
+  cmp "paired-coupled/ws/install/$lib" "paired-split/ws/install/$lib"
+done
+cmp paired-{coupled,split}/ws/payload/sample.cpp
+echo "$HOOK_SHA256  $HOOK" | sha256sum -c
+sha256sum paired-*/ws/install/v3_payload/bin/* paired-*/ws/install/{rcl,rclcpp,agnocastlib}/lib/*.so \
+  paired-split/ws/install/{callback_isolated_executor,rmw_agnocast,agnocast_transport}/lib/*.so \
+  "$here"/payload/{inside,run.py,report.py} "$HOOK" >"$out/inputs.sha256"
+python3 "$here/payload/report.py" --plan >"$out/plan"
+test "$(wc -l <"$out/plan")" = 36
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done >"$out/memory" &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+launch(){
+  local run=$1 arm=$2 prefix=split phase=$mode dest=$out/$1-$2
+  if [[ $run == audit ]];then phase=audit;fi
+  if [[ $arm == coupled ]];then prefix=coupled;fi
+  check_host
+  mkdir "$dest"
+  echo "$(date -Is) $run $arm"
+  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$base/paired-$prefix/ws/install:/ws/install:ro" -v "$here/payload:/probe:ro" \
+    -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dest:/logs" -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 \
+    -e AGNOCAST_HOOK=/libagnocast_heaphook.so -e HOOK_SHA256 -e EXPECTED_DRIVER_ID="$DRIVER_ID" \
+    -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" /probe/inside "$arm" "$phase" >"$dest/output" 2>&1
+  for i in {1..15};do grep -qx 0 /sys/module/agnocast/refcnt && break; sleep 1;done
+  check_host
+  touch "$dest/passed"
+}
+if [[ $mode == benchmark ]];then
+  (cd "$base"; cmp "$out/inputs.sha256" "${SMOKE:?pass absolute path to matching smoke run}/inputs.sha256"
+   cmp "$out/image" "$SMOKE/image"; grep -qx passed "$SMOKE/status")
+  while read -r run arm;do launch "$run" "$arm";done <"$out/plan"
+  python3 "$here/payload/report.py" "$out" >"$out/results.csv"
+else
+  for arm in coupled native;do launch audit "$arm";done
+  if [[ $mode == smoke ]]; then
+    for arm in coupled native rmw view cyclone zenoh;do launch smoke "$arm";done
+  fi
+fi
+sha256sum --quiet -c "$out/inputs.sha256"
+echo passed >"$out/status"

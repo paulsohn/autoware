@@ -1,0 +1,54 @@
+"""Check the full matrix and summarize paired launch percentiles in microseconds."""
+import csv
+import math
+from pathlib import Path
+from statistics import median
+import sys
+
+# Even-numbered Williams design. Each arm occupies each position once.
+arms = ("coupled", "native", "rmw", "cyclone", "zenoh", "view")
+cases = ("scalar-8", "imu-0", "path-512", "image-4194304")
+
+
+def schedule():
+    for i in range(len(arms)):
+        for j in (0, 1, 5, 2, 4, 3):
+            yield i + 1, arms[(i+j) % len(arms)]
+
+
+def report(root):
+    writer = csv.writer(sys.stdout)
+    writer.writerow(["case", "stack", "metric", "quantile", "us", "paired_vs_coupled", "paired_vs_native"])
+    for case in cases:
+        for rate in (10, 50):
+            name = f"{case}-{rate}"
+            values = {}
+            for run, arm in schedule():
+                if arm == "view" and not case.startswith("image"):
+                    continue
+                folder = root/f"{run}-{arm}"
+                if not (folder/"passed").is_file():
+                    raise ValueError(folder)
+                with (folder/"data"/(name+".csv")).open() as f:
+                    rows = list(csv.DictReader(f))
+                if [int(r["frame"]) for r in rows] != list(range(60)):
+                    raise ValueError(name)
+                for metric in ("prep_ns", "delivery_ns", "total_ns"):
+                    samples = sorted(int(r[metric])/1000 for r in rows[10:])
+                    if samples[0] <= 0:
+                        raise ValueError(name)
+                    for q, result in (("median", median(samples)), ("p95", samples[math.ceil(.95*len(samples))-1])):
+                        values.setdefault((arm, metric, q), []).append(result)
+            for (arm, metric, q), data in values.items():
+                ratios = [median(x/y for x, y in zip(data, values[ref, metric, q]))
+                          for ref in ("coupled", "native")]
+                writer.writerow([name, arm, metric[:-3], q, round(median(data), 3),
+                                 *(round(x, 4) for x in ratios)])
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--plan":
+        for run, arm in schedule():
+            print(run, arm)
+    else:
+        report(Path(sys.argv[1]))
