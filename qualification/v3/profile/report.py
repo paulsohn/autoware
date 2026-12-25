@@ -7,6 +7,9 @@ import sys
 
 root = Path(sys.argv[1])
 assert (root/'status').read_text().strip() == 'passed'
+# The original harness targeted the second hop in a single-hop run.
+wrong_topic = '989be33736122d8977e55a3d385a294e5709f7e569b338fdbecf2dd461dde51d'
+unselected = wrong_topic in (root/'inputs').read_text().split()
 arms = ['native', 'base', 'direct', 'early', 'cached-layout', 'packed']
 metrics = ['prepare', 'publish', 'admission', 'dispatch', 'delivery', 'total']
 values = {}
@@ -34,5 +37,6 @@ for (name,arm,metric,q), xs in sorted(values.items()):
     native = values.get((name.replace('imageView','image'),'native',metric,q))
     def ratio(other):
         return round(median(a/b for a,b in zip(xs, other)),4) if other else ''
-    w.writerow([name,arm,metric,q,round(median(xs),3),ratio(control),ratio(native),
+    label = "unselected-control" if unselected and arm == "direct" else arm
+    w.writerow([name,label,metric,q,round(median(xs),3),ratio(control),ratio(native),
                 sum(a < b for a,b in zip(xs,control)), *(round(x,3) for x in xs)])

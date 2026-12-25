@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+base=$PWD
+cd trial
+source ./env
+cd "$base"
+set -u
+exec 9>campaign.lock
+flock -n 9
+mode=${1:?smoke or measure}
+out=$PWD/mixed-$mode-$(date +%Y%m%d-%H%M%S)
+mkdir "$out"
+echo "$out"
+image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
+echo "$image" >"$out/image"
+check(){
+  grep -qx EC5AE9753A89A370697274E /sys/module/agnocast/srcversion
+  grep -qx 0 /sys/module/agnocast/refcnt
+  awk '/MemAvailable/{exit ($2<7000000)}' /proc/meminfo
+}
+check
+echo "$HOOK_SHA256  $HOOK" | sha256sum -c
+prefix=fanout-probe/ws/install
+for arm in packed;do
+  (cd "profile-$arm/contracts"; grep -qx passed status; sha256sum --quiet -c inputs.sha256)
+done
+cmp "$prefix/rmw_agnocast/lib/librmw_agnocast.so" trial/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+sha256sum "$here"/{run,measure.py} "$HOOK" "$prefix"/v3_payload/bin/* \
+  "$prefix"/{agnocastlib,agnocast_transport,rcl,rclcpp,callback_isolated_executor}/lib/*.so \
+  {profile-packed,fanout-probe}/ws/install/rmw_agnocast/lib/librmw_agnocast.so >"$out/inputs"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done 9>&- >"$out/memory" &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+block(){
+ local round=$1
+ shift
+ for arm;do
+  check
+  dir=$out/$round-$arm
+  mkdir "$dir"
+  case ${arm%-*} in
+    base|direct|native) lib=$prefix;;
+    *) lib=profile-packed/ws/install;;
+  esac
+  echo "$(date -Is) $round $arm"
+  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$base/$prefix:/ws/install:ro" -v "$base/$lib/rmw_agnocast:/ws/install/rmw_agnocast:ro" \
+    -v "$here:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs" \
+    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" -ec 'source /opt/ros/lyrical/setup.bash
+      source install/local_setup.bash
+      export CYCLONEDDS_URI="<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"lo\"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><Peers><Peer Address=\"127.0.0.1\"/></Peers></Discovery></Domain></CycloneDDS>"
+      sha256sum install/rmw_agnocast/lib/librmw_agnocast.so > /logs/library
+      python3 /probe/measure.py "$1" "$2"' bash "$arm" "$mode" >"$dir/output" 2>&1
+  test "$(cut -d' ' -f1 "$dir/library")" = "$(sha256sum "$lib/rmw_agnocast/lib/librmw_agnocast.so"|cut -d' ' -f1)"
+  for i in {1..15};do grep -qx 0 /sys/module/agnocast/refcnt && break; sleep 1;done
+  check
+  touch "$dir/passed"
+  for bag in local network; do
+    if [[ -d $dir/$bag ]];then
+      find "$dir/$bag" -maxdepth 1 -name '*.mcap' -type f -delete
+    fi
+  done
+ done
+}
+case $mode in
+ smoke) block 0 base-cyclone base-dual packed-dual packed-cyclone base-zenoh packed-zenoh;;
+ measure)
+  grep -qx passed "$SMOKE/status"
+  cmp "$SMOKE/inputs" "$out/inputs"
+  cmp "$SMOKE/image" "$out/image"
+  block 1 base-dual packed-dual base-cyclone packed-cyclone base-zenoh packed-zenoh
+  block 2 packed-zenoh base-zenoh packed-cyclone base-cyclone packed-dual base-dual
+  block 3 base-zenoh packed-zenoh base-dual packed-dual base-cyclone packed-cyclone
+  block 4 packed-cyclone base-cyclone packed-dual base-dual packed-zenoh base-zenoh;;
+ *) exit 2;;
+esac
+sha256sum --quiet -c "$out/inputs"
+echo passed >"$out/status"

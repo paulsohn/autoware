@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Use the source probe from the previous profile. Leave its workspace unchanged.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+mkdir direct-probe
+cd direct-probe
+cp ../profile-probe/{env,compile,build} .
+cp -a --reflink=auto ../profile-probe/ws .
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text().replace('#include <sched.h>','#include <sched.h>\n#include <dlfcn.h>')
+s=s.replace('    require(count==frames);','''    require(count==frames);
+#ifndef NATIVE
+    // Inspect the live RMW reader after spin, outside all measured intervals.
+    auto * lib=dlopen("librmw_agnocast.so", RTLD_LAZY | RTLD_NOLOAD);
+    require(lib);
+    auto direct=reinterpret_cast<bool (*)(void *)>(dlsym(lib,"_ZN12rmw_agnocast16is_direct_readerEPv"));
+    require(direct);
+    auto * rmw_sub=rcl_subscription_get_rmw_handle(sub->get_subscription_handle().get());
+    require(rmw_sub);
+    const bool active=direct(rmw_sub->data);
+    std::cerr<<"verified direct="<<active<<" topic="<<rmw_sub->topic_name<<std::endl;
+    require(active==(std::getenv("AGNOCAST_RMW_POLL_TOPIC")!=nullptr));
+    dlclose(lib);
+#endif''')
+assert 'verified direct=' in s
+p.write_text(s)
+PY
+bash build >compile.log 2>&1
+mkdir scripts
+cp "$here/measure.py" scripts/
+sed -i 's/("native","base","packed","cached-layout")/("native","packed","cached-layout")/' scripts/measure.py
+sed -e 's|$here/../../../build|$here/../..|' -e 's/profile-probe/direct-probe/g' \
+  -e 's/focus-/direct-/g' -e 's/profile-\*\/ws/direct-probe\/ws/' \
+  -e 's/sleep 5;done >/sleep 5;done 9>\&- >/' \
+  -e 's/block 0 .*/block 0 base direct;;/' \
+  -e 's/block 1 .*/block 1 base direct/' -e 's/block 2 .*/block 2 direct base/' \
+  -e 's/block 3 .*/block 3 direct base/' -e 's/block 4 .*/block 4 base direct;;/' "$here/run" >scripts/run
+bash scripts/run smoke |tee smoke.log
+SMOKE=$(head -1 smoke.log) bash scripts/run measure |tee measure.log

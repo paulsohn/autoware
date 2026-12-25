@@ -19,7 +19,7 @@ else:
     sp.run(["install/rmw_agnocast/lib/rmw_agnocast/check_runtime", "--require-deferred-history"],
            env=env, check=True)
 if arm == "direct":
-    env["AGNOCAST_RMW_POLL_TOPIC"] = "/payload_1"
+    env["AGNOCAST_RMW_POLL_TOPIC"] = "/payload_0"
 frames = 12 if mode == "smoke" else 60
 if frames == 12:
     env["SHORT"] = "1"

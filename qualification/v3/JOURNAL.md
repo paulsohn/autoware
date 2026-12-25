@@ -501,8 +501,9 @@ release produced build/focus-measure-20261226-004142. All 120 timed
 launches verified 7,200 frames. Minimum sampled available RAM was
 13.33 GiB with swap off. The source patches reproduced each tested tree.
 
-* Direct admission improved IMU median in 4/4 rounds, paired ratio 0.935,
-  and p95 in 3/4. Path p95 regressed in 3/4. Keep independent admission.
+* Correction: the original direct arm selected /payload_1, while this
+  probe publishes on /payload_0. Treat it as a repeat of base. The prior
+  inference about direct admission is withdrawn.
   Early readiness improved IMU by 5%/9% but had mixed results elsewhere.
 * With 512 poses, removing 80-character frame IDs cut the median from
   call to writer stamp from 40.56 to 13.20 us. The change held in 4/4.
@@ -558,3 +559,58 @@ not account for the whole Path overhead.
 Keep the shared view opt-in. Qualify packed separately with ordinary
 and shared consumers of the same publication before adoption. Avoid
 weakening nested ownership for the sake of a synthetic long-label case.
+
+## 2026-12-26 — Simultaneous private and shared Image subscriptions
+
+On bbb6a5b, reuse the profile binaries and the same extended 3.0.0
+driver (EC5AE9753A89A370697274E). Follow the [fanout procedure](fanout/README.md).
+The first harness setup looked for /payload_1. Graph inspection showed
+that the single-hop publisher uses /payload_0. This exposed a separate
+error in the earlier direct selector comparison, corrected above.
+
+Discard mixed-measure-20261226-010548 from timing comparisons. In the
+fourth base Cyclone launch both callbacks verified 60 frames and the
+gateway exported 60 with zero overwrites. The local and network MCAP
+metadata showed 59 and 58. Both rosbag2_cpp logs explicitly reported
+cache drops of exactly one and two messages, respectively. This places
+the observed losses inside the recording pipeline. It does not identify
+the cause of the storage delay. Set each recorder cache to 268435456
+bytes and repeat the entire matrix. Retain the same per-byte and frame
+sequence checks and the default MCAP storage.
+
+Mixed-smoke-20261226-011057 and mixed-measure-20261226-011122 passed.
+See [paired results](fanout/results.csv). The 24 timed launches verified
+2,880 local callbacks and 1,920 recorded Images in 32 bags. All 16
+exports reported 60 messages, 251661120 bytes at both ends and zero
+overwrites. Minimum sampled host MemAvailable was 13.57 GiB, swap off.
+
+Packed/base paired delivery ratios (median and p95) for the shared view
+were 0.837 and 0.837 with two readers, 0.685 and 0.648 with simultaneous
+local and Cyclone recording, and 0.853 and 0.807 with local and Zenoh
+recording. All 12 pairs improved on both statistics. Publish to source
+timestamp fell to 28–30% of base at the median. Admission medians were
+nearly unchanged without recording and with Zenoh. The ordinary reader
+ratios were 0.922/0.907, 0.800/0.778 and 0.986/0.942 respectively.
+The Zenoh ordinary median improved in only two pairs. Keep the earlier
+mixed private-only results in view. This supports packed for the shared
+view workload without establishing a universal speedup or sustained
+recording capacity. All network endpoints were local.
+
+## 2026-12-26 — Direct acquisition with verified topic selection
+
+Follow the [corrected probe procedure](profile/README.md). Reproducing
+the archived report now labels the affected rows unselected-control.
+Direct-smoke-20261226-011549 and direct-measure-20261226-011601 passed
+with standalone CIE. The probe checked reader state after spin in all
+40 timed launches (20 worker and 20 direct, 2,400 frames). Minimum
+sampled available memory was 13.72 GiB. See [results](profile/direct.csv).
+
+Paired direct/base delivery ratios (median and p95) were 0.944/0.874
+for IMU, 1.003/0.913 for Path with long labels, 1.023/1.020 with empty
+labels, 1.114/1.085 for shared-view Image at 10 Hz and 1.054/0.973
+at 50 Hz. Direct shortened median dispatch in all four empty Path pairs
+but increased median admission time in three. For 10 Hz Image, admission
+was slower in all four pairs and dispatch in three. Keep independent
+worker admission. Removing it has no general benefit here and would
+change behavior during an occupied executor. These short idle-reader
+comparisons do not qualify busy executors or event callbacks.

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir fanout-probe
+cd fanout-probe
+cp ../profile-probe/{env,compile,build} .
+cp -a --reflink=auto ../profile-probe/ws .
+sed -i 's/--paths payload/--paths payload --cmake-target ros_image/' compile
+cat >>compile <<'END'
+install -m755 build/v3_payload/ros_image install/v3_payload/bin/ros_image
+END
+python3 - <<'PY'
+from pathlib import Path
+p=Path('ws/payload/sample.cpp')
+s=p.read_text().replace('auto name="bench_"+std::to_string(stage);','''std::string name = stage ? (std::getenv("PAYLOAD_VIEW") ? "view" : "cpu") : "writer";''')
+s=s.replace('Clock::now()+12s','Clock::now()+35s')
+a=s.index('  if(pub) wait([&]{return pub->get_subscription_count')
+b=s.index('  if(!stage)',a)
+s=s[:a]+'''  if(pub) wait([&]{
+    return pub->get_subscription_count()==std::stoul(std::getenv("EXPECTED_READERS"))
+      && std::filesystem::exists("go");
+  });
+'''+s[b:]
+s=s.replace('std::ofstream("ready"+std::to_string(stage)).close();','std::ofstream("ready_"+name).close();')
+s=s.replace('    verify(*previous,frames-1,size);','''    std::ofstream("received_"+name).close();
+    wait([]{return std::filesystem::exists("writer_exited");});
+    verify(*previous,frames-1,size);''')
+s=s.replace('  if(stage<hops) wait([&]{return std::filesystem::exists("released"+std::to_string(stage+1));});','''  if(stage<hops) wait([]{return std::filesystem::exists("done");});''')
+p.write_text(s)
+PY
+bash build >compile.log 2>&1

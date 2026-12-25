@@ -29,7 +29,7 @@ qualification/image/focus/wake/early.patch in that experiment.
 
 * Native is the split client with bundled CIE.
 * Base uses the qualified RMW with standalone CIE.
-* Direct uses the same binary with AGNOCAST_RMW_POLL_TOPIC=/payload_1.
+* Direct uses the same binary with AGNOCAST_RMW_POLL_TOPIC=/payload_0.
   This diagnostic skips independent worker admission for that subscription.
 * Early checks readiness before draining a competing waiter's signal.
 * Cached-layout resolves Buffer field locations once, keeping CDR metadata.
@@ -62,3 +62,20 @@ round. Do not add independently calculated percentiles. The Image view is
 compared with native Image at the same frequency. PathEmpty preserves the
 512 poses and leaves all per-pose frame IDs empty. Path uses 80 characters
 per pose. Both use a separate publisher and subscriber.
+
+## Direct selector correction
+
+The archived results.csv from f1c80a6 used /payload_1 for direct while
+the actual single hop uses /payload_0. Those rows are now labeled
+unselected-control. Their timings do not measure direct acquisition.
+The other arms did not use that environment variable. The measurement
+script now uses /payload_0.
+
+Run `bash qualification/v3/profile/direct` from the checkout root to
+repeat only the relevant pairs. This creates an isolated probe from
+profile-probe, validates the actual reader state after spin using the
+C++ symbol in this exact RMW build and compares both modes on identical
+workloads. A missing symbol or unexpected state fails the run. This is
+a diagnostic check for this build, not a public API. Summarize the
+directory printed by the measurement step using
+`python3 qualification/v3/fanout/report.py direct "$RESULT"`.
