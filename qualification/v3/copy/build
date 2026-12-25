@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+for arm in trial profile-packed;do
+  mkdir "copy-$arm"
+  (
+    cd "copy-$arm"
+    cp ../trial/{build,compile,env} .
+    cp -a --reflink=auto "../$arm/ws" .
+    (cd ws; python3 "$here/mark.py")
+    sed -i 's/--paths src\/agnocast_transport src\/rmw_agnocast/--paths src\/rmw_agnocast/' compile
+    bash build >compile.log 2>&1
+  )
+done
+mkdir copy-probe
+cd copy-probe
+cp ../profile-probe/{compile,build,env} .
+cp -a --reflink=auto ../profile-probe/ws .
+sed -i 's/? 0 : 80;/? 0 : (std::getenv("SHORT_LABELS") ? 9 : 80);/' ws/payload/sample.cpp
+bash build >compile.log 2>&1

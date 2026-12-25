@@ -522,3 +522,39 @@ Keep the qualified code. Repeat private Image with allocation and copy
 markers before selecting packed. Measure the Path vector and string copy
 independently. Do not enable direct reads by default. No soak or full
 benchmark was run.
+
+## 2026-12-26 — Private Image copying and nested Path assignment
+
+See [method](copy/README.md) and [per-round observations](copy/results.csv).
+Use f1c80a6 with the extended 3.0.0 module. An early launch overlapped
+probe installation. The two Path binary hashes changed, so the run was
+stopped and discarded. The fresh materialize-smoke-20261226-005721 and
+materialize-measure-20261226-005732 used the same completed inputs.
+All 32 timed launches verified 1,920 frames. Minimum sampled available
+memory was 13.70 GiB, swap off. The qualified implementation is unchanged.
+
+The uninstrumented 4 MiB 10 Hz private Image comparison reversed the
+previous p95 direction. Packed won 5/6 this time and 0/4 previously.
+It reduced publisher time in all six pairs, from a typical 17.22 us
+to 5.05 us. Keep the two campaigns separate. A repeatable private
+delivery regression or win has not been established.
+
+Separate traces explicitly reserved space before vector assignment.
+Across 200 measured frames per codec, reserve took 0.67 us at the
+pooled median in both. Assignment took 186.09 us for base and 169.76 us
+for packed. Select the ten highest delivery times per codec across the
+four rounds. Their median assignment times were 422.49 and 392.88 us,
+and thread CPU over reservation and assignment took 425.80 and 396.01 us.
+No minor faults or involuntary switches were observed within those
+twenty marked intervals. The copy dominates these tails. The experiment
+does not distinguish CPU frequency, cache state and bandwidth.
+
+Path assignment across 512 poses took 15.27 us for 80-byte frame IDs,
+4.64 us for nine bytes and 3.17 us for empty IDs (median of four
+launch medians). The vector resize medians were 3.04, 5.88 and 6.71 us
+respectively. Long labels increase element assignment cost. They do
+not account for the whole Path overhead.
+
+Keep the shared view opt-in. Qualify packed separately with ordinary
+and shared consumers of the same publication before adoption. Avoid
+weakening nested ownership for the sake of a synthetic long-label case.
