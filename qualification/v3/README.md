@@ -58,3 +58,8 @@ loan or while holding it. Count unique data pointers and sample RssShmem.
 These are growth indicators. Allocator reuse alone cannot prove that a
 destructor ran. The churn probe separately keeps a publisher alive and
 creates then destroys one reader at a time through 16,000 registrations.
+
+Use `python3 "$HERE/report.py" upstream-tests native-smoke subscriber-churn`
+to check the completion markers and summarize the results. Stock 3.0.0
+fails the churn check. Treat that failure as control evidence only after
+checking the registration number and error recorded in [the journal](JOURNAL.md).

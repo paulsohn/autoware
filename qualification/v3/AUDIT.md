@@ -20,8 +20,8 @@ memfd proposal. Comparing only upstream release tags misses that change.
 
 ## Split boundary
 
-1. Keep the shared ABI header from agnocast_ioctl_wrapper. Its CMake
-   currently requires rclcpp. Isolate the header dependency so the transport
+1. Keep the shared ABI header from agnocast_ioctl_wrapper. The original CMake
+   requires rclcpp. Drop the unused link and package dependency so the transport
    can build without that client library. Avoid maintaining a second ABI.
 2. Move process registration, domain capture, the pool mapping lock,
    unlink worker, borrow counter and reference operations into the shared
@@ -41,3 +41,19 @@ memfd proposal. Comparing only upstream release tags misses that change.
    Compare native coupled and split on the same runtime before timing
    the RMW. Keep the packed Buffer experiment isolated. Run endurance
    on the frozen stack after functional and timing qualification.
+
+## First decisions after the component trials
+
+Carry forward the slot fix, descriptor close and wrapper cleanup into
+the extraction trials. Preserve a stock-compatible split control.
+The immediate history operation is sufficient for returned samples.
+The RMW also needs an owner that survives outstanding loans. Keep that
+protocol separate until a reader can return its last loan and the owner
+can finalize the sample exactly once. Do not retain a borrowed lambda,
+block indefinitely in a publisher destructor or use a timer to guess
+when a remote reader is finished. See the [control results](JOURNAL.md).
+
+The [opt-in trial](JOURNAL.md#opt-in-retirement) demonstrated the
+last-release protocol for explicit callers. Ordinary native teardown
+must keep its final-sample behavior. Use the opt-in path for the RMW
+worker trial. Keep the original native build as a separate control.

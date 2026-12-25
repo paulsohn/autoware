@@ -83,3 +83,138 @@ runner polls for up to 15 seconds and reports the actual wait.
 This covers agnocastlib and the listed probes. The separate e2e launch
 matrix, transport extraction, RMW tests and performance qualification
 remain open.
+
+## 3.0.0 component trials
+
+The controls use isolated copies of the native workspace and the same
+guest kernel, stock 3.0.0 heap hook, domain and toolchain. Do not use
+the package version alone to distinguish the locally built modules.
+To reproduce a kernel variant, check out the indicated Agnocast revision
+in its own worktree. Dereference the ABI header symlink when staging
+the module outside the checkout.
+
+```bash
+cp -aL "$AWF/agnocast_kmod" module
+make -j1 -C /lib/modules/7.0.0-44-generic/build M="$PWD/module" modules
+modinfo -F srcversion module/agnocast.ko
+sha256sum module/agnocast.ko
+```
+
+Put the resulting agnocast.ko alongside the matching guest modules,
+set DRIVER_ID to the measured value and run the [guest controls](README.md).
+Use a fresh output directory for every boot. The host module stays untouched.
+Run `python3 "$HERE/report.py" output-directory` to summarize the VM result.
+The churn baseline must exit nonzero. Confirm both the last registration
+and ENOSPC in the console.
+
+### Subscriber slots
+
+AWF fork 4891a8eb, driver 518AEB63D02273840A9BFCC. Reused the unmodified
+library (same SHA256 as the control) and rebuilt the changed publisher
+counts target with colcon. The module separates a live reader's bitmap
+index from its external ID and looks up that ID on release. Keep the
+3.0.0 receive loop and its per-publisher delivery order. The earlier
+patch predated that loop.
+
+The churn guest reached 16,000 registrations. The suite completed
+751 cases with five upstream skips. The new test validated each replacement
+reader's delivery while a different reader held its original payload
+through 15,936 replacements. Endpoint IDs still have a signed integer
+limit. Measure the added lookup on the release path before promotion.
+
+### Wrapper dependency
+
+AWF fork 2a5b9cf9. In an empty workspace containing only
+agnocast_ioctl_wrapper, use the native toolchain flags plus
+`-DCMAKE_DISABLE_FIND_PACKAGE_rclcpp=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_rcl=TRUE`.
+CMake reported both variables unused because there was no lookup.
+Compare the defined text symbols with `nm -D --defined-only` and direct
+library dependencies with `readelf -d`. On this linker the count fell
+from 72 to four with all 15 entry points preserved. The stock driver guest
+loaded the edited library via ctypes without loading librclcpp, read and
+freed the version 20 times and found /my_topic in domain 173 while
+no_rclcpp_talker was running. This removes the need to copy the ABI
+header or introduce another package for the transport.
+
+### Returning unreferenced publisher history
+
+AWF fork 8d30d7c6, driver 72C7BF02AFD7A3E3A35EE33. Rebuilt all 12 native
+packages and the lifetime probe. Use the guest and tests scenarios.
+The original pilot patch's ioctl ordinal conflicted with the new bridge
+routing allocation. Use 38 and keep the old unregister operation.
+Unreferenced entries are returned to the owning publisher for destruction
+in bounded batches. The kernel must deliver each result before removing
+the records. A failed output copy followed by a writable retry recovered
+all four samples. All 21 test executables passed with 753 completed cases
+and five upstream skips. Topic and service samples passed.
+
+| Publisher | Sample 32, KiB | Sample 128, KiB | Unique payload addresses |
+| --- | ---: | ---: | ---: |
+| Reused | 2944 | 2944 | 5 |
+| Recreated after release | 1344 | 1344 | 2 |
+| Recreated with loan held | 16712 | 65888 | 128 |
+
+This is a partial fix. The held case shows the same 49,176 KiB increase as
+stock. A component that only provides a deleter at publish time cannot
+assume that the deleter or its type library will outlive the publisher.
+
+### Named mapping descriptors
+
+AWF fork 6caf76d9, stock module and hook. Add just the CMake test entry
+and test_pool_mapping.cpp to the baseline first. Rebuild the
+test_integration_agnocastlib target with colcon. Run it without preload
+with `--gtest_filter=PoolMapping.*` in a guest. Repeat after applying
+the implementation change and staging the rebuilt library. The test
+process started with four descriptors. Creating the writable and
+read-only views raised the count to five then six on stock. Both checks
+failed. Closing the descriptor immediately after mmap kept both counts
+at four and the views shared data after unlink. The full agnocastlib
+suite then completed 751 cases with five upstream skips. This saves
+descriptors, not virtual mappings. The initial open can still fail.
+
+### Scope
+
+These trials use independent changes from the upstream tag. They do
+not qualify a combined runtime. Run the complete assembly after the
+transport split and before timing. Keep the named shared memory control
+separate from any work on stable pool identity, publisher exit during
+mapping or retry on resource failure.
+
+### Opt-in retirement
+
+Local Agnocast experiment 84f8f576 on top of 8d30d7c6, driver
+584B87BDEEACB783FC8D902. The first prototype (9294CA2D8991EBA74767A6C)
+excluded every removed publisher from future takes. It passed eight
+initial tests. Adding native_teardown_keeps_a_referenced_last_sample_deliverable
+caught a compatibility regression. A second native reader could take the
+last message while another reader held it on stock 3.0.0, but received
+nothing on the first prototype. The final version preserves ordinary
+removal and adds a separate opt-in retirement command, ordinal 39.
+
+Build the matching driver with make. Build the ioctl wrapper and agnocastlib target
+test_integration_agnocast_publisher_counts_agnocastlib with colcon.
+Stage the rebuilt libagnocast.so in its isolated install prefix. In the
+guest, source Lyrical and that workspace, select rmw_cyclonedds_cpp and run
+
+```bash
+export AGNOCAST_NO_DISCOVERY_AGENT=1
+export AGNOCAST_BRIDGE_MODE=off
+LD_PRELOAD=/libagnocast_heaphook.so build/agnocastlib/test_integration_agnocast_publisher_counts_agnocastlib
+```
+
+All ten cases passed. In 128 iterations, two readers held the same
+512 KiB string. After explicit retirement, an idle third reader could
+not take it. Returning the first loan and retrying destroyed nothing.
+The second reader still saw the payload. Returning the last loan and
+retrying ran exactly one finalizer per iteration. A failed first result
+copy left delivery open for a successful take and later cleanup. The
+ordinary last-sample case passed both here and separately against the
+unmodified 3.0.0 library and driver.
+
+This is a protocol experiment, not an automatic native cleanup service.
+The caller explicitly retains the publisher and deleter and invokes
+retire_and_release again. The RMW worker has not been connected yet.
+There is no evidence here for cross-process delayed returns, worker
+shutdown, type-library unload, owner crash, the entire native suite on
+this extension, or bounded memory with arbitrary native publishers.
+Keep the extension local while testing those ownership boundaries.
