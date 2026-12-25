@@ -10,7 +10,7 @@ import tempfile
 import time
 
 parser = argparse.ArgumentParser()
-parser.add_argument("stack", choices=["coupled", "native", "rmw", "view", "cyclone", "zenoh"])
+parser.add_argument("stack", choices=["base","baseview","coupled", "native", "rmw", "view", "cyclone", "zenoh"])
 parser.add_argument("output", type=Path)
 parser.add_argument("--smoke", action="store_true")
 args = parser.parse_args()
@@ -27,8 +27,8 @@ if driver != os.environ["EXPECTED_DRIVER_ID"]:
 hook = Path(os.environ["AGNOCAST_HOOK"])
 if hashlib.sha256(hook.read_bytes()).hexdigest() != os.environ["HOOK_SHA256"]:
     raise RuntimeError("unexpected hook")
-view = arm == "view"
-if view:
+view = arm in ("view","baseview")
+if view or arm == "base":
     arm = "rmw"
 native = arm in ("coupled", "native")
 middleware = {"rmw": "rmw_agnocast", "zenoh": "rmw_zenoh_cpp"}.get(arm, "rmw_cyclonedds_cpp")
@@ -47,6 +47,11 @@ if args.smoke:
     env["SHORT"] = "1"
 args.output.mkdir(parents=True)
 (args.output/"driver").write_text(driver + "\n")
+
+
+if arm == "rmw":
+    library = prefix/"rmw_agnocast/lib/librmw_agnocast.so"
+    (args.output/"library").write_text(hashlib.sha256(library.read_bytes()).hexdigest()+"\n")
 
 
 def run(kind, size, hz):
@@ -92,7 +97,7 @@ def run(kind, size, hz):
 
 
 for kind, size in [("scalar", 8), ("imu", 0), ("path", 512), ("image", 4194304)]:
-    if view and kind != "image":
+    if (view or os.getenv("COMPARE") == "1") and kind != "image":
         continue
     for rate in ([50] if args.smoke else [10, 50]):
         if os.getenv("SUBSET") == "1" and (kind == "scalar" or (rate == 50 and (view or kind != "image"))):

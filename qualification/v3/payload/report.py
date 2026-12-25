@@ -11,6 +11,10 @@ arms = ("coupled", "native", "rmw", "cyclone", "zenoh", "view")
 cases = ("scalar-8", "imu-0", "path-512", "image-4194304")
 
 
+if os.getenv("COMPARE") == "1":
+    arms = ("coupled", "native", "rmw", "base", "baseview", "view")
+    cases = ("image-4194304",)
+
 subset = os.getenv("SUBSET") == "1"
 
 
@@ -29,8 +33,11 @@ def schedule():
 
 
 def report(root):
-    writer = csv.writer(sys.stdout)
-    writer.writerow(["case", "stack", "metric", "quantile", "us", "paired_vs_coupled", "paired_vs_native"])
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    refs = ["coupled","native"]
+    if "base" in arms:
+        refs.extend(["base","baseview"])
+    writer.writerow(["case", "stack", "metric", "quantile", "us", *(f"paired_vs_{ref}" for ref in refs)])
     for case in cases:
         for rate in (10, 50):
             if subset and (case.startswith("scalar") or (rate == 50 and not case.startswith("image"))):
@@ -55,7 +62,7 @@ def report(root):
                         values.setdefault((arm, metric, q), []).append(result)
             for (arm, metric, q), data in values.items():
                 ratios = [median(x/y for x, y in zip(data, values[ref, metric, q]))
-                          for ref in ("coupled", "native")]
+                          for ref in refs]
                 writer.writerow([name, arm, metric[:-3], q, round(median(data), 3),
                                  *(round(x, 4) for x in ratios)])
 

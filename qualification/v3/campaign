@@ -3,14 +3,23 @@
 set -eo pipefail
 here=$(dirname "$(realpath "$0")")
 base=$(realpath "$here/../../build")
-mode=${1:?choose audit, smoke, subset, benchmark, rehearse or soak}
-case $mode in audit|smoke|subset|benchmark|rehearse|soak) ;; *) exit 2;; esac
-cd "$base/trial"
+mode=${1:?choose audit, smoke, compare, subset, benchmark, rehearse or soak}
+case $mode in audit|smoke|compare|subset|benchmark|rehearse|soak) ;; *) exit 2;; esac
+workspace=${WORKSPACE:-verified}
+case $workspace in trial|verified) ;; *) exit 2;; esac
+if [[ $mode == compare ]]; then test "$workspace" = verified; fi
+cd "$base/$workspace"
 source ./env
 exec 9>"$base/campaign.lock"
 flock -n 9
 set -u
 export REHEARSAL=$PWD/rehearsal-final
+if [[ $workspace == verified ]]; then
+  export REHEARSAL=$PWD/check-soak
+  for test in rmw reliability pressure gateway; do
+    (cd "check-$test"; grep -qx passed status; sha256sum --quiet -c inputs.sha256)
+  done
+fi
 if [[ $mode == rehearse ]];then
   SOAK_SECONDS=60 "$here/vm" "practice-$(date +%Y%m%d-%H%M%S)" soak
   exit
@@ -54,6 +63,16 @@ echo "$HOOK_SHA256  $HOOK" | sha256sum -c
 sha256sum paired-*/ws/install/v3_payload/bin/* paired-*/ws/install/{rcl,rclcpp,agnocastlib}/lib/*.so \
   paired-split/ws/install/{callback_isolated_executor,rmw_agnocast,agnocast_transport}/lib/*.so \
   "$here"/payload/{inside,run.py,report.py} "$HOOK" >"$out/inputs.sha256"
+if [[ $workspace == verified ]];then
+  diff -qr "$here/../../src/rmw_agnocast" verified/ws/src/rmw_agnocast
+  for lib in rcl/lib/librcl.so rclcpp/lib/librclcpp.so agnocast_transport/lib/libagnocast.so agnocastlib/lib/libagnocast_client.so;do
+    cmp "verified/ws/install/$lib" "paired-split/ws/install/$lib"
+  done
+  sha256sum verified/ws/install/rmw_agnocast/lib/{*.so,rmw_agnocast/check_runtime} >>"$out/inputs.sha256"
+fi
+sha256sum "$here/campaign" >>"$out/inputs.sha256"
+export COMPARE=0
+if [[ $mode == compare ]];then export COMPARE=1; fi
 export SUBSET=0
 blocks=36
 if [[ $mode == subset ]];then
@@ -62,13 +81,17 @@ if [[ $mode == subset ]];then
 fi
 python3 "$here/payload/report.py" --plan >"$out/plan"
 test "$(wc -l <"$out/plan")" = "$blocks"
-while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done >"$out/memory" &
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done 9>&- >"$out/memory" &
 monitor=$!
 trap 'kill "$monitor" || true' EXIT
 launch(){
   local run=$1 arm=$2 prefix=split phase=$mode dest=$out/$1-$2
   if [[ $run == audit ]];then phase=audit;fi
   if [[ $arm == coupled ]];then prefix=coupled;fi
+  local -a overlay=()
+  if [[ $workspace == verified && ( $arm == rmw || $arm == view ) ]];then
+    overlay=(-v "$base/verified/ws/install/rmw_agnocast:/ws/install/rmw_agnocast:ro")
+  fi
   check_host
   mkdir "$dest"
   echo "$(date -Is) $run $arm"
@@ -77,15 +100,20 @@ launch(){
     -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
     -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
     -v "$base/paired-$prefix/ws/install:/ws/install:ro" -v "$here/payload:/probe:ro" \
-    -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dest:/logs" -w /ws -e SUBSET -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 \
+    -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dest:/logs" -w /ws "${overlay[@]}" -e COMPARE -e SUBSET -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 \
     -e AGNOCAST_HOOK=/libagnocast_heaphook.so -e HOOK_SHA256 -e EXPECTED_DRIVER_ID="$DRIVER_ID" \
     -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
     --entrypoint bash "$image" /probe/inside "$arm" "$phase" >"$dest/output" 2>&1
+  if [[ $phase != audit && $arm =~ ^(rmw|view|base|baseview)$ ]];then
+    local expected=paired-split
+    if (( ${#overlay[@]} )); then expected=verified; fi
+    cmp <(sha256sum "$expected/ws/install/rmw_agnocast/lib/librmw_agnocast.so" | cut -d" " -f1) "$dest/data/library"
+  fi
   for i in {1..15};do grep -qx 0 /sys/module/agnocast/refcnt && break; sleep 1;done
   check_host
   touch "$dest/passed"
 }
-if [[ $mode == benchmark || $mode == subset ]];then
+if [[ $mode == compare || $mode == benchmark || $mode == subset ]];then
   (cd "$base"; cmp "$out/inputs.sha256" "${SMOKE:?pass absolute path to matching smoke run}/inputs.sha256"
    cmp "$out/image" "$SMOKE/image"; grep -qx passed "$SMOKE/status")
   while read -r run arm;do
@@ -93,13 +121,29 @@ if [[ $mode == benchmark || $mode == subset ]];then
     if [[ -d "$out/$run-$arm" ]];then
       mv "$out/$run-$arm" "$out/failed-$run-$arm-$(date +%s)"
     fi
+    # Preserve a failed Cyclone control and retry its entire block once.
+  # Run in a separate shell with errexit intact so a failed docker run
+  # cannot reach the passed marker.
+  if [[ $arm == cyclone && $mode == benchmark ]]; then
+    set +e
+    (set -e; launch "$run" "$arm")
+    result=$?
+    set -e
+    if (( result != 0 )); then
+      grep -q 'cyclone image-4194304-50 failed' "$out/$run-$arm/output" || exit "$result"
+      mv "$out/$run-$arm" "$out/failed-$run-$arm-$(date +%s)"
+      launch "$run" "$arm"
+    fi
+  else
     launch "$run" "$arm"
+  fi
   done <"$out/plan"
   python3 "$here/payload/report.py" "$out" >"$out/results.csv"
 else
   for arm in coupled native;do launch audit "$arm";done
   if [[ $mode == smoke ]]; then
     for arm in coupled native rmw view cyclone zenoh;do launch smoke "$arm";done
+    if [[ $workspace == verified ]];then launch smoke base;launch smoke baseview; fi
   fi
 fi
 sha256sum --quiet -c "$out/inputs.sha256"

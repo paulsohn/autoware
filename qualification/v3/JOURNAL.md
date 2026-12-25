@@ -614,3 +614,63 @@ was slower in all four pairs and dispatch in three. Keep independent
 worker admission. Removing it has no general benefit here and would
 change behavior during an occupied executor. These short idle-reader
 comparisons do not qualify busy executors or event callbacks.
+
+## 2026-12-26 — Integrate packed metadata and compare to both native clients
+
+Applied profile/packed.patch to 5d9b7e8 and compared the package recursively
+with build/profile-packed/ws/src/rmw_agnocast. Follow the [verified workspace
+procedure](README.md#packed-metadata-qualification). The sequential Release
+rebuild in build/verified produced the same librmw_agnocast.so as the
+[mixed-reader test](fanout/README.md), SHA-256
+8d26c6ed998b491c59cac3f146f8db148e9fd73053e94d15728035f206c66328.
+Reuse that recording evidence. The distinct trial control starts with
+1e90ca01422c. Neither the extended module nor the hook changed.
+
+All five check directories passed in build/verified. The 43 RMW contracts
+included cross-process strings and primitive fields. The owner, reader
+and missing-pool tests passed, as did three pressure pairs with 1536 MiB
+reserved. The four gateway contracts, lifecycle and discovery checks and
+recording cycle passed. The rehearsal delivered 1201/1201 with 572 churn
+operations, 148 recorded and two peer crashes. This was a one-minute check.
+
+Smoke-20261226-012817 and compare-20261226-012835 verified hashes and
+payloads. The [Image comparison](compare-20261226.csv) has 72 timed
+launches, 4320 frames and six balanced rounds. Packed/control ratios
+for shared-view median and p95 were 0.729/0.809 at 10 Hz and 0.704/0.802
+at 50 Hz. Both improved in every pair. For ordinary readers the ratios
+were 0.939/0.935 and 0.919/0.929. Ordinary p95 at 50 Hz improved in only
+three pairs. No repeatable regression was apparent. Proceed to the full
+matrix on this build. Shared-view delivery still exceeded the coupled
+native reference by 42%/57% at 10 Hz and 23%/34% at 50 Hz. Including
+preparation reduced those ratios to 1.082/1.055 and 1.015/1.059.
+
+### Six-round single-hop matrix
+
+The first run benchmark-20261226-013332 stopped in round one at
+Cyclone Image 50 Hz. The probe threw its combined payload, order or
+readiness exception, as in the earlier subset. This arm uses no
+Agnocast preload. The probe does not identify which check failed.
+Keep the cause open. Exclude the interrupted run in full. Add a single
+whole-block retry for that failure, preserving the failed logs. Leave
+QoS depth four, frame rate and byte checks unchanged. Repeat smoke
+(smoke-20261226-013638) and start a new matrix because the campaign
+script is part of the hash manifest.
+
+Benchmark-20261226-013656 completed all 36 blocks on the first attempt
+in that run. All 252 launches verified 60 frames each (15120 total).
+Twelve view launches matched 59/60 payload addresses each including
+all frames after the first. Minimum sampled host MemAvailable was
+13.40 GiB. Swap stayed disabled. No driver switch was needed.
+
+See [matrix](benchmark-20261226.csv), [launches](benchmark-launches-20261226.csv)
+and [focused launches](compare-launches-20261226.csv). Relative to the
+coupled client, shared-view delivery was 1.677/1.449 at 10 Hz and
+1.204/1.265 at 50 Hz (median/p95). With preparation included the same
+pairs were 1.127/1.197 and 1.060/1.113. Private Image delivery still
+includes a full copy. Path delivery was 2.139/2.409 and 2.790/2.429,
+and even total time exceeded 1.4 in all four comparisons. The split
+native client also missed its 1.05 target on some cases, notably
+10 Hz Path p95 at 1.171. Keep the packed optimization for its matched
+shared-view gains. The 1.20 delivery milestone remains open. Treat the
+single-hop results separately from Universe, gateway and long-duration
+tests. Neither a full Universe replay nor the eight-hour soak ran here.

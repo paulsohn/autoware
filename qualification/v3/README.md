@@ -270,3 +270,71 @@ Keep the host awake. To stop gracefully create logs/STOP in that directory.
 qualification/v3/campaign rehearse
 qualification/v3/campaign soak
 ```
+
+### Packed metadata qualification
+
+Keep the pre-change trial and paired prefixes above as controls. The
+default campaign now uses build/verified for the patched RMW. Set
+WORKSPACE=trial only for reproducing the earlier configuration. The
+two builds use different private Buffer routes. Each launch uses one
+build for both endpoints.
+
+From the repository root, create a separate workspace. The build helper
+mounts the selected workspace at /ws. The compile script from the
+profile experiment rebuilds only rmw_agnocast with tests enabled.
+The trial workspace supplies all remaining packages.
+
+```bash
+q=$PWD/qualification/v3
+mkdir build/verified
+cd build/verified
+cp ../profile-packed/{env,compile,build} .
+cp -a --reflink=auto ../trial/ws .
+cp -a ../../src/rmw_agnocast/. ws/src/rmw_agnocast/
+diff -qr ../../src/rmw_agnocast ws/src/rmw_agnocast
+bash build
+source ./env
+"$q/vm" check-rmw rmw
+"$q/vm" check-reliability reliability
+"$q/vm" check-pressure pressure
+"$q/vm" check-gateway gateway
+SOAK_SECONDS=60 "$q/vm" check-soak soak
+cd ../..
+"$q/campaign" smoke
+```
+
+Use the absolute smoke directory printed by the last command. The
+campaign checks each guest manifest before launching the host probes.
+The verified one-minute rehearsal is check-soak. It also pins the
+inputs for a later eight-hour soak.
+
+```bash
+export SMOKE=/absolute/path/to/verified/smoke
+"$q/campaign" compare
+"$q/campaign" benchmark
+```
+
+Compare runs six balanced rounds of 4 MiB Image at both frequencies.
+Coupled and native use the original and split clients. The base and
+baseview controls use the trial RMW. The rmw and view arms mount the
+verified package over the same split prefix. The two view arms request
+shared bytes explicitly. Check paired_vs_base for ordinary delivery
+and paired_vs_baseview for the view. The benchmark command restores
+the six-arm matrix above, with the verified RMW for rmw and view.
+Each RMW arm checks the library digest inside the container.
+
+For a completed directory in RESULT, reconstruct the statistics with
+the corresponding command. The last command works with either directory.
+
+```bash
+COMPARE=1 python3 qualification/v3/payload/report.py "$RESULT"
+python3 qualification/v3/payload/report.py "$RESULT"
+python3 qualification/v3/payload/launches.py "$RESULT"
+```
+
+The launch report includes child user and system CPU seconds over all
+60 frames and process startup and shutdown. The Zenoh router runs
+separately. Interpret CPU comparisons as application costs only.
+For the full benchmark, a Cyclone 50 Hz Image failure is retained in a
+failed-* directory and the complete block is repeated once. Count and
+disclose failed attempts separately. Any repeat failure stops the run.
