@@ -1,0 +1,321 @@
+--- a/src/agnocast_transport/include/agnocast/ipc_publisher.hpp
++++ b/src/agnocast_transport/include/agnocast/ipc_publisher.hpp
+@@ -55,9 +55,40 @@
+     message.reset();
+   }
+
++  /// A single released allocation. Only the issuing publisher may populate it.
++  /// The owner must drain the slot before moving or destroying the publisher.
++  class Spare
++  {
++    friend class IpcPublisher;
++    IpcPublisher & owner_;
++    std::atomic<void *> storage_{nullptr};
++
++  public:
++    explicit Spare(IpcPublisher & owner) : owner_(owner) {}
++    void * extract() noexcept { return storage_.exchange(nullptr); }
++
++    /// Reissue a released allocation with a new control block. Failure leaves
++    /// destruction to the caller-provided finalizer.
++    template<typename Deleter>
++    ipc_shared_ptr<void> take(Deleter && destroy)
++    {
++      void * p = extract();
++      if (!p) return {};
++      increment_borrowed_publisher_num();
++      try {
++        return ipc_shared_ptr<void>(p, owner_.topic_name_, owner_.id_);
++      } catch (...) {
++        decrement_borrowed_publisher_num();
++        destroy(p);
++        throw;
++      }
++    }
++  };
++
+   /// Transfer the loan and reclaim any older payloads released by the kernel.
+-  template <typename Deleter>
+-  void publish(ipc_shared_ptr<void> && message, Deleter && deleter)
++  template <typename Deleter, typename Reserve = std::nullptr_t>
++  void publish(ipc_shared_ptr<void> && message, Deleter && deleter,
++               Spare * spare = nullptr, Reserve reserve = nullptr)
+   {
+     if (!message || !message.matches_topic(topic_name_)) {
+       RCUTILS_LOG_ERROR_NAMED(ipc_logger, "Invalid message to publish.");
+@@ -81,6 +112,15 @@
+
+     for (uint32_t i = 0; i < publish_msg_args.ret_released_num; i++) {
+       void * release_ptr = reinterpret_cast<void *>(publish_msg_args.ret_released_addrs[i]);
++      // RMW sends from one publisher are serialized. Only the borrower can
++      // concurrently clear the slot. Claim the byte budget before exposure.
++      if constexpr (!std::is_same_v<Reserve, std::nullptr_t>) {
++      if (spare && &spare->owner_ == this && !spare->storage_.load() &&
++          reserve(release_ptr)) {
++        spare->storage_.store(release_ptr);
++        continue;
++      }
++      }
+       deleter(release_ptr);
+     }
+
+--- a/src/rmw_agnocast/src/endpoints.hpp
++++ b/src/rmw_agnocast/src/endpoints.hpp
+@@ -108,6 +108,7 @@
+ };
+
+ struct RetiredWriter;
++struct DynamicShape;
+
+ struct Writer : Endpoint
+ {
+@@ -128,6 +129,8 @@
+   std::mutex loan_mutex;
+   // Only fixed layouts can live in the pool while application code runs on arbitrary threads.
+   bool fixed_loan{};
++  std::shared_ptr<const DynamicShape> reuse_dynamic;
++  agnocast::IpcPublisher::Spare released{publisher};
+   std::map<void *, agnocast::ipc_shared_ptr<void>> borrowed;
+
+   // Bound speculative pool reservations across outstanding application loans.
+@@ -149,6 +152,12 @@
+ public:
+   /// Allocate and initialize a native loan suitable for the writer's message representation.
+   agnocast::ipc_shared_ptr<void> borrow();
++  using Meter = size_t (*)();
++  Meter volume{};
++  void account(void * p, size_t charge) const;
++  size_t charge(const void * p) const;
++  /// Only full typed overwrites may reuse an initialized object.
++  agnocast::ipc_shared_ptr<void> borrow_for_copy(const void * source);
+   /// Publish serialized message bytes in a native shared-memory loan.
+   void publish_bytes(
+     const rmw_serialized_message_t & bytes,
+--- a/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/rmw_agnocast/src/endpoints.cpp
+@@ -259,9 +259,10 @@
+ {
+   auto loan =
+     publisher.borrow_loaned_message(
+-      members->size_of_ + sizeof(SampleHeader));
++      members->size_of_ + sizeof(SampleHeader) + (volume ? sizeof(size_t) : 0));
+   try {
+     members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
++    if (volume) account(loan.get(), 0);
+   } catch (...) {
+     publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+     throw;
+@@ -269,6 +270,108 @@
+   return loan;
+ }
+
++// A shape records only the variable portions of a generated C++ layout.
++// Nested sequences and uncommon layouts keep the ordinary copy path.
++struct DynamicShape
++{
++  using Field = rosidl_typesupport_introspection_cpp::MessageMember;
++  struct Sequence
++  {
++    size_t offset;
++    const Field * member;
++    std::vector<size_t> strings;
++  };
++  std::vector<size_t> strings;
++  std::vector<Sequence> sequences;
++
++  bool append(const MessageMembers & type, size_t base, std::vector<size_t> & offsets, bool element)
++  {
++    using namespace rosidl_typesupport_introspection_cpp;
++    for (size_t i = 0; i < type.member_count_; ++i) {
++      const auto & f = type.members_[i];
++      const auto offset = base + f.offset_;
++      if (f.type_id_ == ROS_TYPE_WSTRING || f.is_rosidl_buffer_) return false;
++      if (f.is_array_) {
++        if (element || f.type_id_ != ROS_TYPE_MESSAGE || !f.get_const_function) return false;
++        sequences.push_back({offset, &f, {}});
++        if (!append(*static_cast<const MessageMembers *>(f.members_->data), 0,
++                    sequences.back().strings, true)) return false;
++      } else if (f.type_id_ == ROS_TYPE_STRING) {
++        offsets.push_back(offset);
++      } else if (f.type_id_ == ROS_TYPE_MESSAGE) {
++        if (!append(*static_cast<const MessageMembers *>(f.members_->data), offset, offsets, element))
++          return false;
++      }
++    }
++    return true;
++  }
++
++  static bool same_strings(const std::vector<size_t> & offsets, const void * a, const void * b)
++  {
++    for (auto offset : offsets) {
++      auto length = [offset](const void * p) {
++        return reinterpret_cast<const std::string *>(static_cast<const char *>(p) + offset)->size();
++      };
++      if (length(a) != length(b)) return false;
++    }
++    return true;
++  }
++
++  bool matches(const void * a, const void * b) const
++  {
++    if (!same_strings(strings, a, b)) return false;
++    for (const auto & seq : sequences) {
++      const auto * x = static_cast<const char *>(a) + seq.offset;
++      const auto * y = static_cast<const char *>(b) + seq.offset;
++      const auto & f = *seq.member;
++      const size_t n = f.size_function(x);
++      if (n != f.size_function(y)) return false;
++      if (!seq.strings.empty()) {
++        for (size_t i = 0; i < n; ++i)
++          if (!same_strings(seq.strings, f.get_const_function(x, i), f.get_const_function(y, i)))
++            return false;
++      }
++    }
++    return true;
++  }
++};
++
++// The trailing charge is publisher-private. Serialization and readers ignore it.
++void Writer::account(void * p, size_t bytes) const
++{
++  std::memcpy(static_cast<char *>(p)+wire_size()+sizeof(SampleHeader), &bytes, sizeof(bytes));
++}
++
++size_t Writer::charge(const void * p) const
++{
++  size_t bytes;
++  std::memcpy(&bytes, static_cast<const char *>(p)+wire_size()+sizeof(SampleHeader), sizeof(bytes));
++  return bytes;
++}
++
++static std::atomic<size_t> spare_bytes{0};
++
++agnocast::ipc_shared_ptr<void> Writer::borrow_for_copy(const void * source)
++{
++  if (reuse_dynamic) {
++    auto loan = released.take([this](void * p) {
++      spare_bytes.fetch_sub(charge(p));
++      destroy(p);
++    });
++    if (loan) {
++      spare_bytes.fetch_sub(charge(loan.get()));
++      try {
++        if (reuse_dynamic->matches(source, loan.get())) return loan;
++      } catch (...) {
++        cancel(std::move(loan));
++        throw;
++      }
++      cancel(std::move(loan));
++    }
++  }
++  return borrow();
++}
++
+ void LocalPublisherLoan::reserve(rosidl::Buffer<uint8_t> & buffer, size_t requested, size_t available)
+ {
+   if (!requested || requested > available || !buffer.empty() || buffer.capacity()) return;
+@@ -341,7 +444,16 @@
+   }
+   std::memcpy(static_cast<char *>(loan.get()) + wire_size(), &header, sizeof(header));
+   try {
+-    publisher.publish(std::move(loan), [this](void * p) { destroy(p); });
++    publisher.publish(std::move(loan), [this](void * p) { destroy(p); },
++      reuse_dynamic ? &released : nullptr, [this](void * p) noexcept {
++        const auto bytes = charge(p);
++        if (!bytes) return false;
++        auto used = spare_bytes.load();
++        do {
++          if (bytes > reservation_budget - used) return false;
++        } while (!spare_bytes.compare_exchange_weak(used, used + bytes));
++        return true;
++      });
+   } catch (const agnocast::PublishRejected &) {
+     // The send lock still protects both numbering and KEEP_ALL accounting.
+     --sequence;
+@@ -481,6 +593,10 @@
+
+ Writer::~Writer()
+ {
++  if (void * p = released.extract()) {
++    spare_bytes.fetch_sub(charge(p));
++    destroy(p);
++  }
+   for (auto & entry : borrowed) {
+     agnocast::increment_borrowed_publisher_num();
+     cancel(std::move(entry.second));
+@@ -524,6 +640,14 @@
+     }
+   }
+   fixed_loan = !library && typed_wire() && has_inline_storage(*members);
++  if (!library && typed_wire() && !fixed_loan) {
++    auto shape = std::make_shared<DynamicShape>();
++    if (shape->append(*members, 0, shape->strings, false) && !shape->sequences.empty())
++    {
++      volume = reinterpret_cast<Meter>(dlsym(RTLD_DEFAULT, "agnocast_thread_volume"));
++      if (volume) reuse_dynamic = std::move(shape);
++    }
++  }
+   handle = {id, this, topic.c_str(), options, !library && (typed_wire() || buffer_offset)};
+ }
+
+--- a/src/rmw_agnocast/src/message_codec.cpp
++++ b/src/rmw_agnocast/src/message_codec.cpp
+@@ -202,7 +202,7 @@
+ /// Copy a ROS C++ message field by field using its introspection metadata.
+ void copy_message(
+   const MessageMembers & members, const void * from, void * to,
+-  std::vector<const Buffer *> * fields = nullptr)
++  std::vector<const Buffer *> * fields = nullptr, Writer::Meter meter = nullptr, bool * nested = nullptr)
+ {
+   for (size_t i = 0; i < members.member_count_; ++i) {
+     auto & f = members.members_[i];
+@@ -224,6 +224,7 @@
+         }
+         continue;
+       }
++      const auto before = meter ? meter() : 0;
+       for (size_t j = 0; j < n; ++j) {
+         if (fields && f.type_id_ == ROS_TYPE_MESSAGE) {
+           copy_message(*static_cast<const MessageMembers *>(f.members_->data),
+@@ -236,11 +237,12 @@
+           f.assign_function(dst, j, f.get_const_function(src, j));
+         }
+       }
++      if (meter && meter()!=before) *nested = true;
+       continue;
+     }
+     switch (f.type_id_) {
+       case ROS_TYPE_MESSAGE:
+-        copy_message(*static_cast<const MessageMembers *>(f.members_->data), src, dst, fields);
++        copy_message(*static_cast<const MessageMembers *>(f.members_->data), src, dst, fields, meter, nested);
+         break;
+       case ROS_TYPE_STRING:
+         *static_cast<std::string *>(dst) = *static_cast<const std::string *>(src);
+@@ -417,7 +419,8 @@
+     if (w.cdr_wire) {
+       return publish_buffer_frame(w, msg, transferable);
+     }
+-    auto loan = w.borrow();
++    const auto start = w.volume ? w.volume() : 0;
++    auto loan = w.borrow_for_copy(msg);
+     try {
+       if (w.library) {
+         SerializedMessage scratch;
+@@ -429,7 +432,16 @@
+           return ret;
+         }
+       } else {
+-        copy_message(*w.members, msg, loan.get());
++        const auto prior = w.volume ? w.charge(loan.get()) : 0;
++        const auto before = w.volume ? w.volume() : 0;
++        bool nested = false;
++        copy_message(*w.members, msg, loan.get(), nullptr, w.volume, &nested);
++        if (w.volume) {
++          const auto after = w.volume();
++          // Conservatively disqualify any reused object that needed more allocations.
++          if (prior && after != before) w.account(loan.get(), 0);
++          if (!prior && nested) w.account(loan.get(), after-start);
++        }
+       }
+     } catch (...) {
+       w.cancel(std::move(loan));

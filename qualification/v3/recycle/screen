@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+arm=${1:?build suffix}
+[[ $arm =~ ^[a-z]+$ ]]
+dir=$PWD/path-$arm
+grep -qx passed "$dir/contracts/status"
+mkdir "$dir/held" "$dir/screen"
+for stage in held screen; do
+  src=path-run
+  if [[ $stage == held ]];then src=path-held/scripts;fi
+  cp "$src/measure.py" "$dir/$stage"
+  sed -e 's|^cd .*|&|' -e 's|^cd "$here/..*|cd "$here/../.."|' \
+    -e "s/path-reuse/path-$arm/g" -e "s/paths-\|held-/$arm-$stage-/g" \
+    -e 's/block 0 .*/block 0 base reuse;;/' \
+    -e 's/block 1 .*/block 1 base reuse/' -e 's/block 2 .*/block 2 reuse base/' \
+    -e 's/block 3 .*/block 3 reuse base/' -e 's/block 4 .*/block 4 base reuse;;/' \
+    -e '/block [56] /d' "$src/run" > "$dir/$stage/run"
+  if [[ $arm == meter ]];then
+    sed -i '/^prefix=/i stock=$HOOK\nmeter=$base/path-meter/agnocast_heaphook/target/release/libagnocast_heaphook.so\nsha256sum "$meter" >"$out/hook"' "$dir/$stage/run"
+    sed -i '/^  docker run/i\  HOOK=$stock; if [[ $arm == reuse ]];then HOOK=$meter; fi' "$dir/$stage/run"
+    sed -i '/^  cmp .*inputs/a\  cmp "$SMOKE/hook" "$out/hook"' "$dir/$stage/run"
+    sed -i '/^sha256sum --quiet -c/i sha256sum --quiet -c "$out/hook"' "$dir/$stage/run"
+  fi
+  bash "$dir/$stage/run" smoke |tee "$dir/$stage.log"
+  if [[ $stage == held ]];then
+    grep -H 'small sample' "$(head -1 "$dir/held.log")"/*/*.log
+  fi
+done
+SMOKE=$(head -1 "$dir/screen.log") bash "$dir/screen/run" measure |tee "$dir/measure.log"

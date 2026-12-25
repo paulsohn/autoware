@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir meter-repeat
+cp -a meter-matrix/payload meter-repeat/
+sed -e 's/blocks=64/blocks=16/' -e 's/matrix-[$]mode/repeat-$mode/' -e 's/for arm in coupled native rmw view cyclone zenoh/for arm in view/' -e 's/launch smoke base;launch smoke baseview/launch smoke baseview/' meter-matrix/campaign >meter-repeat/campaign
+python3 - <<'PY'
+from pathlib import Path
+p=Path("meter-repeat/payload/report.py")
+s=p.read_text()
+s=s[:s.index('def schedule():')]+'''def schedule():
+    for i in range(1,9):
+        for arm in (("baseview","view") if i%4 in (1,0) else ("view","baseview")):
+            yield i,arm
+
+'''+s[s.index('def report(root):'):]
+s=s.replace('refs = ["coupled","native"]','refs = ["baseview"]').replace('cases = ("scalar-8", "imu-0", "path-512", "image-4194304")','cases = ("image-4194304",)')
+s=s[:s.index('    if "base" in arms:')]+s[s.index('    writer.writerow(["case"'):]
+p.write_text(s)
+PY
+bash meter-repeat/campaign smoke|tee path-meter/repeat-smoke.log
+SMOKE=$(head -1 path-meter/repeat-smoke.log) bash meter-repeat/campaign benchmark|tee path-meter/repeat.log

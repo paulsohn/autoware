@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir path-budget
+cd path-budget
+cp ../path-held/{build,compile} .
+cp -a --reflink=auto ../path-held/ws .
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text().replace('#include <sched.h>', '#include <sched.h>\n#include <dlfcn.h>')
+s=s[:s.index('int poses(int i)')] + '''int poses(int i) {return i<45 ? 512 : 1;}
+std::string label(int i) {
+  int n = i<15 ? 80 : i<30 ? 17000 : i<45 ? 96 : 9;
+  return std::string(n,'A'+i%26);
+}
+''' + s[s.index('void fill(T & m, int i, int) {\n  require(m.poses.empty()'):]
+s=s.replace('m.header.frame_id=label(i);','').replace('m.header.frame_id==expected','m.header.frame_id.empty()')
+s=s.replace('    pub->publish(std::move(loan));','''    static auto meter=reinterpret_cast<size_t(*)()>(dlsym(RTLD_DEFAULT,"agnocast_thread_volume"));
+    require(meter!=nullptr);
+    auto start=meter();
+    pub->publish(std::move(loan));
+    std::cerr<<"volume "<<i<<" "<<meter()-start<<std::endl;''')
+s=s.replace('if (count==29)', 'if (count==44 || count==59)')
+p.write_text(s)
+PY
+bash build >compile.log 2>&1
+mkdir scripts
+sed -e 's|path-held/ws|path-budget/ws|' -e 's/meter-held-/budget-/' \
+    -e 's/block 0 base reuse/block 0 reuse/' ../path-meter/held/run >scripts/run
+sed 's/512,50/512,10/' ../path-meter/held/measure.py >scripts/measure.py
+bash scripts/run smoke |tee result.log
+python3 - "$(head -1 result.log)" <<'PY'
+from pathlib import Path
+import sys
+log=next((Path(sys.argv[1])/'0-reuse').glob('path-*.log')).read_text()
+v={int(line.split()[1]):int(line.split()[2]) for line in log.splitlines() if line.startswith("volume ")}
+assert len(v)==60
+for start in (0,15,30,45):
+    print(start, [v[i] for i in range(start,start+15)])
+assert min(v[i] for i in range(15,30))>8*1024*1024
+for i in (0,30):
+    assert v[i]>512*80 and max(v[j] for j in range(i+10,i+15))<512*80
+assert "size=512 capacity=512 label_capacity=96" in log
+assert "size=1 capacity=1 label_capacity=15" in log
+PY

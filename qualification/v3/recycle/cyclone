@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Diagnostic only. Preserve the timed matrix binaries, QoS and raw logs.
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")/..
+cd "$q/../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir image-order
+cd image-order
+cp ../copy-probe/{build,env} .
+cp ../fanout-probe/compile .
+cp -a --reflink=auto ../copy-probe/ws .
+cp ../paired-split/ws/payload/sample.cpp ws/payload/
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text().replace('#include <sched.h>', '#include <sched.h>\n#include <source_location>')
+s=s.replace('void require(bool ok) {','''void require(bool ok, std::source_location loc=std::source_location::current()) {
+  if (!ok) std::cerr<<"failed check line "<<loc.line()<<std::endl;''')
+s=s.replace('  require(m.header.stamp.sec==i && m.step*m.height==size);','''  if(m.header.stamp.sec!=i) {
+    int actual=m.header.stamp.sec;
+    bool intact=m.step*m.height==size && int(m.data.size())==size &&
+      std::all_of(m.data.begin(),m.data.end(),[actual](auto x){return x==actual;});
+    std::cerr<<"expected="<<i<<" actual="<<actual<<" intact="<<intact<<std::endl;
+  }
+  require(m.header.stamp.sec==i && m.step*m.height==size);''')
+s=s.replace('const auto qos=rclcpp::QoS(4);','const auto qos=rclcpp::QoS(std::getenv("DEEP") ? 60 : 4);')
+p.write_text(s)
+PY
+bash build >compile.log 2>&1
+source ./env
+mkdir probe
+cp "$q/payload/inside" probe/
+sed '/^for kind, size in /,$d' "$q/payload/run.py" >probe/run.py
+echo 'run("image",4194304,50)' >>probe/run.py
+image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
+for i in {1..16}; do
+  for j in 0 1; do
+    awk '/MemAvailable/{print systime(),$2;exit ($2<7000000)}' /proc/meminfo >>memory
+    depth=4;args=()
+    if (( (i+j)%2 ));then depth=60;args=(-e DEEP=1);fi
+    name=$i-$depth
+    mkdir "$name"
+    if docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+      --user "$(id -u):$(id -g)" --device /dev/agnocast \
+      -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+      -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+      -v "$PWD/ws/install:/ws/install:ro" -v "$PWD/probe:/probe:ro" -v "$PWD/$name:/logs" \
+      -v "$HOOK:/libagnocast_heaphook.so:ro" -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 \
+      -e AGNOCAST_HOOK=/libagnocast_heaphook.so -e HOOK_SHA256 -e EXPECTED_DRIVER_ID="$DRIVER_ID" \
+      -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp "${args[@]}" \
+      --entrypoint bash "$image" /probe/inside cyclone benchmark >"$name/output" 2>&1;then
+      touch "$name/passed"
+    else
+      echo "$name failed"; tail -6 "$name/data/image-4194304-50.log"
+    fi
+  done
+done

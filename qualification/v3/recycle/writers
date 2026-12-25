@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+cd "$q/../../../build"
+mkdir path-writers
+cd path-writers
+cp ../path-held/{build,compile} .
+cp -a --reflink=auto ../path-held/ws .
+cp "$q/writers.cpp" ws/payload/sample.cpp
+bash build >compile.log 2>&1
+sed -e 's/for arm in trial meter/for arm in meter/' -e 's|^here=.*|here=$PWD/ws/install|' \
+    -e 's|python3 /probe/check.py "$1"|/probe/v3_payload/bin/ros_path|' "$q/check" >run
+sed -i 's|^cd "$here/../../../build"|cd ..|' run
+sed -i 's|LD_PRELOAD=/hook.so|LD_LIBRARY_PATH=/probe/callback_isolated_executor/lib:/probe/cie_thread_configurator/lib:/probe/cie_config_msgs/lib:$LD_LIBRARY_PATH LD_PRELOAD=/hook.so|' run
+bash run

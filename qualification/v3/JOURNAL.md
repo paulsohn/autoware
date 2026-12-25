@@ -706,3 +706,67 @@ search of Autoware f28077182 under src/core and src/universe found
 no direct nav_msgs::msg::Path publisher. Trajectory and PathWithLaneId
 have different layouts. Do not infer planning performance from this
 synthetic case.
+
+## 2026-12-26 — Bound reusable Path storage in userspace
+
+Against f486404, compare matching sequence and string lengths alone
+with charging released samples against an 8 MiB spare budget. See
+[procedure and patches](recycle/README.md) and [screens](recycle/screens.csv).
+Both candidates passed 43 contracts and preserved a held loan through
+59 subsequent publications. After shrinking to one pose, both retained
+capacity one and string capacity 15. Shape alone left idle bytes
+unbounded and slowed the empty-label median by about 22%.
+
+Meter reduced steady allocation charges from 123,360 to 224 bytes
+for the repeated 512-pose input. A sample over 8 MiB did not recycle.
+The smaller input resumed reuse. Three writers charged 224, 224 and
+3,154,400 bytes on repeat. Destroying the first writer let the third
+reuse its slot. Eight concurrent batches with four sending threads
+passed. The guest reliability, pressure and gateway checks passed.
+The short rehearsal delivered 1,202/1,202 with 572 churn operations,
+155 recorded messages and two injected crashes. This does not qualify endurance.
+
+The driver stayed at EC5AE9753A89A370697274E, swap off. Smoke
+20261226-023035 preceded matrix-benchmark-20261226-023053.
+Verified hashes and regenerated the [report](recycle/results.csv)
+from [416 launches](recycle/launches.csv) in 64 retained blocks.
+All 24,960 frames passed. Minimum sampled available memory was
+13.38 GiB. All 32 shared Image launches matched 59/60 addresses.
+Three additional Cyclone DDS blocks failed at 4 MiB Image 50 Hz
+(round five once, six twice). Keep the failed directories. After
+the automatic retry stopped, resume with SMOKE and RESUME_SUBSET set
+to the same absolute smoke and benchmark directories. Only complete
+blocks enter timings. A diagnostic with 16 launches each at depth 4
+and 60 saw no failures. The original cause remains unresolved.
+
+Path delivery median/p95 in microseconds, summarized across launches
+
+| Hz | Packed pilot | Meter | Paired meter/pilot | Paired meter/split native |
+|---|---|---|---|---|
+| 10 | 94.20/120.43 | 78.25/104.08 | 0.824/0.919 | 1.782/1.898 |
+| 50 | 79.83/106.52 | 54.37/76.28 | 0.850/0.789 | 1.914/1.826 |
+
+Ratios take the median of within-round ratios. Delivery median won
+7/8 pairs at each rate, p95 won 6/8 and 8/8. Paired total latency
+ratios were 0.846/0.934 and 0.872/0.800. CPU ratios were 0.985
+and 0.983. The benefit concentrates in repeated nested allocations.
+Short and empty labels gave much smaller median gains in the screen.
+
+At 10 Hz shared Image preparation rose to 1.083/1.099 and total
+latency to 1.066/1.058. The [repeat](recycle/repeat.csv) with
+[32 launches](recycle/repeat-launches.csv) found 0.967/0.991
+and 0.973/0.972 respectively. Delivery p95 moved from 0.989 and
+0.955 at 10 and 50 Hz to 1.047 and 1.077. No consistent direction.
+
+Both the unmodified 3.0.0 hook and metered source passed 26 debug
+tests. Both failed seven invalid or excessive allocation checks in
+release. Both passed 26/26 in release when the tests hid the libc
+function pointers from the optimizer. Hiding just the zero-sized Rust
+function items did not help. Direct runtime symbol calls on both
+preloaded release libraries also passed. This points to optimized
+test calls. The original release suite remains red.
+
+Keep the experiment isolated. Path still misses 1.20× native. The
+extra dependency on an unstable allocator API, reliance on serialized
+sends and lack of spare eviction under pressure need design review.
+A representative dynamic planning workload should precede adoption.

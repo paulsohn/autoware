@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+base=$PWD
+exec 9>campaign.lock
+flock -n 9
+for arm in trial meter;do
+  if [[ $arm == trial ]];then cd "$base/trial";else cd "$base/path-meter";fi
+  source ./env
+  grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+  grep -qx 0 /sys/module/agnocast/refcnt
+  echo "$HOOK_SHA256  $HOOK" |sha256sum -c
+  docker run --rm --network none --memory 2g --memory-swap 2g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$WS/install:/ws/install:ro" -v "$here:/probe:ro" -v "$HOOK:/hook.so:ro" \
+    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_agnocast \
+    --entrypoint bash local/autoware-migration:awf-buffer-lyrical-zenoh -ec 'source /opt/ros/lyrical/setup.bash
+      source install/local_setup.bash
+      LD_PRELOAD=/hook.so python3 /probe/check.py "$1"' bash "$arm"
+done

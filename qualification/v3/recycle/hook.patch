@@ -1,0 +1,79 @@
+--- /dev/null
++++ b/agnocast_heaphook/meter.c
+@@ -0,0 +1,5 @@
++#include <stddef.h>
++// No dynamic TLS lookup or heap allocation in a malloc hook.
++static __thread __attribute__((tls_model("initial-exec"))) size_t volume;
++void note_shared_allocation(size_t bytes) { volume += bytes; }
++size_t read_shared_volume(void) { return volume; }
+--- a/agnocast_heaphook/Cargo.toml
++++ b/agnocast_heaphook/Cargo.toml
+@@ -16,4 +16,4 @@
+
+ [dependencies]
+ libc = "0.2"
+-rlsf = "0.2"
++rlsf = { version = "=0.2.3", features = ["unstable"] }
+--- a/agnocast_heaphook/build.rs
++++ b/agnocast_heaphook/build.rs
+@@ -3,6 +3,12 @@
+ fn main() {
+     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
+
++    let object = out_dir.join("meter.o");
++    assert!(std::process::Command::new("cc").args(["-O3","-fPIC","-c","meter.c","-o"])
++        .arg(&object).status().unwrap().success());
++    println!("cargo:rustc-link-arg={}", object.display());
++    println!("cargo:rerun-if-changed=meter.c");
++
+     let status = std::process::Command::new("rustc")
+         .args([
+             "--crate-type=cdylib",
+--- a/agnocast_heaphook/src/tlsf.rs
++++ b/agnocast_heaphook/src/tlsf.rs
+@@ -13,6 +13,27 @@
+ const POINTER_ALIGN: usize = std::mem::align_of::<&usize>();
+ const LAYOUT_ALIGN: usize = 1; // Minimun value that is a power of 2.
+
++#[cfg(not(test))]
++extern "C" {
++    fn note_shared_allocation(bytes: usize);
++    fn read_shared_volume() -> usize;
++}
++
++/// Cumulative shared allocation volume on the calling thread. A delta
++/// includes transient allocations and is an upper bound on retained bytes.
++#[cfg(not(test))]
++#[no_mangle]
++pub extern "C" fn agnocast_thread_volume() -> usize {
++    unsafe { read_shared_volume() }
++}
++
++#[cfg(not(test))]
++fn account(original: NonNull<u8>) {
++    // SAFETY: the caller has just allocated this block under the pool lock.
++    // Charge one full granule for the header as a conservative bound.
++    unsafe { note_shared_allocation(TlsfType::allocation_usable_size(original) + rlsf::GRANULARITY) };
++}
++
+ pub struct TLSFAllocator {
+     inner: Mutex<TlsfType>,
+ }
+@@ -38,6 +59,8 @@
+         // the original pointer returned by the internal allocator
+         let mut tlsf = self.inner.lock().unwrap();
+         let original_ptr = tlsf.allocate(layout)?;
++        #[cfg(not(test))]
++        account(original_ptr);
+         let original_addr = original_ptr.as_ptr() as usize;
+
+         // the aligned pointer returned to the user
+@@ -80,6 +103,8 @@
+         // the original pointer returned by the internal allocator
+         let mut tlsf = self.inner.lock().unwrap();
+         let new_original_ptr = unsafe { tlsf.reallocate(old_original_ptr, new_layout) }?;
++        #[cfg(not(test))]
++        account(new_original_ptr);
+         let new_original_addr = new_original_ptr.as_ptr() as usize;
+
+         // the aligned pointer returned to the user

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Recompile only isolated copies of the allocator test crates.
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build/path-meter"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done >indirect-memory &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+for arm in control meter;do
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 7000000
+  path=agnocast_heaphook
+  if [[ $arm == control ]];then path=control/$path;fi
+  out=fnptr-$arm
+  mkdir "$out"
+  cp -a "$path"/{src,stub,Cargo.toml,Cargo.lock,build.rs} "$out"
+  if [[ $arm == meter ]];then cp "$path/meter.c" "$out";fi
+  python3 - "$out" <<'PY'
+from pathlib import Path
+import re
+import sys
+p=Path(sys.argv[1])/'src/lib.rs'
+s=p.read_text()
+index=s.index('mod tests {')
+types = dict(malloc="usize", calloc="usize, usize", realloc="*mut std::ffi::c_void, usize",
+             aligned_alloc="usize, usize", memalign="usize, usize")
+def indirect(match):
+    name = match[1]
+    # A function item alone is zero-sized. Hide the actual address from the optimizer.
+    ptr = f'unsafe extern "C" fn({types[name]}) -> *mut std::ffi::c_void'
+    return f'std::hint::black_box(libc::{name} as {ptr})('
+
+s=s[:index]+re.sub(r'libc::(malloc|calloc|realloc|memalign|aligned_alloc)\(', indirect, s[index:])
+p.write_text(s)
+PY
+  cargo test -j1 --offline --release --locked --manifest-path "$out/Cargo.toml" -- --test-threads=1 >"$out.log" 2>&1 || tail -18 "$out.log"
+  grep 'test result:' "$out.log"
+done
