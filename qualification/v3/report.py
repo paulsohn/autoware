@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Summarize completed KVM controls without treating an intentional failure as a pass."""
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -17,6 +18,15 @@ def summarize(path):
                 print(line)
         raise ValueError("guest did not finish successfully")
 
+    runtime = path / "logs/runtime.json"
+    if runtime.exists():
+        status = json.loads(runtime.read_text())
+        results = list(ET.parse(path / "logs/tests.xml").iter("testcase"))
+        if not results or any(t.get("status") != "run" or t.find("failure") is not None
+                              or t.find("skipped") is not None or t.find("error") is not None
+                              for t in results):
+            raise ValueError("incomplete or failed RMW tests")
+        print(f"RMW {status['status']}, {len(results)} passed")
     reports = sorted((path / "logs/tests/test_results/agnocastlib").glob("*.gtest.xml"))
     if reports:
         cases = [test for report in reports for test in ET.parse(report).iter("testcase")]

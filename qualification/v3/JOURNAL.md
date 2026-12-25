@@ -218,3 +218,94 @@ There is no evidence here for cross-process delayed returns, worker
 shutdown, type-library unload, owner crash, the entire native suite on
 this extension, or bounded memory with arbitrary native publishers.
 Keep the extension local while testing those ownership boundaries.
+
+## Shared 3.0.0 transport and RMW attachment
+
+The release import at 45da1ca matches all twelve AWF package trees plus
+agnocast_kmod and agnocast_heaphook at cf62796f. The separate d03f2cc
+commit combines reusable subscriber slots (4891a8eb), immediate history
+return (8d30d7c6) and opt-in retirement (84f8f576). Ordinal 40 probes
+retirement support because both modules report version 3.0.0. Native
+ordinary removal uses 38. The RMW can retry 39 with a retained deleter
+while loans are outstanding. No 2.x memfd commands were carried over.
+
+The extraction uses the dependency cleanup from 2a5b9cf9 and the mapping
+descriptor fix from 6caf76d9. The hook loads libagnocast.so, which now
+owns the device, mapped ranges, process lock, unlink worker, borrow
+counter, tracepoint definitions and shared pointer releases. The native
+client supplies the optional process-start symbol that handles the
+bridge and discovery agent. Its executor, type registration, bridge
+pause flag and service routing stay in the client. RMW endpoints use
+their existing routes and do not register native type metadata. No RMW
+implementation change was needed. The change to how it talks to the
+driver is confined to agnocast_transport and the shared ABI.
+
+Follow [the split procedure](README.md#shared-transport). For this run we
+reused the installed rcl, rclcpp, agnocast_buffer and discovery messages
+from the Pilot 5 overlay. Their source directories match 62b7156. We built
+the wrapper, transport and RMW before installing the native client. We
+then built the native packages, consolidated endpoint registration and
+rebuilt all affected packages. The clean build script records the equivalent
+sequence including the ROS overlay step. That full script has not been
+replayed from an empty install. The first module link failed after
+agnocast_main.o disappeared. Repeating the same make invocation rebuilt
+the object and linked the module. No host driver switch was involved.
+
+The dependency check in qualification/transport/links.bash resolved
+both clients to the same transport. Neither client loaded the other.
+The transport had no rcl or rclcpp dependency. The native callback header
+needed an explicit agnocast_utils.hpp include for its logger after the
+smart pointer stopped including client utilities.
+
+| Final guest input | Identity |
+| --- | --- |
+| Pilot driver | EC5AE9753A89A370697274E, SHA256 b0dad893fc4a0fd16e9e55339416a90db58dba885503069a12ad4ca3ed7f8965 |
+| Stock driver and heap hook | Same as the unmodified 3.0.0 control above |
+| libagnocast.so | 66a6c5824c49a3e25b45254b2ff533f5b867dbe8ba6272bcd7aab5af6511995e |
+| librmw_agnocast.so | 98fb7fa292beb542d0e166679c027d279cd145e7c21ebac2a55d48ca15a5d1a3 |
+| libagnocast_client.so | 38b0cfd742b2e74ae37196a6a4baeb43efc41fa109f19955a96bd8754f2252c5 |
+
+### Lifetime and churn
+
+The native listener saw sample 0. The service client received 5050 and
+4950. All three lifetime cases validated 128 messages. Between samples
+32 and 128, RssShmem stayed flat with one writer and when the reader
+released each loan before writer destruction. Destroying a native
+writer with a loan outstanding still grew by 49,176 KiB, the same
+as the coupled control. Ordinary native teardown preserves the last
+sample for other readers. It cannot automatically reclaim that held
+payload. In the separate transport probe, explicit retirement returned
+12 of 13 payloads over multiple batches, kept the last loan readable,
+then returned that payload once after reset. This tests the primitive
+used by the RMW. It does not measure long-running RMW memory usage.
+
+The original churn command reached 16,000 but its guest logged a soft
+lockup on swapper/3. The harness rejected that run even though the
+application completed. Its serial console carried 16,007 preload
+warnings. Two new guests using the upstream CTest trailing colon in
+LD_PRELOAD passed all 16,000 registrations without a watchdog report.
+A third guest kept the original preload and redirected stderr to a
+guest file. It retained all 16,007 warnings and also passed. Serial
+traffic is a plausible contributor. The watchdog cause is unproven.
+The guest kernel log check remains enabled.
+
+### Functional result at f4a66eb
+
+The final builds passed all 43 required RMW contracts on each module.
+The two guests used identical hashes for the transport, RMW, rcl and
+rclcpp. Strict deferred history succeeded on the extended driver.
+The stock driver reported compatibility and rejected the strict check.
+The final native suite on the extended driver completed 758 cases in
+21 executables with the five known upstream #1263 timer skips excluded.
+The control had 750 passes and the same skips. The eight additional
+cases cover pool descriptors, reader churn and publisher history.
+
+From build/split, the final summary command was
+
+```bash
+python3 ../../qualification/v3/report.py stock-v1 rmw-v1 tests-v1 guest-v1 churn-v2 churn-v3 churn-redirect
+```
+
+This is a functional attachment checkpoint. The RMW gateway, recorder,
+full native launch matrix, owner-death stress, endurance and latency
+still require separate 3.0.0 qualification.

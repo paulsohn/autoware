@@ -4,8 +4,7 @@
 
 The reference is the unmodified AWF tag 3.0.0, commit
 `cf62796f7b4953001584307b28033b1d982bccff`. Use its source tree for
-the baseline. The enclosing repository's old Pilot packages are reference
-material and must stay out of the build. Keep independent install prefixes
+the baseline. Keep all pilot packages out of this control build. Keep independent install prefixes
 for the original client, extracted client and RMW. Neither a successful
 compile nor the 2.x timing data qualify a new configuration.
 
@@ -63,3 +62,57 @@ Use `python3 "$HERE/report.py" upstream-tests native-smoke subscriber-churn`
 to check the completion markers and summarize the results. Stock 3.0.0
 fails the churn check. Treat that failure as control evidence only after
 checking the registration number and error recorded in [the journal](JOURNAL.md).
+
+
+## Shared transport
+
+Use a separate, clean workspace for the split. From the checkout, copy
+`src`, `qualification` and `qualification/v3/lifetime` to the workspace as
+`src`, `qualification` and `lifetime`. Keep the same container, XML catalog,
+memory limit and /ws mount as the baseline. Inside the container run
+
+```bash
+bash /ws/qualification/v3/split-build
+```
+
+The two clients share one `libagnocast.so`. This name is required by
+the released 3.0.0 heap hook. The native client builds as
+`libagnocast_client.so` and keeps the CMake target `agnocast`.
+The RMW can be built without the native client. Both use the same
+process registration, named pools, unlink worker, loan counter, endpoint
+ioctls, receive lock and reference releases. Only the native client
+supplies the optional startup hook for native discovery and bridging.
+The RMW uses its own graph and gateway.
+
+Build the pilot module from this checkout in a fresh directory on the host.
+Dereference the symlink to the shared ioctl header. These commands assume
+that the host and guest use the same kernel release and headers.
+
+```bash
+cp -aL agnocast_kmod module
+make -j1 -C /lib/modules/$(uname -r)/build M="$PWD/module" modules
+```
+
+Copy module/agnocast.ko to the pilot guest module directory. Preserve the
+stock module directory separately. Use the guest variables above with WS
+pointing to the split workspace and the same 3.0.0 hook for both drivers.
+Select MODULES for the pilot first. The runner requires new output paths.
+
+```bash
+export DRIVER_ID=$(modinfo -F srcversion "$MODULES/agnocast.ko")
+"$HERE/vm" pilot-rmw rmw
+"$HERE/vm" pilot-smoke guest
+"$HERE/vm" pilot-churn churn
+"$HERE/vm" pilot-native tests
+export MODULES="$STOCK_MODULES"
+export DRIVER_ID=$(modinfo -F srcversion "$MODULES/agnocast.ko")
+"$HERE/vm" stock-rmw stock
+```
+
+Set STOCK_MODULES to the reference directory before the switch. Both
+drivers report 3.0.0. The pilot requires a successful capability check.
+The stock control requires compatibility status and rejection by the
+strict check. Both run the transport probe and the same RMW suite.
+Stock publisher teardown cannot return history allocations to a
+long-lived process. Passing these functional tests does not qualify it
+for repeated publisher replacement.
