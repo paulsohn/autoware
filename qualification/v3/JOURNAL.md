@@ -674,3 +674,35 @@ native client also missed its 1.05 target on some cases, notably
 shared-view gains. The 1.20 delivery milestone remains open. Treat the
 single-hop results separately from Universe, gateway and long-duration
 tests. Neither a full Universe replay nor the eight-hour soak ran here.
+
+## 2026-12-26 — Reusing released Path storage
+
+On 0496036 follow the [isolated prototype](path/README.md). The patch
+changes the transport and RMW in build/path-reuse only. It does not
+change the heap hook, driver, application interface or installed pilot.
+The experiment uses extended 3.0.0 EC5AE9753A89A370697274E, swap off.
+The 43 RMW contracts passed. Paths-smoke-20261226-015826 and
+paths-measure-20261226-015840 passed with 72 timed launches and 4320
+frames. Minimum sampled available memory during timing was 13.43 GiB.
+
+[Paired results](path/results.csv) for 512 poses with 80-byte labels
+show reuse/base delivery median and p95 of 0.803/0.846 at 10 Hz and
+0.629/0.710 at 50 Hz. Publish to writer stamp median ratios were
+0.546 and 0.331. The paired median delivery ratio to split native
+remained 1.868 at 10 Hz and 1.736 at 50 Hz. Nine-byte labels at
+10 Hz yielded 0.945/0.897 versus base and empty labels 1.060/0.950.
+Empty-label total median and p95 were 1.069/1.043 versus base.
+The application still fills private storage. No copy was eliminated.
+
+Held-smoke-20261226-020453 verified two runs of 60 messages. The
+oldest retained loan stayed intact as pose counts and strings changed.
+On frame 29 both had one pose. The control retained capacity one and
+string capacity 15. Reuse retained capacity 2048 and string capacity
+256. This demonstrates retention after shrink, not a measured leak.
+A single spare slot cannot bound bytes in the recycled history.
+Keep this as a diagnostic patch pending an ownership-safe release API,
+a capacity policy and a representative planning workload. A source
+search of Autoware f28077182 under src/core and src/universe found
+no direct nav_msgs::msg::Path publisher. Trajectory and PathWithLaneId
+have different layouts. Do not infer planning performance from this
+synthetic case.

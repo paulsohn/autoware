@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Start after timing. Never mix the probe binaries with the campaign.
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir path-held
+cd path-held
+cp ../copy-probe/{build,compile} .
+cp -a --reflink=auto ../copy-probe/ws .
+sed -i 's/--paths payload/--paths payload --cmake-target ros_path/' compile
+echo 'install -m755 build/v3_payload/ros_path install/v3_payload/bin/ros_path' >>compile
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text()
+start=s.index('const int label_bytes')
+end=s.index('#else',start)
+s=s[:start]+'''int poses(int i) {
+  if (i<15) return 2048;
+  if (i<30) return 1;
+  return i%3==0 ? 0 : (i%3==1 ? 512 : 17);
+}
+std::string label(int i) {
+  return std::string(i<15 ? 256 : (i%2 ? 9 : 0), 'A'+i%26);
+}
+void fill(T & m, int i, int) {
+  require(m.poses.empty() && m.header.frame_id.empty());
+  m.header.stamp.sec=i;
+  m.header.frame_id=label(i);
+  m.poses.resize(poses(i));
+  for (int k=0;k<poses(i);++k) {
+    m.poses[k].header.frame_id=label(i);
+    m.poses[k].pose.position.x=i*2048+k;
+  }
+}
+void verify(const T & m, int i, int) {
+  require(m.header.stamp.sec==i && int(m.poses.size())==poses(i));
+  const auto expected=label(i);
+  require(m.header.frame_id==expected);
+  for (int k=0;k<poses(i);++k)
+    require(m.poses[k].pose.position.x==i*2048+k && m.poses[k].header.frame_id==expected);
+}
+'''+s[end:]
+s=s.replace('    Ptr previous{};', '    Ptr previous{},first{};')
+s=s.replace('      verify(*msg,count,size);','''      verify(*msg,count,size);
+      if (!count) first=msg;
+      if (count) require(first.get()!=msg.get());
+      verify(*first,0,size);
+      if (count==29)
+        std::cerr<<"small sample size="<<msg->poses.size()<<" capacity="<<msg->poses.capacity()
+                 <<" label_capacity="<<msg->poses.front().header.frame_id.capacity()<<std::endl;''')
+s=s.replace('    previous.reset();','''    verify(*first,0,size);
+    first.reset();
+    previous.reset();''')
+p.write_text(s)
+PY
+bash build >compile.log 2>&1
+mkdir scripts
+sed -e 's|$here/..|$here/../..|' -e 's/copy-probe/path-held/g' -e 's/paths-/held-/g' \
+  -e 's/block 0 base reuse native/block 0 base reuse/' ../path-run/run > scripts/run
+sed '/^for label in/,$d' ../path-run/measure.py >scripts/measure.py
+sed -i 's/frames = 12 if mode == "smoke" else 60/frames = 60/' scripts/measure.py
+echo 'run("path",512,50)' >>scripts/measure.py
+bash scripts/run smoke |tee held.log
+grep -H 'small sample' "$(head -1 held.log)"/*/*.log
