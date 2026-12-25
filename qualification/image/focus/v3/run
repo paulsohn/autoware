@@ -1,0 +1,33 @@
+set -eo pipefail
+root=$(cat rootfs)
+q=$(realpath ../../../qualification/image/focus/v3)
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test "$(cat /sys/module/agnocast/srcversion)" = 87B998E64119975CFE16348
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+mkdir "$1"
+chmod g+w "$1"
+while true; do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 2;done >"$1.memory" &
+pid=$!
+trap 'kill "$pid" || true' EXIT
+mounts=()
+if test "$2" = isolation; then
+  mounts=(-v "$PWD/C/install/rmw_agnocast/lib:/candidate:ro")
+fi
+docker run "${mounts[@]}" --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --cpus=2 --user "65534:$(id -g)" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
+ -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$PWD/codec3/install:/ws/install:ro" -v "$q:/fixture:ro" -v "$PWD/$1:/logs" \
+ -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 \
+ -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -w /logs --entrypoint bash local/autoware-migration:awf-buffer-lyrical-zenoh -ec '
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+export AGNOCAST_HOOK=/ws/install/agnocastlib/lib/libagnocast_heaphook.so ROS_DISABLE_LOANED_MESSAGES=0 AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF
+export CYCLONEDDS_URI="<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"lo\"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>"
+if test "$1" = isolation; then
+  python3 -u /fixture/isolation.py
+else
+  python3 -u /fixture/run.py "$1"
+fi
+' _ "$2"
+test "$(cat /sys/module/agnocast/refcnt)" = 0

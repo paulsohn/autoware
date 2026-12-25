@@ -1,0 +1,15 @@
+set -eo pipefail
+q=../../../qualification/image/focus/v3
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e codec3
+cp -a packed codec3
+cp -a ../../../src/rmw_agnocast codec3/src/
+cp -a "$q/codec_msgs" codec3/src/
+sed 's@--paths src/rmw_agnocast@--paths src/rmw_agnocast src/codec_msgs@' ../compile-reliability >compile-codec3
+sed 's|/packed:|/codec3:|;s|/../compile-reliability:|/compile-codec3:|' build-packed >build-codec3
+bash build-codec3 >codec3.log 2>&1 || { tail -24 codec3.log;exit 1; }
+mv memory codec3.memory
+cp -a packed-init codec3-init
+sed 's/packed/codec3/g' boot-packed >boot-codec3
+bash boot-codec3 codec3-vm 60 || { tail -15 codec3-vm/console;exit 1; }

@@ -1,0 +1,23 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+case "$1" in
+  A|B)
+    git -C ../.. archive 0f220b9efb6895000fdaedbaee00f8074c92a6a4 src/rmw_agnocast | tar -x -C ws
+    if [ "$1" = A ]; then
+      python3 ../../qualification/image/measure.py
+    else
+      patch -d ws -p1 <../../qualification/image/cached-layout.patch
+    fi
+    ;;
+  C|D|E|F|EH) cp -a ../../src/rmw_agnocast/. ws/src/rmw_agnocast/ ;;
+  *) exit 1 ;;
+esac
+if [ "$1" = D ]; then python3 ../../qualification/image/mark.py; fi
+if [[ "$1" = EH || "$1" = E || "$1" = F ]]; then python3 ../../qualification/image/variants.py "$1"; fi
+touch ws/src/rmw_agnocast/src/{endpoints.cpp,endpoints.hpp,message_codec.cpp,reader.cpp,subscription_take.cpp,wait.cpp}
+bash build >"$1.log" 2>&1 || { tail -20 "$1.log";exit 1; }
+cp ws/install/rmw_agnocast/lib/librmw_agnocast.so "$1/"
+cp "$1/librmw_agnocast.so" "$1/install/rmw_agnocast/lib/"
+cp memory "$1/"

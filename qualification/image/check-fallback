@@ -1,0 +1,17 @@
+set -eu
+cd "$(dirname "$0")/../../build/image"
+bash ../../qualification/image/build EH
+sed "s/|D|E|F)/|D|E|F|EH)/" image-container > EH/probe-container
+flock -w 8 "$(realpath p5)/../../qualification.lock" systemd-inhibit --what=sleep:idle bash -ec '
+for spec in 10-4194304 50-65536;do
+  STACK=p5 bash EH/probe-container EH "micro-view-$spec" "EH/probe-$spec" 60
+done'
+python3 -B - <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0,'../../qualification/image')
+from run import validate
+for folder in sorted(Path('EH').glob('probe-[0-9]*')):
+    validate(folder,'EH','view',int(folder.name.split('-')[1]))
+    print(folder,sum(f.read_text().count('fallback ') for f in folder.glob('intervals-*')))
+PY

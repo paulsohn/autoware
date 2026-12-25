@@ -1,0 +1,21 @@
+# Start with an unused build/image directory and the qualified Pilot 5 fixture.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+pilot=$HOME/workspace/rmw-agnocast-pilot5/build/pilot5
+(cd "$pilot/stage9"; bash launch check)
+mkdir -p build
+mkdir build/image
+cd build/image
+cp -a --reflink=auto "$pilot/ws" .
+cp "$pilot/build" .
+cp ../../qualification/image/compile .
+for item in bench road monitor.py watch.py stage9.py rootfs p5 native; do
+  ln -s "$pilot/stage9/$item" .
+done
+sed 's/native|p4|p5)/native|p4|p5|A|B|C|D|E|F|EH)/' "$pilot/stage9/container" > image-container
+for arm in A B C D E F EH; do
+  mkdir "$arm"
+  cp -a --reflink=auto p5/install "$arm/"
+done
+sed 's|"$PWD/bench:/bench:ro"|"$PWD/trace-bench:/bench:ro" -v "$PWD/p5/install/arrival_trace/lib:/trace:ro"|' image-container >trace-container
+ln -s "$pilot/paired-road/trace/bench" trace-bench

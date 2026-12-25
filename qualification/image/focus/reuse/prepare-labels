@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../../../build/image/focus"
+mkdir -p clean-labels/src
+cp -a probes/src/timing clean-labels/src/
+sed -i 's/kind IN ITEMS path image/kind IN ITEMS path/' clean-labels/src/timing/CMakeLists.txt
+sed -i '/using T = nav_msgs::msg::Path;/a static size_t label_size = 80;
+s/assign(80,/assign(label_size,/
+s/label(80,/label(label_size,/
+ /int stage=std::stoi/i\  label_size = std::stoul(std::getenv("POSE_LABEL_SIZE"));' clean-labels/src/timing/sample.cpp
+sed 's/src\/timing src\/allocation_probe/src\/timing/' compile-probes >compile-clean-labels
+sed 's|$PWD/probes:|$PWD/clean-labels:|;s|compile-probes|compile-clean-labels|;s/>memory />clean-labels.memory /' probe-builder >build-clean-labels
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+bash build-clean-labels >clean-labels.log 2>&1 || { tail -12 clean-labels.log;exit 1; }
+tail -4 clean-labels.log

@@ -1,0 +1,13 @@
+probe,hz,arm,ref,metric,trials,median_us,p95_us,median_ratio,p95_ratio,median_wins,p95_wins,cpu_ratio
+path80,10,early,p5,prep,4,17.102,23.934,0.961,1.002,2,2,1.016
+path80,10,early,p5,delivery,4,74.717,102.752,0.902,0.978,3,3,1.016
+path80,10,early,p5,total,4,92.077,130.853,0.917,0.995,3,2,1.016
+path80,50,early,p5,prep,4,12.816,17.957,0.864,0.714,3,3,1.011
+path80,50,early,p5,delivery,4,86.567,100.915,1.063,0.948,2,3,1.011
+path80,50,early,p5,total,4,98.987,114.487,0.992,0.929,2,3,1.011
+path9,10,early,p5,prep,4,11.426,17.58,0.924,0.806,3,4,0.995
+path9,10,early,p5,delivery,4,70.898,99.771,0.925,0.861,3,3,0.995
+path9,10,early,p5,total,4,83.403,119.145,0.917,0.859,3,3,0.995
+path9,50,early,p5,prep,4,5.854,9.421,1.029,1.288,2,1,0.985
+path9,50,early,p5,delivery,4,61.778,73.942,1.027,1.006,2,2,0.985
+path9,50,early,p5,total,4,67.917,80.21,1.023,0.978,1,2,0.985

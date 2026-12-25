@@ -1,0 +1,29 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+test -e jointstudy/reverse25/COMPLETE
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e dispatch
+cp -a scope dispatch
+python3 - <<'PY'
+from pathlib import Path
+s=Path('../../../qualification/image/focus/path/trace.py').read_text()
+exec(s[:s.rindex("patch('message_codec")].replace('trace/src','dispatch/src'))
+exec(s[s.index("patch('reader"):].replace("('const auto result", "('if (loan && !sub->can_loan_messages)', 'enter'),('const auto result"))
+patch('wait.cpp',[('return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;', 'wait')])
+PY
+bash builder dispatch >dispatch.log 2>&1 || { tail -15 dispatch.log;exit 1; }
+mv memory dispatch.memory
+cp receivediag/install/agnocast_transport/lib/libagnocast.so dispatch/install/agnocast_transport/lib/
+flock -u 8
+mkdir dispatchstudy
+cd dispatchstudy
+ln -s ../{bench,road,p5,native,trace,follow/probes} .
+ln -s ../dispatch scope
+ln -s scope both
+cp ../receivestudy/{launch,stage9.py,monitor.py,watch.py,rootfs,container} .
+sed '/for arm in (arms/a\                    if arm == "native": continue' ../receivestudy/run.py >run.py
+bash launch ../scope-probe/install/timing/bin/ros_path {both,scope}/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+unset CHECK_POOL
+python3 -Bu run.py dispatch25 >dispatch25.log 2>&1 || { tail -12 dispatch25.log;exit 1; }
+cp dispatch25/inputs.sha256 "../$q/dispatch25.sha256"

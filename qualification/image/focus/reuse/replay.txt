@@ -1,0 +1,26 @@
+C-image-4194240 547 5122 actual pages
+  actual 5122
+  primitives 5122
+  strings 5122
+  payload_list 5122
+  both_metadata 5122
+  all_three 5122
+  round_payload_block 5122
+C-image-4194304 547 11266 actual pages
+  actual 11266
+  primitives 10241
+  strings 6145
+  payload_list 10241
+  both_metadata 6145
+  all_three 6145
+  round_payload_block 5126
+C-path-512 38213 512 string allocations/frame
+C-path-64 5061 64 string allocations/frame
+native-image-4194240 296 5121 actual pages
+native-image-4194304 296 8193 actual pages
+native-path-512 38110 512 string allocations/frame
+native-path-64 4958 64 string allocations/frame
+p5-image-4194240 473 5122 actual pages
+p5-image-4194304 473 6145 actual pages
+p5-path-512 38213 512 string allocations/frame
+p5-path-64 5061 64 string allocations/frame

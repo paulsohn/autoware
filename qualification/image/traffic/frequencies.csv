@@ -1,0 +1,5 @@
+run,cpu,samples,min_mhz,median_mhz,max_mhz,within_2pct_3200,min_available_mib
+traffic-auto,4,126,1492.514,3641.192,4949.682,2,12360
+traffic-auto,20,126,1492.514,3642.09,4938.822,3,12360
+traffic-fixed,4,72,2807.947,2913.3940000000002,3200.0,3,12362
+traffic-fixed,20,72,2799.539,2913.7405,3200.0,7,12362

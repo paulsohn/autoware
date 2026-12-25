@@ -1,0 +1,20 @@
+set -eo pipefail
+root=$(cat rootfs)
+arm=$1
+prefix=$arm
+case $arm in native|p5|direct|tracedirect|trace|typed|recycle);; *) exit 1;; esac
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(cat /sys/module/agnocast/srcversion)" = 87B998E64119975CFE16348
+test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2
+case "$5" in timing) ;; path0|path9|path80) export POSE_LABEL_SIZE=${5#path} ;; *) exit 2;; esac
+mkdir "$3"
+chmod g+w "$3"
+uid=65534
+case $arm in direct|tracedirect) export AGNOCAST_RMW_POLL_TOPIC=/payload_0;; *) unset AGNOCAST_RMW_POLL_TOPIC;; esac
+docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+ --user "$uid:$(id -g)" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
+ -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$PWD/$prefix/install:/ws/install:ro" -v "$PWD/bench:/bench:ro" -v "$PWD/probes/install/$5:/probe:ro" -e AGNOCAST_RMW_POLL_TOPIC -e POSE_LABEL_SIZE -e SCANS -e GAPS -e DEPTH -v "$PWD/road:/road:ro" -v "$PWD/$3:/logs" \
+ -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 \
+ -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -w /ws --entrypoint python3 local/autoware-migration:awf-buffer-lyrical-zenoh /bench/measure.py "${STACK:-$1}" "$2" "$4"
+test "$(cat /sys/module/agnocast/refcnt)" = 0

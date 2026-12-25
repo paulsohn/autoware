@@ -1,0 +1,28 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+export AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF ROS_DISABLE_LOANED_MESSAGES=0
+for arm in p5 C native; do (
+  source "/ws/${arm/native/guest-native}/install/local_setup.bash"
+  kind=ros
+  export RMW_IMPLEMENTATION=rmw_agnocast
+  if [ "$arm" = native ];then
+    kind=native
+    export ENABLE_AGNOCAST=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+  fi
+  for task in image-4194304 image-4194240 path-64 path-512; do (
+    what=${task%-*}
+    if [ "$what" = image ] && [ "$arm" != native ];then export PAYLOAD_VIEW=1;fi
+    name=$arm-$task
+    echo "$name"
+    exe=/ws/probes/install/timing/bin/${kind}_$what
+    cd "$(mktemp -d)"
+    LD_PRELOAD=/libagnocast_heaphook.so "$exe" 1 1 "${task#*-}" 25 "$RMW_IMPLEMENTATION" &
+    reader=$!
+    LD_PRELOAD=/trace/libagnocast_heaphook.so "$exe" 0 1 "${task#*-}" 25 "$RMW_IMPLEMENTATION" 9>"/tmp/$name.bin"
+    wait "$reader"
+    cp "/tmp/$name.bin" "/logs/"
+    # Keep only message and payload addresses. Guest timings are irrelevant.
+    awk '{print $4, $6}' bench_1 >"/logs/$name.addr"
+    test "$(wc -l <bench_1)" -eq 74
+  ); done
+); done

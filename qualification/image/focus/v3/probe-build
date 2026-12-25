@@ -1,0 +1,8 @@
+set -eo pipefail
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 90 8
+cp -a ../../../qualification/image/focus/v3/codec_probe codec3/src/
+sed 's|src/rmw_agnocast|src/codec_probe|' compile >compile-codec3-probe
+sed 's|/compile-codec3:|/compile-codec3-probe:|' build-codec3 >build-codec3-probe
+bash build-codec3-probe >codec3-probe.log 2>&1 || { grep -A3 'error:' codec3-probe.log|head -20;tail -8 codec3-probe.log;exit 1; }
+mv memory codec3-probe.memory

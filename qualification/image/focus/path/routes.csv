@@ -1,0 +1,13 @@
+route,label,poses,admitted_by,n,ipc_to_admit,admit_to_take,taken_to_callback,ipc_to_callback,delivery
+direct,path0,512,executor,50,44.27,18.93,2.94,69.14,84.13
+direct,path80,512,executor,50,39.77,6.97,0.83,48.16,92.84
+p5,path0,1,executor,42,36.12,7.53,0.86,44.83,47.32
+p5,path0,1,worker,58,36.42,21.79,0.88,61.22,66.09
+p5,path0,64,executor,75,40.09,7.47,0.85,48.82,56.71
+p5,path0,64,worker,25,41.0,17.62,0.86,59.46,69.56
+p5,path0,512,executor,54,37.55,12.34,1.99,54.84,66.76
+p5,path0,512,worker,46,43.76,27.79,2.4,72.46,85.97
+p5,path80,512,executor,46,35.85,15.5,2.32,53.06,75.5
+p5,path80,512,worker,54,33.76,25.38,2.44,64.71,88.41
+p5,path9,512,executor,41,39.9,8.77,1.39,49.99,67.3
+p5,path9,512,worker,59,39.34,21.15,1.05,64.14,79.53

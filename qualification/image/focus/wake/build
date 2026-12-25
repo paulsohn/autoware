@@ -1,0 +1,35 @@
+set -eo pipefail
+q=../../../qualification/image/focus/wake
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e early
+cp -a packed early
+cp -a p5/src/. early/src/
+diff -qr early/src p5/src
+touch early/src/rmw_agnocast/src/{endpoints.*,message_codec.cpp} early/src/rmw_agnocast/test/buffer_check.cpp
+python3 - <<'PY'
+from pathlib import Path
+p=Path('early/src/rmw_agnocast/src/wait.cpp')
+s=p.read_text()
+before='          if (descriptors.back().revents & POLLIN) {'
+assert s.count(before)==1
+p.write_text(s.replace(before,before+'''
+            // A worker may have already admitted the sample. Return it under
+            // the context lock. The next blocking wait drains stale signals
+            // before checking readiness, so this token can stay pending.
+            if (competing) {
+              lock.lock();
+              if (ready(starts.front().second)) {
+                awake = true;
+                break;
+              }
+              lock.unlock();
+            }'''))
+PY
+diff -u --label a/src/rmw_agnocast/src/wait.cpp --label b/src/rmw_agnocast/src/wait.cpp {p5,early}/src/rmw_agnocast/src/wait.cpp >"$q/early.patch" || test $? = 1
+sed 's/packed/early/g' build-packed >build-early
+bash build-early early >early.log 2>&1 || { tail -18 early.log;exit 1; }
+mv memory early.memory
+cp -a packed-init early-init
+sed 's/packed/early/g' boot-packed >boot-early
+bash boot-early early-vm 60 || { tail -18 early-vm/console;exit 1; }

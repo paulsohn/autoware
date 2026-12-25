@@ -1,0 +1,24 @@
+set -eo pipefail
+mkdir confirmstudy
+cd confirmstudy
+ln -s ../{bench,road,p5,native,early,follow/probes} .
+ln -s ../wake trace
+cp ../earlystudy/{launch,stage9.py,monitor.py,watch.py,rootfs,container} .
+python3 - <<'PY'
+from pathlib import Path
+s=Path('../earlystudy/run.py').read_text()
+Path('run.py').write_text(s[:s.index('def plan()')]+'''def plan():
+    for i in range(8,12):
+        for arm in (("early","p5") if i in (8,11) else ("p5","early")):
+            yield "path80",i,arm,"path",10,512
+
+
+'''+s[s.index('def score'):])
+PY
+bash launch early/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+diff <(grep -v ' run.py$' inputs.sha256) <(grep -v ' run.py$' ../earlystudy/early25/inputs.sha256)
+python3 -Bu run.py confirm25 >confirm25.log 2>&1 || { tail -12 confirm25.log;exit 1; }
+q=../../../../qualification/image/focus/wake
+cp confirm25/results.jsonl "$q/confirm.jsonl"
+cp confirm25/inputs.sha256 "$q/confirm.sha256"
+python3 "$q/../path/report.py" confirm25 >"$q/confirm.csv"

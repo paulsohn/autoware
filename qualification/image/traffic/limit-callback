@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run as your ordinary login user. Only the sysfs writes require sudo.
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+echo 'Waiting for the automatic-frequency matrix before requesting sudo.'
+until test -e traffic-auto/complete;do
+  if test -e traffic-auto/STOP || grep -qs Traceback traffic-auto.log;then exit 1;fi
+  sleep 2
+done
+test ! -e traffic-fixed
+test ! -e limits-active
+base=/sys/devices/system/cpu/cpufreq
+for cpu in 4 20;do
+  test "$(cat "$base/policy$cpu/scaling_min_freq")" = 1492514
+  test "$(cat "$base/policy$cpu/scaling_max_freq")" = 5386028
+done
+sudo -v
+write_limit() {
+  printf '%s\n' "$3" | sudo -n tee "$base/policy$1/scaling_${2}_freq" >/dev/null
+}
+restore() {
+  trap - EXIT
+  set +e
+  for cpu in 4 20;do
+    write_limit "$cpu" max 5386028
+    write_limit "$cpu" min 1492514
+    echo "policy$cpu restored limits $(cat "$base/policy$cpu/scaling_min_freq") to $(cat "$base/policy$cpu/scaling_max_freq") kHz"
+  done
+}
+trap restore EXIT
+trap 'exit 130' INT TERM HUP
+for cpu in 4 20;do
+  write_limit "$cpu" max 3200000
+  write_limit "$cpu" min 3200000
+done
+for cpu in 4 20;do
+  test "$(cat "$base/policy$cpu/scaling_min_freq")" = 3200000
+  test "$(cat "$base/policy$cpu/scaling_max_freq")" = 3200000
+done
+touch limits-active
+echo 'Requested 3.2 GHz on the callback core and sibling. Waiting up to 240 seconds. Ctrl-C restores early.'
+for ((i=0;i<240;i++));do
+  if test -e traffic-fixed/complete;then exit 0;fi
+  if test -e traffic-fixed/STOP || grep -qs Traceback traffic-fixed.log;then exit 1;fi
+  sleep 1
+done
+exit 1

@@ -1,0 +1,12 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e guard
+cp -a recycle guard
+python3 "$q/guard.py"
+bash builder-recycle guard >guard.log 2>&1 || { tail -22 guard.log;exit 1; }
+mv memory guard.memory
+cp -a recycle-init guard-init
+sed 's/recycle/guard/g' boot-recycle >boot-guard
+bash boot-guard guard-vm 60 || { tail -20 guard-vm/console;exit 1; }

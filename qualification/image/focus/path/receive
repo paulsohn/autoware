@@ -1,0 +1,42 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+test -f jointstudy/joint25/COMPLETE
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+mkdir receivediag
+cp -a recycle/src/agnocast_transport receivediag/
+cp -a p5/install receivediag/
+cp ../../../src/agnocast_transport/include/agnocast/ipc_publisher.hpp receivediag/agnocast_transport/include/agnocast/
+diff -qr ../../../src/agnocast_transport receivediag/agnocast_transport
+python3 - <<'PY'
+from pathlib import Path
+s=Path('../../../qualification/image/measure.py').read_text()
+exec(s[:s.index("def patch")])
+p=Path('receivediag/agnocast_transport/src/agnocast_subscription.cpp')
+t=p.read_text()
+orig='  read_and_map(batch, granted);'
+assert t.count(orig)==1
+p.write_text(header.replace('struct IntervalLog','namespace { struct IntervalLog').replace('IntervalLog intervals;', 'IntervalLog intervals; }')+t.replace(orig, '''  intervals.mark("start");
+  read_and_map(batch, granted);
+  intervals.mark(granted ? "grant" : "empty");'''))
+PY
+sed 's|src/rmw_agnocast|agnocast_transport|' compile >compile-receive
+sed 's@PWD/compile:@PWD/compile-receive:@' builder >builder-receive
+bash builder-receive receivediag >receivediag.log 2>&1 || { tail -15 receivediag.log;exit 1; }
+mv memory receivediag.memory
+flock -u 8
+mkdir receivestudy
+for arm in native scope;do
+  mkdir "receivestudy/$arm"
+  cp -a "$arm/install" "receivestudy/$arm/"
+  cp receivediag/install/agnocast_transport/lib/libagnocast.so "receivestudy/$arm/install/agnocast_transport/lib/"
+done
+cd receivestudy
+ln -s ../{bench,road,p5,trace,follow/probes} .
+ln -s scope both
+cp ../jointstudy/{launch,stage9.py,monitor.py,watch.py,rootfs,container} .
+sed 's/for label in ((9,80) if i!=1 else (80,9)):/for label in (80,):/' ../jointstudy/run.py >run.py
+bash launch ../scope-probe/install/timing/bin/ros_path {both,scope}/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+unset CHECK_POOL
+python3 -Bu run.py receive25 >receive25.log 2>&1 || { tail -12 receive25.log;exit 1; }
+cp receive25/inputs.sha256 "../$q/receive25.sha256"

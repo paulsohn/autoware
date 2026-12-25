@@ -1,0 +1,28 @@
+set -eo pipefail
+cd "$(dirname "$0")/../../build/image"
+root=$(cat rootfs)
+pilot=$HOME/workspace/rmw-agnocast-pilot5/build/pilot5
+exec 8>"$pilot/qualification.lock"
+flock -w 8 8
+test "$(cat /sys/module/agnocast/srcversion)" = A4F95CFDB5923B6F25E2BA4
+test "$(cat /sys/module/agnocast/refcnt)" = 0
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 7000000
+docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+ --user "65534:$(id -g)" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
+ -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$PWD/$1/install:/ws/install:ro" -v "$PWD/ws/build/rmw_agnocast/test:/test:ro" -v "$PWD/../../src/rmw_agnocast/test:/src:ro" \
+ -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 \
+ -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -w /tmp --entrypoint bash "$(cat "$pilot/stage9/image")" -ec '
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+export AGNOCAST_HOOK=/ws/install/agnocastlib/lib/libagnocast_heaphook.so AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF
+for case in buffer_roundtrip buffer_c_typesupport buffer_loan_ipc buffer_loan_disabled buffer_ipc buffer_pressure;do
+  echo "$case"
+  exe=buffer
+  case "$case" in buffer_ipc|buffer_pressure) exe=buffer_ipc;; esac
+  python3 /src/run.py /test/${exe}_check "$case" /ws/install/rmw_agnocast/lib
+done
+for item in admission_single:admission admission_multi:admission admission_events:admission poll_default:poll poll_events:poll background_error:reader_failure background_bad_alloc:reader_failure retirement:retirement topic_handoff:topic queue_loans:queue;do
+  echo "${item%:*}"
+  timeout 50 python3 /src/run.py "/test/${item#*:}_check" "${item%:*}" /ws/install/rmw_agnocast/lib
+done'

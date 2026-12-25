@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -n 8
+test "$(git -C ../.. rev-parse HEAD)" = b75c3b67159880364fba3b19bf4de7297370dcfa
+git -C ../.. diff HEAD -- src/rmw_agnocast | sed '/^index /d' | cmp - <(sed '/^index /d' C.patch)
+mkdir focus
+cp compile focus/
+sed 's/docker run --rm/docker run --cpu-shares=128 --cpus=1 --rm/;s|$PWD/ws:|$PWD/$1:|' build >focus/builder
+git -C ../.. diff HEAD -- src/rmw_agnocast >focus/C.patch
+cd focus
+ln -s "$(realpath ../native)" native
+for arm in p5 C;do
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+  mkdir "$arm"
+  git -C ../../.. archive HEAD src/rmw_agnocast | tar -x -C "$arm"
+  if [ "$arm" = C ];then patch -d C -p1 <C.patch;diff -qr C/src/rmw_agnocast ../../../src/rmw_agnocast;fi
+  cp -a --reflink=auto ../p5/install "$arm/"
+  mv "$arm/install/rmw_agnocast" "$arm/previous"
+  bash builder "$arm" >"$arm.log" 2>&1 || { tail -22 "$arm.log"; exit 1; }
+  mv memory "$arm.memory"
+  grep -q -- '-O3' "$arm/build/rmw_agnocast/CMakeFiles/rmw_agnocast.dir/flags.make"
+  sha256sum "$arm/install/rmw_agnocast/lib/librmw_agnocast.so"
+done

@@ -1,0 +1,21 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+test -f pathstudy/guard25/COMPLETE
+bash "$q/build-scope"
+mkdir scopestudy
+cd scopestudy
+ln -s ../{bench,road,p5,native,scope,trace,follow/probes} .
+cp ../pathstudy/{launch,stage9.py,monitor.py,watch.py,rootfs} .
+q=../$q
+sed -e 's/|typed/|scope/' -e '/^prefix=/a fixture=probes/install/$5\nif test "$arm" = scope;then fixture=../scope-probe/install/timing;fi' -e 's|$PWD/probes/install/$5|$PWD/$fixture|' -e 's/-e POSE_LABEL_SIZE/-e CHECK_POOL -e POSE_LABEL_SIZE/' "$q/container" >container
+sed -e 's/recycle/scope/g' -e "s/if arm == 'native' else$/if arm in ('native','scope') else/" "$q/replay.py" >run.py
+grep -q "storage = .*scope" run.py
+sed '/^def plan():/,/^def score(/{ /^def plan():/!{ /^def score(/!d; }; }; /^def plan():/a\    for label in (0,9,80):\n        yield f"path{label}",0,"scope","path",10,512\n' run.py >check.py
+bash launch ../scope-probe/install/timing/bin/ros_path scope/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so} check.py
+flock -w 10 "$(realpath ../../p5)/../../qualification.lock" true
+CHECK_POOL=1 python3 -Bu check.py pool25 >pool25.log 2>&1 || { tail -12 pool25.log;exit 1; }
+unset CHECK_POOL
+python3 -Bu run.py scope25 >scope25.log 2>&1 || { tail -12 scope25.log;exit 1; }
+python3 "$q/report.py" scope25 >"$q/scope25.csv"
+cp scope25/results.jsonl "$q/scope25.jsonl"
+cp scope25/inputs.sha256 "$q/scope25.sha256"

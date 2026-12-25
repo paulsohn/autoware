@@ -1,0 +1,2 @@
+set -e
+sha256sum run.py stage9.py monitor.py watch.py container bench/* probes/install/path*/bin/* {native,p5,trace}/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so} {p5,trace}/install/rmw_agnocast/lib/librmw_agnocast.so native/install/agnocastlib/lib/libagnocast_client.so "$@" >inputs.sha256

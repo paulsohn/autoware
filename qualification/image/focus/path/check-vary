@@ -1,0 +1,15 @@
+set -eo pipefail
+test "$(cat recycle-vm/status)" = passed
+q=../../../qualification/image/focus/path
+cd pathstudy
+exec 8>"$(realpath ../../p5)/../../qualification.lock"
+flock -w 10 8
+sed 's|$PWD/probes/install/$5|$PWD/../vary/install/timing|' container >vary-container
+mkdir "$1"
+for arm in p5 recycle;do
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+  STACK=p5 bash vary-container "$arm" micro-path-50-4096 "$1/$arm" 74 path80
+  test "$(wc -l < "$1/$arm/capacity")" = 74
+  cp "$1/$arm/capacity" "../$q/$1-$arm.txt"
+  tail -4 "$1/$arm/capacity"
+done

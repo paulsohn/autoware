@@ -1,0 +1,14 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+mkdir -p ws/src/traffic_probe
+cp ../../qualification/image/traffic/{*.cpp,CMakeLists.txt} ws/src/traffic_probe/
+sed 's|source install/local_setup.bash|source /fixture/local_setup.bash|;s|src/rmw_agnocast|src/traffic_probe|;s/ -DBUILD_TESTING=OFF//' compile >compile-traffic
+sed 's|/compile:/compile:ro|/compile-traffic:/compile:ro" -v "$PWD/C/install:/fixture:ro|' build >build-traffic
+bash build-traffic 8>&- >traffic-build.log 2>&1 || { tail -30 traffic-build.log;exit 1; }
+mkdir -p traffic-bench
+cp dispatch-bench/sweep.py traffic-bench/
+cp bench/{measure.py,work} traffic-bench/
+sed -i "s|Path.cwd()/'install/payload_matrix/bin'|Path('/traffic/bin')|;s/if stage==1 else/if stage==1 and os.getenv('TRACE_VIEW') else/" traffic-bench/sweep.py
+sed 's/dispatch-bench/traffic-bench/;s|-e DISPATCH_CPU -e PROBE_KIND|-v "$PWD/ws/install/traffic_probe:/traffic:ro" -e SCANS -e PINNED -e TRACE_VIEW|' dispatch-container >traffic-container

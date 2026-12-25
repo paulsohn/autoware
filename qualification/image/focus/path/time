@@ -1,0 +1,8 @@
+set -eo pipefail
+test "$(cat ../recycle-vm/status)" = passed
+q=../../../../qualification/image/focus/path
+bash launch recycle/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+python3 -Bu run.py "$1" >"$1.log" 2>&1 || { tail -16 "$1.log";exit 1; }
+python3 "$q/report.py" "$1" >"$q/$1.csv"
+cp "$1/results.jsonl" "$q/$1.jsonl"
+cp "$1/inputs.sha256" "$q/$1.sha256"

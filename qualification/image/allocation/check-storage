@@ -1,0 +1,30 @@
+#!/bin/bash
+# Run only in a disposable guest. Arguments: kernel, static probe, module(s).
+set -euo pipefail
+kernel=$1
+probe=$2
+shift 2
+test "$#" -gt 0
+for module in "$@"; do
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+  out=$(mktemp -d "$PWD/driver-probe.XXXXXX")
+  echo "$out"
+  mkdir -p "$out/init"/{bin,dev,sys,proc,tmp}
+  cp /usr/bin/busybox "$out/init/bin/"
+  cp "$probe" "$out/init/probe"
+  cp "$module" "$out/init/agnocast.ko"
+  id=$(modinfo -F srcversion "$module")
+  sed 's/for mode in control late mount retry retry_take mapped turnover/for mode in retry retry_take/' \
+    "$(dirname "$0")/../../transport/guest-init" >"$out/init/init"
+  chmod +x "$out/init/init"
+  (cd "$out/init"; find . -print0 | cpio --null -o -H newc | gzip -1 >../init.gz)
+  nice -n 15 timeout 90 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 768 \
+    -nodefaults -display none -no-reboot -serial stdio -kernel "$kernel" \
+    -append 'console=ttyS0 quiet loglevel=3 panic=1 rdinit=/init' -initrd "$out/init.gz" \
+    -nic none | tr -d '\r' | tee "$out/result"
+  grep -qx DONE "$out/result"
+  grep -qx "retry $id" "$out/result"
+  grep -qx "retry_take $id" "$out/result"
+  test "$(grep -c '32 EMFILE retries' "$out/result")" = 2
+  ! grep -Eq 'BUG:|WARNING:|Oops:|general protection fault|segfault|hung task' "$out/result" || exit 1
+done

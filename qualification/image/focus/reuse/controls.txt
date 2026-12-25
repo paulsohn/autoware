@@ -1,0 +1,11 @@
+packed-image-4190208 payload pages 6139
+packed-image-4194240 payload pages 5122
+packed-image-4194304 payload pages 6145
+packed-image-4194368 payload pages 6145
+packed-image-6220800 payload pages 9113
+p5-path-0 pose array and label allocations before/during/after publish (0, 0, 1, 0, 0, 0)
+p5-path-9 pose array and label allocations before/during/after publish (0, 0, 1, 0, 0, 0)
+p5-path-80 pose array and label allocations before/during/after publish (0, 0, 1, 512, 0, 0)
+native-path-0 pose array and label allocations before/during/after publish (1, 0, 0, 0, 0, 0)
+native-path-9 pose array and label allocations before/during/after publish (1, 0, 0, 0, 0, 0)
+native-path-80 pose array and label allocations before/during/after publish (1, 512, 0, 0, 0, 0)

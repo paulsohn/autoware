@@ -1,0 +1,17 @@
+# Only run in a disposable guest with the /active receive failure fixture.
+set -eo pipefail
+cd /ws
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_agnocast ROS_DISABLE_LOANED_MESSAGES=1
+for mode in admission_single admission_multi; do
+  status=0
+  if [ -f /librmw_agnocast.so ]; then export LD_LIBRARY_PATH=/:$LD_LIBRARY_PATH; fi
+  LD_PRELOAD=/libagnocast_heaphook.so build/rmw_agnocast/test/admission_check "$mode" 2>&1 | awk '/receive IPC batch: Cannot allocate memory/ {n++;if (n==1) print} END {print n+0}' >"/tmp/$mode" || status=$?
+  head -c 600 "/tmp/$mode"
+  count=$(tail -1 "/tmp/$mode")
+  echo "$mode exit=$status errors=$count"
+  # Admission fails by design. Spin must stop on cancellation after the callback timeout.
+  test "$status" = 1
+  if [ -f /librmw_agnocast.so ]; then test "$count" -gt 1; else test "$count" = 1; fi
+done

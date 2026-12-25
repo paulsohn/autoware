@@ -1,0 +1,15 @@
+set -eo pipefail
+cmp ../ws/src/dispatch_trace/trace.cpp ../../../qualification/image/dispatch/trace.cpp
+mkdir execstudy
+cd execstudy
+ln -s ../{road,p5,native,follow/probes} .
+ln -s ../wake trace
+ln -s ../marked marked
+cp -r ../bench .
+cp ../wakestudy/{launch,stage9.py,monitor.py,watch.py,rootfs,container,run.py} .
+sed -i '/for stage in range(hops,-1,-1):/a\                childenv["LD_PRELOAD"]=env["LD_PRELOAD"]+(":/dispatch/libdispatch_detail.so" if stage==1 else "")' bench/sweep.py
+sed -i 's|"$PWD/bench:/bench:ro"|"$PWD/bench:/bench:ro" -v "$PWD/../../ws/install/dispatch_trace/lib:/dispatch:ro"|' container
+sed -i "s/|typed/|marked/" container
+sed -i "s/yield f\"path{label}\",i,\"trace\"/for arm in ((\"trace\",\"marked\") if i!=1 else (\"marked\",\"trace\")):\\n                    yield f\"path{label}\",i,arm/" run.py
+bash launch marked/install/rmw_agnocast/lib/librmw_agnocast.so ../../ws/install/dispatch_trace/lib/libdispatch_detail.so
+python3 -Bu run.py detail25 >detail25.log 2>&1 || { tail -12 detail25.log;exit 1; }

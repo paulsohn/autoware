@@ -1,0 +1,37 @@
+set -euo pipefail
+q=../../../qualification/image/focus/path
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -n 8
+cp -a clean-labels vary
+python3 - <<'PY'
+from pathlib import Path
+p=Path('vary/src/timing/sample.cpp')
+s=p.read_text()
+i=s.index('static size_t label_size')
+j=s.index('#else',i)
+s=s[:i]+'''// Change both dimensions, then check whether storage shrinks after the burst.
+static int count_for(int i, int limit) {
+  if (i<12) return limit;
+  if (i<24) return i%2 ? 0 : 7;
+  if (i<36) return i%3 ? limit : 1;
+  return 1;
+}
+static size_t label_for(int i) { return i<36 && i%3 ? 80 : 0; }
+'''+s[i:j].replace('int size) {','int limit) {\n  int size=count_for(i,limit);\n  auto label_size=label_for(i);').replace('static size_t label_size = 80;', '')+s[j:]
+s=s.replace('  label_size = std::stoul(std::getenv("POSE_LABEL_SIZE"));','')
+s=s.replace('verify(*msg,count,size);','''verify(*msg,count,size);
+      const auto & poses=msg->poses;
+      size_t bytes=poses.capacity()*sizeof(poses.front());
+      for(const auto & pose:poses)
+        if(pose.header.frame_id.capacity()>15) bytes+=pose.header.frame_id.capacity()+1;
+      std::ofstream("/logs/capacity",std::ios::app)
+        << count << ' ' << poses.size() << ' ' << poses.capacity() << ' ' << bytes << '\\n';''')
+s=s.replace('if(count) verify(*previous,count-1,size);','''if(count) verify(*previous,count-1,size);
+      static std::array<Ptr,3> held;
+      if(count < 3) held[count]=msg;
+      for(int j=0;j<3 && j<=count;++j) verify(*held[j],j,size);
+      if(count==frames-1) held={};''')
+p.write_text(s)
+PY
+sed 's|PWD/clean-labels:|PWD/vary:|;s/>clean-labels.memory/>vary.memory/' build-clean-labels >build-vary
+bash build-vary >vary.log 2>&1 || { tail -14 vary.log;exit 1; }

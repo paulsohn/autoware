@@ -1,0 +1,8 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+test -e scopestudy/pool25/COMPLETE
+test -e scopestudy/scope25/COMPLETE
+python3 "$q/report.py" scopestudy/scope25 >"$q/scope25.csv"
+cp scopestudy/scope25/results.jsonl "$q/scope25.jsonl"
+cp scopestudy/scope25/inputs.sha256 "$q/scope25.sha256"
+bash "$q/joint"

@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -n 8
+payload=$HOME/workspace/autoware-rmw-transport/build/native4/common/payload
+mkdir -p focus/probes/src/{timing,allocation_probe}
+cp "$payload"/{cie_benchmark_qos.cpp,sample.cpp} focus/probes/src/timing/
+sed 's/project(traffic_probe)/project(timing)/;s/kind IN ITEMS image/kind IN ITEMS path image/' ../../qualification/image/traffic/CMakeLists.txt >focus/probes/src/timing/CMakeLists.txt
+cp ws/src/allocation_probe/{CMakeLists.txt,*.cpp} focus/probes/src/allocation_probe/
+sed -i 's/items\[60\]/items[74]/' focus/probes/src/allocation_probe/observe.cpp
+sed -i '1i #include <numeric>
+s/frames = 60/frames = 74/
+s/std::min(size,4096)/std::gcd(size,4096)/' focus/probes/src/*/sample.cpp
+sed 's/--paths src\/allocation_probe/--paths src\/timing src\/allocation_probe/' compile-allocation >focus/compile-probes
+sed 's/docker run --rm/docker run --cpu-shares=128 --cpus=1 --rm/;s|$PWD/ws:|$PWD/probes:|;s|compile-allocation|compile-probes|' build-allocation >focus/probe-builder
+cd focus
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+bash probe-builder >probes.log 2>&1 || { tail -22 probes.log;exit 1; }
+mv memory probes.memory
+tail -5 probes.log

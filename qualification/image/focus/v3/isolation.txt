@@ -1,0 +1,4 @@
+v3 graph counts {'short': 2, 'long': 2, 'common': 2}
+v2 graph counts {'short': 2, 'long': 2, 'common': 2}
+v3 received {'short': ['v30', 'v31', 'v32', 'v33'], 'long': ['v30', 'v31', 'v32', 'v33'], 'common': ['v30', 'v20', 'v31', 'v21', 'v32', 'v22', 'v33', 'v23']}
+v2 received {'short': ['v20', 'v21', 'v22', 'v23'], 'long': ['v20', 'v21', 'v22', 'v23'], 'common': ['v30', 'v20', 'v31', 'v21', 'v32', 'v22', 'v33', 'v23']}

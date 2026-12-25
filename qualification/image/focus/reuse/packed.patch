@@ -1,0 +1,161 @@
+--- a/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/rmw_agnocast/src/endpoints.cpp
+@@ -218,7 +218,7 @@
+   } else
+     route = std::string(rpc ? "/_rmw_agnocast/rpc4/d" : "/_rmw_agnocast/v4/d") +
+             std::to_string(owner->context->actual_domain_id) + topic + "/" + type;
+-  if (cdr_wire) route += "/buffer_v2";
++  if (cdr_wire) route += "/buffer_packed";
+   // Reserve room for the reliability/durability suffix and the terminating NUL.
+   if (route.size() + sizeof("/r/t") > TOPIC_NAME_BUFFER_SIZE)
+     route = "/_rmw_agnocast/long/" + sha256_hex(route);
+--- a/src/rmw_agnocast/src/endpoints.hpp
++++ b/src/rmw_agnocast/src/endpoints.hpp
+@@ -21,22 +21,13 @@
+ {
+ using rosidl_typesupport_introspection_cpp::MessageMembers;
+ 
+-/// Only initialized primitive fields and ordinary strings enter this shared projection.
+-/// Neither a foreign Buffer vtable nor a process-local owner crosses the boundary.
+-struct SharedMetadata
+-{
+-  std::vector<uint8_t> primitives;
+-  std::vector<std::string> strings;
+-};
+-
+-/// The sender selects exactly one metadata source. CDR remains available for
+-/// serialized clients and layouts whose Buffer positions depend on sequence lengths.
++/// A prepared frame stores primitive spans followed by length-prefixed string bytes.
++/// Other writers keep the original CDR representation. Only the sender owns the vectors.
+ struct BufferFrame
+ {
+-  // Full CDR for C/serialized writers, otherwise CDR with empty payload slots.
+-  std::vector<uint8_t> cdr;
+-  std::optional<SharedMetadata> metadata;
++  std::vector<uint8_t> metadata;
+   std::vector<std::vector<uint8_t>> payloads;
++  bool prepared{};
+ };
+ 
+ /// Private service loan layout is RpcFrame, SampleHeader, then inline CDR bytes.
+--- a/src/rmw_agnocast/src/message_codec.cpp
++++ b/src/rmw_agnocast/src/message_codec.cpp
+@@ -103,32 +103,54 @@
+ 
+   size_t bytes{};
+ 
+-  void store(const void * source, SharedMetadata & out) const
++  void store(const void * source, std::vector<uint8_t> & out) const
+   {
+     const auto * base = static_cast<const char *>(source);
+-    out.primitives.resize(bytes);
++    auto field = [&](size_t offset) -> const std::string & {
++      return *reinterpret_cast<const std::string *>(base + offset);
++    };
++    size_t total = bytes;
++    for (auto offset : fields.strings) {
++      const size_t n = field(offset).size();
++      if (out.max_size() - total < sizeof(n) || n > out.max_size() - total - sizeof(n))
++        throw std::length_error("shared string metadata too large");
++      total += sizeof(n) + n;
++    }
++    out.resize(total);
+     size_t pos = 0;
+     for (const auto & span : primitives.spans) {
+-      std::memcpy(out.primitives.data() + pos, base + span.offset, span.bytes);
++      std::memcpy(out.data() + pos, base + span.offset, span.bytes);
+       pos += span.bytes;
+     }
+-    out.strings.reserve(fields.strings.size());
+-    for (auto offset : fields.strings)
+-      out.strings.push_back(*reinterpret_cast<const std::string *>(base + offset));
++    for (auto offset : fields.strings) {
++      const auto & value = field(offset);
++      const size_t n = value.size();
++      std::memcpy(out.data() + pos, &n, sizeof(n));
++      pos += sizeof(n);
++      std::memcpy(out.data() + pos, value.data(), n);
++      pos += n;
++    }
+   }
+ 
+-  void restore(const SharedMetadata & in, void * target) const
++  void restore(const std::vector<uint8_t> & in, void * target) const
+   {
+-    if (in.primitives.size() != bytes || in.strings.size() != fields.strings.size())
+-      throw std::runtime_error("shared metadata layout mismatch");
+     auto * base = static_cast<char *>(target);
+     size_t pos = 0;
+-    for (const auto & span : primitives.spans) {
+-      std::memcpy(base + span.offset, in.primitives.data() + pos, span.bytes);
+-      pos += span.bytes;
++    auto consume = [&](size_t n) {
++      if (n > in.size() - pos) throw std::runtime_error("short shared metadata");
++      const auto * data = in.data() + pos;
++      pos += n;
++      return data;
++    };
++    for (const auto & span : primitives.spans)
++      std::memcpy(base + span.offset, consume(span.bytes), span.bytes);
++    for (auto offset : fields.strings) {
++      size_t n;
++      std::memcpy(&n, consume(sizeof(n)), sizeof(n));
++      reinterpret_cast<std::string *>(base + offset)->assign(
++        reinterpret_cast<const char *>(consume(n)), n);
+     }
+-    for (size_t i = 0; i < fields.strings.size(); ++i)
+-      *reinterpret_cast<std::string *>(base + fields.strings[i]) = in.strings[i];
++    if (pos != in.size()) throw std::runtime_error("trailing shared metadata");
+   }
+ };
+ 
+@@ -151,10 +173,11 @@
+   auto * frame = new (loan.get()) BufferFrame;
+   try {
+     // Construct strings and vectors only while the publisher pool is active.
++    frame->prepared = source != nullptr;
+     if (source)
+-      buffer_plan->store(source, frame->metadata.emplace());
++      buffer_plan->store(source, frame->metadata);
+     else
+-      frame->cdr.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
++      frame->metadata.assign(bytes.buffer, bytes.buffer + bytes.buffer_length);
+     // Allocate every payload inside the active publisher pool.
+     frame->payloads.reserve(fields.size());
+     for (const auto * field : fields) {
+@@ -299,14 +322,14 @@
+         retired->emplace_back(std::move(buffer));
+     });
+   }
+-  if (frame.metadata) {
++  if (frame.prepared) {
+     if (!reader.buffer_plan || frame.payloads.size() != reader.buffer_plan->fields.buffers.size())
+       throw std::runtime_error("incompatible shared Buffer plan");
+-    reader.buffer_plan->restore(*frame.metadata, msg);
++    reader.buffer_plan->restore(frame.metadata, msg);
+   } else {
+     rmw_serialized_message_t bytes{};
+-    bytes.buffer = const_cast<uint8_t *>(frame.cdr.data());
+-    bytes.buffer_length = bytes.buffer_capacity = frame.cdr.size();
++    bytes.buffer = const_cast<uint8_t *>(frame.metadata.data());
++    bytes.buffer_length = bytes.buffer_capacity = frame.metadata.size();
+     auto ret = rmw_deserialize(&bytes, reader.native_ts, msg);
+     if (ret != RMW_RET_OK || frame.payloads.empty()) return ret;
+   }
+@@ -337,12 +360,12 @@
+     if (ret != RMW_RET_OK) return ret;
+     return rmw_serialize(local.get(), reader.native_ts, msg);
+   }
+-  if (msg->buffer_capacity < frame.cdr.size()) {
+-    const auto ret = rmw_serialized_message_resize(msg, frame.cdr.size());
++  if (msg->buffer_capacity < frame.metadata.size()) {
++    const auto ret = rmw_serialized_message_resize(msg, frame.metadata.size());
+     if (ret != RMW_RET_OK) return ret;
+   }
+-  std::memcpy(msg->buffer, frame.cdr.data(), frame.cdr.size());
+-  msg->buffer_length = frame.cdr.size();
++  std::memcpy(msg->buffer, frame.metadata.data(), frame.metadata.size());
++  msg->buffer_length = frame.metadata.size();
+   return RMW_RET_OK;
+ }
+ 

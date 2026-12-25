@@ -1,0 +1,21 @@
+set -eo pipefail
+test -e receivestudy/receive25/COMPLETE
+cd jointstudy
+q=../../../../qualification/image/focus/path
+cp run.py first.py
+sed -i 's/enumerate(orders):/enumerate(orders, start=3):/;s/if i!=1/if i==4/g;s/in (arms if/in (arms[::-1] if/;s/else arms\[::\-1\]/else arms/' run.py
+grep 'for arm in' run.py
+bash launch ../scope-probe/install/timing/bin/ros_path {both,scope}/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+unset CHECK_POOL
+python3 -Bu run.py reverse25 >reverse25.log 2>&1 || { tail -12 reverse25.log;exit 1; }
+test -f joint25/COMPLETE
+mkdir combined25
+cat {joint25,reverse25}/results.jsonl >combined25/results.jsonl
+test "$(wc -l <combined25/results.jsonl)" = 72
+touch combined25/COMPLETE
+python3 joint-report.py reverse25 >"$q/reverse25.csv"
+python3 joint-report.py combined25 >"$q/combined25.csv"
+cp reverse25/results.jsonl "$q/reverse25.jsonl"
+cp reverse25/inputs.sha256 "$q/reverse25.sha256"
+cd ..
+python3 ../../../qualification/image/focus/path/audit.py |tee ../../../qualification/image/focus/path/audit.csv

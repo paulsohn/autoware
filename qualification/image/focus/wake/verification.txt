@@ -1,0 +1,9 @@
+wake 12 14216
+detail 24 14208
+early 32 14224
+late 32 14239
+metric,percentile,baseline,candidate,paired_ratio,paired_delta_us,wins,min_ratio,max_ratio
+steady_delivery,50,67.8342,69.8255,0.9844,-1.2172,22,0.6446,1.7434
+steady_delivery,95,96.7248,95.6286,0.9665,-2.7124,18,0.6068,1.6072
+steady_total,50,78.289,83.398,0.9704,-2.4248,23,0.6623,1.5958
+steady_total,95,112.513,114.7714,0.9725,-2.7355,17,0.5905,1.6585

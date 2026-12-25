@@ -1,0 +1,19 @@
+set -eo pipefail
+test -e execstudy/detail25/COMPLETE
+mkdir latestudy
+cd latestudy
+ln -s ../{bench,road,p5,native,early,follow/probes} .
+ln -s ../wake trace
+cp ../earlystudy/{launch,stage9.py,monitor.py,watch.py,rootfs,container} .
+sed 's/range(4)/range(4,8)/;s/i in (0,2)/i in (5,7)/;s/i in (0,1)/i in (6,7)/;s/i in (0,3)/i in (5,6)/' ../earlystudy/run.py >run.py
+bash launch early/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+diff <(grep -v ' run.py$' inputs.sha256) <(grep -v ' run.py$' ../earlystudy/early25/inputs.sha256)
+python3 -Bu run.py late25 >late25.log 2>&1 || { tail -12 late25.log;exit 1; }
+q=../../../../qualification/image/focus/wake
+mkdir all25
+test -e ../earlystudy/early25/COMPLETE
+cat ../earlystudy/early25/results.jsonl late25/results.jsonl >all25/results.jsonl
+test "$(wc -l <all25/results.jsonl)" = 64
+touch all25/COMPLETE
+for name in late25 all25;do python3 "$q/../path/report.py" "$name" >"$q/$name.csv";done
+cp all25/results.jsonl "$q/paired.jsonl"

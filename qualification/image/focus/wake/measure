@@ -1,0 +1,29 @@
+set -eo pipefail
+q=../../../qualification/image/focus/wake
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e wake
+cp -a p5 wake
+python3 "$q/marks.py"
+bash builder wake >wake.log 2>&1 || { tail -14 wake.log;exit 1; }
+mv memory wake.memory
+flock -u 8
+mkdir wakestudy
+cd wakestudy
+ln -s ../{bench,road,p5,native,follow/probes} .
+ln -s ../wake trace
+cp ../pathstudy/{launch,stage9.py,monitor.py,watch.py,rootfs,container} .
+python3 - <<'PY'
+from pathlib import Path
+s=Path('../pathstudy/run.py').read_text()
+Path('run.py').write_text(s[:s.index('def plan()')]+'''def plan():
+    for i in range(3):
+        for hz in ((10,50) if i!=1 else (50,10)):
+            for label in ((9,80) if i!=1 else (80,9)):
+                yield f"path{label}",i,"trace","path",hz,512
+
+
+'''+s[s.index('def score'):])
+PY
+bash launch
+python3 -Bu run.py wake25 >wake25.log 2>&1 || { tail -12 wake25.log;exit 1; }

@@ -1,0 +1,8 @@
+min_MiB 14158
+steady_prep 50 0.9778 6 wins of 12
+steady_prep 95 1.1763 4 wins of 12
+steady_delivery 50 0.9882 7 wins of 12
+steady_delivery 95 1.0347 5 wins of 12
+steady_total 50 0.9819 9 wins of 12
+steady_total 95 1.1071 4 wins of 12
+CPU 1.0245

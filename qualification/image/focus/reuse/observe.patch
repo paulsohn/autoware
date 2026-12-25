@@ -1,0 +1,32 @@
+--- a/src/tlsf.rs
++++ b/src/tlsf.rs
+@@ -55,6 +55,7 @@
+         // store the original pointer
+         unsafe { *aligned_ptr.as_ptr().byte_sub(POINTER_SIZE).cast() = original_ptr };
+ 
++        record(1, aligned_ptr, size, alignment);
+         Some(aligned_ptr)
+     }
+ 
+@@ -112,10 +113,12 @@
+         // store the original pointer
+         unsafe { *new_aligned_ptr.as_ptr().byte_sub(POINTER_SIZE).cast() = new_original_ptr };
+ 
++        record(2, new_aligned_ptr, size, alignment);
+         Some(new_aligned_ptr)
+     }
+ 
+     fn deallocate(&self, ptr: NonNull<u8>) {
++        record(0, ptr, 0, 0);
+         // get the original pointer
+         // SAFETY: `ptr` must have been allocated by `allocate` or `reallocate`.
+         let original_ptr = unsafe { *ptr.as_ptr().byte_sub(POINTER_SIZE).cast() };
+@@ -226,3 +229,8 @@
+         );
+     }
+ }
++// Guest publisher only. fd 9 is pre-opened for binary records by the test harness.
++fn record(op: usize, ptr: NonNull<u8>, size: usize, alignment: usize) {
++    let data = [op, ptr.as_ptr() as usize, size, alignment];
++    unsafe { libc::write(9, data.as_ptr().cast(), std::mem::size_of_val(&data)); }
++}

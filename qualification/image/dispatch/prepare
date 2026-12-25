@@ -1,0 +1,14 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+mkdir -p ws/src/dispatch_trace
+cp ../../qualification/image/dispatch/{CMakeLists.txt,trace.cpp} ws/src/dispatch_trace/
+sed 's|src/rmw_agnocast|src/dispatch_trace|' compile >compile-dispatch
+sed 's|/compile:/compile:ro|/compile-dispatch:/compile:ro|' build >build-dispatch
+bash build-dispatch 8>&-
+mkdir -p dispatch-bench
+cp -r bench/. dispatch-bench
+sed -i '/for stage in range(hops,-1,-1):/a\                childenv["LD_PRELOAD"]=env["LD_PRELOAD"]+(":/dispatch/libdispatch_"+os.getenv("PROBE_KIND","trace")+".so" if stage==1 else "")' dispatch-bench/sweep.py
+sed -i '/        rate=59e9/i\        for stage, samples in enumerate(rows):\n            with open(base/f"raw{stage}","x") as f:\n                for row in samples: print(*row,file=f)' dispatch-bench/sweep.py
+sed 's|"$PWD/bench:/bench:ro"|"$PWD/dispatch-bench:/bench:ro" -v "$PWD/ws/install/dispatch_trace/lib:/dispatch:ro" -e DISPATCH_CPU -e PROBE_KIND|' image-container >dispatch-container

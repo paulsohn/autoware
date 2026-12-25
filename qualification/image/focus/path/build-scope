@@ -1,0 +1,12 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e scope
+cp -a p5 scope
+cp -a clean-labels scope-probe
+python3 "$q/scope.py"
+bash builder scope >scope.log 2>&1 || { tail -14 scope.log;exit 1; }
+mv memory scope.memory
+sed 's|PWD/clean-labels:|PWD/scope-probe:|;s/>clean-labels.memory/>scope-probe.memory/;s|PWD/C/install|PWD/p5/install|' build-clean-labels >build-scope-probe
+bash build-scope-probe >scope-probe.log 2>&1 || { tail -15 scope-probe.log;exit 1; }

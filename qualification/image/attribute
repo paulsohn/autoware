@@ -1,0 +1,11 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+for trial in 1 2 3; do
+  for case in image-10-4194304 view-10-4194304 image-50-65536 view-50-65536; do
+    test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+    STACK=p5 bash image-container A "micro-$case" "A/$trial-$case" 60
+  done
+done
+python3 ../../qualification/image/intervals.py

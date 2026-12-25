@@ -1,0 +1,25 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+q=../../qualification/image/allocation
+mkdir -p ws/src/allocation_probe
+cp ws/src/fault_probe/{sample.cpp,CMakeLists.txt,cie_benchmark_qos.cpp} ws/src/allocation_probe/
+cp "$q/observe.cpp" ws/src/allocation_probe
+cd ws/src/allocation_probe
+sed -i 's/project(fault_probe)/project(allocation_probe)/;s/sample.cpp cie/sample.cpp observe.cpp cie/; /target_link_options/a\    target_include_directories(${bin} PRIVATE /fixture/agnocast_transport/include)\n    target_link_options(${bin} PRIVATE "-Wl,--export-dynamic-symbol=*publish_core*")' CMakeLists.txt
+sed -i '1i void observing(int); void dump_releases();
+s/const auto qos=rclcpp::QoS(4);/const auto qos=rclcpp::QoS(std::stoi(std::getenv("DEPTH")));/
+s/rusage before{},after{}/rusage before{},borrowed{},filled{},after{}/
+/auto loan=pub->borrow_loaned_message();/a\    require(!getrusage(RUSAGE_THREAD,\&borrowed));
+/row.output=reinterpret_cast/i\    require(!getrusage(RUSAGE_THREAD,\&filled));\n    row.arrival=borrowed.ru_minflt-before.ru_minflt;\n    row.input=filled.ru_minflt-borrowed.ru_minflt;\n    observing(i);
+s/row.verified=after.ru_minflt-before.ru_minflt;/observing(-1); row.verified=after.ru_minflt-filled.ru_minflt;/
+s/if(count) verify/if(count \&\& !std::getenv("DROP_PREVIOUS")) verify/
+s/previous=std::move(msg);/if(!std::getenv("DROP_PREVIOUS")) previous=std::move(msg);/
+s/^    verify(\*previous,frames/    if(!std::getenv("DROP_PREVIOUS")) verify(*previous,frames/
+ /std::ofstream out(name);/i\  if(!stage) dump_releases();' sample.cpp
+cd ../../..
+sed 's/fault_probe/allocation_probe/g' compile-faults >compile-allocation
+sed 's/compile-faults/compile-allocation/' build-faults >build-allocation
+nice -n 15 bash build-allocation 8>&- >allocation-build.log 2>&1 || { tail -25 allocation-build.log;exit 1; }
+sed 's/docker run --rm/docker run --cpu-shares=128 --rm/;s|/fault_probe:/traffic|/allocation_probe:/traffic|;s/-e GAPS/-e DEPTH -e DROP_PREVIOUS -e GAPS/' fault-container >allocation-container

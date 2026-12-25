@@ -1,0 +1,7 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+sed 's/-DBUILD_TESTING=OFF/-DBUILD_TESTING=ON --cmake-target reader_failure_check/' compile >compile-test
+sed 's|/compile:/compile:ro|/compile-test:/compile:ro|' build > build-test
+bash build-test >probe.log 2>&1 || { tail -30 probe.log;exit 1; }

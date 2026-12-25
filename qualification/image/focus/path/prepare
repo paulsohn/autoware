@@ -1,0 +1,17 @@
+set -eo pipefail
+q=../../../qualification/image/focus/path
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -n 8
+test ! -e recycle
+cp -a p5 recycle
+cp -a packed/qualification recycle/
+cp -a ../../../src/agnocast_transport recycle/src/
+python3 "$q/recycle.py"
+sed 's@--paths src/rmw_agnocast@--paths src/agnocast_transport src/rmw_agnocast@' ../compile-reliability >compile-recycle
+sed 's@PWD/compile:@PWD/compile-recycle:@' builder >builder-recycle
+bash builder-recycle recycle >recycle.log 2>&1 || { tail -22 recycle.log;exit 1; }
+mv memory recycle.memory
+cp -a packed-init recycle-init
+sed 's/packed/recycle/g' boot-packed >boot-recycle
+sed -i '/^bash qualification/i LD_PRELOAD="$AGNOCAST_HOOK" build/agnocast_transport/test_ipc' recycle-init/run.sh
+bash boot-recycle recycle-vm 60 || { tail -20 recycle-vm/console;exit 1; }

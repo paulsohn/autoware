@@ -1,0 +1,40 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+q=../../qualification/image/gaps
+cp -rT ws/src/gap_probe ws/src/fault_probe
+sed -i 's/gap_probe/fault_probe/' ws/src/fault_probe/CMakeLists.txt
+sed -i '1i #include <sys/resource.h>' ws/src/fault_probe/sample.cpp
+sed -i '/row.start=now();/i\    rusage before{},after{}; require(!getrusage(RUSAGE_THREAD,\&before));' ws/src/fault_probe/sample.cpp
+sed -i '/pub->publish(std::move(loan));/a\    require(!getrusage(RUSAGE_THREAD,\&after)); row.verified=after.ru_minflt-before.ru_minflt;' ws/src/fault_probe/sample.cpp
+sed 's/gap_probe/fault_probe/g' compile-gaps > compile-faults
+sed 's/compile-gaps/compile-faults/' build-gaps >build-faults
+bash build-faults 8>&- >fault-build.log 2>&1 || { tail -20 fault-build.log;exit 1; }
+sed 's|/gap_probe:/traffic|/fault_probe:/traffic|' gap-container >fault-container
+mkdir faults
+unset PULSE_CPU TRACE_VIEW DISPATCH_CPU
+export GAPS="$(python3 -B -c "import sys; sys.path.insert(0,'$q');from gaps import matrix;print(*matrix(0))")"
+export PINNED=1 SCANS=2
+for a in native C;do
+  mode=image
+  export STACK=native
+  if [ "$a" = C ]; then mode=view;export STACK=p5;fi
+  python3 -B -c 'import monitor,sys;monitor.Monitor(True).check(sys.stdout)' >>faults/host
+  bash fault-container "$a" "micro-$mode-10-4194304" "faults/$a" 60
+done
+python3 -B - <<'PY'
+import sys,csv
+from pathlib import Path
+sys.path.insert(0,'../../qualification/image')
+from run import validate
+with open('faults/counts.csv','w') as out:
+    w=csv.writer(out,lineterminator='\n')
+    w.writerow(['arm','frame','prep_us','minor_faults'])
+    for arm in ['native','C']:
+        root=Path('faults')/arm
+        validate(root,arm,'view' if arm=='C' else 'image',10)
+        for i,line in enumerate((root/'raw0').read_text().splitlines()):
+            row=list(map(int,line.split()))
+            w.writerow([arm,i,(row[2]-row[1])/1000,row[9]])
+PY

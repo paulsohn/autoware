@@ -1,0 +1,45 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image/focus"
+module="$HOME/workspace/rmw-agnocast-pilot5/build/pilot5/driver-b75c3b6-$(uname -r)"
+(cd "$module"; sha256sum -c SHA256SUMS)
+id=87B998E64119975CFE16348
+test "$(modinfo -F srcversion "$module/agnocast.ko")" = "$id"
+test "$(modinfo -F vermagic "$module/agnocast.ko" | cut -d' ' -f1)" = "$(uname -r)"
+cp ../{monitor.py,stage9.py} .
+sed "s/A4F95CFDB5923B6F25E2BA4/$id/g;s/Pilot 4 module/Pilot 5 module/" ../watch.py >watch.py
+sed -i 's/Pilot 4 module/Pilot 5 module/' monitor.py
+sed -i "s/'p4', 'p5'/'p4', 'p5', 'C'/g" stage9.py
+cp ../rootfs .
+ln -sfn "$(realpath ../road)" road
+mkdir -p bench
+cp ../bench/{measure.py,work} bench/
+sed -e 's/==60/==74/g;s/59e9/73e9/g;s/range(60)/range(74)/g' \
+    -e 's|/traffic/bin|/probe/bin|' -e '/childenv\["LD_PRELOAD"\]=/d' ../traffic-bench/sweep.py >bench/sweep.py
+sed -e "s/A4F95CFDB5923B6F25E2BA4/$id/g" \
+    -e 's/zenoh|cyclone) prefix=p4;; native|p4|p5|A|B|C|D|E|F)/native|p5|C)/' \
+    -e '/^mkdir/i test "$(cat /sys/module/agnocast/version)" = 2.4.1+rmw.2\ncase "$5" in timing|allocation_probe) ;; *) exit 2;; esac' \
+    -e 's|"$PWD/bench:/bench:ro"|"$PWD/bench:/bench:ro" -v "$PWD/probes/install/$5:/probe:ro" -e SCANS -e GAPS -e DEPTH|' \
+    ../image-container >container
+# Link checks run inside the Lyrical filesystem without the device or any ROS processes.
+sed -n '/^docker run/,$p' container |head -4 |sed 's/ --device .*$/ \\/;s/ -v "$PWD\/$3:\/logs"//' >loader
+cat >>loader <<'END'
+ -e HOME=/tmp -w /ws --entrypoint bash local/autoware-migration:awf-buffer-lyrical-zenoh -ec '
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+for f in /probe/bin/"$1"_* install/universe_sync_benchmark/lib/libuniverse_sync.so;do
+  deps=$(ldd "$f")
+  if grep "not found" <<<"$deps";then exit 1;fi
+done' bash "$kind"
+END
+for arm in p5 C native;do
+  kind=ros
+  if [ "$arm" = native ];then kind=native;fi
+  for probe in timing allocation_probe;do
+    (prefix=$arm;root=$(cat rootfs);uid=65534;set -- x x x x "$probe";source ./loader)
+  done
+done
+cp ../../../qualification/image/focus/run.py .
+sha256sum run.py monitor.py stage9.py watch.py container bench/* probes/install/*/bin/* C.patch \
+ {native,p5,C}/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,universe_sync_benchmark/lib/libuniverse_sync.so} \
+ {p5,C}/install/rmw_agnocast/lib/librmw_agnocast.so native/install/agnocastlib/lib/libagnocast_client.so >inputs.sha256

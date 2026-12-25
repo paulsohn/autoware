@@ -1,0 +1,4 @@
+probe,hz,arm,ref,metric,trials,median_us,p95_us,median_ratio,p95_ratio,median_wins,p95_wins,cpu_ratio
+path80,10,early,p5,prep,4,20.884,37.11,0.972,1.047,2,2,0.99
+path80,10,early,p5,delivery,4,93.75,116.302,1.037,0.989,1,2,0.99
+path80,10,early,p5,total,4,114.534,150.14,1.022,1.047,2,2,0.99

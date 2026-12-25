@@ -1,0 +1,9 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/image"
+exec 8>"$(realpath p5)/../../qualification.lock"
+flock -w 8 8
+python3 ../../qualification/image/gaps/generate.py
+sed 's/traffic_probe/gap_probe/g' compile-traffic >compile-gaps
+sed 's/compile-traffic/compile-gaps/' build-traffic >build-gaps
+bash build-gaps 8>&- >gaps-build.log 2>&1 || { tail -25 gaps-build.log;exit 1; }
+sed 's|/traffic_probe:/traffic:ro|/gap_probe:/traffic:ro" -e GAPS -e PULSE_CPU|;s/-e PULSE_CPU"/-e PULSE_CPU/' traffic-container >gap-container

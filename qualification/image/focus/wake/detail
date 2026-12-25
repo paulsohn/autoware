@@ -1,0 +1,18 @@
+set -eo pipefail
+q=../../../qualification/image/focus/wake
+test -e earlystudy/early25/COMPLETE
+exec 8>"$(realpath ../p5)/../../qualification.lock"
+flock -w 10 8
+test ! -e marked
+cp -a wake marked
+cp early/src/rmw_agnocast/src/wait.cpp marked/src/rmw_agnocast/src/
+python3 - <<'PY'
+from pathlib import Path
+markers=Path('../../../qualification/image/focus/wake/marks.py').read_text()
+exec(markers[:markers.index("patch('reader")].replace("wake/src","marked/src"))
+exec(markers[markers.index("patch('wait"):].replace("('int n = ppoll(',", "('if (ready(starts.front().second))', 'quick'),('int n = ppoll(',").replace("('lock.lock();', 'locking')","('        lock.lock();\\n        awake = active();', 'locking')"))
+PY
+bash builder marked >marked.log 2>&1 || { tail -15 marked.log;exit 1; }
+mv memory marked.memory
+flock -u 8
+bash "$q/executor"

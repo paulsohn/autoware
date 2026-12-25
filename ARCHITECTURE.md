@@ -85,10 +85,20 @@ by itself. Use the [matching Pilot 4 guest build](PILOT4.md).
 |---|---|
 | Ordinary typed C++ publish without Buffer fields | The writer copies the object into shared storage. An eligible subscriber can take a loan on that object. |
 | C++ publisher loan without Buffer fields | Inline-only layouts can use shared storage immediately. Dynamic layouts such as strings use local staging and copy at publication so another thread can safely fill the loan. |
-| Typed C++ message containing byte Buffers | The writer serializes metadata and stores payloads separately. Ordinary readers receive independent CPU bytes. Readers accepting the [agnocast backend](src/agnocast_buffer/include/agnocast_buffer/agnocast_buffer.hpp) can retain a read-only view of shared payloads. |
+| Typed C++ message containing byte Buffers | The writer packs eligible metadata or serializes it using CDR, with payloads stored separately. Ordinary readers receive independent CPU bytes. Readers accepting the [agnocast backend](src/agnocast_buffer/include/agnocast_buffer/agnocast_buffer.hpp) can retain a read-only view of shared payloads. |
 | C clients, serialized tools and service traffic | Generated codecs or serialized frames handle conversion. Fast CDR and generated Fast RTPS type support provide codecs. They do not start a Fast DDS participant. |
 
-The Buffer path uses field introspection across message types.
+The Buffer path selects a layout from generated C++ introspection at endpoint
+creation. Fixed locations for byte Buffers, primitive fields and ordinary
+strings allow one packed metadata block, including fixed arrays of nested
+messages. Variable-length nested sequences keep the recursive CDR path.
+Local endpoints use the `/buffer_v3` route for messages containing Buffers.
+Use matching builds for all local endpoints, including gateway workers.
+
+Serialized readers and recorders receive ordinary CDR reconstructed from
+the message. Full CDR from a Python publisher or gateway import produces
+private CPU storage even when the subscriber accepts shared views.
+
 A publisher loan can reserve shared capacity for the first direct byte
 Buffer based on the previous payload. Transfer requires unchanged CPU
 storage and at least half the reserved capacity in use. Otherwise the writer

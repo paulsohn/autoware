@@ -1,0 +1,32 @@
+set -eo pipefail
+test -e scopestudy/scope25/COMPLETE
+mkdir jointstudy
+cd jointstudy
+q=../../../../qualification/image/focus/path
+ln -s ../{bench,road,p5,native,scope,trace,follow/probes} .
+ln -s ../scope both
+cp ../scopestudy/{launch,stage9.py,monitor.py,watch.py,rootfs} .
+sed -e 's/if test "$arm" = scope/if test "$arm" = scope || test "$arm" = both/' -e 's/|scope|recycle/|scope|both|recycle/' -e 's/in direct|tracedirect/in both|direct|tracedirect/' ../scopestudy/container >container
+python3 - <<'PY'
+from pathlib import Path
+s=Path('../scopestudy/run.py').read_text()
+s=s[:s.index('def plan()')]+'''def plan():
+    orders=(("native","scope","both"),("scope","both","native"),("both","native","scope"))
+    for i,arms in enumerate(orders):
+        for hz in ((10,50) if i!=1 else (50,10)):
+            for label in ((9,80) if i!=1 else (80,9)):
+                for arm in (arms if (hz==10)==(label==9) else arms[::-1]):
+                    yield f"path{label}",i,arm,"path",hz,512
+
+
+'''+s[s.index('def score'):]
+Path('run.py').write_text(s.replace("('native','scope')","('native','scope','both')"))
+PY
+grep -q 'in both|direct' container
+bash launch ../scope-probe/install/timing/bin/ros_path {both,scope}/install/{agnocast_transport/lib/libagnocast.so,agnocastlib/lib/libagnocast_heaphook.so,rmw_agnocast/lib/librmw_agnocast.so}
+unset CHECK_POOL
+python3 -Bu run.py joint25 >joint25.log 2>&1 || { tail -12 joint25.log;exit 1; }
+sed "s/'native','p5'/'native','scope'/" "$q/report.py" >joint-report.py
+python3 joint-report.py joint25 >"$q/joint25.csv"
+cp joint25/results.jsonl "$q/joint25.jsonl"
+cp joint25/inputs.sha256 "$q/joint25.sha256"

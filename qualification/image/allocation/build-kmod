@@ -1,0 +1,25 @@
+#!/bin/bash
+# Offline comparison only. Do not install or load either module.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here/../../.."
+repo=${1:-"$HOME/workspace/rmw_agnocast"}
+revision=0524b75
+out=$(mktemp -d "$PWD/build/image/kernel-check.XXXXXX")
+echo "$out"
+target=${TARGET:-modules}
+case "$target" in modules|agnocast_ioctl.o) ;; *) exit 2;; esac
+for arm in baseline candidate; do
+  awk '/MemAvailable/ {exit ($2<8388608)}' /proc/meminfo
+  mkdir "$out/$arm"
+  git -C "$repo" archive "$revision" agnocast_kmod | tar -x -C "$out/$arm"
+  if [[ $arm == candidate ]]; then
+    patch -d "$out/$arm" -p1 <"$here/pilot-kvcalloc.patch"
+  fi
+  dir="$out/$arm/agnocast_kmod"
+  nice -n 15 make -j1 -C "/lib/modules/$(uname -r)/build" M="$dir" "$target"
+  if [[ $target == agnocast_ioctl.o ]]; then continue; fi
+  modinfo -F srcversion "$dir/agnocast.ko"
+done
+if [[ $target == agnocast_ioctl.o ]]; then exit 0; fi
+test "$(modinfo -F srcversion "$out/baseline/agnocast_kmod/agnocast.ko")" = "$(cat /sys/module/agnocast/srcversion)"

@@ -1,0 +1,9 @@
+set -euo pipefail
+cd "$(dirname "$0")/../../build/image"
+cp ../../src/rmw_agnocast/test/buffer_check.cpp ws/src/rmw_agnocast/test/
+sed 's/-DBUILD_TESTING=OFF/-DBUILD_TESTING=ON --cmake-target buffer_check/' compile > compile-test
+sed 's|/compile:/compile:ro|/compile-test:/compile:ro|' build > build-test
+bash build-test > metadata.log 2>&1 || { tail -30 metadata.log;exit 1; }
+for arm in p5 B C; do
+  bash ../../qualification/image/test "$arm" > "$arm.metadata" 2>&1 || { tail -20 "$arm.metadata";exit 1; }
+done
