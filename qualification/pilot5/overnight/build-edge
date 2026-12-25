@@ -1,0 +1,28 @@
+#!/bin/bash
+set -eo pipefail
+cd "$(dirname "$0")"
+stage=$PWD/../../../build/pilot5/stage9
+target=$stage/../paired-road
+fixtures=$HOME/workspace/autoware-rmw-transport/build/native4
+root=$(cat "$stage/rootfs")
+mkdir -p "$target"
+while true; do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 3; done >"$target/memory" &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+for arm in native p5; do
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 7000000
+  mkdir -p "$target/$arm"
+  docker run --rm --network none --memory 4g --memory-swap 4g --user "$(id -u):$(id -g)" \
+    -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" \
+    -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" -v "$stage/$arm/install:/ws/install:ro" \
+    -v "$fixtures/common:/common:ro" -v "$fixtures/B/ws/src/universe_sync_benchmark:/sync:ro" \
+    -v "$PWD/edge:/src:ro" -v "$target/$arm:/build" -w /build -e HOME=/tmp -e ARM="$arm" \
+    --entrypoint bash "$(cat "$stage/image")" -ec '
+      source /opt/ros/lyrical/setup.bash
+      source /ws/install/local_setup.bash
+      export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1
+      native=OFF
+      if [[ $ARM == native ]]; then native=ON; fi
+      colcon build --cmake-clean-cache --paths /src --executor sequential --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=Release -DSYNC_NATIVE=$native -DCMAKE_CXX_STANDARD=20 -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15
+      test -x install/road_edge/bin/edge'
+done

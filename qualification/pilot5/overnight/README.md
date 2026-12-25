@@ -81,3 +81,52 @@ ROS, use the following commands from the repository root.
 cd qualification/pilot5/overnight/stage9
 python3 -B -m unittest -v test_stage9
 ```
+
+## Paired road replay and dynamic payloads
+
+Use the existing Stage 9 inputs. The additional build consumes the split
+native client headers staged under the experiment's native4/B workspace.
+Run from this directory on the laptop. Launch each service separately
+and wait for its console to finish before starting the next one.
+
+```bash
+bash build-edge
+bash prepare-edge
+bash prepare-payload-trace
+bash run-edge compare
+```
+
+The comparison writes to `build/pilot5/paired-road/latest`. From the
+repository root, read the console and produce the timing table.
+
+```bash
+cd build/pilot5/stage9
+tail ../paired-road/latest/console
+python3 -B ../../../qualification/pilot5/overnight/edge_report.py ../paired-road/latest
+```
+
+The table uses six pairs per case. Ratios and differences are medians
+of per-round values. Require all six pairs before treating a comparison
+as complete. Count shared frames including warmup. The payload timings
+exclude the first ten frames. The delivery interval runs from immediately
+before publish to callback entry. Total starts before borrowing and filling
+the message. Neither interval includes subscriber verification.
+
+The two road configurations use the same replay plan, C++ source and
+handoff, sensor timeouts, crop bounds, grid and ROS consumers. The split
+native client handles the LiDAR segment through synchronization, then
+hands an independent CPU cloud to Cyclone DDS. Pilot 5 uses rmw_agnocast
+throughout. The copy at handoff is intentional on both sides. The two
+front ends can use different internal ownership and executors. Compare
+time from first publication to readable cloud and completed copy separately
+from whole-graph timings, which include input preparation and downstream
+transport. These numbers cannot be pooled with the earlier Python-source
+road runs.
+
+For a separate diagnostic run, return to the overnight directory and
+run `bash run-edge trace`. The trace uses the existing arrival library
+and writes to `build/pilot5/paired-road/trace-latest`. Read the console
+and times.csv. The publish ioctl may overlap receive, so its elapsed time
+is not added to the delivery stages. The wait marker is a proxy and is
+reported only when exactly one matching marker falls between receipt and
+callback entry. Diagnostic timings must stay separate from the comparison.

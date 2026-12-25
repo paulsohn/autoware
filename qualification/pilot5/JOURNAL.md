@@ -637,3 +637,168 @@ read back 152 recordings, completed 573 churn iterations, exercised one
 route and recovered both peers. The guest powered off cleanly and host
 review passed. These are preparation checks only. The six-round timings
 and eight-hour endurance run remain outstanding.
+
+## 2026-12-24 — Targeted Stage 9 completion
+
+From build/pilot5/stage9, run overnight/complete.py from the qualification
+sources with run-20261224-014726 and a fresh relative output directory as
+arguments. Use the same guarded desktop session as the main comparison.
+The original 171 passing blocks were preserved. Two native default
+probes reproduced 19.83 Hz. The 10 and 1 ms mixed executor waits both
+sustained 50 Hz in four trials each. Median per-trial p95 time to reader
+readiness was 59.7 and 46.1 us respectively. The runner selected 1 ms
+for the 12 single-threaded 50 Hz cloud blocks because the longer wait
+exceeded 1.20 times the lower p95. These trials use a tuned native baseline.
+
+The completion-20261224-084647 run finished all attempts. 185 blocks
+passed every arm. In 3-road-fine Cyclone missed frame 0. Frame 2 arrived
+after 83.78 ms with 21,066 points matching the left and right CRC only.
+All other returned frames matched complete inputs. Keep the strict report
+incomplete. Pilot 4, Pilot 5 and Zenoh passed that block individually.
+
+Run python3 ../../../qualification/pilot5/overnight/pairwise.py completion-latest
+to include validated pairs from the last attempt without imputing missing
+observations. Ratios are medians of per-round ratios. Of 92 endpoint
+metrics against Pilot 4, 76 met 1.05 for median, 68 for p95 and 59 for
+both. These correlated metrics are not independent trials. Investigate
+the 24-round 50 Hz CIE loan copy median (+10.85 us, 1.128x) separately.
+The plain cloud cases include private payload copies on the RMW arms,
+so their ratios against shared native delivery do not isolate RMW overhead.
+
+## 2026-12-24 — Stage 9 CIE loan timing investigation
+
+Use the unchanged Stage 9 manifests and run cloud-cie-50-loan for 60
+frames per launch. The source stamps its 1 MiB image-sized cloud after
+filling it, immediately before publication. The reader stamps callback
+entry, view readiness and completion of a private vector copy. Subtract
+within each frame before taking medians. The three median differences
+need not sum to the median end-to-end difference. Only the initial ten
+frames are excluded from timing.
+
+The original six rounds interspersed with the broader matrix gave
+1.163× at completed-copy median. The following 18 isolated pairs gave
+1.067×. Both orders showed a penalty across the original 24 pairs.
+Host temperature near launch had similar medians (76.56 and 76.19 °C)
+and CPU pressure avg10 was zero at the sampled starts. These host
+samples do not identify the core or frequency of the callback.
+
+The repeat uses four groups of four quartets. With random.Random(20261224),
+shuffle each group of 4554, 5445, another 4554 and 4455, replacing the
+last two with 5445 and 5544 for odd zero-based groups. Each digit is a
+fresh launch of that pilot. This gives 24 cross-version pairs, plus
+four same-version pairs per pilot. Compare the two launches of each
+version averaged within each crossover quartet to reduce order effects.
+From build/pilot5/stage9 run the following analysis.
+
+```bash
+python3 ../../../qualification/pilot5/overnight/loan_segments.py run-20261224-014726 loan-check-20261224-090013
+```
+
+All 64 launches passed (3,840 frames). The 24 repeated pairs gave
+1.015× completed-copy median (+1.23 µs), 0.994× p95 (−0.58 µs) and
+1.004× CPU. Callback entry changed by −0.06 µs and acquiring the
+view by +0.027 µs. Within the 12 balanced quartets, completion ratios
+were 1.026 and 1.028. Ready ratios were 1.079 and 1.068. Resampling
+quartets 10,000 times gives descriptive 95% intervals of 0.936–1.084
+and 0.894–1.216 for the two completion ratios. Same-version completion
+medians ranged from 0.815× to 1.115×. The original 1.128× median
+penalty did not repeat. Keep readiness under observation. The data
+neither prove 5% equivalence nor isolate a middleware defect.
+
+## 2026-12-24 — Native road handoff and payload attribution
+
+The [paired replay](overnight/README.md#paired-road-replay-and-dynamic-payloads)
+uses the Pilot 4 split client, the Pilot 5 ROS installation and the frozen
+driver. Adapt the experiment's standalone/road/edge.cpp to the current
+agnocast_buffer backend and its public try_share interface. Build both
+edges with colcon, Clang 21, C++20 and Release, one job at a time,
+4 GiB per container. Explicitly select Cyclone for build-time discovery.
+The initial CMake configure selected the installed Fast DDS default.
+Reconfigure both with the cache cleared and Cyclone selected before
+validation. The runtime uses native plus Cyclone on the native side and
+rmw_agnocast on the Pilot 5 side. No gateway participates.
+
+Both use a private C++ replay source, three crop components in a process,
+a synchronizer, and a separate handoff that explicitly makes a private
+copy for the ROS consumer. The native crop container uses the Agnocast-only
+single-threaded executor. The ROS crop container is the standard rclcpp
+one. Handoff uses bundled CIE or standalone CIE. Both 20-frame smoke
+graphs passed all recorded and live checks. The delivery timestamp at
+the handoff precedes the explicit private copy. It includes any implicit
+copy performed upstream. Timing to the tracker starts before preparing
+the three clouds, so do not subtract this interval from the tracker result.
+
+The Image comparison requests shared views with the public backend
+option in a third arm. Use the same publisher loan in both Pilot 5 arms.
+All six order permutations run once per size. Both Path sizes alternate
+the starting arm. Each launch checks 60 frames, including the previously
+retained sample. Discard frames 0–9 for timing only. The preliminary
+reporter treated micro-view as Path and rejected shared storage. The
+underlying Image probe and sweep had already checked the callback data
+and per-frame identity before writing each CSV. Revalidate the original
+CSVs with the Image schema and enforce exactly [0, 1, ..., 1] for view,
+all ones for native and all zeros for default Pilot 5. Preserve the
+original diagnostic logs. No timed workload changed.
+
+[Paired results](stage9-native.csv), run-20261224-091423. All 24 road
+graphs passed live checks and MCAP readback, 2,880 frames in total.
+Each fine replay produced 2,861 objects and each coarse replay 2,588.
+Paired tracker median/p95 ratios were 1.053/1.066 fine and 1.064/1.123
+coarse. The earlier synchronized-cloud readiness ratios were 2.974/1.687
+and 2.812/1.795. The 1.20 target was met at the tracker but missed
+on the LiDAR segment. Downstream CPU work and differences in downstream
+transport make the tracker result insufficient evidence for LiDAR parity.
+Whole-launch CPU ratios were 0.980 fine and 0.960 coarse.
+
+All six matched rounds for both Image sizes and both Path lengths are
+present. The previously rejected views transferred the same payload on
+708/720 frames and all post-warmup frames. Negative checks relabeling
+these results as private failed as expected. At 4 MiB, Pilot 5's median
+delivery interval fell from 262 to 97 µs with an explicit shared view.
+Native measured 40 µs. Total p50/p95 ratios fell from 1.86/1.89 to
+1.28/1.24. At 64 KiB the view did not improve median latency. Both Path
+cases also missed the milestone. These synthetic poses use an 80-byte
+frame identifier per pose to exercise dynamic string allocations.
+Ratios use matched pairs and can differ from dividing reported medians.
+Keep the default ROS and explicit view results separate.
+
+[Diagnostic traces](stage9-arrival.csv), trace-20261224-091650. All 30
+graphs completed. Every Pilot 5 graph had a unique rcl_wait marker for
+all 50 timed frames. Compare medians of three per-graph medians in µs.
+For 4 MiB Image, driver return to callback took 233.36 with private
+storage, 34.43 with a view and 2.58 for native. The ordinary subscription
+restores a private vector in message_codec.cpp. The 218.56 µs wait-return
+to callback interval fell to 23.59 with a shared view. The remaining
+publish-to-ioctl cost was 18.27 vs 1.40 native. Investigate metadata
+conversion, take and dispatch before modifying the driver. For Path with
+512 poses, publication before ioctl took 42.27 vs 0.41 native. The writer
+stages a dynamic loan and copies into shared storage at publish time.
+These are interval measurements, not direct timings of individual
+functions. Preserve cross-thread loan safety when testing alternatives.
+Do not use traced results for acceptance.
+
+### 2026-12-24 — Receive scratch storage and terminal reader readiness
+
+Adopted 883a987 and b75c3b6 independently of Image candidate C. A 1024-slot
+publisher mapping array required an order-4 allocation on x86-64. Use kvcalloc
+and kvfree for both receive and take. Preserve the first terminal exception,
+acknowledge wait readiness on take, discard unreachable pending samples and
+keep application-held loans returnable. Explicit takes still report failure.
+An uncertain process-wide mapping can still require restart.
+
+The Pilot 5 guest check passed all 43 contracts with the reader change on
+the original module, with both fixes, and separately with candidate C.
+With a guest-only ENOMEM injection on /active, the previous C library logged
+321001 and 140968 errors during the admission timeout with single and multi
+executors respectively. Each reported one with the reader fix.
+
+For a fresh driver, extract agnocast_kmod from git archive b75c3b6 and run
+`make -j1 -C /lib/modules/$(uname -r)/build M="$PWD/agnocast_kmod" modules`.
+On 7.0.0-44-generic the initial link missed agnocast_main.o. Repeating that
+command succeeded in the same directory. This was a fresh source export,
+not a successful first-pass build. The new module is still 2.4.1+rmw.2.
+Check srcversion 87B998E64119975CFE16348, distinct from A4F95CFDB5923B6F25E2BA4.
+The fresh module passed both retry and retry_take in disposable KVM using
+qualification/transport/probe.cpp with the retry buffer and capacity enlarged
+to 1024. Both returned original samples after 32 EMFILE retries without
+descriptor leaks. The host remained on the old module. No timing data taken.

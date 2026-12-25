@@ -1,0 +1,24 @@
+#!/bin/bash
+# Keep these measurement and diagnostic campaigns separate.
+set -euo pipefail
+scripts=$(cd "$(dirname "$0")"; pwd)
+cd "$scripts/../../../build/pilot5/stage9"
+case ${1:-} in
+  compare) script=edge_trials.py; label=run; link=latest ;;
+  trace) script=payload_trace.py; label=trace; link=trace-latest ;;
+  *) echo 'Usage: bash run-edge compare | trace' >&2; exit 2 ;;
+esac
+bash launch check
+out=../paired-road/$label-$(date +%Y%m%d-%H%M%S)
+mkdir "$out"
+cp "$scripts/$script" "$out"
+sha256sum ../paired-road/{native,p5}/install/road_edge/bin/edge ../paired-road/{bench/*,scripts/*.py,container} >"$out/inputs.sha256"
+if [[ $label == trace ]]; then
+  sha256sum ../paired-road/trace/{bench/*,container} p5/install/arrival_trace/lib/libarrival.so >>"$out/inputs.sha256"
+fi
+systemd-run --user --collect --working-directory="$PWD" --unit=pilot5-stage9 \
+  --setenv="DISPLAY=$DISPLAY" --setenv="XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}" \
+  --property="StandardOutput=append:$(realpath "$out")/console" --property=StandardError=inherit \
+  systemd-inhibit --what=sleep:idle --why='Stage 9 paired benchmarks' python3 -u "$out/$script" "$out"
+ln -sfn "${out##*/}" "../paired-road/$link"
+echo "$out"

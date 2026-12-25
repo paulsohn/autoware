@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+stage=$PWD/../../../build/pilot5/stage9
+target=$stage/../paired-road
+cd "$stage"
+mkdir -p "$target"/{bench,scripts}
+cp -a bench/. "$target/bench/"
+cp road/standalone/road/*.py "$target/scripts/"
+sed -i 's|/ws/build/migration-guide/packaged-hook-check/libagnocast_heaphook.so|/ws/install/agnocastlib/lib/libagnocast_heaphook.so|g' "$target/scripts/"{road.launch,drive}.py
+sed -i 's@"build/road/edge-"+("native" if mode == "native" else "standalone")@"/edge/bin/edge"@;s/if edge and mode != "native":/if edge:/; /hook = "libagnocast_heaphook.so" in maps/a\        if name in ("road_lidar", "road_handoff"):\n            assert hook and "libagnocast.so" in maps\n            if mode == "native":\n                assert "libagnocast_client.so" in maps and "librmw_agnocast.so" not in maps' "$target/scripts/drive.py"
+sed -i '/^count=120/i if [[ $arm == native ]];then\n  export ROAD_EDGE=native\n  crop=native\nelse\n  export ROAD_EDGE=paired\n  crop=paired\nfi' "$target/bench/road"
+sed -e 's|$PWD/bench:/bench:ro|$PWD/../paired-road/bench:/bench:ro" -v "$PWD/../paired-road/scripts:/road/standalone/road:ro" -v "$PWD/../paired-road/$arm/install/road_edge:/edge:ro|' container >"$target/container"

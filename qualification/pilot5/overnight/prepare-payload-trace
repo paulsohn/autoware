@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/pilot5/stage9"
+target=../paired-road/trace
+mkdir -p "$target"
+cp -a bench "$target/"
+# Keep trace output separate from the uninstrumented comparison.
+sed -i '/^    childenv=env.copy()/a\    childenv["LD_PRELOAD"] += ":/trace/libarrival.so"
+ /for stage in range(hops,-1,-1):/a\                childenv["TRACE_PATH"]=f"/logs/trace{stage}"
+ /assert all(len(x)==60 for x in rows)/a\        for stage, samples in enumerate(rows):\n            with open(f"/logs/raw{stage}", "x") as f:\n                for sample in samples: print(*sample, file=f)' "$target/bench/sweep.py"
+sed 's|"$PWD/bench:/bench:ro"|"$PWD/../paired-road/trace/bench:/bench:ro" -v "$PWD/p5/install/arrival_trace/lib:/trace:ro"|' container >"$target/container"
