@@ -181,17 +181,13 @@ bash "$HERE/fault-module" fault-build
 )
 ```
 
-The control should expose both failures recorded in the journal. The
-affected reader must fail, another topic must still deliver, and each
-executor must report the error once. The admission programs intentionally
-exit 1. A hang, silent exit or duplicated diagnostic fails the check.
-For the candidate comparison, apply the following from the root of a
-separate source copy before the split build. Keep the same guest modules.
-
-```bash
-git apply qualification/v3/candidates/agnocast_subscription.patch
-git apply qualification/v3/candidates/reader.patch
-```
+For the failing control, build revision a50b697 in a separate
+workspace with the same guest modules. It blocks an unrelated transfer
+and the event executor misses the diagnostic. Both fixes are active in
+the current source. The affected reader must fail, another topic must
+still deliver, and each executor must report the error once. The
+admission programs intentionally exit 1. A hang, silent exit or
+duplicated diagnostic fails the check.
 
 The optional kvcalloc patch is a separate kernel experiment. Keep it out
 of the userspace comparison.

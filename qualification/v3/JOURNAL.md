@@ -413,3 +413,15 @@ cat build/{split,trial}/fault-final/console
 tail -n 1 build/clean/rehearsal-clean/logs/result/events.jsonl
 tail -n 1 build/trial/rehearsal-final/logs/result/events.jsonl
 ```
+
+### Adoption of the receive fixes
+
+Both userspace changes above are active. Revision a50b697 retains the
+original patches and failing control. The two adopted source files matched
+the trial workspace byte for byte. In each of rmw2, native-trial,
+reliability2, gateway-trial, pressure-trial, rehearsal-final and fault-final
+under build/trial, the passed marker and `sha256sum --quiet -c inputs.sha256`
+were verified again. Repeating the fault procedure with the same guest
+module in adopted-fault confirmed unrelated delivery and exactly one error
+for each of the three executors. The driver and heap hook are unchanged.
+The eight-hour soak and sustained physical fragmentation remain untested.
