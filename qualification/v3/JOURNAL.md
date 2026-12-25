@@ -458,3 +458,34 @@ user and system CPU seconds in cpu.csv, excluding the Zenoh router.
 Allow 25–30 minutes for this one-hop matrix. The 126 cases per frequency
 require about 15 minutes for frame spacing alone. This estimate excludes
 Universe replay, composition and a separate stock-driver comparison.
+
+## 2026-12-26 — Four-round payload subset
+
+On this laptop with swap off and extended driver EC5AE9753A89A370697274E,
+run the matched campaign smoke and select its printed directory as SMOKE.
+Use the following from the checkout root.
+
+```bash
+export SMOKE="$PWD/build/smoke-20261226-002537"
+qualification/v3/campaign subset
+```
+
+The two orders and their reversals balance positions across four rounds.
+The 00:26–00:34 JST run used build/subset-20261226-002601. The third
+Cyclone block failed on Image at 50 Hz with the probe's combined payload,
+ordering or readiness error. No cause was established. We preserved it
+in failed-3-cyclone-1798212641 and repeated all four launches in that block
+using the same probes. Only the successful block contributes timings.
+To repeat this recovery, set RESUME_SUBSET to the absolute incomplete
+directory and rerun the subset command with the original SMOKE.
+
+All 84 retained launches verified 60 frames each. Host MemAvailable
+stayed above 13 GiB in the samples. The [results](subset-20261226.csv)
+use the median of four per-launch statistics and median paired ratios.
+Delivery ends at callback entry. Total includes preparation. Each
+launch excludes ten warmup frames from timing. Each shared-view run
+matched 59/60 storage addresses, all after frame zero. Ordinary Image
+matched none. The shared-view 10 Hz paired total median reached 1.18x
+native but delivery was 1.83x. Path delivery was 1.92x. Profile both
+before the full matrix. Four rounds alone cannot establish an extraction
+regression or attribute the gap to the driver. No overnight run here.

@@ -3,8 +3,8 @@
 set -eo pipefail
 here=$(dirname "$(realpath "$0")")
 base=$(realpath "$here/../../build")
-mode=${1:?choose audit, smoke, benchmark, rehearse or soak}
-case $mode in audit|smoke|benchmark|rehearse|soak) ;; *) exit 2;; esac
+mode=${1:?choose audit, smoke, subset, benchmark, rehearse or soak}
+case $mode in audit|smoke|subset|benchmark|rehearse|soak) ;; *) exit 2;; esac
 cd "$base/trial"
 source ./env
 exec 9>"$base/campaign.lock"
@@ -24,7 +24,16 @@ if [[ $mode == soak ]]; then
 fi
 cd "$base"
 out=$base/$mode-$(date +%Y%m%d-%H%M%S)
-mkdir "$out"
+if [[ $mode == subset && -n ${RESUME_SUBSET:-} ]];then
+  out=$(realpath -e "$RESUME_SUBSET")
+  [[ $out == "$base"/subset-* && ! -e "$out/status" ]]
+  (cd "$base"; sha256sum --quiet -c "$out/inputs.sha256")
+  cmp "$out/inputs.sha256" "$SMOKE/inputs.sha256"
+  cmp "$out/image" "$SMOKE/image"
+  cp "$out/memory" "$out/memory-before-$(date +%s)"
+else
+  mkdir "$out"
+fi
 echo "$out"
 image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
 echo "$image" >"$out/image"
@@ -45,8 +54,14 @@ echo "$HOOK_SHA256  $HOOK" | sha256sum -c
 sha256sum paired-*/ws/install/v3_payload/bin/* paired-*/ws/install/{rcl,rclcpp,agnocastlib}/lib/*.so \
   paired-split/ws/install/{callback_isolated_executor,rmw_agnocast,agnocast_transport}/lib/*.so \
   "$here"/payload/{inside,run.py,report.py} "$HOOK" >"$out/inputs.sha256"
+export SUBSET=0
+blocks=36
+if [[ $mode == subset ]];then
+  export SUBSET=1
+  blocks=24
+fi
 python3 "$here/payload/report.py" --plan >"$out/plan"
-test "$(wc -l <"$out/plan")" = 36
+test "$(wc -l <"$out/plan")" = "$blocks"
 while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done >"$out/memory" &
 monitor=$!
 trap 'kill "$monitor" || true' EXIT
@@ -62,7 +77,7 @@ launch(){
     -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
     -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
     -v "$base/paired-$prefix/ws/install:/ws/install:ro" -v "$here/payload:/probe:ro" \
-    -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dest:/logs" -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 \
+    -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dest:/logs" -w /ws -e SUBSET -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 \
     -e AGNOCAST_HOOK=/libagnocast_heaphook.so -e HOOK_SHA256 -e EXPECTED_DRIVER_ID="$DRIVER_ID" \
     -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
     --entrypoint bash "$image" /probe/inside "$arm" "$phase" >"$dest/output" 2>&1
@@ -70,10 +85,16 @@ launch(){
   check_host
   touch "$dest/passed"
 }
-if [[ $mode == benchmark ]];then
+if [[ $mode == benchmark || $mode == subset ]];then
   (cd "$base"; cmp "$out/inputs.sha256" "${SMOKE:?pass absolute path to matching smoke run}/inputs.sha256"
    cmp "$out/image" "$SMOKE/image"; grep -qx passed "$SMOKE/status")
-  while read -r run arm;do launch "$run" "$arm";done <"$out/plan"
+  while read -r run arm;do
+    if [[ -f "$out/$run-$arm/passed" ]];then continue;fi
+    if [[ -d "$out/$run-$arm" ]];then
+      mv "$out/$run-$arm" "$out/failed-$run-$arm-$(date +%s)"
+    fi
+    launch "$run" "$arm"
+  done <"$out/plan"
   python3 "$here/payload/report.py" "$out" >"$out/results.csv"
 else
   for arm in coupled native;do launch audit "$arm";done

@@ -1,6 +1,7 @@
 """Check the full matrix and summarize paired launch percentiles in microseconds."""
 import csv
 import math
+import os
 from pathlib import Path
 from statistics import median
 import sys
@@ -10,7 +11,18 @@ arms = ("coupled", "native", "rmw", "cyclone", "zenoh", "view")
 cases = ("scalar-8", "imu-0", "path-512", "image-4194304")
 
 
+subset = os.getenv("SUBSET") == "1"
+
+
 def schedule():
+    if subset:
+        # Pair each order with its reverse to balance position and drift.
+        for i, order in enumerate(((0,1,5,2,4,3), (2,3,1,4,0,5)), 0):
+            for j in order:
+                yield 2*i+1, arms[j]
+            for j in reversed(order):
+                yield 2*i+2, arms[j]
+        return
     for i in range(len(arms)):
         for j in (0, 1, 5, 2, 4, 3):
             yield i + 1, arms[(i+j) % len(arms)]
@@ -21,10 +33,12 @@ def report(root):
     writer.writerow(["case", "stack", "metric", "quantile", "us", "paired_vs_coupled", "paired_vs_native"])
     for case in cases:
         for rate in (10, 50):
+            if subset and (case.startswith("scalar") or (rate == 50 and not case.startswith("image"))):
+                continue
             name = f"{case}-{rate}"
             values = {}
             for run, arm in schedule():
-                if arm == "view" and not case.startswith("image"):
+                if arm == "view" and (not case.startswith("image") or (subset and rate == 50)):
                     continue
                 folder = root/f"{run}-{arm}"
                 if not (folder/"passed").is_file():

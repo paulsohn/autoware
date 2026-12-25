@@ -95,4 +95,6 @@ for kind, size in [("scalar", 8), ("imu", 0), ("path", 512), ("image", 4194304)]
     if view and kind != "image":
         continue
     for rate in ([50] if args.smoke else [10, 50]):
+        if os.getenv("SUBSET") == "1" and (kind == "scalar" or (rate == 50 and (view or kind != "image"))):
+            continue
         run(kind, size, rate)
