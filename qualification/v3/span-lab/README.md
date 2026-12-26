@@ -155,3 +155,31 @@ Two peers connect over loopback. The publisher fills a POSIX SHM allocation and 
 | zen-tcp-image | 150.96/165.69 | 1205.22/1463.56 | 1314.74/1577.76 | 1363.47/1632.64 | 0 | 32.9 |
 
 Native shared bytes avoided the private receive conversion. This is a new application contract. The rmw_zenoh_cpp reference in the full matrix already uses SHM when requested, but takes a standard typed ROS message. It also uses different scheduling, pacing and routing. Do not attribute the whole difference to a particular serialization function or extrapolate raw transport numbers to an executor. Use the actual returned alignment for any element type wider than a byte.
+
+## 5. Generated relative offsets for nested messages
+
+```bash
+export OUT="$HOME/workspace/rmw-agnocast-lab/build/lab/layout"
+mkdir -p "$OUT"
+bash run layout > "$OUT/layout.csv"
+python3 collect.py layout
+```
+
+The build parses the installed Path and DiagnosticArray IDLs and their dependencies. It generates records, packing and reconstruction functions for the field types encountered. Strings and nested sequences use 32-bit offsets and lengths. A checked span accessor interprets each range relative to a retained, read-only mapping. The receiving process maps the same file at a different address. It checks field extents, alignment, empty values, a retained previous sample, and access to the final view after writer exit. Releasing the final view must release the mapping.
+
+The direct builders and example traversals are hand-written application code. The Path contains 512 poses with mixed empty and long labels. The DiagnosticArray contains 128 statuses with zero to four key/value pairs each. Ten warmups per launch validate full typed equality and CDR round trips. Each timed sample checks ordering and the previous traversal. Empty roots run separately. Times are medians of six per-process p50/p95 statistics, 100 measured frames each, in µs.
+
+| Source | Block bytes | Input bytes copied | Build | Delivery to root | Traverse | Materialize | Serialize |
+|---|---|---|---|---|---|---|---|
+| diagnostics-direct | 31330 | 3423 | 4.08/4.17 | 3.42/3.95 | 0.54/0.56 | 12.68/13.22 | 55.73/60.56 |
+| diagnostics-pack | 31330 | 22609 | 5.94/6.13 | 3.83/4.21 | 0.55/0.58 | 12.66/13.23 | 55.70/60.64 |
+| path-direct | 71928 | 0 | 3.68/3.78 | 3.70/4.05 | 1.60/1.62 | 9.34/9.90 | 136.93/144.14 |
+| path-pack | 71928 | 67816 | 7.11/7.24 | 3.88/4.21 | 1.60/1.61 | 9.33/9.99 | 135.12/142.96 |
+
+Pack starts with an existing message and excludes generating it. Direct builds the final block in place. The byte count records scalar and string content copied by the packing functions. It excludes initialization, metadata and direct production of values. Direct construction still writes the payload. Diagnostics copies constant keys and names. The traversal reads selected fields from each entry. Materialization reconstructs every field, and serialization is measured afterward on that ordinary message. These are sequential operations, not interchangeable full-message reads.
+
+This prototype assumes a trusted local writer with the same compiled layout, byte order and alignment rules. The two-slot protocol bounds retention to one preceding message. The shared owner pins the mapping but does not reserve a slot indefinitely. A practical implementation would couple ownership to a queue lease and define schema identity and a fallback for unsupported fields. This is a separate design from Pilot 5's generated inspection of standard C++ objects.
+
+## Decision
+
+Keep 06d80e6 as the pilot candidate. Enabling borrowed bytes automatically removed application configuration, with no consistent gain over the explicit view. The mixed serializer failures and the shallow OpenCV input write remain migration blockers. The most promising follow-up is a generated immutable message view with a reservation that outlives the queue. The iceoryx2 slice is a useful independent storage control. None of the raw probes establishes a production replacement for ROS middleware.
