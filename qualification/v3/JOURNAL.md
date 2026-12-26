@@ -2536,3 +2536,22 @@ The comparison reproduced the benefit for empty and mixed allocations
 and the regression for a fully private Path. Keep this branch separate
 from Pilot 5 while evaluating the latter. Neither native publication nor
 the driver, heap hook, rcl, rclcpp or ROSIDL core changed.
+
+## December 27, 2026 — hybrid storage adoption
+
+Adopt the [hybrid visitor](nested/storage/hybrid/README.md) on Pilot 5.
+A valid loan still needs just the enclosing-range inspection. A mixed
+loan preserves reusable allocations. For entirely private storage, a
+typed copy into the original loan recovered the selective-only Path
+regression. A heap temporary avoids a message-sized stack frame. It
+uses extra allocation headroom. Retain reinspection and the fresh-loan
+fallback. The native client keeps its independent publication policy.
+
+Both runs of 44 RMW tests passed. The isolated allocation test and
+two-process fault tests covered failed copies, partial repairs and false
+success reports. All 108 graph and 36 placement launches passed. Keep
+the unpinned delivery tails and fine-grid handoff in the next campaign.
+The extra Path and Trajectory p95 did not repeat under fixed placement.
+Regenerate the measurement and guest overlays from the adopted revision
+and include generated companions for representative dynamic messages.
+Rehearse with those exact inputs before starting the deferred eight-hour soak.

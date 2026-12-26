@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
 from statistics import median
 
@@ -11,9 +12,16 @@ here = Path('qualification/v3/nested')
 base = json.loads((here / 'p5.json').read_text())
 original = {Path(k).name: v for k, v in base.items()}
 reference = {}
+check_hybrid = '--hybrid' in sys.argv
+control = 'selective' if check_hybrid else 'missing'
+output = here / 'storage'
+if check_hybrid:
+    output = output / 'hybrid'
 
 
 def traces(block, arm, test):
+    if check_hybrid:
+        block = 'hybrid-' + block
     folder = root / 'results' / block / arm / test
     libs = json.loads((folder / 'loaded.json').read_text())
     assert libs == reference.setdefault(arm, libs)
@@ -36,10 +44,13 @@ def traces(block, arm, test):
 
 
 def save(name, rows):
-    with (here / 'storage' / name).open('w') as f:
+    with (output / name).open('w') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
         w.writeheader()
-        w.writerows(rows)
+        for row in rows:
+            if check_hybrid and row['arm'] == 'generated':
+                row = dict(row, arm='hybrid')
+            w.writerow(row)
 
 
 with (here / 'patterns.csv').open() as f:
@@ -61,11 +72,11 @@ def check_patterns(block, arm):
         assert a[:3] == b[:3] and a[9] == b[9] == '1' and b[7] == '0'
         changed = a[3] != b[3]
         expected = patterns[name, mode]
-        if arm == 'generated':
+        if arm in ('selective', 'generated'):
             expected = False
         if arm == 'faults':
             expected = ((name in ('tracked', 'predicted') and expected) or
-                        (name == 'detected' and mode == 'move'))
+                        (name == 'detected' and mode in ('move', 'private_spare', 'private_live')))
         assert changed == expected, (name, mode)
         row = counts[name, mode]
         row['samples'] += 1
@@ -104,13 +115,13 @@ def check_replay(block, arm):
     assert counts.keys() == replay.keys()
     for k, (n, changed) in replay.items():
         assert counts[k]['samples'] == n
-        assert counts[k]['roots'] == (0 if arm == 'generated' else changed)
+        assert counts[k]['roots'] == (0 if arm in ('selective', 'generated') else changed)
     return counts
 
 
 storage = []
 for test, check in [('patterns', check_patterns), ('replay', check_replay)]:
-    for arm in ('base', 'missing', 'generated'):
+    for arm in ('base', control, 'generated'):
         counts = check('check1', arm)
         assert counts == check('check2', arm)
         print(test, arm, sum(counts.values(), Counter()))
@@ -119,13 +130,15 @@ for test, check in [('patterns', check_patterns), ('replay', check_replay)]:
                                 root_replacements=c['roots'], siblings=c['siblings'],
                                 sibling_replacements=c['siblings_replaced']))
 save('storage.csv', storage)
-assert (root / 'failure.log').read_text().count('interrupted after header replacement') == 20
+faults = (root / ('hybrid-failure.log' if check_hybrid else 'failure.log')).read_text()
+assert faults.count('interrupted after header replacement') == 20
+assert faults.count('incomplete repair') == 40
 print('faults', sum(check_patterns('check', 'faults').values(), Counter()))
 
 blocks = []
 groups = defaultdict(list)
 for block in range(1, 7):
-    for arm in ('base', 'missing', 'generated'):
+    for arm in ('base', control, 'generated'):
         samples = defaultdict(list)
         for a, b in traces(f'run{block}', arm, 'cost'):
             assert a[:3] == b[:3]
@@ -135,7 +148,7 @@ for block in range(1, 7):
             # footprint control the null pointer remains null on both sides.
             if mode == 'direct' or (name == 'path' and mode == 'empty'):
                 expected = '0000'
-            elif arm != 'generated':
+            elif arm not in ('selective', 'generated'):
                 expected = '1110' if mode == 'empty' else '1111'
             else:
                 expected = dict(empty='0000', one_private='0001',
@@ -152,7 +165,7 @@ for block in range(1, 7):
                 stats[clock + '95'] = sorted(series)[189] / 1000
             groups[name, mode, arm].append(stats)
             blocks.append(dict(block=block, name=name, mode=mode, arm=arm, **stats))
-assert reference['generated'] == reference['missing'] == reference['faults']
+assert reference['generated'] == reference[control] == reference['faults']
 save('blocks.csv', blocks)
 rows = []
 for (name, mode, arm), results in groups.items():

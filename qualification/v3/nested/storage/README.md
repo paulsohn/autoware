@@ -1,5 +1,10 @@
 # Storage visitor qualification
 
+The [hybrid qualification](hybrid/README.md) supersedes the selective-only
+timing results below. This page records the earlier comparison at 02b176c.
+At the current revision the same commands test the hybrid visitor against
+the baseline and the missing-library control.
+
 Compare Pilot 5 (8064a21) with the same RMW candidate in two environments.
 In the first, message packages have no storage libraries. In the second,
 the new generator builds those libraries from the same message definitions.

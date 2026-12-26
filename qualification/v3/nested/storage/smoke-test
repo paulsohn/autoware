@@ -11,3 +11,5 @@ library=install/storage_test_msgs/lib/libstorage_test_msgs__rosidl_storage_cpp.s
 symbols=$(nm -D --defined-only "$library" | awk '/rosidl_storage_v3__/ {print $3}')
 test "$symbols" = rosidl_storage_v3__Mixed
 echo "Clean colcon generated exactly $symbols"
+# A stack smaller than the test message catches stack-based replacement.
+(ulimit -s 256; ./build/storage_test_msgs/check_repair)

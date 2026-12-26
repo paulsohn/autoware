@@ -3,32 +3,38 @@ set -euo pipefail
 here=$PWD/qualification/v3/nested/storage
 dest=$PWD/build/storage27
 (cd build/nested26; sha256sum -c "$here/../inputs.sha256")
+control=missing
+prefix=
+if [[ ${1:-} == --hybrid ]]; then
+  control=selective
+  prefix=hybrid-
+fi
 run() {
   echo "$@"
-  bash "$here/container" run "$@" >"$dest/$1-$2-$3.log" 2>&1 || {
+  bash "$here/container" run "$1" "$2" "$prefix$3" >"$dest/$1-$2-$3.log" 2>&1 || {
     tail -20 "$dest/$1-$2-$3.log"
     exit 1
   }
   tail -1 "$dest/$1-$2-$3.log"
 }
-for arm in base missing generated
+for arm in base "$control" generated
 do
   run patterns "$arm" check1
   run replay "$arm" check1
 done
-for arm in generated missing base
+for arm in generated "$control" base
 do
   run replay "$arm" check2
   run patterns "$arm" check2
 done
-bash "$here/container" run patterns faults check >"$dest/failure.log" 2>&1
+bash "$here/container" run patterns faults "${prefix}check" >"$dest/${prefix}failure.log" 2>&1
 # Counterbalance all three positions, including the overlay without visitors.
 block=0
 for order in 'base missing generated' 'generated missing base' 'missing generated base' \
              'base generated missing' 'generated base missing' 'missing base generated'
 do
   block=$((block + 1))
-  for arm in $order
+  for arm in ${order//missing/$control}
   do
     run cost "$arm" "run$block"
   done

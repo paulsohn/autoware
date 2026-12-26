@@ -52,6 +52,7 @@ case "$1" in
       base) ;;
       missing) export LD_LIBRARY_PATH="$overlay:$LD_LIBRARY_PATH" ;;
       faults) export LD_LIBRARY_PATH="/out/faults/install/storage_faults/lib:$companions:$overlay:$LD_LIBRARY_PATH" ;;
+      selective) export LD_LIBRARY_PATH="/out/selective/autoware_perception_msgs/lib:/out/selective/autoware_planning_msgs/lib:/out/selective/nav_msgs/lib:$overlay:$LD_LIBRARY_PATH" ;;
       generated) export LD_LIBRARY_PATH="/out/install/autoware_perception_msgs/lib:$companions:$overlay:$LD_LIBRARY_PATH" ;;
       *) exit 2;;
     esac
