@@ -92,3 +92,6 @@ same binaries and the same captured files for both passes. The measured
 libraries are recorded for [Pilot 5](p5.json), [coupled](coupled.json)
 and [split native](native.json). The capture validates both road graphs
 including MCAP readback. Its timing is deliberately excluded.
+
+See [allocation patterns](PATTERNS.md) for in-place construction, copies,
+moves and mixed private and shared fields.

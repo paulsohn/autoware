@@ -6,7 +6,7 @@ if [[ $ARM == p5 ]];then export ENABLE_AGNOCAST=0;fi
 case "$1" in
   build)
     export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 PYTHON_CPU_COUNT=1 XML_CATALOG_FILES=/ws/build/schema/catalog.xml
-    colcon build --paths /probe/probe --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release       -DCMAKE_CXX_STANDARD=20 -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5       "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option"
+    colcon build --paths /probe/probe --executor sequential --cmake-args -DALLOCATION_PATTERNS="$ALLOCATION_PATTERNS" -DCMAKE_BUILD_TYPE=Release       -DCMAKE_CXX_STANDARD=20 -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5       "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option"
     grep -q -- '-O3 ' build/nested_probe/CMakeFiles/nested.dir/flags.make;;
   track)
     cd /road

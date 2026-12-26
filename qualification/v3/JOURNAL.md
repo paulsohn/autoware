@@ -2502,3 +2502,22 @@ sequence owns no storage. Keep copying when storage is private or
 unknown. Retain the reserved-private-vector tests and add these paired
 inputs before considering a change. No dummy points, type-specific
 middleware branches or unconditional acceptance of empty sequences.
+
+## December 26, 2026 — private and shared storage in publisher loans
+
+The [allocation study](nested/PATTERNS.md) extends the nested replay
+at 8a3ac80 with ten construction patterns. Pilot 5 at 8064a21, coupled
+Agnocast 3.0.0 and the split native client each sent 1,000 samples per
+pass across processes. After an initial pass we added explicit pre-loan
+mapping and shared sibling checks. Both passes of the final probe, in
+opposite stack orders, reproduced the initial counts in all 150 rows.
+The extended driver stayed loaded. Minimum sampled host MemAvailable
+was 14,917 MiB. This was a storage and correctness test with no timings.
+
+Copy assignment of populated private input produced shared destinations
+in all three stacks. Moving it preserved private addresses in both native
+clients. Pilot 5 replaced the entire message for private storage and also
+for three empty cases that had no private storage. Each private footprint
+caused an already shared classification to be copied too. Keep the
+fallback until storage provenance can be established for empty sequences.
+No runtime changes.

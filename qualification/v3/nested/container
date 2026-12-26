@@ -4,6 +4,11 @@ here=$(dirname "$(realpath "$0")")
 ref=$PWD/build/crop-loop/original
 dest=$PWD/build/nested26
 arm=$1
+patterns=OFF
+if [[ $2 == patterns-* ]];then
+  patterns=ON
+  dest=$PWD/build/allocation26
+fi
 exec 9>build/campaign.lock
 flock -n 9
 root=$(cat "$ref/rootfs")
@@ -17,5 +22,5 @@ guard() {
  test "$(cat /sys/module/agnocast/refcnt)" = 0
 }
 guard
-docker run --rm --network none --memory 6g --memory-swap 6g --shm-size 512m  --device /dev/agnocast --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /dev/agnocast)"  -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro"  -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro"  -v "$ref/$arm/ws/install:/ws/install:ro" -v "$ref/p5/ws/build/schema:/ws/build/schema:ro"  -v "$(cat "$ref/road-prefix"):/road:ro" -v "$here:/probe:ro" -v "$dest:/out" -w "/out/$arm" -e HOME=/tmp -e ARM="$arm"  -e ROS_DOMAIN_ID=173 -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1  --entrypoint bash "$(cat "$ref/image")" /probe/inside "$2"
+docker run --rm --network none --memory 6g --memory-swap 6g --shm-size 512m  --device /dev/agnocast --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /dev/agnocast)"  -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro"  -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro"  -v "$ref/$arm/ws/install:/ws/install:ro" -v "$ref/p5/ws/build/schema:/ws/build/schema:ro"  -v "$(cat "$ref/road-prefix"):/road:ro" -v "$here:/probe:ro" -v "$dest:/out" -w "/out/$arm" -e HOME=/tmp -e ALLOCATION_PATTERNS="$patterns" -e ARM="$arm"  -e ROS_DOMAIN_ID=173 -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1  --entrypoint bash "$(cat "$ref/image")" /probe/inside "${2#patterns-}"
 guard
