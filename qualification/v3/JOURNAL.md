@@ -2124,3 +2124,119 @@ Adopt this overlay on rewrite/pilot5-v3. Evidence is under
 `build/client-adoption`. These are functional checks on one laptop.
 The full performance comparison and eight-hour endurance run remain
 separate qualification steps.
+
+## 2026-12-26 — Pilot 5 comprehensive replay at c798abf
+
+All attempts finished at 17:17 JST. **Pilot 5 passed its functional checks.
+The full cross-stack matrix had eight invalid road runs. The pilot did
+not meet the 1.20× latency objective consistently.** Keep the current
+revision as the comparison baseline. The eight-hour soak remains deferred.
+
+### Scope and verification
+
+The [per-round data](comprehensive-c798abf.csv) cover the Lyrical Release
+build on one laptop with extended Agnocast 3.0.0 driver
+`EC5AE9753A89A370697274E`. Both native clients used this same driver.
+`coupled` is the upstream client and `native` the refactored one.
+`route` is the CIE pilot in payload tests, `events` its one-worker
+EventsCBG control and `p5` the pilot in graph tests. All graph arms used
+the rebuilt crop and sync fixtures. The downstream road applications
+used the existing common replay binaries. AC and display stayed on at
+block checks, swap was off and minimum sampled MemAvailable was 13.46 GiB.
+
+| Timed phase | Validated | Planned |
+| --- | ---: | ---: |
+| Payload launches | 528 | 528 |
+| Recording trials | 24 | 24 |
+| Pilot 5 graph blocks | 132 | 132 |
+| Coupled native | 107 | 108 |
+| Refactored native | 108 | 108 |
+| Cyclone DDS | 101 | 108 |
+| Zenoh | 108 | 108 |
+
+The payload harness initially reused its round index in a driver check.
+Exclude that attempt. The corrected run repeated the six smoke arms and
+all six timed rounds. The graph campaign passed 32 smoke blocks. Its
+original runner stopped at five failed controls. The queued continuation
+ran the 272 untouched blocks. The combined log matches all 564 planned
+jobs in order, once each. Verified the three input manifests again after
+completion. Failed jobs have blank cells. CSV round numbers start at 1,
+while graph directories and failure indices below start at 0.
+
+To inspect the archived run in `build/bench-c798abf` use
+`python3 -B report.py --status`, `graph/measure/failures.json` and
+`graph/measure/completion.json`. The existing `rounds.csv` and
+`summary.csv` hold full precision results. Compute each ratio using the
+same round and take the median over available pairs. Keep the pair count
+with every incomplete comparison. The imageView control is image and
+the cloud view and loan controls are separate plain deliveries at the
+same rate. The p50 and p95 columns below refer to per-launch latency
+statistics. CPU and peak child RSS are whole-launch values. Payload CPU
+covers the sender and receiver, excluding the Zenoh router.
+
+### Latency against coupled native Agnocast
+
+| Workload | Median ratio | p95 ratio |
+| --- | ---: | ---: |
+| Trajectory 512, 50 Hz | 1.05 | 1.06 |
+| Path 512, 10 Hz | 1.40 | 1.41 |
+| Path 512, 50 Hz | 1.27 | 1.45 |
+| Image 4 MiB shared view, 10 Hz | 1.49 | 1.39 |
+| Image 4 MiB shared view, 50 Hz | 1.31 | 1.36 |
+| Image 4 MiB private CPU, 10 Hz | 3.73 | 3.37 |
+| Cloud 1 MiB loan and view, 10 Hz, ready | 1.69 | 1.63 |
+| Cloud 1 MiB loan and view, 10 Hz, private copy complete | 1.52 | 1.30 |
+| CIE mixed local reader, 10 Hz, ready | 1.09 | 0.99 |
+| CIE mixed recorder, 10 Hz, ready | 3.65 | 8.23 |
+| Straight crop, 10 Hz | 1.43 | 1.12 |
+| Straight crop, 50 Hz | 1.10 | 1.04 |
+| Branched crop, 10 Hz | 1.28 | 1.00 |
+| Branched crop, 50 Hz | 0.98 | 0.99 |
+
+Payload delivery runs from publish entry to callback entry. Total adds
+preparation. CIE beat Cyclone DDS and Zenoh on both statistics for all
+16 payload configurations, including two extra shared-view cases. Only
+Trajectory 512 met both native objectives. CIE had lower paired delivery
+medians than EventsCBG in 15/16 cases and lower p95 in 16/16.
+
+All four three-LiDAR modes were within 1.02× on both statistics.
+The separate mixed recorder receives a CPU cloud. Its readiness precedes
+the explicit private copy and bag write. The independent 20 Hz Image
+recording experiment used 1 MiB messages, a Python observer and either
+no recorder, a local recorder or a manual export via Cyclone DDS or Zenoh
+on loopback. All 18 recorded trials validated 60 messages each. The
+observer median spanned 2.76–2.82 ms. Child CPU per launch including
+startup and shutdown was 0.66, 0.94, 1.56 and 1.82 s respectively.
+
+### Road caveat and control failures
+
+The road synchronizer requested the obsolete `agnocast_host_view`
+backend. The pilot accepts `agnocast`. The native adapter constructs the
+legacy view and selects a bulk XYZIRC conversion. The pilot takes the
+ordinary conversion path at that input. The later handoff does request
+the current backend. These results describe the tested applications.
+Avoid attributing the road gap to middleware alone. Against the refactored
+client, readable delivery took 2.56×/1.53× on fine and 2.52×/1.57× on
+coarse grids. Tracker ratios were 1.03×/1.04× and 1.06×/1.14× respectively
+over six pairs each. Zenoh had slightly lower tracker p95 on both grids.
+
+| Round and grid | Failed arm | Missing or incomplete frame indices | UDP receive-buffer errors |
+| --- | --- | --- | ---: |
+| 0 fine | Cyclone | Missing 0, partial 2 | unobserved |
+| 1 fine | Cyclone | Partial 119 | unobserved |
+| 2 fine | Coupled | 30 reached the handoff, absent live and in MCAP | 55 |
+| 2 coarse | Cyclone | Missing 0, partial 2 | 29 |
+| 3 fine | Cyclone | Missing 0, partial 2 | 13 |
+| 4 fine | Cyclone | Partial 0, 1, 2, 4 | 111 |
+| 5 coarse | Cyclone | 17 missing live, present in MCAP | 28 |
+| 5 fine | Cyclone | Missing 0, partial 2 | 38 |
+
+All nine partial outputs matched the right and left input bytes exactly,
+without the top sensor. They reached the handoff 82.1–85.8 ms after
+publication with an 80 ms synchronizer timeout. All six monitored failures
+had UDP receive-buffer errors and none of the 34 monitored successes did.
+The coupled control hands off to Cyclone DDS downstream. The aggregate
+counters cannot identify the lost topic. Keep the failed evidence and
+original deadlines. First align conversion logic and verify Buffer identity
+at the synchronizer, then repeat the road comparison. Evaluate receive
+buffer pressure independently. The single-hop findings remain applicable.
