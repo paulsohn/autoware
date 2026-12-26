@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+root=$PWD
+cd power-path
+source ./env
+set -u
+case ${1:?phase} in
+  smoke) first=1; last=1;;
+  auto) first=1; last=4;;
+  limited) first=1; last=8; test -e active;;
+  restored-auto) first=5; last=8; test -e restored;;
+  *) exit 2;;
+esac
+phase=$1
+check() {
+  test ! -e STOP
+  grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+  grep -qx 0 /sys/module/agnocast/refcnt
+  grep -qx 1 /sys/class/power_supply/ACAD/online
+  grep -qx On /sys/class/drm/card2-eDP-2/dpms
+  awk '/MemAvailable/{if($2<7000000) exit 1} /SwapTotal/{if($2) exit 1}' /proc/meminfo
+}
+check
+mkdir "$phase"
+echo "$(date -Is) $phase"
+echo "$HOOK_SHA256  $HOOK" | sha256sum -c
+for gate in integrated/contracts adopted-wake/contracts dispatch-wake/{contracts,wake-reliability,wake-pressure,wake-soak};do
+  (cd "../$gate";grep -qx passed status;sha256sum --quiet -c inputs.sha256)
+done
+diff -qr ../../src/rmw_agnocast ../adopted-wake/ws/src/rmw_agnocast
+for pkg in agnocast_transport rcl rclcpp;do
+  diff -qr "ws/install/$pkg" "../adopted-wake/ws/install/$pkg"
+done
+lib=rmw_agnocast/lib/librmw_agnocast.so
+cmp ws/install/$lib ../integrated/ws/install/$lib
+cmp ../adopted-wake/ws/install/$lib ../dispatch-wake/ws/install/$lib
+image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
+echo "$image" >"$phase/image"
+sha256sum "$here"/{run,measure.py,inside} ws/install/v3_payload/bin/ros_path "$HOOK" \
+  ws/install/{rcl,rclcpp,callback_isolated_executor,agnocast_transport,rmw_agnocast}/lib/*.so \
+  ../{adopted-wake,placement-base,placement-wake}/ws/install/$lib >"$phase/inputs"
+if [[ $phase != smoke ]];then
+  grep -qx passed smoke/status
+  cmp smoke/inputs "$phase/inputs"
+  cmp smoke/image "$phase/image"
+fi
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done 9>&- >"$phase/memory" &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+for ((i=first;i<=last;i++));do
+  check
+  echo "$(date -Is) $phase $i"
+  dir=$PWD/$phase/$i
+  mkdir "$dir"
+  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$PWD/ws/install:/ws/install:ro" -v "$root/adopted-wake/ws/install:/adopted:ro" \
+    -v "$root/placement-base/ws/install:/trace-base:ro" -v "$root/placement-wake/ws/install:/trace-wake:ro" \
+    -v "$here:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs" \
+    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" /probe/inside "$phase" "$i" >"$dir/output" 2>&1
+  for n in {1..15};do grep -qx 0 /sys/module/agnocast/refcnt && break; sleep 1;done
+  check
+  touch "$dir/passed"
+done
+sha256sum --quiet -c "$phase/inputs"
+echo passed >"$phase/status"

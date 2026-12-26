@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Run in an ordinary host login shell. Only the frequency writes use sudo.
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/power-path"
+root=/sys/devices/system/cpu/cpufreq
+cpus=(4 5 6 20 21 22)
+check_limits() {
+  for cpu in "${cpus[@]}"; do
+    [[ $(cat "$root/policy$cpu/scaling_min_freq") == "$1" ]] || return 1
+    [[ $(cat "$root/policy$cpu/scaling_max_freq") == "$2" ]] || return 1
+  done
+}
+check_limits 1492514 5386028
+[[ ! -e active && ! -e restored && ! -e limited ]]
+echo 'Waiting for automatic controls before requesting sudo. Ctrl-C cancels.'
+for ((i=0; i<900; i++)); do
+  [[ ! -e STOP ]] || exit 1
+  if grep -qx passed auto/status 2>/dev/null;then break;fi
+  sleep 1
+done
+grep -qx passed auto/status
+sudo -v
+check_limits 1492514 5386028
+[[ ! -e STOP && ! -e active && ! -e limited ]]
+write_limit() {
+  printf '%s\n' "$3" | sudo -n tee "$root/policy$1/scaling_${2}_freq" >/dev/null
+}
+restore() {
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  for cpu in "${cpus[@]}";do
+    write_limit "$cpu" max 5386028
+    write_limit "$cpu" min 1492514
+  done
+  if check_limits 1492514 5386028;then
+    echo 'Restored policies 4, 5, 6, 20, 21, 22 to 1492514–5386028 kHz.'
+    touch restored
+  else
+    echo 'Restoration incomplete. Inspect each of the six policies.' >&2
+    exit 1
+  fi
+}
+trap restore EXIT
+trap 'exit 130' INT TERM HUP
+for cpu in "${cpus[@]}";do
+  write_limit "$cpu" max 3200000
+  write_limit "$cpu" min 3200000
+done
+check_limits 3200000 3200000
+echo '3.2 GHz limits requested on three core pairs for up to 210 seconds.'
+touch active
+for ((i=0; i<210; i++));do
+  if grep -qx passed limited/status 2>/dev/null;then exit 0;fi
+  [[ ! -e STOP ]] || exit 1
+  sleep 1
+done
+exit 1

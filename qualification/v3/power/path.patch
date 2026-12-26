@@ -1,0 +1,82 @@
+--- a/controls.cpp
++++ b/controls.cpp
+@@ -1,5 +1,13 @@
+ #include <rclcpp/executors/events_cbg_executor/events_cbg_executor.hpp>
+ #include <sched.h>
++#include <x86intrin.h>
++
++// Sample local performance counters only while pinned. The receiver
++// samples its verification work after recording callback arrival.
++struct Counters { uint64_t active, reference; };
++__attribute__((target("rdpru"))) Counters counters() {
++  return {__aperf(), __mperf()};
++}
+ #include <unistd.h>
+ #include <rclcpp/rclcpp.hpp>
+ #ifdef NATIVE
+@@ -104,6 +112,8 @@
+   int64_t borrowed{}, done{}, sent{}, admitted{};
+   int64_t arrival{}, start{}, publish{};
+   int tid{},cpu{};
++  Counters before{}, after{};
++  int gap{};
+   uintptr_t input{}, output{}, data_in{}, data_out{};
+ };
+ int64_t now() {
+@@ -136,6 +146,8 @@
+   std::vector<Sample> results(frames);
+   auto send=[&](int i,const T * incoming){
+     auto & row=results[i];
++    row.cpu=sched_getcpu();
++    row.before=counters();
+     row.start=now();
+     auto loan=pub->borrow_loaned_message();
+     row.borrowed=now();
+@@ -151,6 +163,7 @@
+     row.publish=now();
+     pub->publish(std::move(loan));
+     row.done=now();
++    row.after=counters();
+   };
+   auto wait=[&](auto predicate){
+     auto until=Clock::now()+12s;
+@@ -161,9 +174,14 @@
+   };
+   if(pub) wait([&]{return pub->get_subscription_count()==1 && std::filesystem::exists("ready"+std::to_string(stage+1));});
+   if(!stage) {
+-    auto start=Clock::now()+100ms;
++    auto next=std::chrono::steady_clock::now()+80ms;
++    const bool vary = std::getenv("VARY");
++    const bool invert = std::getenv("INVERT");
+     for(int i=0;i<frames;++i) {
+-      std::this_thread::sleep_until(start+i*(1000ms/hz));
++      const bool short_gap = ((i%4==1 || i%4==2) != invert);
++      results[i].gap = vary ? (short_gap ? 5 : 35) : 1000/hz;
++      next += std::chrono::milliseconds(results[i].gap);
++      std::this_thread::sleep_until(next);
+       send(i,nullptr);
+     }
+   } else {
+@@ -193,10 +211,12 @@
+       row.tid=gettid(); row.cpu=sched_getcpu();
+       row.input=reinterpret_cast<uintptr_t>(&*msg);
+       row.data_in=storage(*msg);
++      row.before=counters();
+       verify(*msg,count,size);
+       if(pub) send(count,&*msg);
+       if(count) verify(*previous,count-1,size);
+       previous=std::move(msg);
++      row.after=counters();
+       if(++count==frames) {
+         if(pub) wait([&]{return std::filesystem::exists("released"+std::to_string(stage+1));});
+ #ifdef NATIVE
+@@ -223,7 +243,8 @@
+     previous.reset();
+   }
+   std::ofstream out(name);
+-  for(auto & x:results) out<<x.arrival<<' '<<x.start<<' '<<x.publish<<' '<<x.input<<' '<<x.output<<' '<<x.data_in<<' '<<x.data_out<<' '<<x.tid<<' '<<x.cpu<<' '<<x.borrowed<<' '<<x.done<<' '<<x.sent<<' '<<x.admitted<<' '<<sizeof(T)<<'\n';
++  for(auto & x:results) out<<x.arrival<<' '<<x.start<<' '<<x.publish<<' '<<x.input<<' '<<x.output<<' '<<x.data_in<<' '<<x.data_out<<' '<<x.tid<<' '<<x.cpu<<' '<<x.borrowed<<' '<<x.done<<' '<<x.sent<<' '<<x.admitted<<' '<<sizeof(T)<<' '<<x.gap<<' '
++    <<x.after.active-x.before.active<<' '<<x.after.reference-x.before.reference<<'\n';
+   out.close();
+   require(out.good());
+   if(stage<hops) wait([&]{return std::filesystem::exists("released"+std::to_string(stage+1));});

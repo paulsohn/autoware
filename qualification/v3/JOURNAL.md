@@ -1514,3 +1514,41 @@ The rebuilt Release library matched the qualified binary byte for byte
 trees matched the integrated control. The fresh guest passed the
 transport check and 43/43 contracts. No vector caching, executor,
 public API, kernel or heap hook changes were included.
+
+## 2026-12-26 — Does CPU frequency explain the Path slowdown?
+
+Use the [power procedure](power/README.md) at `b91bd0e` with the same
+integrated and adopted libraries. The [rounds](power/results.csv)
+cover four automatic, eight limited and four restored blocks. All
+128 timed launches delivered 7,680 samples including warmup. The
+minimum sampled host MemAvailable was 15.14 GiB. The driver stayed
+at EC5AE9753A89A370697274E. All six CPU policies returned to
+1492514–5386028 kHz.
+
+The 3.2 GHz request reduced the median publisher end snapshot from
+3.64 to 2.91 GHz and the median active counter ratio from 1.500 to
+1.217. Median C3 residency remained above 92% on the publisher. Across
+the three constant-rate configurations the median absolute deviation
+of launch delivery medians increased from 7.25 to 10.84 µs. This is a
+mixed-workload dispersion measure, not a per-arm uncertainty estimate.
+
+| Preceding interval, 35 ms minus 5 ms | Automatic | Limited |
+| --- | ---: | ---: |
+| Baseline delivery | +46.25 µs | +44.54 µs |
+| Adopted delivery | +46.78 µs | +37.22 µs |
+| Adopted pre-send | +4.71 µs | +4.59 µs |
+| Adopted source to queue | +27.43 µs | +17.02 µs |
+| Adopted queue to callback | +11.45 µs | +14.80 µs |
+
+These are medians of within-launch differences. Longer gaps increased
+median delivery in 31/32 comparisons. The largest spacing deviation
+was 3.23 ms. Slower active clocks alone cannot explain the interval
+effect. Aggregate idle residency is insufficient to assign it to C3.
+
+At fixed 50 Hz with untraced CIE the adopted receiver's paired median
+delivery changed by +8.53 µs automatic and +6.09 µs limited. Its p95
+changed by +0.59 and −5.46 µs. On separate receiver cores the traced
+queue-to-wait interval fell by 3.47 and 3.84 µs respectively. Even the
+EventsCBG control moved by +4.51 µs in limited-policy median delivery.
+Retain the local dispatch finding and avoid claiming a general delivery
+improvement.

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+grep -qw rdpru /proc/cpuinfo
+mkdir power-path
+cd power-path
+cp ../dispatch-probe/{build,env,compile} .
+cp -a --reflink=auto ../dispatch-probe/ws .
+sed -i 's/foreach(kind IN ITEMS scalar imu path)/foreach(kind IN ITEMS path)/' ws/payload/CMakeLists.txt
+patch --fuzz=0 ws/payload/controls.cpp <"$here/path.patch"
+bash build 2>&1 | tee compile.log
