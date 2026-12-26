@@ -1,0 +1,20 @@
+--- a/scripts/road.launch.py
++++ b/scripts/road.launch.py
+@@ -31,11 +31,12 @@
+             remappings=[("input", "/raw/" + sensor), ("output", topics[-1])]))
+     env = dict(BENCH_TYPED_INPUT="1", BENCH_BUFFER="cpu",
+                AMENT_PREFIX_PATH=os.environ["SYNC_CROP_COMPONENT_PREFIX"] + ":" + os.environ["AMENT_PREFIX_PATH"])
+-    sync_env = {}
+-    if (os.getenv("SYNC_CIE_EXECUTABLE") and os.getenv("RMW_IMPLEMENTATION") == "rmw_agnocast"
+-            and os.getenv("BENCH_WIRE") != "cdr"):
+-        env.update(AGNOCAST_RMW_HOST_VIEW="1")
+-        sync_env.update(SYNC_VIEW_INPUT="1", AGNOCAST_RMW_HOST_VIEW="1")
++    # Match the XYZIRC conversion for CPU and shared inputs. Only the
++    # historical control runs its original per-point conversion.
++    arm = os.environ["BENCH_ARM"]
++    sync_env = {} if arm == "legacy" else {"SYNC_BYTE_INPUT": "1"}
++    if arm in ("p5", "legacy"):
++        sync_env["SYNC_VIEW_INPUT"] = "1"
+     container = ComposableNodeContainer(
+         name="lidar_crops", namespace="", package="rclcpp_components",
+         executable="component_container", composable_node_descriptions=crops,

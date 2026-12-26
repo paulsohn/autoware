@@ -1,0 +1,17 @@
+--- a/bench/measure.py
++++ b/bench/measure.py
+@@ -9,7 +9,13 @@
+         try:
+             if path.parent.name in seen:
+                 continue
+-            libs = {line.split()[-1] for line in path.read_text().splitlines()
++            maps = path.read_text()
++            # The ROS executable can load its RMW before its synchronizer plugin.
++            # Sample it again until both are present in the same snapshot.
++            if ('/universe_sync_benchmark/lib/universe_sync_benchmark/' in maps
++                    and '/libuniverse_sync.so' not in maps):
++                continue
++            libs = {line.split()[-1] for line in maps.splitlines()
+                     if '/' in line and any(k in line for k in ('/libagnocast', '/librmw_', '/librcl.', '/librclcpp.', '/libprobe.', '/libuniverse_'))}
+             if any('/librmw_'+x in lib for x in ['agnocast.', 'cyclonedds_cpp.', 'zenoh_cpp.'] for lib in libs):
+                 seen[path.parent.name] = sorted(libs)

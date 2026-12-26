@@ -2240,3 +2240,95 @@ counters cannot identify the lost topic. Keep the failed evidence and
 original deadlines. First align conversion logic and verify Buffer identity
 at the synchronizer, then repeat the road comparison. Evaluate receive
 buffer pressure independently. The single-hop findings remain applicable.
+
+## 2026-12-26 — Road synchronizer Buffer correction
+
+The [road fixture](road/README.md) now requests `agnocast_buffer::backend`
+and retains the owner returned by `try_share` until conversion finishes.
+Both native clients wrap their loans in the same Buffer implementation.
+All current arms use the bulk XYZIRC converter. The legacy control reuses
+the original Pilot 5 binaries. The CPU control uses the same rebuilt
+binaries as the shared Pilot 5 arm, with CPU input at the synchronizer.
+The downstream handoff still makes a private copy. No RMW, transport,
+kernel, crop, QoS or deadline changes were made.
+
+Ran the [six-round replay](road/rounds.csv) in `build/road-c798abf`
+using the archived c798abf inputs and extended 3.0.0 driver
+`EC5AE9753A89A370697274E`. Rebuilt only the synchronizer and road edge
+with colcon in Release mode. The 84 timed launches ran once each in
+the planned order from 17:27:58 to 17:54:26 JST. The input hashes
+matched again afterwards. Minimum available memory was 13.93 GiB.
+
+All 12 shared Pilot 5 trials passed. Each verified 120 three-LiDAR
+groups through tracker and MCAP readback. The synchronizer saw 4,320
+shared inputs and zero CPU inputs. The CPU control logged the reverse.
+In the 20-frame smoke test, each shared arm held three of its 60
+owners at the converter thread's final snapshot. Both native adapters
+reported all owners released at shutdown. The Pilot 5 snapshot alone
+does not establish final release.
+
+### Matched timings
+
+Each cell uses the median of within-round ratios for valid pairs.
+The two numbers are p50 and p95. Values below one favor the numerator.
+Readable latency ends at handoff entry, before the private copy.
+Tracker latency also includes input preparation and downstream work.
+
+| Numerator / denominator | Grid | Pairs | Readable | Tracker | Child CPU |
+| --- | --- | ---: | ---: | ---: | ---: |
+| CPU / legacy | Fine | 5 | 0.74 / 0.88 | 0.97 / 0.98 | 0.99 |
+| CPU / legacy | Coarse | 5 | 0.87 / 0.78 | 0.98 / 0.93 | 0.99 |
+| Shared / legacy | Fine | 5 | 0.83 / 0.81 | 0.99 / 0.98 | 0.99 |
+| Shared / legacy | Coarse | 6 | 0.74 / 0.87 | 0.95 / 0.96 | 0.99 |
+| Shared / CPU | Fine | 6 | 1.13 / 0.96 | 1.01 / 1.00 | 1.00 |
+| Shared / CPU | Coarse | 5 | 1.09 / 1.02 | 1.02 / 1.03 | 1.01 |
+| Shared / refactored native | Fine | 6 | 1.79 / 1.35 | 1.01 / 1.03 | 0.97 |
+| Shared / refactored native | Coarse | 5 | 2.07 / 1.37 | 1.04 / 1.09 | 0.96 |
+| Shared / coupled native | Fine | 6 | 2.20 / 1.38 | 1.02 / 1.03 | 0.97 |
+| Shared / coupled native | Coarse | 6 | 2.06 / 1.50 | 1.04 / 1.11 | 0.97 |
+| Shared / Zenoh | Fine | 6 | 0.89 / 1.16 | 1.00 / 1.01 | 0.92 |
+| Shared / Zenoh | Coarse | 5 | 0.84 / 1.19 | 0.99 / 1.06 | 0.89 |
+| Shared / Cyclone DDS | Fine | 5 | 0.46 / 0.68 | 0.87 / 0.89 | 0.85 |
+| Shared / Cyclone DDS | Coarse | 5 | 0.42 / 0.66 | 0.73 / 0.80 | 0.78 |
+
+The conversion change improved p95 on all ten CPU versus legacy pairs.
+Sharing beat CPU storage at the median on only three of eleven pairs.
+The storage change alone cannot explain the gain over legacy. Shared
+Pilot 5 readable latency was 4.93/8.33 ms on fine and 5.97/10.69 ms on
+coarse, taking medians of the individual run statistics. The road
+handoff remains above the 1.20× native milestone on both grids, even
+though the tracker is within it. Zenoh had lower readable p95 on every
+valid pair.
+
+The raw edge timestamps put the largest remaining gap between the last
+publish return and readable handoff. Median intervals were 4.68 vs
+2.04 ms on fine and 5.76 vs 2.69 ms on coarse for shared Pilot 5 and
+refactored native respectively. The three publish calls together took
+0.18–0.22 ms. These are separate interval medians. Trace crop receipt,
+synchronizer dispatch, conversion and output publication before assigning
+the gap to a layer. Keep the CPU control.
+
+### Exclusions and sampler check
+
+78 of 84 timed launches validated. Frame indices below start at zero.
+Rounds follow the one-based CSV. Keep all six exclusions and their
+original bags. No follow-up run contributes a replacement timing.
+
+- Refactored native, round 1 coarse, delivered all 120 outputs at the
+  handoff and in MCAP. The live DDS consumer missed frame 35. The
+  container reported 21 UDP receive-buffer errors.
+- Cyclone DDS, round 2 coarse and round 5 fine, lost frame 0 and produced
+  partial frame 2 after 81.87 and 82.10 ms. Both had 358 of 360 inputs.
+  The partial payload CRC matched right then left, without top.
+  UDP receive-buffer errors were 43 and 31. The Cyclone smoke run
+  showed the same frame pattern. No other timed container reported
+  receive-buffer errors. Aggregate counters cannot identify the topic.
+- Legacy round 2 fine, Zenoh round 5 coarse and CPU round 5 coarse
+  delivered and recorded all frames. Their first process snapshots
+  contained the RMW but missed the synchronizer library. The sampler
+  cached each PID too early. Replaying those snapshots with simulated
+  late loads reproduced the miss. The [sampler correction](road/sampler.patch)
+  waits for the component and still rejects an absent library. Four
+  separate 20-frame smoke tests passed with the correction on legacy,
+  Zenoh, shared Pilot 5 and refactored native. The timed data used the
+  original sampler.

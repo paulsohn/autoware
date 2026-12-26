@@ -1,0 +1,64 @@
+--- a/container
++++ b/container
+@@ -2,7 +2,9 @@
+ root=$(cat rootfs)
+ arm=$1
+ prefix=$arm
+-case $arm in zenoh|cyclone) prefix=p5;; native|coupled|p5);; *) exit 1;; esac
++stack=$arm
++if [[ $arm == cpu || $arm == legacy ]];then stack=p5;fi
++case $arm in zenoh|cyclone|cpu) prefix=p5;; native|coupled|p5|legacy);; *) exit 1;; esac
+ test "$(cat /sys/module/agnocast/refcnt)" = 0
+ test "$(cat /sys/module/agnocast/srcversion)" = EC5AE9753A89A370697274E
+ mkdir "$3"
+@@ -12,6 +14,6 @@
+  --user "$uid:$(id -g)" --device /dev/agnocast --group-add "$(stat -c %g /dev/agnocast)" \
+  -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+  -v "$PWD/$prefix/ws/install:/ws/install:ro" -v "$PWD/bench:/bench:ro" -v "$(cat road-prefix):/road:ro" -v "$PWD/scripts:/road/standalone/road:ro" -v "$PWD/$prefix/ws/install/road_edge:/edge:ro" -v "$PWD/$3:/logs" \
+- -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 \
+- -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -w /ws -e BENCH_ARM=$arm --entrypoint python3 "$(cat ../image)" /bench/measure.py "$1" "$2" "$4"
++ -e SYNC_AUDIT -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 \
++ -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -w /ws -e BENCH_ARM=$arm --entrypoint python3 "$(cat image)" /bench/measure.py "$stack" "$2" "$4"
+ test "$(cat /sys/module/agnocast/refcnt)" = 0
+--- a/graph.py
++++ b/graph.py
+@@ -55,7 +55,7 @@
+ def metrics(folder, arm, case, frames):
+     usage = json.loads((folder / 'usage.json').read_text())
+     libs = usage['hashes']
+-    prefix = Path(arm if arm in ('coupled', 'p5', 'native') else 'p5') / 'ws'
++    prefix = Path(arm if arm in ('coupled', 'p5', 'native', 'legacy') else 'p5') / 'ws'
+     for path, sha in libs.items():
+         if path.startswith('/ws/'):
+             require(digest(prefix / path[4:]) == sha, path)
+@@ -63,13 +63,28 @@
+                 'zenoh': 'librmw_zenoh_cpp.so'}.get(arm, 'librmw_agnocast.so')
+     names = {Path(path).name for path in libs}
+     require(required in names, (folder, names))
+-    if arm in ('coupled', 'p5', 'native'):
++    if arm in ('coupled', 'p5', 'native', 'legacy', 'cpu'):
+         require({'libagnocast_heaphook.so', 'libagnocast.so'} <= names, (folder, names))
+     if arm == 'coupled':
+         require('libagnocast_client.so' not in names, names)
+-    if arm == 'p5':
++    if arm in ('p5','legacy','cpu'):
+         require(not {'librmw_cyclonedds_cpp.so', 'librmw_zenoh_cpp.so'} & names, names)
+     require('/ws/install/rclcpp/lib/librclcpp.so' in libs and '/ws/install/rcl/lib/librcl.so' in libs, names)
++    if case.startswith('road'):
++        require('/ws/install/universe_sync_benchmark/lib/libuniverse_sync.so' in libs, names)
++        log = (folder/'road/graph.log').read_text()
++        counts = re.findall(r'sync_input views=(\d+) copies=(\d+)', log)
++        expected = 3*(120 if frames==60 else 20)
++        if arm=='legacy':
++            require(not counts, 'historical converter changed')
++        else:
++            shared = arm in ('p5', 'coupled', 'native')
++            actual = tuple(sum(int(row[i]) for row in counts) for i in range(2))
++            want = (expected,0) if shared else (0,expected)
++            require(actual == want, f'wrong synchronizer storage {actual}, expected {want}')
++            if frames==6 and shared:
++                loans = re.findall(r'sync_view_audit loans=(\d+) released=(\d+)', log)
++                require(sum(int(n) for n,_ in loans)==expected, 'missing shared owner audit')
+     result = {}
+     def add(key, ns):
+         require(ns and min(ns) >= 0, key)
