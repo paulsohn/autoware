@@ -135,3 +135,23 @@ Cargo 1.99.0 was used. The host relative path for interoperability must resolve 
 All twelve adapter invocations reported loan support for Int64 and none for the dynamic type. The adapter's rmw_publish uses serialized size and serialization into a byte loan in that case. A manual rclcpp take rebuilt an ordinary typed message and checked every byte. The probe omits the executor and times from before publish through take including side-channel notification. It cannot predict full ROS graph performance. The adapter also warned that several event handlers are unsupported.
 
 The native C++ probe filled an uninitialized loaned slice and retained the received sample behind the CPU Buffer. The shared byte field worked without process-global allocation routing. Generalizing that to existing nested ROS messages requires another representation or a serializer. A raw slice does not preserve a vector of strings.
+
+## 4. Zenoh native payload
+
+```bash
+export OUT="$HOME/workspace/rmw-agnocast-lab/build/lab/zen"
+mkdir -p "$OUT"
+bash run zen > "$OUT/zen.csv"
+python3 collect.py zen
+```
+
+Two peers connect over loopback. The publisher fills a POSIX SHM allocation and moves it into Zenoh bytes in both arms. SHM negotiation alternates on and off, reversing order each round. The receiver clones the Zenoh byte owner and requires z_bytes_as_loaned_shm on every SHM sample. The TCP control requires the opposite and materializes one vector before exposing a span. The subsequent timed copy is an extra consumer action. The wrapper sets a 128 MiB container memlock limit because creating the 32 MiB provider failed at the default limit.
+
+| Mode | Prep | Ready | Copy | Total | Writer minor faults | Reader peak MiB |
+|---|---|---|---|---|---|---|
+| zen-shm-cloud | 25.35/37.27 | 44.35/78.25 | 68.31/105.07 | 72.26/112.91 | 0 | 49.0 |
+| zen-shm-image | 113.66/136.75 | 122.33/136.12 | 248.96/268.44 | 236.00/261.94 | 0 | 55.0 |
+| zen-tcp-cloud | 33.67/45.89 | 316.57/360.16 | 339.20/379.79 | 352.15/393.05 | 1 | 16.8 |
+| zen-tcp-image | 150.96/165.69 | 1205.22/1463.56 | 1314.74/1577.76 | 1363.47/1632.64 | 0 | 32.9 |
+
+Native shared bytes avoided the private receive conversion. This is a new application contract. The rmw_zenoh_cpp reference in the full matrix already uses SHM when requested, but takes a standard typed ROS message. It also uses different scheduling, pacing and routing. Do not attribute the whole difference to a particular serialization function or extrapolate raw transport numbers to an executor. Use the actual returned alignment for any element type wider than a byte.
