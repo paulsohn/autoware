@@ -14,7 +14,7 @@ unchanged. No type or topic names select the loan path.
   counter alive and can release it on another thread. The hook looks
   up a raw pointer in initial-exec TLS, without allocating. This cannot
   distinguish message allocations from unrelated work on the same
-  thread. The allocation test deliberately checks for that defect.
+  thread. The allocation test checks the scope of this behavior.
 * **Reserve** temporarily resizes one unbounded sequence of flat
   generated messages to the last observed length and back to zero
   before returning a loan. This relies on the generated resize keeping
@@ -31,6 +31,26 @@ unchanged. No type or topic names select the loan path.
   check copies to a fresh loan before cancelling the original. Address
   membership assumes valid generated C++ objects and exclusive access.
   It does not prove ownership, alias freedom or allocator provenance.
+
+## Allocation caveat
+
+In the experimental **Route** policy, the heap hook can place unrelated
+allocations in the shared pool while the borrowing thread has an open
+routed loan. This follows the [Agnocast 3.0.0 allocation heuristic](https://github.com/autowarefoundation/agnocast/blob/3.0.0/docs/shared_memory.md#memory-allocation-for-shared-memory).
+Moving a loan to a worker does not move the allocation scope. Routing
+on the original thread ends when its last routed loan is published or
+returned, even if another thread completes it.
+
+Keep the interval short. Allocate large scratch buffers and long-lived
+caches before borrowing or after returning the last loan. An allocation
+in the pool consumes space until freed and may be readable by processes
+that map the pool. Keep sensitive data out of that interval.
+
+For pilot evaluation, this is an accepted tradeoff. Routing that persists
+after the last loan closes, unsafe delivery of private pointers and
+incorrect reclamation remain defects. Before adoption, test overlapping
+loans under pool pressure and verify recovery after failed allocations,
+exceptions, cancellation and cross-thread completion.
 
 ## Reproduce
 

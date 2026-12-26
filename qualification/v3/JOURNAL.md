@@ -859,7 +859,7 @@ one private string, a private empty reserve, a worker-thread fill and
 a cleared sequence all took the copy path. Finishing an already filled
 loan on another thread preserved the storage. An unrelated 32 KiB
 allocation while loans were open also went into the shared pool.
-This is a blocker for default routing. The counter fixes lifetime
+We initially treated this as a blocker for default routing. The counter fixes lifetime
 across threads but cannot infer which allocation belongs to the loan.
 
 [Timings](transparent/results.csv), ownership-measure-20261226-092230.
@@ -898,5 +898,11 @@ now copied the first one-point sample into capacity one, then shared
 the next one. The cap comparison uses the requested size because
 generic introspection lacks a capacity accessor. This follow-up
 has no independent timed measurements. Keep it for further work.
-Do not enable ambient routing or claim transparent zero-copy for
-all dynamic ROS messages.
+Neither experiment establishes zero-copy for all dynamic ROS messages.
+
+### Decision on allocation isolation
+
+Accept [same-thread allocation during an open loan](transparent/README.md#allocation-caveat)
+as a documented caveat for further pilot evaluation. This reopens Route
+as a candidate. Keeping unrelated allocations private remains a desirable
+improvement. The default implementation is unchanged.
