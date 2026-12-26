@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Apply to a new directory staged by the parent road/prepare script.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+base=../bench-c798abf/graph
+test ! -f inputs
+cp -a "$base/p5/ws/src/universe_crop_benchmark" p5/ws/src/
+patch --batch --fuzz=0 -d p5/ws/src -p1 <"$here/crop-build.patch"
+cp "$here/crop.patch" p5/ws/src/universe_crop_benchmark/
+for arm in p5 native coupled;do
+  patch --batch --fuzz=0 -d "$arm/ws/src" -p1 <"$here/sync-build.patch"
+  cp "$here/inplace.patch" "$arm/ws/src/universe_sync_benchmark/"
+done
+patch --batch --fuzz=0 -p1 <"$here/pipeline.patch"

@@ -1,11 +1,43 @@
 # Replaying the road comparison
 
-The original c798abf road graph gave native clients a bulk XYZIRC converter.
-The Pilot 5 synchronizer asked for an obsolete backend and took the per-point
-path. Preserve that graph for comparison. Apply these patches to a copy of
-the prepared benchmark workspace, without changing Autoware or the runtime.
+The **Buffer-aware profile** is the default Pilot 5 road benchmark.
+Use the [primary replay procedure](optimized/README.md#repeat) and
+[results](optimized/rounds.csv). Pilot 5 requests shared inputs at both
+crop and synchronization. All stacks transform a private XYZIRC cloud
+in place. The CPU control changes only the crop subscription. It still
+shares the synchronizer input.
 
-## What to compare
+This measures an application that follows the [zero-copy contract](../../../ARCHITECTURE.md#application-contract-for-zero-copy-delivery).
+The benchmark rejects unexpected storage so that a fallback cannot pass
+as a shared-input measurement. Real applications should handle a copy.
+The handoff still creates a private copy, and both native graphs use
+Cyclone DDS downstream.
+
+## Prerequisites
+
+This replay depends on the archived Lyrical Docker environment, sensor
+data and installed prefixes in and referenced by `build/bench-c798abf`.
+It cannot bootstrap a new laptop from the patches alone. Use the extended
+3.0.0 driver with srcversion `EC5AE9753A89A370697274E`, AC power, display
+on, swap off and an idle device. Run from the pilot checkout. Choose a new
+directory for each repeat.
+
+## Reading the results
+
+In the CSV, rounds start at 1. Log directories start at 0. Compare only
+matching grid and round pairs with two validated results. Take the
+median of the per-round latency ratios, separately for p50 and p95.
+Readable and private latency start immediately before publishing the
+first of three clouds. Cloud, cluster and tracker latency include input
+preparation. CPU includes launch and verification.
+
+## Historical synchronizer-only comparison
+
+Use `--historical` to reproduce the [previous comparison](rounds.csv).
+The original c798abf graph requested an obsolete backend and used a
+per-point converter. This profile isolates the synchronizer correction
+with CPU crop input on Pilot 5. Its `cpu` arm also uses CPU input at
+synchronization. Keep these results separate from the primary profile.
 
 | Arm | Synchronizer input | Conversion |
 | --- | --- | --- |
@@ -23,18 +55,9 @@ read. It still writes the converted output. The downstream handoff makes
 a private copy in every arm. A shared input does not imply a zero-copy
 pipeline. Both native arms use Cyclone DDS downstream.
 
-## Repeat on the prepared laptop
-
-This replay depends on the archived Lyrical Docker environment, sensor
-data and installed prefixes in and referenced by `build/bench-c798abf`.
-It cannot bootstrap a new laptop from the patches alone. Use the extended
-3.0.0 driver with srcversion `EC5AE9753A89A370697274E`, AC power, display
-on, swap off and an idle device. Run from the pilot checkout. Choose a new
-directory for each repeat.
-
 ```bash
-bash qualification/v3/road/prepare road-repeat
-cd build/road-repeat
+bash qualification/v3/road/prepare --historical road-historical
+cd build/road-historical
 bash build
 bash start-unit road run
 tail -f road.log
@@ -48,7 +71,7 @@ sha256sum --quiet -c inputs
 cat smoke/completion.json
 cat measure/completion.json
 cat measure/failures.json
-python3 -B ../../qualification/v3/road/report.py . >rounds.csv
+python3 -B ../../qualification/v3/road/report.py . --historical >rounds.csv
 ```
 
 The runner checks the loaded libraries, payloads, MCAP readback and actual
@@ -59,13 +82,6 @@ storage counters. An invalid timed run leaves its evidence in place
 and the schedule continues. Inspect the failure lists even after a clean
 runner exit. UDP counters cover the container, so they cannot identify a
 specific topic.
-
-In the CSV, rounds start at 1. Log directories start at 0. Compare only
-matching grid and round pairs with two validated results. Take the
-median of the per-round latency ratios, separately for p50 and p95.
-Readable and private latency start immediately before publishing the
-first of three clouds. Cloud, cluster and tracker latency include input
-preparation. CPU includes launch and verification.
 
 The archived six-round timing used the original single-snapshot library
 sampler. The preparation script now also applies `sampler.patch`. This

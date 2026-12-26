@@ -1,0 +1,25 @@
+--- a/universe_crop_benchmark/CMakeLists.txt
++++ b/universe_crop_benchmark/CMakeLists.txt
+@@ -42,8 +42,12 @@
+     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" COMMAND_ERROR_IS_FATAL ANY)
+   set(crop_impl "${CMAKE_CURRENT_BINARY_DIR}/crop.cpp")
+ endif()
++find_package(agnocast_buffer REQUIRED)
++execute_process(COMMAND patch -p1 --fuzz=0 -i "${CMAKE_CURRENT_SOURCE_DIR}/crop.patch"
++  WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" COMMAND_ERROR_IS_FATAL ANY)
+ add_library(universe_crop SHARED "${filter_impl}" "${pre}/src/utility/memory.cpp"
+   "${crop_impl}")
++target_link_libraries(universe_crop agnocast_buffer::agnocast_buffer)
+ target_include_directories(universe_crop PRIVATE "${crop_src}/include" "${CMAKE_CURRENT_SOURCE_DIR}")
+ target_include_directories(universe_crop PRIVATE "${pre}/include"
+   "${aw}/core/autoware_core/common/autoware_point_types/include")
+--- a/universe_crop_benchmark/package.xml
++++ b/universe_crop_benchmark/package.xml
+@@ -4,6 +4,7 @@
+   <maintainer email="paulsohn@users.noreply.github.com">Paul Sohn</maintainer>
+   <license>Apache-2.0</license><buildtool_depend>ament_cmake</buildtool_depend>
+   <depend>rclcpp</depend><depend>rclcpp_components</depend><depend>agnocastlib</depend>
++  <depend>agnocast_buffer</depend>
+   <depend>autoware_agnocast_wrapper</depend><depend>managed_transform_buffer</depend>
+   <depend>sensor_msgs</depend><depend>geometry_msgs</depend><depend>pcl_ros</depend>
+   <depend>pcl_conversions</depend><depend>pcl_msgs</depend><depend>point_cloud_msg_wrapper</depend>

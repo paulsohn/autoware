@@ -2332,3 +2332,126 @@ original bags. No follow-up run contributes a replacement timing.
   separate 20-frame smoke tests passed with the correction on legacy,
   Zenoh, shared Pilot 5 and refactored native. The timed data used the
   original sampler.
+
+## 2026-12-26 — Share the crop input and transform the converted cloud in place
+
+The previous comparison shared the synchronizer input, but the crop
+component still requested CPU storage. Its explicit Buffer matrix was
+disabled at compile time. The native crop already read a shared loan.
+The synchronizer also copied each freshly converted cloud before
+transforming it. Both differences matter when comparing full pipelines.
+
+### Isolation
+
+The [exploratory measurements](road/optimized/screens.csv) include
+42 validated launches and one failed native recording. Keep these
+separate from the qualification. The [replay notes](road/optimized/README.md)
+describe the variants and paths.
+
+- The first coarse Pilot 5 trace took 2.30 ms between the second and
+  third synchronizer callbacks and 2.79 ms from the third callback to
+  starting publication, using medians over 120 frames. The three
+  publish calls at the source took 0.19 ms together.
+- Changing allocator retention on either process alone left high minor
+  fault counts on the other. A native synchronizer also reached 160,386
+  minor faults. The diagnostic setting on both processes cut the fine
+  Pilot 5 median from 4.83 to 2.63 ms in one pair. This suggested testing
+  the large temporary buffers directly. The counters cannot distinguish
+  allocator churn from first access to mapped payloads.
+- Shared crop input with ordinary output took 5.46 ms coarse and 4.18 ms
+  fine before the transform fix. Adding publisher loans gave 5.41 and
+  4.13 ms in this screen. That difference is too small to justify
+  carrying the loan variant. The shared input alone reduced crop faults
+  to about 6,500 per run. The copying synchronizer still incurred about
+  162,000 minor faults.
+- Adapted the in-place transform from the Universe branch at
+  `0e22a8a573` to the frozen XYZIRC fixture on every stack. Transform only
+  the private converted cloud. Keep the received Buffer and its owner
+  read-only. The combined screen passed two reversed pairs per grid
+  with default allocation and a separate pair per grid with allocator
+  overrides. Retained default allocation and ordinary publication.
+
+### Clean qualification
+
+Follow the [optimized fixture procedure](road/optimized/README.md) with
+`build/road-candidate`. Rebuilt the affected colcon targets in Release
+mode. The same extended 3.0.0 driver, heaphook, transport, RMW, rcl and
+rclcpp binaries were used throughout. No frequency policy, affinity,
+allocator or executor changes. All six smoke tests passed. From 18:23:07
+through 18:40:20 JST, 51 of 54 timed launches validated. Minimum available
+memory across build and replay was 13.71 GiB.
+
+All 12 Pilot 5 runs validated all 1,440 groups through tracker and MCAP.
+The crop and synchronizer each confirmed 4,320 shared inputs with no
+fallback. The six CPU crop controls confirmed 2,160 CPU crop inputs and
+2,160 shared synchronizer inputs. Median minor faults at the crop dropped
+from 87,298 to 6,761. The synchronizer medians were 13,197 and 13,198
+respectively. This isolates the crop change with a common transform.
+There is no unconfounded estimate of the transform benefit alone in
+these qualification data.
+
+[Per-launch results](road/optimized/rounds.csv) include validation status,
+input storage, CPU, memory and the UDP counters. The ratios below divide
+Pilot 5 by the control in the same grid and round, then take the median
+across valid pairs. Each latency entry is p50 / p95. Private measures
+completion of the handoff copy. Tracker includes preparation.
+
+| Grid | Control | Pairs | Readable | Private | Tracker | CPU | Peak child RSS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fine | Refactored native | 5 | 1.124 / 0.995 | 1.114 / 1.086 | 0.979 / 0.989 | 0.949 | 0.871 |
+| Fine | Coupled native | 6 | 1.127 / 1.042 | 1.115 / 1.119 | 0.976 / 0.986 | 0.948 | 0.875 |
+| Fine | CPU crop | 3 | 0.818 / 0.767 | 0.833 / 0.785 | 0.984 / 0.961 | 0.984 | 0.991 |
+| Fine | Cyclone DDS | 3 | 0.248 / 0.533 | 0.254 / 0.590 | 0.840 / 0.858 | 0.830 | 1.229 |
+| Fine | Zenoh | 3 | 0.441 / 0.897 | 0.453 / 0.985 | 0.951 / 0.972 | 0.885 | 1.117 |
+| Coarse | Refactored native | 5 | 1.106 / 1.042 | 1.102 / 1.018 | 0.919 / 0.991 | 0.914 | 0.874 |
+| Coarse | Coupled native | 5 | 1.103 / 1.108 | 1.093 / 1.027 | 0.917 / 1.012 | 0.918 | 0.872 |
+| Coarse | CPU crop | 3 | 0.889 / 0.630 | 0.892 / 0.708 | 0.948 / 0.836 | 0.979 | 0.995 |
+| Coarse | Cyclone DDS | 3 | 0.244 / 0.407 | 0.250 / 0.467 | 0.673 / 0.691 | 0.765 | 1.233 |
+| Coarse | Zenoh | 3 | 0.435 / 0.757 | 0.444 / 0.868 | 0.879 / 0.903 | 0.860 | 1.112 |
+
+Across the 21 valid native pairs, the largest individual readable
+ratios were 1.142× median and 1.174× p95. Private copy completion peaked
+at 1.143× and 1.187×. No startup frames were discarded. Of the six
+slowest deliveries per Pilot 5 launch, 71 of 72 came from the first
+seven frames. The short replay gives considerable weight to startup.
+
+Three controls failed downstream despite complete shared delivery to
+the handoff. In round 1 coarse, the coupled live subscriber missed
+frame 27 and the refactored recorder missed frame 40. In round 3 fine,
+the refactored recorder missed frame 112. Their container UDP receive
+buffer error counts were 11, 29 and 2. All other timed launches had
+zero such errors. These counters cannot identify a lost topic.
+
+### DDS receive control and recommendation
+
+Repeated the two grids in reverse orders with the same binaries under
+`build/road-udp`. The only network change was an explicit 8 MiB Cyclone
+DDS socket receive buffer for Cyclone and the native graphs' DDS stages.
+No host settings changed. All [16 launches](road/optimized/udp.csv)
+validated with zero container UDP receive buffer errors. Across the eight
+native pairs, the largest individual readable ratios were 1.115× median
+and 1.095× p95. Private p95 reached 1.197×. This is consistent with
+receive pressure contributing to the original losses. Two rounds per
+grid cannot establish a fix. Keep all three original failures visible.
+
+Adopted the [Buffer-aware road profile](road/README.md) as the default
+for preparation and reporting. The CPU crop control isolates input
+storage at the crop. Use `--historical` on both commands to reproduce
+the previous synchronizer-only comparison. Keep plain ROS applications
+in compatibility testing.
+
+The pilot uses read-only shared inputs at crop and synchronization.
+Every stack transforms its own converted cloud in place. Relative to the prior
+synchronizer-only replay, Pilot 5 readable p50 / p95 changed from
+4.93 / 8.33 to 2.41 / 6.17 ms on fine and from 5.97 / 10.69 to
+3.08 / 6.90 ms on coarse. These are medians of launch percentiles across
+separate campaigns. The matched comparisons above support adoption for
+this graph. Other point layouts and motion compensation still need
+their own checks before generalizing the application change.
+
+Verified the default staging against the measured source, launch files
+and runner. Historical staging matched the earlier inputs after reversing
+the sampler patch as documented. Checked both new input manifests and
+regenerated the 54 primary, 84 historical and 16 DDS control rows byte
+for byte. The default reporter rejected the historical schedule. Changing
+the default required no new timing runs.

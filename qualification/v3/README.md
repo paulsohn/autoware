@@ -1,5 +1,12 @@
 # Pilot 5 on Agnocast 3.0.0
 
+## Primary road benchmark
+
+Use the [Buffer-aware road replay](road/README.md) for Pilot 5 performance
+comparisons. It exercises explicit read-only views at both crop and
+synchronization. Keep ordinary ROS delivery in compatibility testing.
+The archived comprehensive results describe their original configurations.
+
 ## Baseline
 
 The reference is the unmodified AWF tag 3.0.0, commit

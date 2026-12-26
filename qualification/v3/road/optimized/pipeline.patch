@@ -1,0 +1,138 @@
+--- a/run
++++ b/run
+@@ -10,6 +10,7 @@
+ for arm in p5 native coupled;do
+   test -e "$arm/built"
+   for file in rcl/lib/librcl.so rclcpp/lib/librclcpp.so universe_crop_benchmark/lib/libuniverse_crop.so agnocastlib/lib/libagnocast_heaphook.so;do
++    if [[ $arm = p5 && $file = universe_crop_benchmark/* ]]; then continue; fi
+     cmp "$arm/ws/install/$file" "$base/graph/$arm/ws/install/$file"
+   done
+ done
+--- a/compile
++++ b/compile
+@@ -15,3 +15,7 @@
+ flags=(-DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING=OFF -DCMAKE_CXX_STANDARD=20)
+ colcon build --paths src/edge src/universe_sync_benchmark --executor sequential --continue-on-error --event-handlers console_direct+ --cmake-args "${flags[@]}" -DSYNC_NATIVE=$native -DCROP_STANDALONE_CIE=$cie -DSYNC_STANDALONE_CIE=$cie
+ test -x install/road_edge/bin/edge
++if [[ $ARM == p5 ]];then
++  colcon build --paths src/universe_crop_benchmark --cmake-target universe_crop --executor sequential --cmake-args "${flags[@]}" -DCROP_STANDALONE_CIE=ON
++  cp build/universe_crop_benchmark/libuniverse_crop.so install/universe_crop_benchmark/lib/
++fi
+--- a/scripts/road.launch.py
++++ b/scripts/road.launch.py
+@@ -35,7 +35,9 @@
+     # historical control runs its original per-point conversion.
+     arm = os.environ["BENCH_ARM"]
+     sync_env = {} if arm == "legacy" else {"SYNC_BYTE_INPUT": "1"}
+-    if arm in ("p5", "legacy"):
++    if arm == "p5":
++        env["CROP_VIEW"] = "1"
++    if arm in ("p5", "cpu"):
+         sync_env["SYNC_VIEW_INPUT"] = "1"
+     container = ComposableNodeContainer(
+         name="lidar_crops", namespace="", package="rclcpp_components",
+--- a/scripts/drive.py
++++ b/scripts/drive.py
+@@ -232,6 +232,15 @@
+         fields = (cluster_proc/"stat").read_text().rsplit(")", 1)[1].split()
+         return (int(fields[11])+int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
++    import re
++    nodes = re.findall(r"\[([^ ]+)-\d+\]: process started with pid \[(\d+)\]",(out/"graph.log").read_text())
++    def snapshot():
++        res = {}
++        for role,pid in nodes:
++            stat=Path(f"/proc/{pid}/stat").read_text().rsplit(")",1)[1].split()
++            res[role] = [int(stat[i-3]) for i in (10,12,14,15)]
++        return res
++    before = snapshot()
+     cluster_start = cluster_cpu()
+     initial = cpu()
+     (out/"go").touch()
+@@ -239,6 +248,8 @@
+     shift = int((out/"shift").read_text())
+     spin_until(lambda: procs["source"].poll() == 0, 45)
+     used = cpu()-initial
++    for name, vals in snapshot().items():
++        print('node_stats',name,*(x-y for x,y in zip(vals,before[name])))
+     print("cluster CPU seconds", cluster_cpu()-cluster_start)
+     end = time.monotonic()+1
+     spin_until(lambda: time.monotonic() > end, 2)
+--- a/bench/measure.py
++++ b/bench/measure.py
+@@ -12,6 +12,8 @@
+             maps = path.read_text()
+             # The ROS executable can load its RMW before its synchronizer plugin.
+             # Sample it again until both are present in the same snapshot.
++            if ("/component_container" in maps or "/native_crop_container" in maps) and "/libuniverse_crop.so" not in maps:
++                continue
+             if ('/universe_sync_benchmark/lib/universe_sync_benchmark/' in maps
+                     and '/libuniverse_sync.so' not in maps):
+                 continue
+--- a/graph.py
++++ b/graph.py
+@@ -73,12 +73,18 @@
+     if case.startswith('road'):
+         require('/ws/install/universe_sync_benchmark/lib/libuniverse_sync.so' in libs, names)
+         log = (folder/'road/graph.log').read_text()
++        require('/ws/install/universe_crop_benchmark/lib/libuniverse_crop.so' in libs, names)
++        if arm not in ('native', 'coupled'):
++            crop = re.findall(r'crop_input views=(\d+) copies=(\d+)', log)
++            n = 3 * (120 if frames == 60 else 20)
++            actual = tuple(sum(int(row[i]) for row in crop) for i in range(2))
++            require(actual == ((n, 0) if arm == 'p5' else (0, n)), f'crop input {actual}')
+         counts = re.findall(r'sync_input views=(\d+) copies=(\d+)', log)
+         expected = 3*(120 if frames==60 else 20)
+         if arm=='legacy':
+             require(not counts, 'historical converter changed')
+         else:
+-            shared = arm in ('p5', 'coupled', 'native')
++            shared = arm in ('p5', 'cpu', 'coupled', 'native')
+             actual = tuple(sum(int(row[i]) for row in counts) for i in range(2))
+             want = (expected,0) if shared else (0,expected)
+             require(actual == want, f'wrong synchronizer storage {actual}, expected {want}')
+--- a/replay.py
++++ b/replay.py
+@@ -7,20 +7,19 @@
+
+
+ def schedule():
+-    # Preserve the original order of the five controls, rotating the two
+-    # additional pilot comparisons around the current pilot within each grid.
++    # All six orderings of the primary three. Interleave other controls
++    # in alternating rounds and grids without changing the primary order.
+     for k, case, arm, frames in plan(False):
+         if not case.startswith('road-'):
+             continue
+-        order = [arm]
+-        if arm == 'p5':
+-            order = [
+-                ('legacy', 'cpu', 'p5'), ('p5', 'cpu', 'legacy'),
+-                ('cpu', 'p5', 'legacy'), ('legacy', 'p5', 'cpu'),
+-                ('p5', 'legacy', 'cpu'), ('cpu', 'legacy', 'p5')
+-            ][k]
+-        for variant in order:
+-            yield k, case, variant, frames
++        controls = k % 2 == int(case == 'road-coarse')
++        if arm in ('cyclone', 'zenoh') and not controls:
++            continue
++        if arm == 'p5' and controls and k < 3:
++            yield k, case, 'cpu', frames
++        yield k, case, arm, frames
++        if arm == 'p5' and controls and k >= 3:
++            yield k, case, 'cpu', frames
+
+
+ def run(root, jobs):
+@@ -40,9 +39,9 @@
+
+ if __name__ == '__main__':
+     jobs = list(schedule())
+-    require(len(jobs) == len(set(jobs)) == 84, 'unbalanced road plan')
++    require(len(jobs) == len(set(jobs)) == 54, 'unbalanced road plan')
+     os.environ['SYNC_AUDIT'] = '1'
+-    arms = ('p5', 'cpu', 'legacy', 'native', 'coupled', 'zenoh', 'cyclone')
++    arms = ('p5', 'cpu', 'native', 'coupled', 'zenoh', 'cyclone')
+     failures = run(Path('smoke'), [(0,'road-coarse',a,6) for a in arms])
+     require(all(f[2] == 'cyclone' for f in failures), failures)
+     del os.environ['SYNC_AUDIT']

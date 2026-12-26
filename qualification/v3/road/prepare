@@ -5,8 +5,18 @@ here=$(dirname "$(realpath "$0")")
 cd "$here/../../../build"
 base=$PWD/bench-c798abf
 test "$(cat "$base/revision")" = c798abf45883545ae1e0fd870e143cb1e86ea60d
-mkdir "${1:-road-c798abf}"
-cd "${1:-road-c798abf}"
+profile=primary
+if [[ ${1:-} == --historical ]]; then
+  profile=historical
+  shift
+fi
+if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
+  echo "usage: bash prepare [--historical] [directory]" >&2
+  exit 2
+fi
+out=${1:-road-$profile}
+mkdir "$out"
+cd "$out"
 cp "$base"/{env,image,revision,start-unit} .
 cp -a "$base"/graph/{bench,container,graph.py,rootfs,road-prefix,scripts} .
 cp "$here"/{run,replay.py,build} .
@@ -26,3 +36,6 @@ patch -p1 --batch --fuzz=0 <"$here/sampler.patch"
 sed 's/colcon build --paths .* --executor/colcon build --paths src\/edge src\/universe_sync_benchmark --executor/' "$base/graph/compile" >compile
 sed -e 's|/graph/|/|g' -e 's@-v "$PWD/host_cloud_view.hpp:/common/host_cloud_view.hpp:ro" @@' "$base/graph/build" >build-fixtures
 sed "s|graph=base/'graph'|graph=base|;s|base/'graphs.log'|base/'road.log'|" "$base/observe-road.py" >observe-road.py
+if [[ $profile == primary ]]; then
+  bash "$here/optimized/stage"
+fi

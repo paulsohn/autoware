@@ -1,0 +1,14 @@
+--- a/universe_sync_benchmark/CMakeLists.txt
++++ b/universe_sync_benchmark/CMakeLists.txt
+@@ -20,6 +20,11 @@
+   endforeach()
+   set(node_impl autoware/pointcloud_preprocessor/concatenate_data/concatenate_and_time_sync_node.ipp)
+   configure_file("${pre}/include/${node_impl}" "${input_sources}/${node_impl}" COPYONLY)
++  file(COPY "${pre}/include/autoware/pointcloud_preprocessor/concatenate_data" DESTINATION "${input_sources}/autoware/pointcloud_preprocessor")
++  set(handler autoware/pointcloud_preprocessor/concatenate_data/combine_cloud_handler.hpp)
++  configure_file("${pre}/include/${handler}" "${input_sources}/${handler}" COPYONLY)
++  execute_process(COMMAND patch -p1 --fuzz=0 -i "${CMAKE_CURRENT_SOURCE_DIR}/inplace.patch"
++    WORKING_DIRECTORY "${input_sources}" COMMAND_ERROR_IS_FATAL ANY)
+   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS loan-input.patch loan-output.patch)
+   execute_process(COMMAND patch -p1 -i "${CMAKE_CURRENT_SOURCE_DIR}/loan-input.patch"
+     WORKING_DIRECTORY "${input_sources}" COMMAND_ERROR_IS_FATAL ANY)

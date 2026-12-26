@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Run after the main campaign. Keep all original metrics and launches separate.
+set -eo pipefail
+original=$(realpath "${1:?path to completed optimized campaign}")
+out=${2:?new sibling directory name}
+cd "$original"
+test -f measure/completion.json
+sha256sum --quiet -c inputs
+mkdir "../$out"
+cp -a bench container scripts rootfs road-prefix graph.py replay.py observe-road.py start-unit image revision compile build-fixtures "../$out"
+cd "../$out"
+for arm in p5 native coupled legacy; do ln -s "$original/$arm" "$arm"; done
+sed -i 's|</General></Domain>|</General><Internal><SocketReceiveBufferSize min="8MiB" max="8MiB"/></Internal></Domain>|' bench/work
+grep -q 'min="8MiB"' bench/work
+mv replay.py runner.py
+cat >replay.py <<'PY'
+from pathlib import Path
+from runner import require, run
+
+
+def schedule():
+    first = ('coupled', 'p5', 'native', 'cyclone')
+    for k, order in enumerate((first, tuple(reversed(first)))):
+        for grid in (('fine', 'coarse') if not k else ('coarse', 'fine')):
+            for arm in order:
+                yield k, 'road-'+grid, arm, 60
+
+
+if __name__ == '__main__':
+    jobs = list(schedule())
+    require(len(jobs) == len(set(jobs)) == 16, 'UDP control schedule')
+    run(Path('measure'), jobs)
+PY
+cp "$original/run" run
+sed -i 's/sha256sum container graph.py/sha256sum runner.py container graph.py/' run
+bash start-unit road run
