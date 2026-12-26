@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(wait_churn CXX)
+find_package(rclcpp REQUIRED)
+add_executable(wait_churn churn.cpp)
+target_link_libraries(wait_churn rclcpp::rclcpp)
+install(TARGETS wait_churn DESTINATION bin)

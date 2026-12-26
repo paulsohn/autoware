@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The validated sequential wait overlay is the starting point. Rebuild the
+# publisher and consumers that directly instantiate the wait-set template.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir path-final
+(
+  cd path-final
+  cp ../path-wait-clean/{env,build} .
+  cp ../path-layout/compile .
+  cp -a --reflink=auto ../path-wait-clean/ws .
+  cp -a ../../src/rmw_agnocast ws/src/
+  cp ../../src/rclcpp/test/rclcpp/test_wait_set.cpp ws/src/rclcpp/test/rclcpp/
+  diff -qr ../../src/rmw_agnocast ws/src/rmw_agnocast
+  # The measured header predates one formatter-only space change.
+  diff -qrw ../../src/rclcpp ws/src/rclcpp
+  diff -w ../../src/rclcpp/include/rclcpp/wait_set_policies/sequential_synchronization.hpp \
+    ws/install/rclcpp/include/rclcpp/rclcpp/wait_set_policies/sequential_synchronization.hpp
+  bash build >compile.log 2>&1
+  source ./env
+  ../../qualification/v3/vm contracts rmw
+  grep -F 'Passed 44 tests including all 44 required contracts' contracts/console
+)
+mkdir path-final-stress
+(
+  cd path-final-stress
+  cp ../integrated-stress/{env,build,compile} .
+  cp -a --reflink=auto ../integrated-stress/{ws,v3,pilot5} .
+  cp -a ../path-final/ws/install/{agnocast_transport,rclcpp,rmw_agnocast} ws/install/
+  touch ws/route_tests/{main,stress}.cpp
+  bash build >compile.log 2>&1
+  source ./env
+  for mode in reliability pressure;do
+    ./v3/vm "$mode" "$mode"
+    echo "passed $mode"
+  done
+)

@@ -1840,3 +1840,77 @@ frame in the tables. Minimum sampled host memory available was
 14.76 GiB. Extended driver `EC5AE9753A89A370697274E` was idle at exit.
 Clean layout library `37f6b41d9532`, clean rclcpp `6538bd2d2654`,
 native executable `3799c08114a3`.
+
+### Sequential wait portability check
+
+Reused the clean candidate and the eight focused tests from `434a468`.
+In the same Lyrical image with the built `path-wait-check/ws/install`
+mounted read-only at `/ws/install`, source the ROS and workspace setups.
+Use domain 173, an isolated network, a 2 GiB limit, a local Zenoh router
+and the loopback Cyclone configuration from [check-wait](power/paths/check-wait).
+Verify the probe resolves `/ws/install/rclcpp/lib/librclcpp.so`.
+
+```bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+timeout 45 /ws/install/wait_check/bin/wait_probe --gtest_repeat=10
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+timeout 45 /ws/install/wait_check/bin/wait_probe --gtest_repeat=10
+```
+
+Both passed 10/10 repetitions of all eight tests. This covers ordinary
+and static wait-set behavior, including repeated guard triggers after
+timeouts. The check does not exercise shutdown races, live executor
+graph changes or concurrent callbacks under sustained load.
+
+## 2026-12-26 — Qualify and adopt publisher validation and sequential waiting
+
+Adopt the two changes independently in the v3 pilot. See the
+[qualification procedure](power/paths/qualification/README.md).
+The pre-send saving is reproducible across the two executors. The
+sequential wait benefit is smaller and depends on the interval. Keep
+the paired performance results above and their 1.20× miss. These checks
+do not claim another performance improvement.
+
+- `9ae6af1` compiles inline offsets and checks single-string sequence
+  elements directly. The new required contract uses four generated
+  message types. It compares values and root identity on 12 private
+  cases and 16 fully shared cases. Both the publisher-only and combined
+  guests passed all 44 tests. The bounded range case uses move assignment
+  because the generated bounded vector hides the base vector's member swap.
+- `8192466` simplifies only the sequential policy. Both the pilot and
+  Rolling include a static and dynamic wait-set reuse test. The formatter
+  also required one space change on an existing callback declaration.
+  There are no public wait API, thread-safe policy or driver changes.
+
+The combined guest verified library hashes `37f6b41d9532` and
+`6538bd2d2654` against the untraced comparison. All nine loan stress
+modes, owner and reader loss and the intentionally missing pool passed.
+Three pressure rounds completed with 1,536 MiB reserved in a 3 GiB guest.
+The driver remained `EC5AE9753A89A370697274E`.
+
+In the final three-backend check the original generated test message
+was used. All eight wait-set tests passed ten times on each of Cyclone
+DDS, Zenoh and rmw_agnocast. Across 96 separate processes, 1,920 live
+node add/remove cycles delivered their timer callbacks. All single- and
+two-thread executor shutdown trials completed, including shutdown with
+a callback running. The previous eight-test run using a substituted
+message type is excluded from these counts.
+
+For the upstream port, Rolling rclcpp `e116786d` required
+`rcl_timer_set_on_schedule_change_callback`, absent from the Lyrical
+rcl headers. Overlaying upstream Rolling rcl `31ece5ef` resolved it.
+The Lyrical underlay produced a const-qualification warning in Rolling
+rcl's service implementation. All 267 tests from 11 selected executables
+passed separately on Cyclone DDS and Zenoh. All six rclcpp lint targets
+passed after supplying the XML schema locally. The wrapper skipped
+cppcheck 2.19, so a separate explicit check covered both changed files.
+This is a Rolling source overlay on a Lyrical underlay, with selected
+tests rather than full distribution CI.
+
+The final Lyrical replay ran 25 executables against each network backend.
+Per backend, 325 passed, seven skipped explicitly upstream and none
+failed. Six warmup cases are enabled only for the legacy EventsExecutor.
+Its entity destruction case is disabled unconditionally in the test.
+The earlier run before adding the reuse test passed 324 per backend
+with the same skips. Minimum sampled host memory available was 13.49 GiB.
+The host driver had zero references on completion.

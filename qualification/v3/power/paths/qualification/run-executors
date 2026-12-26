@@ -1,0 +1,35 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+if [[ -d /testdeps/opt/ros/lyrical ]];then
+  deps=/testdeps/opt/ros/lyrical
+  export AMENT_PREFIX_PATH="$deps:$AMENT_PREFIX_PATH" LD_LIBRARY_PATH="$deps/lib:$LD_LIBRARY_PATH"
+fi
+failed=0
+export ROS_DOMAIN_ID=178 OPENBLAS_NUM_THREADS=1
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><Peers><Peer Address="127.0.0.1"/></Peers></Discovery></Domain></CycloneDDS>'
+export LD_LIBRARY_PATH=/ws/build/rclcpp:$LD_LIBRARY_PATH
+dir=/ws/build/rclcpp/test/rclcpp
+ldd "$dir/test_wait_set"|grep /ws/build/rclcpp/librclcpp.so
+mkdir /ws/wait-results
+for impl in rmw_cyclonedds_cpp rmw_zenoh_cpp; do
+  export RMW_IMPLEMENTATION=$impl
+  out=/ws/wait-results/$impl
+  mkdir "$out"
+  if [[ $impl == rmw_zenoh_cpp ]];then
+    /opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd >"$out/router.log" 2>&1 &
+    router=$!
+    trap 'kill -INT "$router" || true; wait "$router" || true' EXIT
+    sleep 1
+    kill -0 "$router"
+  fi
+  for test in $(cat /ws/targets);do
+    echo "$(date -Is) $impl $test"
+    status=0
+    timeout -k 3 185 "$dir/$test" --gtest_output=xml:"$out/$test.xml" >"$out/$test.log" 2>&1 || status=$?
+    echo "$test $status" >>"$out/status"
+    if [[ $status != 0 ]];then failed=1; tail -6 "$out/$test.log";fi
+  done
+done
+kill -0 "$router"
+exit "$failed"

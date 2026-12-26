@@ -1,0 +1,29 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+export ROS_DOMAIN_ID=172 OPENBLAS_NUM_THREADS=1
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>'
+probe=install/wait_churn/bin/wait_churn
+ldd "$probe"|grep /ws/install/rclcpp/lib/librclcpp.so
+for impl in rmw_cyclonedds_cpp rmw_zenoh_cpp rmw_agnocast; do
+  export RMW_IMPLEMENTATION=$impl
+  hook=()
+  if [[ $impl == rmw_zenoh_cpp ]];then
+    /opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd >/tmp/router.log 2>&1 &
+    router=$!
+    trap 'kill -INT "$router" || true; wait "$router" || true' EXIT
+    sleep 1
+    kill -0 "$router"
+  fi
+  if [[ $impl == rmw_agnocast ]];then hook=(LD_PRELOAD=/libagnocast_heaphook.so); fi
+  timeout 50 env "${hook[@]}" build/rclcpp/test/rclcpp/test_wait_set --gtest_repeat=10
+  for mode in single multi; do
+    for state in idle active; do
+      for n in {1..8}; do
+        echo "$impl $mode $state $n"
+        timeout -k 2 20 env "${hook[@]}" "$probe" "$mode" "$state"
+      done
+    done
+  done
+  if [[ $impl == rmw_zenoh_cpp ]];then kill -0 "$router"; fi
+done
