@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ET
 expected = set(Path(sys.argv[2]).read_text().splitlines())
 expected.update({"init_options", "context_lifecycle", "queue_expiry", "queue_loans", "queue_all", "queue_last"})
 expected.update({"admission_single", "admission_multi", "admission_events"})
-expected.update({"graph_churn", "late_reply", "unsupported"})
+expected.update({"graph_churn", "late_reply", "unsupported", "shared_layout"})
 cases = list(ET.parse(sys.argv[1]).iter("testcase"))
 names = {case.attrib["name"] for case in cases}
 if len(names) != len(cases) or expected - names:
