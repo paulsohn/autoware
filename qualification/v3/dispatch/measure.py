@@ -8,6 +8,10 @@ import tempfile
 import time
 
 net, mode, series, run = sys.argv[1:]
+placement = None
+if series in ("fixed", "mirror", "together", "split", "cross"):
+    from placement.placement_probe import Placement
+    placement = Placement(series, run)
 if series == "confirm":
     series = "clean"
 rmw = dict(agno="rmw_agnocast", cyclone="rmw_cyclonedds_cpp", zenoh="rmw_zenoh_cpp")[net]
@@ -30,7 +34,9 @@ def launch(executor, arm, kind):
     if executor == "events":
         receiver["EVENTS"] = "1"
     candidates = {}
-    if arm == "clean":
+    if placement:
+        candidates = placement.libraries(receiver, arm)
+    elif arm == "clean":
         candidates["rclcpp"] = "/candidate"
         if net == "agno":
             candidates["rmw_agnocast"] = "/wake"
@@ -44,8 +50,11 @@ def launch(executor, arm, kind):
         try:
             for stage in (1, 0):
                 args = [exe, str(stage), "1", size, "50", rmw]
-                children.append(sp.Popen(args, env=receiver if stage else env, cwd=tmp,
-                                         stdout=log, stderr=log))
+                options = dict(env=receiver if stage else env, cwd=tmp, stdout=log, stderr=log)
+                if placement:
+                    children.append(placement.spawn(sp.Popen, stage, args, **options))
+                else:
+                    children.append(sp.Popen(args, **options))
             end = time.monotonic()+30
             # Check the actual subscriber mappings before accepting any measurements.
             proc = Path(f"/proc/{children[0].pid}/maps")
@@ -74,6 +83,8 @@ def launch(executor, arm, kind):
             return rows
 
         with open(f"/logs/{tag}.csv", "x") as f:
+            if placement:
+                return placement.record(f, tmp, read)
             w = csv.writer(f)
             if series == "clean":
                 assert not any(Path(tmp).glob("*.trace"))
@@ -112,6 +123,10 @@ def launch(executor, arm, kind):
                 w.writerow([start, pub, sent, admitted, wake, filtered, waited, search,
                             execute, entered, take, taken, arrived, *poll])
 
+
+if placement:
+    placement.schedule(launch)
+    sys.exit(0)
 
 for executor in (("cie", "events") if int(run) % 2 else ("events", "cie")):
     if series == "signal" and executor == "events":

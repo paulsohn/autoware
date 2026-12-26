@@ -1,0 +1,91 @@
+--- a/src/placement.hpp
++++ b/src/placement.hpp
+@@ -15,13 +15,24 @@
+   return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
+ }
+ inline thread_local long polled, returned;
++// One CIE thread advances the schedule on a successful take. Each
++// combination of prior and current policies occurs twice per eight frames.
++inline thread_local unsigned index;
++inline thread_local bool eligible, deferred;
++inline bool treatment()
++{
++  constexpr bool schedule[] = {false, true, true, false, false, true, true, false};
++  static const bool invert = std::getenv("INVERT") != nullptr;
++  return schedule[index % 8] != invert;
++}
+ struct Probe
+ {
+   int worker{}, cpu{};
+   struct Row {
+     alignas(64) long polled, entered;
+     int tid, cpu;
+-    alignas(64) long returned, take;
++    alignas(64) long returned, take, last_poll;
++    bool treatment, eligible, deferred;
+   } rows[64]{};
+   ~Probe()
+   {
+@@ -30,8 +41,9 @@
+     if (!f) return;
+     for (auto & r : rows)
+       if (r.tid)
+-        std::fprintf(f, "%d %d %d %d %ld %ld %ld %ld\n", worker, cpu,
+-          r.tid, r.cpu, r.polled, r.entered, r.returned, r.take);
++        std::fprintf(f, "%d %d %d %d %ld %ld %ld %ld %ld %d %d %d\n", worker, cpu,
++          r.tid, r.cpu, r.polled, r.entered, r.returned, r.take,
++          r.last_poll, r.treatment, r.eligible, r.deferred);
+     std::fclose(f);
+   }
+ };
+--- a/src/subscription_take.cpp
++++ b/src/subscription_take.cpp
+@@ -98,6 +98,11 @@
+     auto & row = placement::probe.rows[i->publication_sequence_number % 64];
+     row.returned = placement::returned;
+     row.take = start;
++    row.last_poll = placement::polled;
++    row.treatment = placement::treatment();
++    row.eligible = placement::eligible;
++    row.deferred = placement::deferred;
++    ++placement::index;
+   }
+   return result;
+ }
+--- a/src/wait.cpp
++++ b/src/wait.cpp
+@@ -108,6 +108,9 @@
+   std::unique_lock lock(s->mutex);
+   const WaitInputs inputs{*s, subs, guards, services, clients, events};
+   auto active = [&] { return inputs.ready_now(); };
++  const bool treatment = placement::treatment();
++  placement::eligible = placement::deferred = false;
++  placement::polled = 0;
+   bool awake = true;
+   std::vector<pollfd> descriptors;
+   std::vector<std::pair<size_t, void *>> starts;
+@@ -185,6 +188,7 @@
+           descriptors.data(), descriptors.size(), timeout || already_ready ? &ts : nullptr,
+           nullptr);
+         placement::polled = placement::now();
++        placement::eligible = false;
+         if (n < 0 && errno != EINTR) {
+           RMW_SET_ERROR_MSG("native ppoll failed");
+           return RMW_RET_ERROR;
+@@ -196,6 +200,16 @@
+               return RMW_RET_ERROR;
+             }
+           if (descriptors.back().revents & POLLIN) {
++            placement::eligible = competing && n == 1;
++            if (placement::eligible && treatment) {
++              lock.lock();
++              awake = active();
++              if (awake) {
++                placement::deferred = true;
++                break;
++              }
++              lock.unlock();
++            }
+             eventfd_t count;
+             while (eventfd_read(fd, &count) < 0 && errno == EINTR) {
+             }

@@ -1,0 +1,148 @@
+--- a/src/placement.hpp
++++ b/src/placement.hpp
+@@ -0,0 +1,39 @@
++#pragma once
++#include <sched.h>
++#include <unistd.h>
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++
++// Single subscription, one worker, at most 60 successful takes.
++// Write only after shutdown to avoid I/O in either receiver.
++namespace placement
++{
++inline long now()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++inline thread_local long polled, returned;
++struct Probe
++{
++  int worker{}, cpu{};
++  struct Row {
++    alignas(64) long polled, entered;
++    int tid, cpu;
++    alignas(64) long returned, take;
++  } rows[64]{};
++  ~Probe()
++  {
++    if (!worker) return;
++    auto f = std::fopen("placement.trace", "w");
++    if (!f) return;
++    for (auto & r : rows)
++      if (r.tid)
++        std::fprintf(f, "%d %d %d %d %ld %ld %ld %ld\n", worker, cpu,
++          r.tid, r.cpu, r.polled, r.entered, r.returned, r.take);
++    std::fclose(f);
++  }
++};
++inline Probe probe;
++}  // namespace placement
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -1,3 +1,4 @@
++#include "placement.hpp"
+ #include "endpoints.hpp"
+
+ #include <agnocast_buffer/agnocast_buffer.hpp>
+@@ -52,6 +53,7 @@
+
+ void Reader::admit(Loan sample)
+ {
++  auto entered = placement::now();
+   bool rejected = false;
+   {
+     std::lock_guard lock(context->mutex);
+@@ -59,6 +61,13 @@
+     SampleHeader header;
+     std::memcpy(
+       &header, static_cast<const char *>(sample.get()) + wire_size(), sizeof(header));
++    if (topic == "/payload_0") {
++      auto & row = placement::probe.rows[header.sequence % 64];
++      row.polled = placement::polled;
++      row.entered = entered;
++      row.tid = gettid();
++      row.cpu = sched_getcpu();
++    }
+     if (header.offered_deadline > deadline_period) return;
+     if (header.expiry && monotonic_ns() >= header.expiry) return;
+     if (filter.matches && !filter.matches(sample.get())) return;
+--- a/src/transport.cpp
++++ b/src/transport.cpp
+@@ -1,3 +1,4 @@
++#include "placement.hpp"
+ #include "endpoints.hpp"
+
+ #include <agnocast/ipc_subscription.hpp>
+@@ -162,6 +163,16 @@
+ }
+
+ void TransportReader::run() try {
++  if (reader_.topic == "/payload_0") {
++    if (const char * value = std::getenv("WORKER_CPU")) {
++      cpu_set_t mask;
++      CPU_ZERO(&mask);
++      CPU_SET(std::atoi(value), &mask);
++      if (sched_setaffinity(0, sizeof(mask), &mask)) std::abort();
++    }
++    placement::probe.worker = gettid();
++    placement::probe.cpu = sched_getcpu();
++  }
+   std::vector<pollfd> descriptors;
+   append_routes(descriptors);
+   descriptors.push_back({worker_->stop_fd, POLLIN, 0});
+@@ -172,6 +183,7 @@
+     }
+     // Check shutdown first, even when a busy route is continuously readable.
+     if (descriptors.back().revents) return;
++    placement::polled = placement::now();
+     acquire_ready(descriptors.data(), descriptors.size() - 1);
+     if (worker_->retiring || reader_.terminal) return;
+   }
+--- a/src/wait.cpp
++++ b/src/wait.cpp
+@@ -1,3 +1,4 @@
++#include "placement.hpp"
+ #include "events.hpp"
+ #include "rmw_agnocast.hpp"
+
+@@ -183,6 +184,7 @@
+         int n = ppoll(
+           descriptors.data(), descriptors.size(), timeout || already_ready ? &ts : nullptr,
+           nullptr);
++        placement::polled = placement::now();
+         if (n < 0 && errno != EINTR) {
+           RMW_SET_ERROR_MSG("native ppoll failed");
+           return RMW_RET_ERROR;
+@@ -232,5 +234,6 @@
+     return RMW_RET_ERROR;
+   }
+   inputs.filter();
++  placement::returned = placement::now();
+   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;
+ }
+--- a/src/subscription_take.cpp
++++ b/src/subscription_take.cpp
+@@ -1,3 +1,4 @@
++#include "placement.hpp"
+ #include "message_codec.hpp"
+
+ using namespace rmw_agnocast;
+@@ -91,7 +92,14 @@
+   rmw_subscription_allocation_t *)
+ {
+   if (!i) return RMW_RET_INVALID_ARGUMENT;
+-  return take(s, nullptr, m, t, i);
++  auto start = placement::now();
++  auto result = take(s, nullptr, m, t, i);
++  if (result == RMW_RET_OK && *t && i && static_cast<Reader *>(s->data)->topic == "/payload_0") {
++    auto & row = placement::probe.rows[i->publication_sequence_number % 64];
++    row.returned = placement::returned;
++    row.take = start;
++  }
++  return result;
+ }
+ /// Take an incoming ROS message, loaned by the middleware.
+ rmw_ret_t rmw_take_loaned_message(

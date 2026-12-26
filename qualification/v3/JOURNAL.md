@@ -1334,3 +1334,101 @@ remained above 15 GiB in the five-second samples, with swap disabled.
 These are single-subscription experiments. They do not qualify a loaded
 Autoware graph, replace upstream executor tests or demonstrate native
 parity. The patches remain in qualification only.
+
+## 2026-12-26 — Path delivery with fixed CPU placement
+
+The previous two unpinned CIE comparisons showed 19.86 and 11.63 µs
+higher median delivery with the combined patch. To investigate, keep
+the publisher binary, routed loans, 512 poses, 50 Hz and 60-frame
+launches from `b17cdc9`. Use the [placement procedure](dispatch/placement/README.md)
+to pin the publisher and receiver, rotate physical cores on two L3 groups,
+and compare against a second copy of the same baseline. The first ten
+frames warm up each paired launch.
+
+### Paired launches
+
+[Per-launch data](dispatch/placement/results.csv) give the following
+median changes in µs across eight rounds per configuration. Negative
+means faster. The identical-binary column is the median absolute
+difference in delivery between the two baseline launches.
+
+| CIE configuration | Identical binaries | rclcpp only | Deferred read only | Both | Both p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original binaries, CPU 4 publisher | 13.71 | +1.68 | +4.11 | −1.83 | −7.50 |
+| Original binaries, CPU 10 publisher | 1.87 | +18.11 | +14.30 | +19.69 | +4.76 |
+| Traced, separate receiver cores | 6.70 | +1.59 | −9.28 | −20.69 | −13.37 |
+| Traced, one receiver core | 14.48 | +8.28 | −5.58 | +13.19 | −0.50 |
+
+On separate cores, workers won 317/400 baseline admissions and 277/400
+with the combined patch. The source-to-admission interval shifted by
+−13.60 µs. On one core the worker won 277 and 274 respectively. The
+combined patch added 12.33 µs before admission, while a second launch of
+the unchanged baseline added 11.06 µs over that interval. The initial
+slowdown can recur, but identical binaries also show shifts of that size.
+The earlier unpinned runs did not retain CPU assignments. We cannot
+reconstruct their cause from pinned launches.
+
+The mirrored uninstrumented run also reproduced the slowdown. With the
+publisher on CPU 10, the combined candidate took 15.17 µs longer from
+source timestamp to admission but 3.82 µs less from admission to callback.
+Median baseline delivery with the publisher and receiver sharing L3
+versus crossing L3 was 115.45 versus 147.90 µs on CPU 4, and 123.42
+versus 131.46 µs on CPU 10. The traced same-core run reversed this
+ordering. Affinity alone does not isolate cache effects.
+
+One clue comes from the unchanged publisher. Writer::send stamps each
+message before calling the IPC publisher. Compare paired changes in
+publish entry to stamp against changes in stamp to admission, across 32
+blocks. Pearson correlation was 0.913 between duplicate baseline launches
+and 0.921 comparing both changes to baseline. The receiver cannot delay
+that sample's pre-send work by deferring a later read. This pattern is
+consistent with varying host conditions, including CPU power state,
+which was neither fixed nor measured. It cannot establish a specific
+power or scheduler mechanism. Keep all launches in the comparison.
+
+EventsCBGExecutor bypassed rmw_wait. The rclcpp change alone shifted its
+delivery median by −1.29 and −0.39 µs in the original and mirrored runs.
+The corresponding p95 changes were −2.77 and −5.57 µs. The traced
+separate-core and same-core median changes had opposite signs.
+
+### Within the same CIE thread
+
+Use a single diagnostic RMW and change the read policy between frames.
+Each of 32 launches covers both policies and all four combinations with
+the previous frame's policy. Compare the current frame holding that
+previous policy fixed. Repeat on integrated and candidate rclcpp.
+The [per-launch contrasts](dispatch/placement/cross.csv) cover 16 launches
+per layout. Values are median changes in µs, with faster launches in
+parentheses. The last-poll row is conditional. Other rows cover all
+selected frames, including those on which no read could be deferred.
+
+| Interval | One receiver core | Separate receiver cores |
+| --- | ---: | ---: |
+| Last poll to wait return, lone notification | −1.92 (16) | −4.03 (16) |
+| Queue to wait return | −1.34 (13) | −3.79 (16) |
+| Queue to callback | −1.57 (14) | −3.54 (16) |
+| Delivery | −1.65 (9) | −1.74 (11) |
+| Delivery p95 | −0.43 (9) | −4.75 (11) |
+| Following frame's delivery | −0.83 (9) | +0.65 (6) |
+
+The policy deferred 274/384 reads with both receivers on one core and
+306/384 on separate cores. Counts here refer to frames assigned to the
+candidate. Each p95 uses just 24 samples per policy, so treat it as
+exploratory. Next-frame p95 changed by +1.31 and +1.35 µs. There is no
+evidence of a next-frame cost on the scale of the earlier slowdown.
+A continuous policy under load could behave differently.
+
+### Decision and checks
+
+Keep the deferred read as a separate candidate for burst, stale
+notification, guard and timeout tests. It consistently shortens
+dispatch on separate cores. Do not promote the combination or mandate
+an affinity policy. The launch-level slowdown is real in some runs
+but does not consistently follow the changed wait path.
+
+All five smoke and measurement series passed. The 256 timed launches
+delivered 15,360 ordered samples including warmup with payload,
+retention and shared-address checks. The lowest sampled available
+memory was 15.16 GiB. The driver remained `EC5AE9753A89A370697274E`
+with the stock hook. Only disposable colcon builds loaded probes.
+No pilot source or public interface changed.

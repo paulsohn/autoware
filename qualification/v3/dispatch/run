@@ -35,7 +35,21 @@ for f in agnocast_transport/lib/libagnocast.so rmw_agnocast/lib/librmw_agnocast.
   cmp "integrated/ws/install/$f" "integrated-stress/ws/install/$f"
   cmp "integrated/ws/install/$f" "$prefix/$f"
 done
+extra=()
+mounts=()
 case $series in
+  fixed|mirror|together|split|cross)
+    variant=verify
+    networks=(agno)
+    extra+=("$here/placement/placement_probe.py")
+    arms=(base wake)
+    if [[ $series == cross ]]; then arms=(cross); fi
+    for arm in "${arms[@]}"; do
+      prefix_path=placement-$arm/ws/install/rmw_agnocast
+      extra+=("$prefix_path/lib/librmw_agnocast.so")
+      mounts+=(-v "$base/$prefix_path:/trace-$arm/rmw_agnocast:ro")
+    done
+    ;;
   confirm) variant=verify; networks=(agno);;
   clean) variant=verify; networks=(agno cyclone zenoh);;
   ros) variant=ros; networks=(agno cyclone zenoh);;
@@ -46,7 +60,7 @@ esac
 rcl=dispatch-timing/ws/install/rcl
 baseline=dispatch-timing/ws/install/rclcpp
 candidate=dispatch-$variant/ws/install
-if [[ $series == clean || $series == confirm ]]; then
+if [[ $variant == verify ]]; then
   rcl=$prefix/rcl
   baseline=$prefix/rclcpp
   for candidate_name in verify wake; do
@@ -54,7 +68,7 @@ if [[ $series == clean || $series == confirm ]]; then
     (cd "dispatch-$candidate_name/contracts"; sha256sum --quiet -c inputs.sha256)
   done
 fi
-sha256sum "$here"/{run,measure.py,inside} "$prefix"/v3_payload/bin/ros_{path,imu} "$HOOK" \
+sha256sum "${extra[@]}" "$here"/{run,measure.py,inside} "$prefix"/v3_payload/bin/ros_{path,imu} "$HOOK" \
   "$prefix"/{rcl,rclcpp,callback_isolated_executor,agnocast_transport,rmw_agnocast}/lib/*.so \
   "$rcl/lib/librcl.so" "$baseline/lib/librclcpp.so" \
   dispatch-wake/ws/install/rmw_agnocast/lib/*.so "$candidate"/{rclcpp,rmw_agnocast}/lib/*.so >"$out/inputs"
@@ -62,6 +76,7 @@ case $mode in
   smoke) rounds=1;;
   measure)
     rounds=6
+    if ((${#extra[@]})); then rounds=8;fi
     grep -qx passed "$SMOKE/status"
     cmp "$SMOKE/inputs" "$out/inputs"
     cmp "$SMOKE/image" "$out/image";;
@@ -77,7 +92,7 @@ for ((i=1;i<=rounds;i++));do
     dir=$out/$i-$net
     mkdir "$dir"
     echo "$(date -Is) $i $net"
-  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+  docker run --rm "${mounts[@]}" --network none --memory 4g --memory-swap 4g --shm-size 1g \
     --user "$(id -u):$(id -g)" --device /dev/agnocast \
     -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
     -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \

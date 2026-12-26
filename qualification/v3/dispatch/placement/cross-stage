@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir placement-cross
+cd placement-cross
+cp ../placement-base/{build,compile,env} .
+cp -a --reflink=auto ../placement-base/ws .
+(cd ws/src/rmw_agnocast && patch --fuzz=0 -p1 <"$here/cross.patch")
+bash build 2>&1 | tee compile.log
