@@ -1,0 +1,32 @@
+#!/bin/bash
+set -eo pipefail
+study=$(dirname "$(realpath "$0")")
+cd "${FIXTURE:?set FIXTURE to build/bench-06d80e6}"
+source ./env
+test "$(cat revision)" = 06d80e65fff388ef6134aeb531f94762737cb12b
+exec 9>../campaign.lock
+flock -n 9
+awk '/MemAvailable/{if($2<8388608)exit 1}' /proc/meminfo
+mkdir -p "${OUT:?}"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 3;done 9>&- >>"$OUT/memory" &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+extra=()
+if [[ $1 == alloc ]];then
+ grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+ grep -qx 0 /sys/module/agnocast/refcnt
+ echo "$HOOK_SHA256  $HOOK" | sha256sum --quiet -c
+ extra+=(--device /dev/agnocast -v "$HOOK:/hook.so:ro")
+fi
+if [[ $1 == iox* ]];then
+ extra+=(-v "$HOME/.rustup/toolchains/stable-x86_64-unknown-linux-gnu:/rust:ro" -v "${CARGO_HOME:-/tmp/p5cargo}:/cargo" -v "${ICEORYX:-/tmp/p5iox}:/iceoryx2" -v "${ADAPTER:-/tmp/p5adapter}:/adapter")
+fi
+docker run --rm "${extra[@]}" --network none --memory 4g --memory-swap 4g --shm-size 1g --ulimit core=0 \
+ --user "$(id -u):$(id -g)" -v "$LYRICAL_ROOT/etc/passwd:/etc/passwd:ro" -v "$LYRICAL_ROOT/etc/group:/etc/group:ro" \
+ -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+ -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+ -v "$WS/install:/ws/install:ro" -v "$study:/study:ro" -v "$OUT:/out" -w /out \
+ -v "$PWD/../first-ownership/include:/span:ro" \
+ -v "$HOME/workspace/autoware-buffer-clean/install/shmem_buffer:/provider:ro" \
+ -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+ --entrypoint bash "$(cat image)" /study/inside "$@"

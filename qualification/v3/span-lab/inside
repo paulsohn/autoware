@@ -1,0 +1,45 @@
+#!/bin/bash
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1
+flags=(-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_CXX_STANDARD=20 "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15")
+build(){
+ colcon build --paths /study --executor sequential --cmake-args "${flags[@]}" "-DCASE=$1" >&2
+}
+if [[ $1 == alloc ]];then
+ build alloc
+ python3 /study/run_alloc.py
+ exit
+fi
+case $1 in
+  iox*)
+    export PATH=/rust/bin:$PATH CARGO_HOME=/cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=1
+    export LD_LIBRARY_PATH=/out/install/iceoryx2_cxx/lib:$LD_LIBRARY_PATH
+    if [[ $1 == iox-build ]];then
+      colcon build --paths /iceoryx2 --executor sequential --cmake-args "${flags[@]}" -DBUILD_CXX=ON -DBUILD_EXAMPLES=OFF
+      exit
+    fi
+    source /out/install/local_setup.bash
+    if [[ $1 == iox-adapter ]];then
+      colcon build --paths /adapter/rmw_iceoryx2_interoperability /adapter/rmw_iceoryx2_cxx --executor sequential --cmake-args "${flags[@]}" >&2
+      source /out/install/local_setup.bash
+      export RMW_IMPLEMENTATION=rmw_iceoryx2_cxx
+      set -- adapter
+    else
+      set -- ice
+    fi ;;
+esac
+export LD_LIBRARY_PATH=/provider/lib:/opt/ros/lyrical/opt/zenoh_cpp_vendor/lib:$LD_LIBRARY_PATH
+build "$1"
+if [[ $1 == layout ]];then
+  install/ownership_lab/bin/probe
+  exit
+fi
+for r in 1 2 3 4 5 6;do
+  for msg in image cloud;do
+    if [[ $1 == zen && $((r%2)) == 1 ]];then NO_SHM=1 install/ownership_lab/bin/probe "$msg";fi
+    install/ownership_lab/bin/probe "$msg"
+    if [[ $1 == zen && $((r%2)) == 0 ]];then NO_SHM=1 install/ownership_lab/bin/probe "$msg";fi
+  done
+done
