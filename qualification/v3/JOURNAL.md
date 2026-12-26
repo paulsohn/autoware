@@ -1552,3 +1552,46 @@ queue-to-wait interval fell by 3.47 and 3.84 µs respectively. Even the
 EventsCBG control moved by +4.51 µs in limited-policy median delivery.
 Retain the local dispatch finding and avoid claiming a general delivery
 improvement.
+
+## 2026-12-26 — Does the interval penalty require C3?
+
+Follow the [idle procedure](power/README.md#isolate-c3-residency) after
+the frequency experiment. Keep automatic frequency and use the same
+application, libraries, hook, driver and container. Match the eight
+[intervention rounds](power/idle.csv) to the [four preceding controls](power/results.csv)
+and four recovery rounds by launch order. The preceding controls also
+appear in the frequency comparison. Count them only once.
+
+All 96 additional launches delivered 5,760 samples, bringing the combined
+total to 13,440 across 224 timed launches. Minimum sampled available
+memory during the follow-up was 15.08 GiB. The helper restored C3 on
+all six logical CPUs. The driver reference count returned to zero.
+The three measured CPUs recorded zero C3 entries and zero C3 time
+during all 64 intervention launches. In constant-rate tests the
+publisher spent a median 98.14% in C2, up from 5.04%. The receiver
+spent 97.81% in C2, up from 4.53%.
+
+| Median paired change in µs | C3 allowed | C3 disabled |
+| --- | ---: | ---: |
+| Baseline delivery, 35 ms minus 5 ms | +46.44 | +39.66 |
+| Adopted delivery, 35 ms minus 5 ms | +47.35 | +47.71 |
+| Adopted source to queue, 35 ms minus 5 ms | +26.68 | +24.79 |
+| Adopted queue to callback, 35 ms minus 5 ms | +9.45 | +10.63 |
+| Fixed 50 Hz CIE delivery, adopted minus baseline | +0.31 | −2.41 |
+| Fixed 50 Hz CIE delivery p95, adopted minus baseline | +1.52 | +3.23 |
+| Split CIE queue to wait return, adopted minus baseline | −4.06 | −3.96 |
+
+The adopted arm slowed after the longer gap in all 16 comparisons.
+The [two-interval check](power/history.csv) shows delivery at 69.32
+and 69.62 µs after 5 ms with C3 disabled, depending on the interval
+one frame earlier. After 35 ms these values were 117.18 and 116.62 µs.
+The largest spacing deviation in this comparison was 2.21 ms.
+The observed penalty can occur without C3. The test leaves C2,
+hardware power management and scheduling effects unresolved. Launch
+snapshots cannot identify a per-message transition.
+
+The local wait improvement persisted. At fixed rate, disabling C3
+changed paired median delivery by −6.00 µs for adopted CIE, +6.93 µs
+for adopted split CIE and −9.38 µs for the adopted EventsCBG control.
+Keep default power policies. Before further middleware changes, separate
+sender work, wakeup and acquisition under the alternating schedule.

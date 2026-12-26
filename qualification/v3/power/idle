@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Only change C3 on the three physical cores in this test, including SMT siblings.
+set -euo pipefail
+cd "$(dirname "$0")/../../../build/power-path"
+cpus=(4 5 6 20 21 22)
+root=/sys/devices/system/cpu
+check_idle() {
+  for cpu in "${cpus[@]}";do
+    state=$root/cpu$cpu/cpuidle/state3
+    [[ $(cat "$state/name") == C3 && $(cat "$state/disable") == "$1" ]] || return 1
+  done
+}
+check_idle 0
+[[ ! -e idle-active && ! -e idle-restored && ! -e shallow ]]
+echo 'Waiting for the automatic control and the benchmark runner.'
+for ((i=0;i<600;i++));do
+  [[ ! -e STOP ]] || exit 1
+  if [[ -f idle-ready ]];then break;fi
+  sleep 1
+done
+test -e idle-ready
+grep -qx passed restored-auto/status
+sudo -v
+check_idle 0
+[[ ! -e STOP && ! -e idle-active && ! -e shallow ]]
+write_idle() {
+  printf '%s\n' "$2" | sudo -n tee "$root/cpu$1/cpuidle/state3/disable" >/dev/null
+}
+restore() {
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  for cpu in "${cpus[@]}";do write_idle "$cpu" 0;done
+  if check_idle 0;then
+    echo 'C3 restored on CPUs 4, 5, 6, 20, 21, 22.'
+    touch idle-restored
+  else
+    echo 'Restoration incomplete. Inspect each of the six CPUs.' >&2
+    exit 1
+  fi
+}
+trap restore EXIT
+trap 'exit 130' INT TERM HUP
+for cpu in "${cpus[@]}";do write_idle "$cpu" 1;done
+check_idle 1
+echo 'C3 disabled for up to 180 seconds. Ctrl-C restores early.'
+touch idle-active
+for ((i=0;i<180;i++));do
+  if grep -qx passed shallow/status 2>/dev/null;then exit 0;fi
+  [[ ! -e STOP ]] || exit 1
+  sleep 1
+done
+exit 1

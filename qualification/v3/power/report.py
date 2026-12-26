@@ -1,4 +1,4 @@
-"""Summarize 50 Hz Path measurements under a temporary CPU frequency policy."""
+"""Summarize 50 Hz Path measurements under temporary frequency or idle policies."""
 import csv
 import json
 import math
@@ -15,12 +15,12 @@ fields = ["phase", "round", "kind", "arm", "gap_ms", "frames", "workers", "max_j
 for key in spans:
     fields += [key, key + "_p95"]
 for role in ("publisher", "executor", "worker"):
-    fields.extend(role+"_"+k for k in ("before_khz", "after_khz", "c3_entries", "c3_pct"))
+    fields.extend(role+"_"+k for k in ("before_khz", "after_khz", "c3_entries", "c3_pct", "c2_pct"))
 out = csv.writer(sys.stdout, lineterminator="\n")
 out.writerow(fields)
 
 
-def power(path):
+def power(path, phase):
     start, end = json.loads(path.with_suffix(".json").read_text())
     values = []
     for cpu in ("4", "5", "6"):
@@ -30,7 +30,11 @@ def power(path):
         entries = idle[1]["usage"] - idle[0]["usage"]
         residency = idle[1]["time"] - idle[0]["time"]
         assert elapsed > 0 and min(residency, entries) >= 0
-        values.extend([a["khz"], b["khz"], entries, f"{100*residency/elapsed:.2f}"])
+        if phase == "shallow":
+            assert entries == residency == 0, (path, cpu, entries, residency)
+        c2 = b["idle"]["state2"]["time"] - a["idle"]["state2"]["time"]
+        assert c2 >= 0
+        values.extend([a["khz"], b["khz"], entries, f"{100*residency/elapsed:.2f}", f"{100*c2/elapsed:.2f}"])
     return values
 
 
@@ -60,15 +64,30 @@ def collect(phase, i, kind, arm):
                 values.extend([f"{median(times):.3f}", f"{times[math.ceil(.95*len(times))-1]:.3f}"])
             else:
                 values.extend(["", ""])
-        out.writerow(values + power(path))
+        out.writerow(values + power(path, phase))
 
 
-assert (root/"smoke/status").read_text().strip() == "passed"
-for phase, rounds in (("auto", range(1, 5)), ("limited", range(1, 9)), ("restored-auto", range(5, 9))):
+if sys.argv[2:] == ["--idle"]:
+    control = root/"idle-smoke"
+    series = (("shallow", range(1, 9)), ("recovered", range(1, 5)))
+    assert (root/"idle-restored").exists()
+    previous = root/"restored-auto"
+    assert (previous/"status").read_text().strip() == "passed"
+    assert (previous/"image").read_bytes() == (control/"image").read_bytes()
+    # Runner checks changed between campaigns. Compare all other inputs.
+    assert (previous/"inputs").read_bytes().splitlines()[1:] == (control/"inputs").read_bytes().splitlines()[1:]
+elif len(sys.argv) == 2:
+    control = root/"smoke"
+    series = (("auto", range(1, 5)), ("limited", range(1, 9)), ("restored-auto", range(5, 9)))
+else:
+    sys.exit("usage: report.py DIRECTORY [--idle]")
+
+assert (control/"status").read_text().strip() == "passed"
+for phase, rounds in series:
     folder = root/phase
     assert (folder/"status").read_text().strip() == "passed"
     for name in ("image", "inputs"):
-        assert (folder/name).read_bytes() == (root/"smoke"/name).read_bytes()
+        assert (folder/name).read_bytes() == (control/name).read_bytes()
     for i in rounds:
         assert (folder/str(i)/"passed").exists()
         for kind in ("cie", "split", "events", "gaps"):
