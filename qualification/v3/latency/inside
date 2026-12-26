@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><Peers><Peer Address="127.0.0.1"/></Peers></Discovery></Domain></CycloneDDS>'
+sha256sum install/rmw_agnocast/lib/librmw_agnocast.so > /logs/library
+sha256sum install/agnocast_transport/lib/libagnocast.so > /logs/transport
+python3 /probe/measure.py "$1" "$2"

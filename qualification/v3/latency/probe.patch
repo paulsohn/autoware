@@ -1,0 +1,89 @@
+--- controls.cpp
++++ controls.cpp
+@@ -14,7 +14,7 @@
+ #include <algorithm>
+ #include <iostream>
+ using namespace std::chrono_literals;
+-using Clock = std::chrono::steady_clock;
++using Clock = std::chrono::system_clock;
+ const int frames = std::getenv("SHORT") ? 12 : 60;
+ void require(bool ok) {
+   if (!ok) throw std::runtime_error("payload, order or readiness check failed");
+@@ -32,11 +32,11 @@
+ #elif defined(TYPE_imu)
+ #include <sensor_msgs/msg/imu.hpp>
+ using T = sensor_msgs::msg::Imu;
+-void fill(T & m, int i, int) {
+-  m.header.stamp.sec=i; m.header.frame_id="base_link"; m.linear_acceleration.x=i;
++void fill(T & m, int i, int size) {
++  m.header.stamp.sec=i; m.header.frame_id.assign(size,'a'); m.linear_acceleration.x=i;
+ }
+-void verify(const T & m, int i, int) {
+-  require(m.header.stamp.sec==i && m.header.frame_id=="base_link" && m.linear_acceleration.x==i);
++void verify(const T & m, int i, int size) {
++  require(m.header.stamp.sec==i && m.header.frame_id==std::string(size,'a') && m.linear_acceleration.x==i);
+ }
+ #elif defined(TYPE_path)
+ #include <nav_msgs/msg/path.hpp>
+@@ -91,6 +91,8 @@
+     return reinterpret_cast<uintptr_t>(bytes->data());
+ #endif
+   return reinterpret_cast<uintptr_t>(m.data.data());
++#elif defined(TYPE_imu)
++  return reinterpret_cast<uintptr_t>(m.header.frame_id.data());
+ #elif defined(TYPE_path)
+   return reinterpret_cast<uintptr_t>(m.poses.data());
+ #else
+@@ -98,6 +100,7 @@
+ #endif
+ }
+ struct Sample {
++  int64_t borrowed{}, done{}, sent{}, admitted{};
+   int64_t arrival{}, start{}, publish{};
+   int tid{},cpu{};
+   uintptr_t input{}, output{}, data_in{}, data_out{};
+@@ -134,6 +137,7 @@
+     auto & row=results[i];
+     row.start=now();
+     auto loan=pub->borrow_loaned_message();
++    row.borrowed=now();
+ #ifdef NATIVE
+     auto & value=*loan.get();
+ #else
+@@ -145,6 +149,7 @@
+     row.data_out=storage(value);
+     row.publish=now();
+     pub->publish(std::move(loan));
++    row.done=now();
+   };
+   auto wait=[&](auto predicate){
+     auto until=Clock::now()+12s;
+@@ -171,11 +176,19 @@
+ #endif
+     int count=0;
+     Ptr previous{};
++#ifdef NATIVE
+     auto callback=[&](Ptr msg){
++#else
++    auto callback=[&](Ptr msg, const rclcpp::MessageInfo & info){
++#endif
+       auto entered=now();
+       require(count<frames);
+       auto & row=results[count];
+       row.arrival=entered;
++#ifndef NATIVE
++      row.sent=info.get_rmw_message_info().source_timestamp;
++      row.admitted=info.get_rmw_message_info().received_timestamp;
++#endif
+       row.tid=gettid(); row.cpu=sched_getcpu();
+       row.input=reinterpret_cast<uintptr_t>(&*msg);
+       row.data_in=storage(*msg);
+@@ -209,7 +222,7 @@
+     previous.reset();
+   }
+   std::ofstream out(name);
+-  for(auto & x:results) out<<x.arrival<<' '<<x.start<<' '<<x.publish<<' '<<x.input<<' '<<x.output<<' '<<x.data_in<<' '<<x.data_out<<' '<<x.tid<<' '<<x.cpu<<'\n';
++  for(auto & x:results) out<<x.arrival<<' '<<x.start<<' '<<x.publish<<' '<<x.input<<' '<<x.output<<' '<<x.data_in<<' '<<x.data_out<<' '<<x.tid<<' '<<x.cpu<<' '<<x.borrowed<<' '<<x.done<<' '<<x.sent<<' '<<x.admitted<<' '<<sizeof(T)<<'\n';
+   out.close();
+   require(out.good());
+   if(stage<hops) wait([&]{return std::filesystem::exists("released"+std::to_string(stage+1));});

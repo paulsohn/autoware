@@ -1084,3 +1084,102 @@ may add borrow cost without saving a heap allocation for short strings.
 The next comparison should isolate that cost using the same generated
 layout with short and long strings, keeping private-storage fallback and
 cross-thread cleanup intact. Avoid a message-specific policy.
+
+## 2026-12-26 — Separating shared loan preparation from callback delivery
+
+The [procedure](latency/README.md) and [six-round summary](latency/summary.csv)
+use the routed checkout at `dc25ca3`, extended 3.0.0 driver
+`EC5AE9753A89A370697274E`, stock hook and serial Release colcon builds.
+All source changes for timing were confined to disposable build trees.
+The first pass used latency-smoke-20261226-102645 and
+latency-measure-20261226-102721. The second used
+latency-detail-smoke-20261226-103827 and latency-detail-measure-20261226-103834.
+The latter smoke check corrected a probe assumption. A shared loan with
+routing disabled still acquires its root on borrow. For a private long
+string it also acquires a second root on publish. Both events are checked.
+
+The two passes verified 318 and 72 timed launches, respectively, with all
+23,400 messages delivered in order. The subscriber checked contents and
+retained the previous message. The probes compared both outer and payload
+addresses. Minimum sampled available memory during timing was 15.16 GiB
+or more. No swap was enabled. This was a single idle reader on the laptop.
+The measured absolute times were sensitive to scheduling. For instance
+the untraced routed nine-byte IMU preparation medians ranged from 2.84 to
+11.71 µs. Use the alternating publisher to estimate small differences.
+
+### Short strings
+
+Each length had 108 matched triplets across six launches. In every one of
+the 36 launch medians preparation took longer with the shared root. These
+are signed differences in µs, routed minus staged.
+
+| IMU label bytes | Prepare | Publish to source stamp | Start to source stamp |
+| ---: | ---: | ---: | ---: |
+| 0 | 2.98 | -1.85 | 1.16 |
+| 9 | 2.53 | -1.89 | 0.42 |
+| 15 | 2.93 | -1.59 | 0.88 |
+| 16 | 3.03 | -1.62 | 0.44 |
+| 80 | 2.69 | -1.56 | 0.79 |
+| 4096 | 2.00 | -2.01 | -0.05 |
+
+The label stayed inside the IMU through 15 bytes on this build. Moving
+from 15 to 16 bytes changed storage with little change to the penalty.
+For nine bytes, constructing the shared root and initializing the message
+added 1.46 µs. Closing the initial allocation scope and registering the
+loan added 0.98 µs. Filling it saved 0.06 µs. With the same shared root,
+enabling routing during fill changed preparation by just −0.04 µs.
+The medians of separate intervals do not sum to a median of differences.
+
+Staging defers shared allocation until publish. The paired excess to the
+source stamp was only 0.42 µs for nine bytes. Total latency differences
+changed sign across rounds. Keep the generic routing policy. Disabling
+allocation routing did not recover the borrow cost and forced a copy
+above the inline limit. A new publisher experiment should target shared
+root allocation and outstanding-loan registration together, with a budget
+for retained memory and the existing cross-thread lifetime tests.
+
+### Notification and dispatch
+
+The default allows a worker and an eligible waiting executor to compete.
+For Path the executor admitted 118 of 300 measured frames. The worker
+admitted the other 182. The following are medians in µs from the first
+trace pass. Delivery spans publish entry through callback entry.
+
+| Path, 512 poses | Queue to wait return | Wait return to take | Delivery | Delivery p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Default, standalone CIE | 15.03 | 15.50 | 118.54 | 159.96 |
+| Worker alone, CIE | 32.38 | 16.55 | 155.20 | 196.72 |
+| Direct polling, CIE | 7.14 | 15.47 | 142.81 | 157.55 |
+| Default, single-threaded ROS | 9.31 | 9.22 | 91.86 | 144.77 |
+
+Across scalar, IMU and Path, direct polling shortened the queue-to-wait
+interval in 17 of 18 comparisons yet improved delivery median in only
+nine. Worker-only had a worse delivery p95 in 17 of 18. The single-thread
+control won 12 of 18 delivery medians and 14 of 18 p95s. It also spent less
+time before admission on Path. This small idle graph cannot establish an
+executor preference under contention. Preserve independent acquisition.
+
+The second trace compares the same transport operations in the split
+native client and ROS. Path IPC publication took 16.92 / 16.82 µs
+respectively. Entry to that operation through winning poll return took
+52.38 / 55.10 µs, including scheduling. Receive and mapping took
+16.80 / 15.54 µs. From mapping completion to callback entry the medians
+were **1.50 / 42.36 µs** and p95s **1.78 / 57.36 µs**. The median gap in
+that last interval also appeared on scalar (1.22 / 38.17 µs) and IMU
+(1.32 / 40.02 µs). Earlier intervals can offset part of it. These
+instrumented spans are diagnostic and do not replace the untraced results.
+
+For Path, ROS took 14.94 µs from admission to wait return and 15.79 µs
+from there to entering the RMW take. The latter included wait-set return
+(5.18), guard handling (1.52), executable selection (2.65), starting the
+subscription (0.94), setting up the loan path (3.47) and entering via rcl
+(1.73). The RMW take itself took 1.60 µs. Establishing the shared owner
+after the rcl call took 0.27 µs. Final handler dispatch took 2.49 µs.
+The sender also spent 14.30 µs before IPC versus 1.09 µs natively,
+including a layout walk that must still reject private storage.
+
+Prioritize the common wait-set and pre-take path, measuring each change
+against both ROS executors. Preserve callback group selection, guard and
+shutdown handling and retained loan ownership. Keep the publisher layout
+walk as a separate target. Neither removing shared ownership nor forcing
+a single polling mode is supported by these results.

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+for item in probe rmw; do
+  source_dir=integrated
+  if [[ $item == probe ]];then source_dir=integrated-probe;fi
+  (
+    mkdir "latency-$item"
+    cd "latency-$item"
+    cp ../$source_dir/{build,compile,env} .
+    cp -a --reflink=auto ../$source_dir/ws .
+    if [[ $item == probe ]];then
+      sed -i 's/trajectory lane path scalar imu image/scalar imu path/;s/scalar|imu|image/scalar|imu|path/' ws/payload/CMakeLists.txt
+      patch ws/payload/controls.cpp <"$here/probe.patch"
+    else
+      sed -i 's/src\/agnocast_transport src\/rmw_agnocast reliability/src\/rmw_agnocast/;s/BUILD_TESTING=ON/BUILD_TESTING=OFF/' compile
+      (cd ws/src/rmw_agnocast && patch -p1 <"$here/trace.patch")
+    fi
+    bash build 2>&1 | tee compile.log
+  )
+done

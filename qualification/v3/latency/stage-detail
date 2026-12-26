@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock 9
+mkdir latency-detail
+cd latency-detail
+cp ../latency-rmw/{build,compile,env} .
+cp -a --reflink=auto ../latency-rmw/ws .
+sed -i 's/--paths src\/rmw_agnocast /--paths src\/rclcpp src\/agnocast_transport src\/agnocastlib src\/rmw_agnocast /' compile
+(cd ws/src && patch -p1 --fuzz=0 <"$here/detail.patch")
+bash build 2>&1 | tee compile.log

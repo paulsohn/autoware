@@ -1,0 +1,300 @@
+--- a/rmw_agnocast/src/steps.hpp
++++ b/rmw_agnocast/src/steps.hpp
+@@ -13,4 +13,13 @@
+   using namespace std::chrono;
+   return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++// This probe has one outstanding loan. The sequence advances only on send.
++// Rotate all permutations of staged, routed and routed without a fill scope.
++inline int policy(unsigned long sequence)
++{
++  static const bool alternate = std::getenv("PROBE_ALTERNATE");
++  if (!alternate) return 1;
++  static constexpr int order[] = {0,1,2, 1,2,0, 2,0,1, 2,1,0, 1,0,2, 0,2,1};
++  return order[sequence % 18];
+ }
+ inline const bool stage = std::getenv("PROBE_STAGE");
+--- a/rmw_agnocast/src/publisher.cpp
++++ b/rmw_agnocast/src/publisher.cpp
+@@ -63,5 +63,5 @@
+   stamp.entry = entered;
+   try {
+-    if (!fixed_loan && !layout) {
++    if (!fixed_loan && (!layout || steps::policy(sequence) == 0)) {
+       auto loan = std::make_unique<LocalPublisherLoan>(*members);
+       stamp.initialized = steps::now();
+@@ -83,5 +83,5 @@
+     agnocast::decrement_borrowed_publisher_num();
+     try {
+-      borrowed.try_emplace(ptr, std::move(loan), layout != nullptr && !steps::skip_scope);
++      borrowed.try_emplace(ptr, std::move(loan), layout != nullptr && steps::policy(sequence) == 1);
+       stamp.inserted = steps::now();
+     } catch (...) {
+@@ -114,5 +114,5 @@
+ {
+   std::unique_lock lock(loan_mutex);
+-  if (!fixed_loan && !layout) {
++  if (!fixed_loan && (!layout || steps::policy(sequence) == 0)) {
+     auto entry = local_loans.extract(msg);
+     if (!entry) return RMW_RET_INVALID_ARGUMENT;
+--- a/agnocast_transport/src/agnocast_publisher.cpp
++++ b/agnocast_transport/src/agnocast_publisher.cpp
+@@ -7,4 +7,29 @@
+
+ #include <cerrno>
++#include <chrono>
++#include <cstdio>
++
++namespace
++{
++struct AllocationTrace
++{
++  long rows[128][3]{};
++  unsigned count = 0;
++  ~AllocationTrace()
++  {
++    if (!count) return;
++    auto f = std::fopen("alloc.trace", "w");
++    if (!f) return;
++    for (unsigned i = 0; i < count; ++i)
++      std::fprintf(f, "%ld %ld %ld\n", rows[i][0], rows[i][1], rows[i][2]);
++    std::fclose(f);
++  }
++} allocations;
++long allocation_time()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++}  // namespace
+ #include <system_error>
+
+@@ -153,6 +178,16 @@
+   void * ptr = nullptr;
+   try {
++    auto entered = allocation_time();
+     ptr = ::operator new(size);
+-    return ipc_shared_ptr<void>(ptr, topic_name_, id_);
++    auto storage = allocation_time();
++    ipc_shared_ptr<void> result(ptr, topic_name_, id_);
++    auto control = allocation_time();
++    if (topic_name_.find("/payload_0/") != std::string::npos && allocations.count < 128) {
++      auto & row = allocations.rows[allocations.count++];
++      row[0] = entered;
++      row[1] = storage;
++      row[2] = control;
++    }
++    return result;
+   } catch (...) {
+     decrement_borrowed_publisher_num();
+--- a/rclcpp/src/rclcpp/executor.cpp
++++ b/rclcpp/src/rclcpp/executor.cpp
+@@ -16,4 +16,5 @@
+ #include <cassert>
+ #include <chrono>
++#include <cstdio>
+ #include <iterator>
+ #include <memory>
+@@ -45,4 +46,32 @@
+
+ using rclcpp::Executor;
++
++namespace
++{
++long dispatch_time()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++struct DispatchTrace
++{
++  struct Row
++  {
++    long waited, searching, selected, execute, before, after, owner;
++  } rows[64]{};
++  ~DispatchTrace()
++  {
++    if (!rows[1].owner) return;
++    auto f = std::fopen("dispatch.trace", "w");
++    if (!f) return;
++    for (auto & r : rows)
++      if (r.owner)
++        std::fprintf(f, "%ld %ld %ld %ld %ld %ld %ld\n", r.waited, r.searching, r.selected,
++          r.execute, r.before, r.after, r.owner);
++    std::fclose(f);
++  }
++} dispatch_trace;
++thread_local DispatchTrace::Row dispatch;
++}  // namespace
+
+ // The virtual loaned handler accepts a raw pointer. Carry its owner through
+@@ -569,4 +598,5 @@
+ Executor::execute_subscription(const rclcpp::SubscriptionBase::SharedPtr & subscription)
+ {
++  dispatch.execute = dispatch_time();
+   using rclcpp::dynamic_typesupport::DynamicMessage;
+
+@@ -586,4 +616,5 @@
+             [&]()
+             {
++              dispatch.before = dispatch_time();
+               rcl_ret_t ret = rcl_take_loaned_message(
+                 handle.get(),
+@@ -591,4 +622,5 @@
+                 &message_info.get_rmw_message_info(),
+                 nullptr);
++              dispatch.after = dispatch_time();
+               TRACETOOLS_TRACEPOINT(rclcpp_take, static_cast<const void *>(loaned_msg));
+               if (RCL_RET_SUBSCRIPTION_TAKE_FAILED == ret) {
+@@ -608,7 +640,10 @@
+                 }
+               });
++              dispatch.owner = dispatch_time();
+               auto previous = std::exchange(dispatched_loan, &owner);
+               RCPPUTILS_SCOPE_EXIT(dispatched_loan = previous;);
+               subscription->handle_loaned_message(loaned_msg, message_info);
++              const auto seq = message_info.get_rmw_message_info().publication_sequence_number;
++              if (seq < 64) dispatch_trace.rows[seq] = dispatch;
+             });
+         } else {
+@@ -781,4 +816,5 @@
+
+   this->wait_result_.emplace(wait_set_.wait(timeout));
++  dispatch.waited = dispatch_time();
+
+   if (!this->wait_result_ || this->wait_result_->kind() == WaitResultKind::Empty) {
+@@ -799,4 +835,5 @@
+ Executor::get_next_ready_executable(AnyExecutable & any_executable)
+ {
++  dispatch.searching = dispatch_time();
+   TRACETOOLS_TRACEPOINT(rclcpp_executor_get_next_ready);
+
+@@ -936,4 +973,5 @@
+     success = get_next_ready_executable(any_executable);
+   }
++  dispatch.selected = dispatch_time();
+   return success;
+ }
+--- a/agnocast_transport/src/ipc_trace.hpp
++++ b/agnocast_transport/src/ipc_trace.hpp
+@@ -0,0 +1,36 @@
++#pragma once
++#include <atomic>
++#include <chrono>
++#include <cstdio>
++
++namespace ipc_probe
++{
++inline long now()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++inline thread_local long wake;
++struct Trace
++{
++  struct Row { long wake, start, end; } rows[64]{};
++  const char * path;
++  explicit Trace(const char * path) : path(path) {}
++  std::atomic<unsigned> count{};
++  void add(long poll, long start, long end)
++  {
++    auto i = count++;
++    if (i < 64) rows[i] = {poll, start, end};
++  }
++  ~Trace()
++  {
++    if (!count || count > 64) return;
++    auto f = std::fopen(path, "w");
++    if (!f) return;
++    for (unsigned i = 0; i < count; ++i)
++      std::fprintf(f, "%ld %ld %ld\n", rows[i].wake, rows[i].start, rows[i].end);
++    std::fclose(f);
++  }
++};
++inline Trace sends("send.trace"), receives("receive.trace");
++}
+--- a/agnocastlib/src/agnocast_publisher.cpp
++++ b/agnocastlib/src/agnocast_publisher.cpp
+@@ -1,2 +1,3 @@
++#include "../../agnocast_transport/src/ipc_trace.hpp"
+ #include "agnocast/agnocast_publisher.hpp"
+
+@@ -52,4 +53,5 @@
+ {
+   union ioctl_publish_msg_args publish_msg_args = {};
++  auto entered = ipc_probe::now();
+   if (ipc::publish(publish_msg_args, topic_name, publisher_id, msg_virtual_address) < 0) {
+     RCLCPP_ERROR(logger, "AGNOCAST_PUBLISH_MSG_CMD failed: %s", strerror(errno));
+@@ -58,4 +60,6 @@
+   }
+
++  auto sent = ipc_probe::now();
++  if (topic_name == "/payload_0") ipc_probe::sends.add(0, entered, sent);
+   TRACEPOINT(agnocast_publish, publisher_handle, publish_msg_args.ret_entry_id);
+
+--- a/agnocastlib/src/agnocast_epoll.cpp
++++ b/agnocastlib/src/agnocast_epoll.cpp
+@@ -11,4 +11,5 @@
+ #include <string>
+
++#include "../../agnocast_transport/src/ipc_trace.hpp"
+ namespace agnocast
+ {
+@@ -83,4 +84,5 @@
+   const int nfds = epoll_wait(epoll_fd_, &event, 1 /*maxevents*/, timeout_ms);
+
++  if (nfds > 0) ipc_probe::wake = ipc_probe::now();
+   if (nfds == -1) {
+     if (errno != EINTR) {  // signal handler interruption is not error
+--- a/agnocastlib/src/agnocast_callback_info.cpp
++++ b/agnocastlib/src/agnocast_callback_info.cpp
+@@ -1,2 +1,3 @@
++#include "../../agnocast_transport/src/ipc_trace.hpp"
+ #include "agnocast/agnocast_callback_info.hpp"
+
+@@ -52,5 +53,9 @@
+   uint16_t granted = 0;
+   try {
++    auto entered = ipc_probe::now();
+     receive_and_map(receive_args, granted);
++    auto received = ipc_probe::now();
++    for (unsigned i = 0; i < granted; ++i)
++      if (callback_info.topic_name == "/payload_0") ipc_probe::receives.add(ipc_probe::wake, entered, received);
+   } catch (const std::system_error & error) {
+     RCLCPP_ERROR(logger, "AGNOCAST_RECEIVE_MSG_CMD failed: %s", error.what());
+--- a/agnocast_transport/src/agnocast_publisher.cpp
++++ b/agnocast_transport/src/agnocast_publisher.cpp
+@@ -1,2 +1,3 @@
++#include "ipc_trace.hpp"
+ #include "agnocast/ipc_endpoints.hpp"
+ #include "agnocast/ipc_publisher.hpp"
+@@ -120,4 +121,5 @@
+ {
+   union ioctl_publish_msg_args publish_msg_args = {};
++  auto entered = ipc_probe::now();
+   if (ipc::publish(publish_msg_args, topic_name_, id_, msg_virtual_address) < 0) {
+     const int error = errno;
+@@ -128,4 +130,6 @@
+   }
+
++  auto sent = ipc_probe::now();
++  if (topic_name_.find("/payload_0/") != std::string::npos) ipc_probe::sends.add(0, entered, sent);
+   tracepoint(agnocast, agnocast_publish, this, publish_msg_args.ret_entry_id);
+
+--- a/agnocast_transport/src/agnocast_subscription.cpp
++++ b/agnocast_transport/src/agnocast_subscription.cpp
+@@ -1,2 +1,3 @@
++#include "ipc_trace.hpp"
+ #include "agnocast/ipc_endpoints.hpp"
+ #include "agnocast/ipc_subscription.hpp"
+@@ -166,5 +167,9 @@
+   uint16_t next = 0;
+   try {
++    auto entered = ipc_probe::now();
+     receive_and_map(batch, granted);
++    auto received = ipc_probe::now();
++    for (unsigned i = 0; i < granted; ++i)
++      if (topic_name_.find("/payload_0/") != std::string::npos) ipc_probe::receives.add(ipc_probe::wake, entered, received);
+     if (batch.ret_call_again) notify();
+     while (next < granted) {

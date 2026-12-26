@@ -1,0 +1,252 @@
+--- a/src/endpoints.cpp
++++ b/src/endpoints.cpp
+@@ -1,3 +1,4 @@
++#include "steps.hpp"
+ #include "endpoints.hpp"
+ #include "shared_layout.hpp"
+
+@@ -262,6 +263,8 @@
+     publisher.borrow_loaned_message(
+       members->size_of_ + sizeof(SampleHeader));
+   try {
++    if (topic == "/payload_0" && !steps::stage)
++      steps::trace.rows[(sequence + 1) % 64].root = steps::now();
+     members->init_function(loan.get(), rosidl_runtime_cpp::MessageInitialization::ALL);
+   } catch (...) {
+     publisher.cancel_message(std::move(loan), [](void * p) { ::operator delete(p); });
+@@ -528,7 +531,7 @@
+   }
+   if (!library && typed_wire()) {
+     fixed_loan = has_inline_storage(*members);
+-    if (!fixed_loan) layout = SharedLayout::make(*members);
++    if (!fixed_loan && !steps::stage) layout = SharedLayout::make(*members);
+   }
+   handle = {id, this, topic.c_str(), options, !library && (typed_wire() || buffer_offset)};
+ }
+--- a/src/publisher.cpp
++++ b/src/publisher.cpp
+@@ -1,3 +1,4 @@
++#include "steps.hpp"
+ #include "message_codec.hpp"
+ #include "shared_layout.hpp"
+
+@@ -56,10 +57,14 @@
+
+ rmw_ret_t Writer::borrow_for_application(void ** msg)
+ {
++  const auto entered = steps::now();
+   std::lock_guard lock(loan_mutex);
++  auto & stamp = steps::trace.rows[topic == "/payload_0" ? (sequence + 1) % 64 : 0];
++  stamp.entry = entered;
+   try {
+     if (!fixed_loan && !layout) {
+       auto loan = std::make_unique<LocalPublisherLoan>(*members);
++      stamp.initialized = steps::now();
+       auto * ptr = loan->message.get();
+       if (buffer_offset) {
+         loan->reserve(
+@@ -67,15 +72,18 @@
+       }
+       auto entry = local_loans.emplace(ptr, std::move(loan));
+       reserved_bytes += entry.first->second->capacity;
++      stamp.inserted = steps::now();
+       *msg = ptr;
+       return RMW_RET_OK;
+     }
+     auto loan = borrow();
++    stamp.initialized = steps::now();
+     void * ptr = loan.get();
+     // End the transport's thread-local allocation scope before handing out the pointer.
+     agnocast::decrement_borrowed_publisher_num();
+     try {
+-      borrowed.try_emplace(ptr, std::move(loan), layout != nullptr);
++      borrowed.try_emplace(ptr, std::move(loan), layout != nullptr && !steps::skip_scope);
++      stamp.inserted = steps::now();
+     } catch (...) {
+       agnocast::increment_borrowed_publisher_num();
+       cancel(std::move(loan));
+--- a/src/reader.cpp
++++ b/src/reader.cpp
+@@ -1,3 +1,4 @@
++#include "steps.hpp"
+ #include "endpoints.hpp"
+
+ #include <agnocast_buffer/agnocast_buffer.hpp>
+@@ -52,6 +53,8 @@
+
+ void Reader::admit(Loan sample)
+ {
++  auto entered = steps::now();
++  steps::Records::Row * row = nullptr;
+   bool rejected = false;
+   {
+     std::lock_guard lock(context->mutex);
+@@ -59,6 +62,11 @@
+     SampleHeader header;
+     std::memcpy(
+       &header, static_cast<const char *>(sample.get()) + wire_size(), sizeof(header));
++    if (topic == "/payload_0") {
++      row = &steps::trace.rows[header.sequence % 64];
++      row->poll = steps::poll_end;
++      row->admit = entered;
++    }
+     if (header.offered_deadline > deadline_period) return;
+     if (header.expiry && monotonic_ns() >= header.expiry) return;
+     if (filter.matches && !filter.matches(sample.get())) return;
+@@ -70,6 +78,7 @@
+       rejected = true;
+     }
+   }
++  if (row) row->signal = steps::now();
+   if (direct && !rejected && !deadline) {
+     // A wait set watching a direct reader always polls its native descriptors.
+     // Other pollers may need the queued sample after this worker drains the route.
+@@ -78,6 +87,10 @@
+     // RPC handles and event-only wait sets do not list the reader as a subscription.
+     context->waits.notify(internal || rejected || deadline ? nullptr : this);
+   }
++  if (row) {
++    row->notified = steps::now();
++    row->owner = gettid();
++  }
+   if (rejected) {
+     admission_loss->dispatch(1);
+     return;
+@@ -155,7 +168,7 @@
+ void rmw_agnocast::append_routes(void * sub, std::vector<pollfd> & descriptors)
+ {
+   auto & reader = *static_cast<Reader *>(sub);
+-  if (reader.failure) return;
++  if (reader.failure || steps::worker) return;
+   if (reader.direct || (!reader.worker_only && !reader.deadline && !reader.admission_loss))
+     reader.transport.append_routes(descriptors);
+ }
+--- a/src/steps.hpp
++++ b/src/steps.hpp
+@@ -0,0 +1,45 @@
++#pragma once
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++#include <unistd.h>
++
++// Diagnostic fixture only. One publisher and one reader, separate processes.
++// Serialize after shutdown so timed paths never perform file I/O.
++namespace steps
++{
++inline long now()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++inline const bool stage = std::getenv("PROBE_STAGE");
++inline const bool skip_scope = std::getenv("PROBE_SKIP_SCOPE");
++inline const bool worker = std::getenv("PROBE_WORKER");
++inline thread_local long poll_end, wait_end, kind;
++struct Records
++{
++  struct Row
++  {
++    alignas(64) long entry, root, initialized, inserted;
++    alignas(64) long poll, admit, signal, notified, owner;
++    alignas(64) long waited, take, taken, executor, route;
++  } rows[64]{};
++  ~Records()
++  {
++    const bool tx = rows[1].entry;
++    if (!tx && !rows[1].admit) return;
++    auto f = std::fopen(tx ? "tx.trace" : "rx.trace", "w");
++    if (!f) return;
++    for (auto & r : rows) {
++      if (tx && r.entry)
++        std::fprintf(f, "%ld %ld %ld %ld\n", r.entry, r.root, r.initialized, r.inserted);
++      if (!tx && r.admit)
++        std::fprintf(f, "%ld %ld %ld %ld %ld %ld %ld %ld %ld %ld\n", r.poll, r.admit,
++          r.signal, r.notified, r.owner, r.waited, r.take, r.taken, r.executor, r.route);
++    }
++    std::fclose(f);
++  }
++};
++inline Records trace;
++}  // namespace steps
+--- a/src/subscription_take.cpp
++++ b/src/subscription_take.cpp
+@@ -1,3 +1,4 @@
++#include "steps.hpp"
+ #include "message_codec.hpp"
+
+ using namespace rmw_agnocast;
+@@ -91,7 +92,18 @@
+   rmw_subscription_allocation_t *)
+ {
+   if (!i) return RMW_RET_INVALID_ARGUMENT;
+-  return take(s, nullptr, m, t, i);
++  auto entered = steps::now();
++  auto result = take(s, nullptr, m, t, i);
++  auto taken = steps::now();
++  if (result == RMW_RET_OK && *t && i && static_cast<Reader *>(s->data)->topic == "/payload_0") {
++    auto & row = steps::trace.rows[i->publication_sequence_number % 64];
++    row.waited = steps::wait_end;
++    row.take = entered;
++    row.taken = taken;
++    row.executor = gettid();
++    row.route = steps::kind;
++  }
++  return result;
+ }
+ /// Take an incoming ROS message, loaned by the middleware.
+ rmw_ret_t rmw_take_loaned_message(
+--- a/src/transport.cpp
++++ b/src/transport.cpp
+@@ -1,3 +1,4 @@
++#include "steps.hpp"
+ #include "endpoints.hpp"
+
+ #include <agnocast/ipc_subscription.hpp>
+@@ -172,6 +173,7 @@
+     }
+     // Check shutdown first, even when a busy route is continuously readable.
+     if (descriptors.back().revents) return;
++    steps::poll_end = steps::now();
+     acquire_ready(descriptors.data(), descriptors.size() - 1);
+     if (worker_->retiring || reader_.terminal) return;
+   }
+--- a/src/wait.cpp
++++ b/src/wait.cpp
+@@ -1,3 +1,4 @@
++#include "steps.hpp"
+ #include "events.hpp"
+ #include "rmw_agnocast.hpp"
+
+@@ -108,6 +109,7 @@
+   const WaitInputs inputs{*s, subs, guards, services, clients, events};
+   auto active = [&] { return inputs.ready_now(); };
+   bool awake = true;
++  steps::kind = 0;
+   std::vector<pollfd> descriptors;
+   std::vector<std::pair<size_t, void *>> starts;
+   try {
+@@ -183,6 +185,8 @@
+         int n = ppoll(
+           descriptors.data(), descriptors.size(), timeout || already_ready ? &ts : nullptr,
+           nullptr);
++        steps::poll_end = steps::now();
++        steps::kind = competing ? 2 : 3;
+         if (n < 0 && errno != EINTR) {
+           RMW_SET_ERROR_MSG("native ppoll failed");
+           return RMW_RET_ERROR;
+@@ -223,6 +227,7 @@
+           lock, std::chrono::seconds(timeout->sec) + std::chrono::nanoseconds(timeout->nsec), active);
+       else
+         changed.wait(lock, active);
++      steps::kind = 1;
+     }
+   } catch (const std::bad_alloc &) {
+     RMW_SET_ERROR_MSG("native wait allocation failed");
+@@ -232,5 +237,6 @@
+     return RMW_RET_ERROR;
+   }
+   inputs.filter();
++  steps::wait_end = steps::now();
+   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;
+ }
