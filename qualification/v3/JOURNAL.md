@@ -2555,3 +2555,9 @@ The extra Path and Trajectory p95 did not repeat under fixed placement.
 Regenerate the measurement and guest overlays from the adopted revision
 and include generated companions for representative dynamic messages.
 Rehearse with those exact inputs before starting the deferred eight-hour soak.
+
+## 2026-12-27 — Cyclone DDS with classic iceoryx
+
+[Experiment 0B](cyclone-psmx/README.md) used the frozen 06d80e6 Lyrical fixture on the extended 3.0.0 driver. The installed plugin uses classic iceoryx 2.0.6. Default Cyclone DDS passed. The plugin stalled on CIE's unbounded transient history. PR 586 addressed serialized framing. For CIE, a separate overlay excluded transient-local KEEP_ALL from PSMX without changing DDS history. EventsCBG needed only the proposed upstream fix in this subset. Dynamic payloads reached the DDS reader as serialized shared-memory samples even with ROS loans enabled. The Autoware crop graph had 240 serialized receptions, 60 verified frames per sink and no shared application views.
+
+In four matched CIE rounds the median 4 MiB Image delivery fell from 2.685 to 2.389 ms against the same overlay over UDP. Median total increased from 2.823 to 4.088 ms. A publisher-only glibc diagnostic reduced observed minor faults from about 125k to 6k and brought SHM total to 1.04–1.23 ms. Pilot 5 CPU total was 0.435 ms and explicit view total was 0.279 ms in the main comparison. Keep this patched control separate from stock results. Qualify more graph shapes and allocator memory behavior before considering it for the main matrix. No pilot source, main benchmark or soak changes.

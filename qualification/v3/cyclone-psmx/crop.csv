@@ -1,0 +1,4 @@
+topic,state,size,count
+input,serialized,524484,60
+output,serialized,262340,60
+stage1,serialized,262340,120

@@ -1,0 +1,12 @@
+[general]
+version = 1
+[[segment]]
+[[segment.mempool]]
+size = 4096
+count = 512
+[[segment.mempool]]
+size = 131072
+count = 128
+[[segment.mempool]]
+size = 8388608
+count = 20

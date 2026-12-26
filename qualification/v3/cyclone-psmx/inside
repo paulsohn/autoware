@@ -1,0 +1,58 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+cd /out
+if [[ $1 == build ]];then
+ export CC=clang-21 CMAKE_BUILD_PARALLEL_LEVEL=1
+ colcon build --paths /study/trace --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release
+ exit
+fi
+if [[ $1 == overlay ]];then
+ export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1
+ colcon build --paths ros/rmw_cyclonedds_cpp --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15"
+ exit
+fi
+if [[ $1 == patched ]];then
+ source /out/install/local_setup.bash
+ shift
+fi
+if [[ $1 == events ]];then export EVENTS=1;shift;fi
+mode=$1
+shift
+plugin=
+case $mode in
+  udp|pilot) ;;
+  iox)
+    plugin='<PubSubMessageExchange type="iox" library="psmx_iox" config="LOG_LEVEL=INFO;"/>'
+    log="${2:-$1}-roudi.log"
+    iox-roudi -c /study/pool.toml >"$log" 2>&1 &
+    pid=$!
+    trap 'kill -TERM "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+    for i in {1..50};do grep -q 'RouDi is ready' "$log" && break;sleep .1;done
+    grep -q 'RouDi is ready' "$log" || { tail -20 "$log";exit 2; }
+    ;;
+  *) exit 2;;
+esac
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/>'"$plugin"'</Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><ParticipantIndex>auto</ParticipantIndex><Peers><Peer Address="127.0.0.1"/></Peers></Discovery></Domain></CycloneDDS>'
+if [[ $1 == crop ]];then
+ mkdir crop
+ cd crop
+ export ROS_DISABLE_LOANED_MESSAGES=1
+ export LD_PRELOAD=/out/install/cyclone_trace/lib/libtrace.so
+ timeout -k 3 52 python3 /bench/run_case.py cyclone output.csv --period-ms 20 --resources resources.csv --branched --standalone-cie /ws/install/universe_crop_benchmark/lib/universe_crop_benchmark/crop_standalone_cie >proof.log 2>&1
+ wc -l output*.csv
+ grep '^PSMX rt/' proof.log |sort |uniq -c |head -20
+ exit
+fi
+if [[ $1 == allocator ]];then
+ python3 -Bu /study/allocator.py "$mode" "$2"
+ exit
+fi
+if [[ $1 == measure ]];then
+ cd /ws
+ python3 -Bu /study/focused.py "$mode" "$2"
+ exit
+fi
+export ROS_DISABLE_LOANED_MESSAGES=1 SHORT=1
+if [[ $1 == loans ]];then export ROS_DISABLE_LOANED_MESSAGES=0;shift;fi
+python3 -Bu /study/check.py "$mode" "$@"

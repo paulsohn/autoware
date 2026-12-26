@@ -1,0 +1,23 @@
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")"
+round=0
+for order in 'stock udp pilot iox' 'iox pilot udp stock' 'udp iox stock pilot' 'pilot stock iox udp';do
+ round=$((round+1))
+ for arm in $order;do
+   test ! -e "$OUT/STOP"
+   grep -qx On /sys/class/drm/card2-eDP-2/dpms
+   grep -qx 1 /sys/class/power_supply/ACAD/online
+   grep -Eq '^SwapTotal: +0 kB' /proc/meminfo
+   label=$round-$arm
+   echo "$(date -Is) $label"
+   case $arm in
+      pilot) opts=(pilot);;
+      stock) opts=(udp);;
+      udp|iox) opts=(patched "$arm");;
+   esac
+   start=$(python3 -c 'import time; print(time.clock_gettime(time.CLOCK_BOOTTIME)-time.monotonic())')
+   bash run "${opts[@]}" measure "$label"
+   python3 -c 'import time,sys; assert abs(time.clock_gettime(time.CLOCK_BOOTTIME)-time.monotonic()-float(sys.argv[1]))<.2' "$start"
+   touch "$OUT/$label/passed"
+ done
+done

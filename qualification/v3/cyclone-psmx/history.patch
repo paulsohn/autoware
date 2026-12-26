@@ -1,0 +1,16 @@
+--- a/rmw_cyclonedds_cpp/src/rmw_node.cpp
++++ b/rmw_cyclonedds_cpp/src/rmw_node.cpp
+@@ -2265,6 +2265,13 @@
+         dds_qset_durability_service(
+           qos, DDS_SECS(0), hk, hd, DDS_LENGTH_UNLIMITED, DDS_LENGTH_UNLIMITED,
+           DDS_LENGTH_UNLIMITED);
++#if CDDS_VERSION > CDDS_VERSION_0_10
++        // Local experiment for the classic iceoryx plugin. It cannot represent
++        // unbounded transient history. Keep the DDS history policy unchanged.
++        if (hk == DDS_HISTORY_KEEP_ALL) {
++          dds_qset_psmx_instances(qos, 0, nullptr);
++        }
++#endif
+         break;
+       }
+     case RMW_QOS_POLICY_DURABILITY_UNKNOWN:

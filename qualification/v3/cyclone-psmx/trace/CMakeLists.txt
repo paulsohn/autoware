@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(cyclone_trace LANGUAGES C)
+find_package(CycloneDDS REQUIRED)
+add_library(trace SHARED trace.c)
+target_link_libraries(trace PRIVATE CycloneDDS::ddsc ${CMAKE_DL_LIBS})
+install(TARGETS trace LIBRARY DESTINATION lib)
