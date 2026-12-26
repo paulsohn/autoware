@@ -2455,3 +2455,50 @@ the sampler patch as documented. Checked both new input manifests and
 regenerated the 54 primary, 84 historical and 16 DDS control rows byte
 for byte. The default reporter rejected the historical schedule. Changing
 the default required no new timing runs.
+
+## December 26, 2026 — nested loan fallback on Autoware messages
+
+The earlier Path checks did not cover optional empty sequences in
+perception. Measured publisher loan transfer against the original and
+split Agnocast 3.0.0 clients. See the [method and reproduction steps](nested/README.md)
+and [per-source results](nested/results.csv). All three used the same
+extended driver, heap hook and rclcpp. No pilot code changed.
+
+Both runs checked 2,039 messages per stack in opposite stack orders.
+All 12,234 deliveries matched the source values. The two reports were
+identical. Every observed address changed together or stayed shared
+together. Minimum sampled host MemAvailable was 15,117 MiB.
+
+| Input | Pilot 5 extra copies | Coupled native | Split native |
+| --- | ---: | ---: | ---: |
+| Universe tracker bag, DetectedObjects | 36/36 | 0/36 | 0/36 |
+| Tracker run on TF-covered bag frames, TrackedObjects | 32/32 | 0/32 | 0/32 |
+| Planning snapshots, PredictedObjects | 10/10 | 0/10 | 0/10 |
+| Road replay, DetectedObjects | 0/240 | 0/240 | 0/240 |
+| Road replay, TrackedObjects | 2/240 | 0/240 | 0/240 |
+| GNSS reference, Trajectory | 0/692 | 0/692 | 0/692 |
+| Derived Path | 0/692 | 0/692 | 0/692 |
+
+The bag contained 4,361 empty footprints among 4,589 detections.
+Every nonempty tracker output had one or more empty footprints, as
+did all ten planning snapshots. Filling just these sequences in
+diagnostic copies changed 77/77 nonempty cases to direct transfer.
+The remaining tracker output was empty at the top level. The two
+road tracker fallbacks were also empty startup outputs. The road
+fixture populates every polygon footprint, so its high sharing rate
+does not generalize to box-heavy perception traffic.
+
+One empty classification or footprint on the last of 100 objects
+caused the entire loan to be copied. One empty predicted path list
+or one empty pose sequence did the same. Empty strings in a nonempty
+Path did not trigger a fallback. The current [storage check](../../src/rmw_agnocast/src/shared_layout.hpp)
+rejects any zero-length sequence because introspection cannot establish
+whether it has private reserved capacity. This is a real migration cost
+for some message shapes. These observations do not quantify latency,
+RSS or frequency in a deployed fleet.
+
+Prioritize a generic way for generated C++ accessors to prove an empty
+sequence owns no storage. Keep copying when storage is private or
+unknown. Retain the reserved-private-vector tests and add these paired
+inputs before considering a change. No dummy points, type-specific
+middleware branches or unconditional acceptance of empty sequences.

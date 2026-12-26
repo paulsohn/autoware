@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Capture only messages. Timings from an instrumented replay are not used.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+ref=$PWD/build/crop-loop/original
+dest=$PWD/build/nested26
+exec 9>build/campaign.lock
+flock -n 9
+mkdir -p "$dest"
+cd "$dest"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 3;done 9>&- >>memory &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+(cd "$ref";sha256sum --quiet -c inputs)
+mkdir capture
+cd capture
+cp -a "$ref"/{rootfs,image,road-prefix,bench,scripts,container} .
+ln -s "$ref/p5" p5
+patch -p1 <"$here/capture.patch"
+for grid in fine coarse; do
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+  bash container p5 road-"$grid" "$grid" 60 >"$grid.log" 2>&1 || { tail -20 "$grid.log";exit 1; }
+  grep 'MCAP' "$grid.log"
+done

@@ -1,0 +1,14 @@
+<package format="3">
+  <name>nested_probe</name>
+  <version>0.0.1</version>
+  <description>Cross-process ownership checks for Autoware publisher loans.</description>
+  <maintainer email="noreply@example.com">Benchmark maintainers</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>autoware_perception_msgs</depend>
+  <depend>autoware_planning_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend condition="$ENABLE_AGNOCAST == 1">agnocastlib</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

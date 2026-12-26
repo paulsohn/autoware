@@ -1,0 +1,7 @@
+{
+  "/ws/install/agnocast_transport/lib/libagnocast.so": "53aa8366b3dd4c8566f913b2370b9fafec625f2c73ab5c6b9e559e73ab1054e7",
+  "/ws/install/agnocastlib/lib/libagnocast_client.so": "3312c231d7481f369cd9ddfa03e7bf576bf0c606d658ced7496e49717504e41e",
+  "/ws/install/agnocastlib/lib/libagnocast_heaphook.so": "2f3238e076266a3e498373fbf8ad1fcea10fd03c49fb31c27d20c3a32bc343e8",
+  "/ws/install/rclcpp/lib/librclcpp.so": "bd9dff3ca9d9a0bb30f5ab94c0eeb0bbeeff3f9026b7676fd3d40d895828e148",
+  "/opt/ros/lyrical/lib/librmw_cyclonedds_cpp.so": "28d3fe770d6ef7ecf3fea182076ea68ca3b45bb6644cc203fb26d1b84c78892e"
+}

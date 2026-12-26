@@ -1,0 +1,25 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ENABLE_AGNOCAST=1
+if [[ $ARM == p5 ]];then export ENABLE_AGNOCAST=0;fi
+case "$1" in
+  build)
+    export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 PYTHON_CPU_COUNT=1 XML_CATALOG_FILES=/ws/build/schema/catalog.xml
+    colcon build --paths /probe/probe --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release       -DCMAKE_CXX_STANDARD=20 -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5       "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option"
+    grep -q -- '-O3 ' build/nested_probe/CMakeFiles/nested.dir/flags.make;;
+  track)
+    cd /road
+    source build/perception-replay/install/local_setup.bash
+    source build/tracker-replay/install/local_setup.bash
+    source build/road/install/local_setup.bash
+    export TRACKER_PREFIX=/road/build/tracker-replay/install/autoware_multi_object_tracker
+    export OMP_NUM_THREADS=1 ENABLE_AGNOCAST=0 ROS_DISABLE_LOANED_MESSAGES=1
+    timeout 35s python3 /probe/track.py;;
+  data) python3 /probe/samples.py;;
+  run)
+    export AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF ROS_DISABLE_LOANED_MESSAGES=0
+    if [[ $ARM == p5 ]];then export RMW_IMPLEMENTATION=rmw_agnocast;fi
+    python3 /probe/launch.py;;
+  *) exit 2;;
+esac

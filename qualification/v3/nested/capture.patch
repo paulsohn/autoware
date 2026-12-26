@@ -1,0 +1,25 @@
+--- a/scripts/drive.py
++++ b/scripts/drive.py
+@@ -2,2 +2,10 @@
+ import collections
++from rclpy.serialization import serialize_message
++import struct
++
++def capture(kind, msg):
++    payload = serialize_message(msg)
++    with (out / (kind + ".cdr")).open("ab") as stream:
++        stream.write(struct.pack("<I", len(payload)))
++        stream.write(payload)
+ import json
+@@ -105,2 +113,3 @@
+     frames[stamp(msg)].extend([time.time_ns(), len(objects.objects)])
++    capture("detected", objects)
+     detection.publish(objects)
+@@ -110,2 +119,3 @@
+ def tracks(msg):
++    capture("tracked", msg)
+     frames[stamp(msg)].extend([time.time_ns(), len(msg.objects)])
+@@ -135,2 +145,3 @@
+         path.points.append(p)
++    capture("trajectory", path)
+     reference.publish(path)
