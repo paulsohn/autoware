@@ -8,7 +8,7 @@ kernel=$(realpath -e "${KERNEL:?guest vmlinuz}")
 hook=$(realpath -e "${HOOK:?3.0.0 heap hook}")
 modules=$(realpath -e "${MODULES:?directory with uncompressed guest modules}")
 out=$(realpath -m "${1:?new output directory}")
-case "${2:?guest test mode}" in guest|tests|churn|rmw|stock|reliability|gateway|soak|fault|pressure|payload) ;; *) exit 2;; esac
+case "${2:?guest test mode}" in guest|tests|churn|rmw|stock|reliability|gateway|soak|fault|pressure|notification|payload) ;; *) exit 2;; esac
 test "$(modinfo -F version "$modules/agnocast.ko")" = 3.0.0
 test "$(modinfo -F srcversion "$modules/agnocast.ko")" = "${DRIVER_ID:?expected driver srcversion}"
 echo "${HOOK_SHA256:?expected heap hook checksum}  $hook" | sha256sum -c
@@ -55,7 +55,7 @@ echo "$DRIVER_ID" >live/driver.id
 libraries=("$ws/install/agnocastlib/lib/libagnocast.so")
 if [[ -f "$ws/install/agnocast_transport/lib/libagnocast.so" ]]; then
   libraries=("$ws/install/agnocast_transport/lib/libagnocast.so")
-  if [[ $2 =~ ^(rmw|stock|reliability|gateway|soak|fault|pressure)$ ]]; then
+  if [[ $2 =~ ^(rmw|stock|reliability|gateway|soak|fault|pressure|notification)$ ]]; then
     cp "$here/../pilot5/contracts" live/contracts
     libraries+=("$ws/install/rmw_agnocast/lib/librmw_agnocast.so" "$ws/install/rcl/lib/librcl.so" "$ws/install/rclcpp/lib/librclcpp.so")
   else
@@ -63,6 +63,7 @@ if [[ -f "$ws/install/agnocast_transport/lib/libagnocast.so" ]]; then
   fi
 fi
 case $2 in
+  notification) libraries+=("$ws/install/v3_notification/bin/notification_check" "$ws/notification-arm");;
   reliability) libraries+=("$ws/install/v3_reliability/bin/reliability" "$ws/qualification/v3/crash.py");;
   fault) libraries+=("$ws/install/v3_reliability/bin/fault_isolation" "$ws/build/rmw_agnocast/test/admission_check");;
   pressure) libraries+=("$ws/install/v3_reliability/bin/reliability" "$ws/install/agnocastlib/lib/libagnocast_client.so" "$ws/install/native_lifetime/bin/lifetime");;

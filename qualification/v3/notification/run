@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+if [[ $# == 0 ]]; then set -- base wake; fi
+for arm in "$@"; do
+  (
+    cd "notification-check-$arm"
+    source ./env
+    cmp ws/install/v3_notification/bin/notification_check ../notification-check-base/ws/install/v3_notification/bin/notification_check
+    control=integrated
+    if [[ $arm == wake ]];then control=dispatch-wake;fi
+    cmp ws/install/rmw_agnocast/lib/librmw_agnocast.so ../$control/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+    echo "$(date -Is) $arm"
+    out=check-$(date +%Y%m%d-%H%M%S)
+    "$here/../vm" "$out" notification
+    grep -E 'PASS|notification arm|token|timeout|racing|contended|burst|shutdown' "$out/console"
+  )
+done

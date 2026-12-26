@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.16)
+project(v3_notification CXX)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+
+add_executable(notification_check main.cpp)
+target_compile_features(notification_check PRIVATE cxx_std_17)
+target_include_directories(notification_check PRIVATE ../src/rmw_agnocast/src)
+target_link_libraries(notification_check PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+install(TARGETS notification_check DESTINATION bin)

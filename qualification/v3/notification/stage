@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Compile one fixture for both previously qualified, uninstrumented libraries.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+for target in integrated dispatch-wake; do
+  (cd "$target/contracts"; grep -qx passed status; sha256sum --quiet -c inputs.sha256)
+done
+for pkg in agnocast_transport rcl rclcpp; do
+  diff -qr {integrated,dispatch-wake}/ws/install/"$pkg"
+done
+diff -qr ../src/rmw_agnocast integrated/ws/src/rmw_agnocast
+for arm in base wake; do
+  (
+    mkdir "notification-check-$arm"
+    cd "notification-check-$arm"
+    cp ../integrated/{build,env,compile} .
+    cp -a --reflink=auto ../integrated/ws .
+    if [[ $arm == base ]]; then
+      mkdir ws/notification
+      cp "$here"/{CMakeLists.txt,main.cpp} ws/notification/
+      sed -i 's/--paths .* --executor/--paths notification --executor/' compile
+      bash build 2>&1 | tee compile.log
+    else
+      # Verify the complete candidate delta before loading the measured binary.
+      (cd ws/src; patch --fuzz=0 -p1 <"$here/../dispatch/wake.patch")
+      diff -qr -I '^            // If only the .*there is no readable route$' ws/src/rmw_agnocast ../dispatch-wake/ws/src/rmw_agnocast
+      cp ../dispatch-wake/ws/install/rmw_agnocast/lib/librmw_agnocast.so ws/install/rmw_agnocast/lib/
+      cp -a ../notification-check-base/ws/install/v3_notification ws/install/
+    fi
+    echo "$arm" >ws/notification-arm
+  )
+done

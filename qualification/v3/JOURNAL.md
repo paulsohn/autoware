@@ -1432,3 +1432,57 @@ retention and shared-address checks. The lowest sampled available
 memory was 15.16 GiB. The driver remained `EC5AE9753A89A370697274E`
 with the stock hook. Only disposable colcon builds loaded probes.
 No pilot source or public interface changed.
+
+## 2026-12-26 — Deferred notification read under contention
+
+Starting at `799ba6c`, test only the [deferred read](dispatch/wake.patch)
+against integrated routed loans. Leave the rclcpp and vector reuse
+candidates out. Both builds already passed all 43 required contracts.
+The existing poll test selects a direct reader and its shared-reader
+check waits on two subscriptions. Neither forces the single ordinary
+reader branch. The [new fixture and commands](notification/README.md)
+use a registration barrier and observe the eventfd without draining it.
+
+The final qualification used four fresh 3 GiB guests in baseline,
+candidate, candidate, baseline order. Each ran three processes with
+four, one and four allowed CPUs. Both arms ran the same Clang 21
+Release probe. The installed RMW SHA-256 prefixes were `170dc7e39413`
+and `bcc4487748ae`. The extended 3.0.0 driver was
+`EC5AE9753A89A370697274E` with the stock hook.
+
+| Check, summed across six processes per arm | Baseline | Deferred read |
+| --- | ---: | ---: |
+| Readable token after a lone guard | 0/384 | 384/384 |
+| Wait-set reuse cycles without false readiness | 384 | 384 |
+| Unrelated-guard timeout checks | 192 | 192 |
+| Two waiters, one successful take | 768 | 768 |
+| Contended two-message pairs completed | 768 | 768 |
+| Timeout won the publication race | 756/1,536 | 753/1,536 |
+| Ordered burst messages received | 24,576 | 24,576 |
+| Wait sets retired without descriptor growth | 384 | 384 |
+| Indefinitely blocked waits released at shutdown | 12 | 12 |
+
+Each timeout race delivered its sample exactly once. In one immediate
+consumer race a successful candidate wait was followed by an empty
+take. The other consumer had taken the sample. Retrying delivered the
+second sample without another publication. No count or order failures
+occurred. All guest manifests and post-exit pool checks passed.
+
+The complete candidate workspace separately passed 2,048 writer
+lifetimes, publisher and reader death and missing-pool handling.
+With 1,536 MiB reserved, three more 2,048-writer passes and three native
+lifetime checks passed. A 61-second rehearsal delivered 1,199/1,199
+samples with 571 churn events, 152 records and two injected crashes
+while the native pair progressed. Minimum sampled host MemAvailable
+during these builds and runs was 13.59 GiB.
+
+The focused reliability checks support accepting the deferred read
+independently. The context lock still guards readiness. The next
+blocking registration already drains the token and rechecks predicates
+before sleeping. Keep that invariant if the wait path changes. No
+production code changed here. This does not qualify the combined ROS
+candidate, sustained load, or an eight-hour run. For the next quiet
+window compare the same pinned binaries under automatic and bounded CPU
+frequency policies, recording actual frequencies and idle-state counters
+for the publisher and both receiver cores. Do not infer a fixed clock
+from requested limits alone.
