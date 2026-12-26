@@ -1,0 +1,43 @@
+--- a/measure.py
++++ b/measure.py
+@@ -38 +38 @@
+-    exe = "/native" if native else "/ws/install/v3_payload/bin/ros_path"
++    exe = ("/ws/compare" if variant == "old" else "/ws/install") + "/v3_payload/bin/ros_path"
+@@ -41 +41 @@
+-    with tempfile.TemporaryDirectory() as tmp, open("/logs/"+tag+".log", "x") as log:
++    with tempfile.TemporaryDirectory() as tmp, open(f"/ws/latency/{phase}/{number}/"+tag+".log", "x") as log:
+@@ -46 +46,2 @@
+-                libs = {"rcl": "ws/install", "rclcpp": "ws/install"}
++                prefix = "old" if variant == "old" else "ws/install"
++                libs = {"rcl": prefix, "rclcpp": prefix}
+@@ -49,8 +50,5 @@
+-                if stage and timed:
+-                    libs["rcl"] = "dispatch-timing"
+-                    libs["rclcpp"] = "dispatch-timing" if variant == "timing" else "path-wait"
+-                if stage and variant == "wait-clean":
+-                    libs["rclcpp"] = "path-wait-clean"
+-                if net == "agno" and not native:
+-                    libs["rmw_agnocast"] = "path-"+variant if not stage and (cost or variant == "layout") else "adopted-wake"
+-                config["LD_LIBRARY_PATH"] = ":".join(f"/{v}/{k}/lib" for k,v in libs.items()) + ":" + env["LD_LIBRARY_PATH"]
++                if net == "agno":
++                    libs["rmw_agnocast"] = prefix
++                if variant == "old":
++                    config["LD_LIBRARY_PATH"] = "/prior/callback_isolated_executor/lib:/prior/cie_thread_configurator/lib:" + env["LD_LIBRARY_PATH"]
++                config["LD_LIBRARY_PATH"] = ":".join(f"/{v}/{k}/lib" for k,v in libs.items()) + ":" + config["LD_LIBRARY_PATH"]
+@@ -89 +87 @@
+-        with open(f"/logs/{tag}.csv", "x") as out:
++        with open(f"/ws/latency/{phase}/{number}/{tag}.csv", "x") as out:
+@@ -127,9 +125,4 @@
+-if phase == "smoke":
+-    for variant in ("fallback-base", "fallback-layout"):
+-        launch("agno", "cie", variant)
+-
+-groups = [(n, e, ("timing", "wait")) for n in networks for e in ("cie","events")]
+-groups.extend([("agno", "cie", pair) for pair in (("cost","cost-layout"), ("base","layout"), ("native",), ("clean","wait-clean"))])
+-offset = round_id % len(groups)
+-for net, executor, pair in groups[offset:]+groups[:offset]:
+-    for variant in (reversed(pair) if round_id % 2 else pair):
++groups = [(n,e) for n in networks for e in ("cie","events")]
++pos = round_id % len(groups)
++for net, executor in groups[pos:]+groups[:pos]:
++    for variant in (("old","new") if round_id % 2 == 0 else ("new","old")):

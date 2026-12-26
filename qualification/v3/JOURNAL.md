@@ -1914,3 +1914,112 @@ Its entity destruction case is disabled unconditionally in the test.
 The earlier run before adding the reuse test passed 324 per backend
 with the same skips. Minimum sampled host memory available was 13.49 GiB.
 The host driver had zero references on completion.
+
+## 2026-12-26 — Qualify client-side type-cache synchronization
+
+The [procedure](client-cache/README.md) records the test environment,
+lock boundaries, added probes and timing protocol. Keep this series on
+experiment/v3-client-cache for review. It does not modify the driver,
+transport, hook or public client API.
+
+### Inputs and decisions
+
+* Previous pilot 4b0e15d. Updated Lyrical sources in 332130e use
+  ros2/rcl ca4e2190 (10.4.7) and ros2/rclcpp 53681ba3 (32.0.8 plus the
+  busy-wait test fix). Use the upstream typed subscription loan owner
+  from #3376 and callback cleanup. Retain the additional context
+  lifetime, publisher shutdown, logger and sequential wait changes.
+  Rebuild actions, lifecycle, components and consumers with the headers.
+* Backport c8f54231 from sudarshan-sridhar/rclcpp to Lyrical. Its
+  unchanged stress test uses 12 creators with 200 iterations each,
+  executor traffic, service introspection changes and description queries.
+  The diagnostic control without either lock lost type registrations.
+  The old pilot and the unlocked control also hit a Cyclone DDS
+  ddsi_fini type-library assertion. That assertion alone does not
+  identify a cache race.
+* The proposed deleter lookup returned the same fallback for two nodes.
+  The public handle aliases NodeBase. After switching to an address
+  registry, the retained-loan check passed, but the ordinary mutex still
+  exceeded our 125 s bound on both network backends. Cyclone also
+  timed out on a type query before the external termination signal.
+  Capping introspection at 2,400 iterations in a diagnostic copy let the
+  original guard sites complete on both. Keep the upstream test unchanged
+  for qualification. With queued admission in 8f04c57 it passed four
+  trials per backend, including three repetitions in a single process.
+  The stress durations depend on how many times the unbounded toggler
+  runs and are not throughput measurements.
+* Agnocast initially rejected introspection. A disposable build omitting
+  the error reset at rcl/service_event_publisher.c:75 exposed the actual
+  publisher rejection. SystemDefaultsQoS uses KeepLast with the
+  RMW_QOS_POLICY_DEPTH_SYSTEM_DEFAULT sentinel. Resolve it to the
+  default profile depth for both reader and writer (6446689).
+  The diagnostic edit is absent from the candidate.
+
+### Reliability evidence
+
+The Lyrical build used Clang 21 Release, colcon sequential, up to three
+compiler jobs, 6 GiB containers without swap, and the matching extended
+3.0.0 driver EC5AE9753A89A370697274E. Sampled host MemAvailable stayed
+above 12 GiB. The final rcl, rclcpp and RMW library SHA-256 prefixes were
+c9b9fa5cb80d, 2608795385e5 and d43693968444. The benchmark and guest
+manifests rechecked successfully after the run.
+
+* Run the [contract and isolated guest checks](power/paths/qualification/README.md)
+  against the new install. All 44 contracts, nine loan stress modes,
+  owner and reader loss, missing mapping and three pressure rounds with
+  1,536 MiB reserved passed. No eight-hour soak was run.
+* Repeat the eight wait-set tests ten times per backend. All passed.
+  The single and multi-threaded executor checks passed 96 processes
+  and 1,920 live add/remove cycles including shutdown with callbacks.
+* The new node identity test passed five launches of the test case per
+  backend. The native bridge wrapper and complete source-copy checks
+  passed with 166, 144 and 147 successful lookups out of 300 on Agnocast,
+  Cyclone DDS and Zenoh respectively. Each remaining response reported
+  the expected absent type. Five Agnocast final releases retained the
+  original message address, blocked under the guard and released the
+  node on a different thread. Fifteen focused action construction,
+  teardown, lifecycle transition and introspection cases passed on Agnocast.
+* Each network RMW passed 617 selected tests across 48 executables.
+  The seven explicit skips per backend were four executor warmups,
+  legacy EventsExecutor entity destruction and two action feedback
+  optimizations requiring content filtering. No Fast DDS RMW run.
+  The [target list](client-cache/targets.txt) supplements the existing
+  [executor launcher](power/paths/qualification/run-executors).
+* GCC 15 Release with -g1 -fsanitize=thread -fno-omit-frame-pointer
+  on rcl, rclcpp and the original stress test passed on both networks
+  with TSAN_OPTIONS=halt_on_error=1:ignore_noninstrumented_modules=1.
+  The unrestricted runs reported accesses within uninstrumented
+  libddsc.so.11 and libzenohc.so. Their significance is unresolved.
+  A preliminary partial build also reported a response handoff across
+  uninstrumented C++ code. A writers-only scoped test passed even on
+  the unlocked control, so sanitizer silence alone is weak evidence.
+  Retry sanitizer startup only for an incompatible address layout
+  before the test starts. No host address-layout settings were changed.
+
+### Paired delivery check
+
+The [main comparison](client-cache/paired.csv) contains six counterbalanced
+rounds, 72 launches, 60 frames per launch on CPUs 4 and 5. Both arms used
+identical 512-pose source and Clang 21 Release flags. Rebuild against the
+corresponding pilot headers, use the matching client libraries and CIE,
+and check mapped libraries, payload, order and Agnocast pointer identity.
+The whole overlay changed between arms. Ratios below are median paired
+new/old ratios, with the first number for median delivery and the second
+for p95. Treat these as a regression screen on one laptop.
+
+| Backend | Executor | 5 ms | 35 ms |
+| --- | --- | --- | --- |
+| rmw_agnocast | CIE | 1.019 / 1.013 | 0.992 / 0.982 |
+| rmw_agnocast | EventsCBG | 1.001 / 0.987 | 0.957 / 0.980 |
+| Cyclone DDS | CIE | 1.009 / 1.017 | 0.960 / 0.961 |
+| Cyclone DDS | EventsCBG | 0.996 / 1.003 | 0.996 / 1.070 |
+| Zenoh | CIE | 0.990 / 1.001 | 1.017 / 1.008 |
+| Zenoh | EventsCBG | 0.988 / 1.003 | 1.000 / 1.000 |
+
+The [ten-pair Cyclone EventsCBG follow-up](client-cache/repeat.csv)
+gave 1.008 / 1.015 after 5 ms and 1.001 / 1.003 after 35 ms. Five of
+ten 35 ms tails were slower. The earlier increase did not reproduce.
+No consistent steady-state delivery regression was evident. This
+does not bound CPU cost under simultaneous graph churn. The queue
+wakes all waiters, and the registry adds a short global lookup.
+[Feedback for the proposal author](client-cache/UPSTREAM.md) is a draft.
