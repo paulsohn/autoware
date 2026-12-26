@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir unmodified
+python3 - <<'PY'
+from pathlib import Path
+s=Path("path-run/run").read_text().replace('path-reuse','transparent').replace('paths-','unmodified-')
+s=s.replace('base|native) lib=', 'base|native|fresh|client) lib=').replace('reuse) lib=', 'route|candidate) lib=')
+s=s.replace('  echo "$(date -Is) $round $arm"', '''  prefix=copy-probe/ws/install
+  case $arm in fresh|client|candidate) prefix=ownership-probe/ws/install;; esac
+  echo "$(date -Is) $round $arm"''')
+s=s.replace(' "$HOOK" "$prefix"/v3_payload/bin/*',' "$HOOK" "$prefix"/v3_payload/bin/* ownership-probe/ws/install/{autoware*msgs/lib/*.so,v3_payload/bin/*}').replace('"$prefix"/{agnocastlib,agnocast_transport,rcl,rclcpp,callback_isolated_executor}', '{ownership-probe,copy-probe}/ws/install/{agnocastlib,agnocast_transport,rcl,rclcpp,callback_isolated_executor}')
+s=s.replace('block 0 base reuse native','block 0 base route native fresh candidate client')
+s=s[:s.index('  block 1 ')]+'''  block 1 base fresh candidate route native client
+  block 2 client native route candidate fresh base;;
+'''+s[s.index(' *) exit 2;;'):]
+Path("unmodified/run").write_text(s)
+s=Path("path-run/measure.py").read_text().replace('arm == "native"', 'arm in ("native","client")')
+s=s[:s.index("for label in")]+'''run("path",512,50)
+run("path",512,10)
+'''
+Path("unmodified/measure.py").write_text(s)
+PY
+bash unmodified/run smoke |tee transparent/replay-smoke.log
+SMOKE=$(head -1 transparent/replay-smoke.log) bash unmodified/run measure |tee transparent/replay.log

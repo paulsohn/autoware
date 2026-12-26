@@ -1,0 +1,246 @@
+--- a/src/rmw_agnocast/src/endpoints.cpp
++++ b/src/rmw_agnocast/src/endpoints.cpp
+@@ -1,4 +1,5 @@
+ #include "endpoints.hpp"
++#include "shared_layout.hpp"
+
+ #include <agnocast/agnocast_ioctl.hpp>
+ #include <ament_index_cpp/get_package_prefix.hpp>
+@@ -524,6 +525,8 @@
+     }
+   }
+   fixed_loan = !library && typed_wire() && has_inline_storage(*members);
++  if (!fixed_loan && !library && typed_wire() && !internal)
++    layout = SharedLayout::make(*members);
+   handle = {id, this, topic.c_str(), options, !library && (typed_wire() || buffer_offset)};
+ }
+
+--- a/src/rmw_agnocast/src/endpoints.hpp
++++ b/src/rmw_agnocast/src/endpoints.hpp
+@@ -108,6 +108,7 @@
+ };
+
+ struct RetiredWriter;
++struct SharedLayout;
+
+ struct Writer : Endpoint
+ {
+@@ -128,6 +129,7 @@
+   std::mutex loan_mutex;
+   // Only fixed layouts can live in the pool while application code runs on arbitrary threads.
+   bool fixed_loan{};
++  std::shared_ptr<SharedLayout> layout;
+   std::map<void *, agnocast::ipc_shared_ptr<void>> borrowed;
+
+   // Bound speculative pool reservations across outstanding application loans.
+--- a/src/rmw_agnocast/src/publisher.cpp
++++ b/src/rmw_agnocast/src/publisher.cpp
+@@ -1,4 +1,5 @@
+ #include "message_codec.hpp"
++#include "shared_layout.hpp"
+
+ using namespace rmw_agnocast;
+ using namespace rmw_agnocast::endpoints;
+@@ -57,7 +58,7 @@
+ {
+   std::lock_guard lock(loan_mutex);
+   try {
+-    if (!fixed_loan) {
++    if (!fixed_loan && !layout) {
+       auto loan = std::make_unique<LocalPublisherLoan>(*members);
+       auto * ptr = loan->message.get();
+       if (buffer_offset) {
+@@ -71,6 +72,14 @@
+     }
+     auto loan = borrow();
+     void * ptr = loan.get();
++    if (layout && borrowed.empty()) {
++      try {
++        layout->prepare(ptr);
++      } catch (...) {
++        cancel(std::move(loan));
++        throw;
++      }
++    }
+     // End the transport's thread-local allocation scope before handing out the pointer.
+     agnocast::decrement_borrowed_publisher_num();
+     try {
+@@ -104,7 +113,7 @@
+ rmw_ret_t Writer::finish_application_loan(void * msg, bool publish)
+ {
+   std::unique_lock lock(loan_mutex);
+-  if (!fixed_loan) {
++  if (!fixed_loan && !layout) {
+     auto entry = local_loans.extract(msg);
+     if (!entry) return RMW_RET_INVALID_ARGUMENT;
+     lock.unlock();
+@@ -113,6 +122,25 @@
+   // Publishing transfers ownership even when admission fails.
+   auto loan = borrowed.extract(msg);
+   if (!loan) return RMW_RET_INVALID_ARGUMENT;
++  if (!publish && layout) layout->forget(msg);
++  if (publish && layout) {
++    bool direct = false;
++    try {
++      direct = layout->eligible(msg);
++    } catch (...) {
++      agnocast::increment_borrowed_publisher_num();
++      cancel(std::move(loan.mapped()));
++      RMW_SET_ERROR_MSG("layout inspection failed");
++      return RMW_RET_ERROR;
++    }
++    if (!direct) {
++      lock.unlock();
++      auto result = publish_message(*this, msg);
++      agnocast::increment_borrowed_publisher_num();
++      cancel(std::move(loan.mapped()));
++      return result;
++    }
++  }
+   // Both send and cancel close this scope on the completing thread.
+   agnocast::increment_borrowed_publisher_num();
+   try {
+--- /dev/null
++++ b/src/rmw_agnocast/src/shared_layout.hpp
+@@ -0,0 +1,141 @@
++#pragma once
++
++#include "endpoints.hpp"
++#include <agnocast/ipc_utils.hpp>
++#include <rosidl_typesupport_introspection_cpp/field_types.hpp>
++#include <algorithm>
++
++namespace rmw_agnocast::endpoints
++{
++// Restricted to generated C++ fields whose live storage can be inspected.
++// An empty sequence might own a private reserve. Never infer its capacity.
++struct SharedLayout
++{
++  using Field = rosidl_typesupport_introspection_cpp::MessageMember;
++  struct Check {
++    const Field * field;
++    std::vector<Check> children;
++  };
++  std::vector<Check> checks;
++  void * primed{};
++  const void * address{};
++  size_t requested{};
++
++  void forget(const void * msg)
++  {
++    if (primed == msg) primed = nullptr;
++  }
++  const Field * sequence{};
++  size_t stride{}, last{};
++
++  static bool build(const MessageMembers & m, std::vector<Check> & out, int depth)
++  {
++    using namespace rosidl_typesupport_introspection_cpp;
++    if (depth > 16) return false;
++    for (size_t i = 0; i < m.member_count_; ++i) {
++      const auto & f = m.members_[i];
++      if (f.is_rosidl_buffer_ || f.type_id_ == ROS_TYPE_WSTRING) return false;
++      const bool dynamic = f.is_array_ && (!f.array_size_ || f.is_upper_bound_);
++      Check check{&f, {}};
++      if (f.type_id_ == ROS_TYPE_MESSAGE) {
++        if (!build(*static_cast<const MessageMembers *>(f.members_->data),
++                   check.children, depth + 1)) return false;
++      }
++      if (!dynamic && check.children.empty() && f.type_id_ != ROS_TYPE_STRING) continue;
++      if (f.is_array_ && (!f.size_function || !f.get_const_function ||
++                          f.type_id_ == ROS_TYPE_BOOLEAN)) return false;
++      out.push_back(std::move(check));
++    }
++    return true;
++  }
++
++  static std::shared_ptr<SharedLayout> make(const MessageMembers & m)
++  {
++    using namespace rosidl_typesupport_introspection_cpp;
++    auto plan = std::make_shared<SharedLayout>();
++    if (!build(m, plan->checks, 0) || plan->checks.empty()) return {};
++    // Only one top-level unbounded vector of flat generated messages.
++    // Resize back to zero so application-visible defaults remain intact.
++    for (auto & check : plan->checks) {
++      const auto & f = *check.field;
++      if (!f.is_array_) continue;
++      if (plan->sequence || f.type_id_ != ROS_TYPE_MESSAGE || !check.children.empty() ||
++          f.array_size_ || !f.resize_function) return {};
++      plan->sequence = &f;
++      plan->stride = static_cast<const MessageMembers *>(f.members_->data)->size_of_;
++    }
++    if (!plan->sequence || !plan->stride) return {};
++    return plan;
++  }
++
++  void prepare(void * msg)
++  {
++    if (!sequence || !last) return;
++    auto * v = static_cast<char *>(msg) + sequence->offset_;
++    if (sequence->size_function(v) != 0) return;
++    try {
++      sequence->resize_function(v, last);
++      const auto * first = sequence->get_const_function(v, 0);
++      sequence->resize_function(v, 0);
++      primed = msg;
++      requested = last;
++      address = first;
++    } catch (const std::bad_alloc &) {
++      last = 0;
++      sequence->resize_function(v, 0);
++    }
++  }
++
++  struct Span {
++    uintptr_t lo = UINTPTR_MAX;
++    uintptr_t hi = 0;
++    bool add(const void * p, size_t bytes)
++    {
++      const auto start = reinterpret_cast<uintptr_t>(p);
++      if (!p || !bytes || bytes > UINTPTR_MAX - start) return false;
++      lo = std::min(lo, start);
++      hi = std::max(hi, start + bytes);
++      return true;
++    }
++    bool visit(const std::vector<Check> & checks, const void * obj)
++    {
++      using namespace rosidl_typesupport_introspection_cpp;
++      for (const auto & check : checks) {
++        const auto & f = *check.field;
++        const void * field = static_cast<const char *>(obj) + f.offset_;
++        const size_t n = f.is_array_ ? f.size_function(field) : 1;
++        if (!n) return false;
++        // The publisher still owns a valid generated C++ object. Live
++        // elements of standard non-bool vectors are contiguous.
++        if (f.is_array_ && (!add(f.get_const_function(field, 0), 1) ||
++                            !add(f.get_const_function(field, n - 1), 1))) return false;
++        if (check.children.empty() && f.type_id_ != ROS_TYPE_STRING) continue;
++        for (size_t j = 0; j < n; ++j) {
++          auto * data = f.is_array_ ? f.get_const_function(field, j) : field;
++          if (f.type_id_ == ROS_TYPE_STRING) {
++            const auto & s = *static_cast<const std::string *>(data);
++            if (!add(s.data(), s.capacity() + 1)) return false;
++          } else if (!visit(check.children, data)) return false;
++        }
++      }
++      return true;
++    }
++  };
++
++  bool eligible(const void * msg)
++  {
++    if (sequence) {
++      auto n = sequence->size_function(static_cast<const char *>(msg) + sequence->offset_);
++      last = n <= 8 * 1024 * 1024 / stride ? n : 0;
++      if (msg != primed) return false;
++      forget(msg);
++      if (n < (requested + 1) / 2 || n > requested) return false;
++      const void * v = static_cast<const char *>(msg) + sequence->offset_;
++      if (sequence->get_const_function(v, 0) != address) return false;
++    }
++    Span s;
++    return s.visit(checks, msg) && s.hi > s.lo &&
++      agnocast::is_in_local_mempool(reinterpret_cast<const void *>(s.lo), s.hi - s.lo);
++  }
++};
++}  // namespace rmw_agnocast::endpoints

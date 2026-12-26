@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+cd "$q/../../../build"
+mkdir transparent
+cd transparent
+cp ../trial/{build,compile,env} .
+cp -a --reflink=auto ../verified/ws .
+patch -d ws -p1 < "$q/loans.patch"
+bash build >compile.log 2>&1
+source ./env
+"$q/../vm" contracts rmw >contracts.log 2>&1

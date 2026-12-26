@@ -842,3 +842,61 @@ Do not change default publisher loans. The test bypass requires
 application cooperation and cannot verify arbitrary allocator ownership.
 Performance of a full planning graph and transparent zero-copy support
 for general dynamic ROS messages remain open.
+
+## 2026-12-26 — Transparent dynamic loan experiments
+
+Start at e6a649f and follow the [isolated procedure](transparent/README.md).
+The driver stayed at EC5AE9753A89A370697274E. Neither prototype requires
+an application API change, ROS client patch, custom message plugin or
+new preload library. The general trial modifies the transport's hook
+counter lookup as well as the RMW. The 43 guest contracts passed.
+
+[Ownership checks](transparent/identity.csv), ownership-smoke-20261226-092210.
+Route preserved all recorded addresses on 84 ordinary frames across
+seven cases. Two outstanding loans, exception unwind, cancellation on
+another thread and return after origin exit passed. A private vector,
+one private string, a private empty reserve, a worker-thread fill and
+a cleared sequence all took the copy path. Finishing an already filled
+loan on another thread preserved the storage. An unrelated 32 KiB
+allocation while loans were open also went into the shared pool.
+This is a blocker for default routing. The counter fixes lifetime
+across threads but cannot infer which allocation belongs to the loan.
+
+[Timings](transparent/results.csv), ownership-measure-20261226-092230.
+Four balanced rounds, 112 launches, 6,720 verified frames. Minimum
+sampled available memory was 15.03 GiB. All 1,680 normal route frames
+shared the recorded array. Reserve shared 472/480 Trajectory arrays
+after one warmup per launch. Other dynamic cases kept staging in reserve
+mode. Median paired delivery ratios for route relative to base follow.
+
+| Message | Hz | Delivery median/p95 | Total median/p95 |
+|---|---:|---|---|
+| Path 512 long | 10 | 0.899/0.873 | 0.927/0.909 |
+| Path 512 long | 50 | 0.944/0.967 | 0.956/0.978 |
+| PathWithLaneId 512 | 50 | 0.442/0.779 | 0.526/0.829 |
+| Trajectory 512 | 50 | 1.098/1.001 | 1.107/1.019 |
+
+At 512 points, reserve/base Trajectory delivery was 0.944/0.926 and
+total 0.971/0.943. Treat these as exploratory. Native delivery varied
+considerably even without any middleware change. In the [replay](transparent/replay.csv)
+with 24 launches, original native 50 Hz Path launch medians were 88.2
+and 43.4 µs. The original ROS application transferred the same array
+on 240/240 routed frames and 0/240 control frames. The publish interval
+fell from 22.9–23.6 to 13.4–14.1 µs across those launches. End-to-end
+delivery went in both directions. No general latency or parity claim.
+
+[Variable-size replay](transparent/variation.csv) found reserve kept
+capacity 4,096 after shrinking to one point, then one on the next
+frame. A second simultaneous loan skipped speculation. Filling a
+primed array on a different thread worked because it had enough
+capacity. The ordinary route fell back on the same worker-thread fill.
+
+The [separate flat-sequence patch](transparent/flat.patch) changes
+only rmw_agnocast. The transport binary compared byte-for-byte equal
+to verified and all 43 contracts passed. The [same replay](transparent/flat.csv)
+now copied the first one-point sample into capacity one, then shared
+the next one. The cap comparison uses the requested size because
+generic introspection lacks a capacity accessor. This follow-up
+has no independent timed measurements. Keep it for further work.
+Do not enable ambient routing or claim transparent zero-copy for
+all dynamic ROS messages.

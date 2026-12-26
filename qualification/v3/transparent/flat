@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Restrict the prototype to bounded speculative reservation. Use the original transport.
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+cd "$q/../../../build"
+mkdir flat-loan flat-run
+cd flat-loan
+cp ../trial/{env,compile,build} .
+cp -a --reflink=auto ../verified/ws .
+patch -s -p1 -d ws <"$q/flat.patch"
+bash build >compile.log 2>&1
+cmp ws/install/agnocast_transport/lib/libagnocast.so ../verified/ws/install/agnocast_transport/lib/libagnocast.so
+source ./env
+"$q/../vm" contracts rmw >contracts.log 2>&1
+cd ..
+sed -e 's/transparent/flat-loan/g' -e 's/variation-/flat-/' -e 's/block 0 base route reserve/block 0 base reserve/' vary-run/run >flat-run/run
+sed -e 's/(1,3,4,5,9,11)/(1,3,5,9,11)/' -e '/assert src\[3\]==dst\[3\]/a\                    if i==4: assert dst[4]==1' vary-run/measure.py >flat-run/measure.py
+bash flat-run/run smoke|tee flat-loan/smoke.log
