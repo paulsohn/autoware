@@ -1,0 +1,27 @@
+--- a/rmw_agnocast/src/wait.cpp
++++ b/rmw_agnocast/src/wait.cpp
+@@ -74,4 +74,8 @@
+   std::condition_variable changed;
+   WaitRegistry::WaitSignal signal;
++  // Keep empty buffers between waits. Swap them under the context
++  // lock so each caller owns its scratch space while polling.
++  std::vector<pollfd> descriptor_cache;
++  std::vector<std::pair<size_t, void *>> route_cache;
+   int worker_fd = -1;
+   ~LocalWaitSet()
+@@ -113,4 +117,6 @@
+   try {
+     auto & local = *static_cast<LocalWaitSet *>(set);
++    descriptors.swap(local.descriptor_cache);
++    starts.swap(local.route_cache);
+     bool competing = false;
+     if (subs) {
+@@ -225,4 +231,8 @@
+         changed.wait(lock, active);
+     }
++    descriptors.clear();
++    starts.clear();
++    descriptors.swap(local.descriptor_cache);
++    starts.swap(local.route_cache);
+   } catch (const std::bad_alloc &) {
+     RMW_SET_ERROR_MSG("native wait allocation failed");

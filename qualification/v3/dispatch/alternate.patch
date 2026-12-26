@@ -1,0 +1,51 @@
+--- a/rclcpp/src/rclcpp/executor.cpp
++++ b/rclcpp/src/rclcpp/executor.cpp
+@@ -72,4 +72,12 @@
+   }
+ } probe;
++
++// Diagnostic only. One subscription, one executing thread, exactly one
++// successful take per callback. Balance both factors within each block.
++unsigned treatment(unsigned frame)
++{
++  static constexpr unsigned order[] = {0, 1, 3, 2, 2, 3, 1, 0};
++  return order[frame % 8];
++}
+ }  // namespace
+
+@@ -599,4 +607,5 @@
+   if (probe.count < 64)
+     probe.rows[probe.count++] = {wait_complete, search_begin, trace_now()};
++  const auto name = (treatment(probe.count - 1) & 2) ? nullptr : subscription->get_topic_name();
+   using rclcpp::dynamic_typesupport::DynamicMessage;
+
+@@ -613,5 +622,5 @@
+           take_and_do_error_handling(
+             "taking a loaned message from topic",
+-            [&]() {return subscription->get_topic_name();},
++            [&]() {return name ? name : subscription->get_topic_name();},
+             [&]()
+             {
+@@ -648,5 +657,5 @@
+           take_and_do_error_handling(
+             "taking a message from topic",
+-            [&]() {return subscription->get_topic_name();},
++            [&]() {return name ? name : subscription->get_topic_name();},
+             [&]() {return subscription->take_type_erased(message.get(), message_info);},
+             [&]() {subscription->handle_message(message, message_info);});
+@@ -670,5 +679,5 @@
+         take_and_do_error_handling(
+           "taking a serialized message from topic",
+-          [&]() {return subscription->get_topic_name();},
++          [&]() {return name ? name : subscription->get_topic_name();},
+           [&]() {return subscription->take_serialized(*serialized_msg.get(), message_info);},
+           [&]()
+@@ -822,6 +831,6 @@
+       // rcl_wait clears every inactive guard. Avoid locking the notify
+       // waitable when no guard could have interrupted this wait.
+-      bool triggered = false;
+-      for (size_t i = 0; i < rcl_wait_set.size_of_guard_conditions; ++i) {
++      bool triggered = !(treatment(probe.count) & 1);
++      for (size_t i = 0; !triggered && i < rcl_wait_set.size_of_guard_conditions; ++i) {
+         if (rcl_wait_set.guard_conditions[i]) {
+           triggered = true;

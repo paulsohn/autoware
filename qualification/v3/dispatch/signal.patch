@@ -1,0 +1,105 @@
+--- a/rmw_agnocast/src/wait.cpp
++++ b/rmw_agnocast/src/wait.cpp
+@@ -3,4 +3,5 @@
+
+ #include <chrono>
++#include <cstdio>
+ #include <new>
+ #include <optional>
+@@ -70,8 +71,37 @@
+ };
+
++// Fixture only. One subscription with one waiting executor thread.
++// Record the last poll preceding each successful subscription wait.
++long stamp()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++struct Probe
++{
++  struct Row { int mode; bool signal; long polled; };
++  Row rows[64]{};
++  unsigned count{};
++  ~Probe()
++  {
++    if (!count) return;
++    auto f = std::fopen("poll.trace", "w");
++    if (!f) return;
++    for (unsigned i = 0; i < count; ++i) {
++      auto & row = rows[i];
++      std::fprintf(f, "%d %d %ld\n", row.mode, row.signal, row.polled);
++    }
++    std::fclose(f);
++  }
++} probe;
++
+ struct LocalWaitSet : rmw_wait_set_t
+ {
+   std::condition_variable changed;
+   WaitRegistry::WaitSignal signal;
++  // Keep empty buffers between waits. Swap them under the context
++  // lock so each caller owns its scratch space while polling.
++  std::vector<pollfd> descriptor_cache;
++  std::vector<std::pair<size_t, void *>> route_cache;
+   int worker_fd = -1;
+   ~LocalWaitSet()
+@@ -109,8 +139,17 @@
+   auto active = [&] { return inputs.ready_now(); };
+   bool awake = true;
++  constexpr int order[] = {0, 1, 3, 2, 2, 3, 1, 0};
++  const bool measured = subs && subs->subscriber_count == 1 && subs->subscribers[0];
++  const int mode = measured ? order[probe.count % 8] : 0;
++  bool signal_only = false;
++  long polled = 0;
+   std::vector<pollfd> descriptors;
+   std::vector<std::pair<size_t, void *>> starts;
+   try {
+     auto & local = *static_cast<LocalWaitSet *>(set);
++    if (mode & 2) {
++      descriptors.swap(local.descriptor_cache);
++      starts.swap(local.route_cache);
++    }
+     bool competing = false;
+     if (subs) {
+@@ -184,4 +223,8 @@
+           descriptors.data(), descriptors.size(), timeout || already_ready ? &ts : nullptr,
+           nullptr);
++        if (n > 0) {
++          polled = stamp();
++          signal_only = competing && n == 1 && (descriptors.back().revents & POLLIN);
++        }
+         if (n < 0 && errno != EINTR) {
+           RMW_SET_ERROR_MSG("native ppoll failed");
+@@ -195,4 +238,13 @@
+             }
+           if (descriptors.back().revents & POLLIN) {
++            // If only the eventfd fired, there is no readable route
++            // to acquire. A successful wait can leave this token for
++            // the next blocking registration to clear before polling.
++            if (signal_only && (mode & 1)) {
++              lock.lock();
++              awake = active();
++              if (awake) break;
++              lock.unlock();
++            }
+             eventfd_t count;
+             while (eventfd_read(fd, &count) < 0 && errno == EINTR) {
+@@ -225,4 +277,10 @@
+         changed.wait(lock, active);
+     }
++    descriptors.clear();
++    starts.clear();
++    if (mode & 2) {
++      descriptors.swap(local.descriptor_cache);
++      starts.swap(local.route_cache);
++    }
+   } catch (const std::bad_alloc &) {
+     RMW_SET_ERROR_MSG("native wait allocation failed");
+@@ -233,4 +291,6 @@
+   }
+   inputs.filter();
++  if (measured && awake && subs->subscribers[0] && probe.count < 64)
++    probe.rows[probe.count++] = {mode, signal_only, polled};
+   return awake ? RMW_RET_OK : RMW_RET_TIMEOUT;
+ }

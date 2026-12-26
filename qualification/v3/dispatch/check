@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Uninstrumented qualification. Test each candidate alone, in a fresh guest.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+for arm in "$@";do
+  (
+    cd "dispatch-$arm"
+    source ./env
+    cmp ../integrated/ws/install/rcl/lib/librcl.so ws/install/rcl/lib/librcl.so
+    case $arm in
+      verify) cmp ../integrated/ws/install/rmw_agnocast/lib/librmw_agnocast.so ws/install/rmw_agnocast/lib/librmw_agnocast.so;;
+      wake|reuse) cmp ../integrated/ws/install/rclcpp/lib/librclcpp.so ws/install/rclcpp/lib/librclcpp.so;;
+      *) exit 2;;
+    esac
+    echo "$(date -Is) $arm"
+    "$here/../vm" contracts rmw >contracts.log 2>&1
+    grep -E 'Passed .*required contracts|VM_PASS' contracts/console
+  )
+done

@@ -1,0 +1,162 @@
+--- a/rcl/src/rcl/wait.c
++++ b/rcl/src/rcl/wait.c
+@@ -12,4 +12,15 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
++
++#include <stdio.h>
++// One measured subscription per process. EventsCBG does not call rcl_wait.
++#include <time.h>
++static long stamp_ns(void)
++{
++  struct timespec ts;
++  timespec_get(&ts, TIME_UTC);
++  return ts.tv_sec * 1000000000L + ts.tv_nsec;
++}
++__attribute__((visibility("hidden"))) _Thread_local long probe_return, probe_filtered;
+
+ #ifdef __cplusplus
+@@ -707,4 +718,5 @@
+     wait_set->impl->rmw_wait_set,
+     timeout_argument);
++  probe_return = stamp_ns();
+
+   // Items that are not ready will have been set to NULL by rmw_wait.
+@@ -775,4 +787,5 @@
+   }
+
++  probe_filtered = stamp_ns();
+   if (RMW_RET_TIMEOUT == ret && !any_timer_is_ready) {
+     return RCL_RET_TIMEOUT;
+--- a/rcl/src/rcl/subscription.c
++++ b/rcl/src/rcl/subscription.c
+@@ -12,4 +12,39 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
++
++#include <stdio.h>
++// One measured subscription per process. EventsCBG does not call rcl_wait.
++#include <time.h>
++static long stamp_ns(void)
++{
++  struct timespec ts;
++  timespec_get(&ts, TIME_UTC);
++  return ts.tv_sec * 1000000000L + ts.tv_nsec;
++}
++extern __attribute__((visibility("hidden"))) _Thread_local long probe_return, probe_filtered;
++static long timeline[64][5];
++static unsigned count;
++static void record_take(long entered, long take, long done)
++{
++  if (count < 64) {
++    long * row = timeline[count++];
++    row[0] = probe_return;
++    row[1] = probe_filtered;
++    row[2] = entered;
++    row[3] = take;
++    row[4] = done;
++  }
++}
++__attribute__((destructor)) static void write_trace(void)
++{
++  if (!count) return;
++  FILE * f = fopen("take.trace", "w");
++  if (!f) return;
++  for (unsigned i = 0; i < count; ++i) {
++    long * r = timeline[i];
++    fprintf(f, "%ld %ld %ld %ld %ld\n", r[0], r[1], r[2], r[3], r[4]);
++  }
++  fclose(f);
++}
+
+ #ifdef __cplusplus
+@@ -585,4 +620,5 @@
+ )
+ {
++  long entered = stamp_ns();
+   RCUTILS_LOG_DEBUG_NAMED(ROS_PACKAGE_NAME, "Subscription taking message");
+   if (!rcl_subscription_is_valid(subscription)) {
+@@ -597,6 +633,8 @@
+   // Call rmw_take_with_info.
+   bool taken = false;
++  long take = stamp_ns();
+   rmw_ret_t ret = rmw_take_with_info(
+     subscription->impl->rmw_handle, ros_message, &taken, message_info_local, allocation);
++  if (ret == RMW_RET_OK && taken) record_take(entered, take, stamp_ns());
+   if (ret != RMW_RET_OK) {
+     RCL_SET_ERROR_MSG(rmw_get_error_string().str);
+@@ -731,4 +769,5 @@
+   rmw_subscription_allocation_t * allocation)
+ {
++  long entered = stamp_ns();
+   RCUTILS_LOG_DEBUG_NAMED(ROS_PACKAGE_NAME, "Subscription taking loaned message");
+   if (!rcl_subscription_is_valid(subscription)) {
+@@ -746,6 +785,8 @@
+   // Call rmw_take_with_info.
+   bool taken = false;
++  long take = stamp_ns();
+   rmw_ret_t ret = rmw_take_loaned_message_with_info(
+     subscription->impl->rmw_handle, loaned_message, &taken, message_info_local, allocation);
++  if (ret == RMW_RET_OK && taken) record_take(entered, take, stamp_ns());
+   if (ret != RMW_RET_OK) {
+     RCL_SET_ERROR_MSG(rmw_get_error_string().str);
+--- a/rclcpp/src/rclcpp/executor.cpp
++++ b/rclcpp/src/rclcpp/executor.cpp
+@@ -16,4 +16,5 @@
+ #include <cassert>
+ #include <chrono>
++#include <cstdio>
+ #include <iterator>
+ #include <memory>
+@@ -45,4 +46,31 @@
+
+ using rclcpp::Executor;
++
++namespace
++{
++long trace_now()
++{
++  using namespace std::chrono;
++  return duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
++}
++thread_local long wait_complete, search_begin;
++struct DispatchProbe
++{
++  struct Row { long waited, search, execute; };
++  Row rows[64]{};
++  unsigned count{};
++  ~DispatchProbe()
++  {
++    if (!count) return;
++    auto f = std::fopen("execute.trace", "w");
++    if (!f) return;
++    for (unsigned i = 0; i < count; ++i) {
++      auto & r = rows[i];
++      std::fprintf(f, "%ld %ld %ld\n", r.waited, r.search, r.execute);
++    }
++    std::fclose(f);
++  }
++} probe;
++}  // namespace
+
+ // The virtual loaned handler accepts a raw pointer. Carry its owner through
+@@ -569,4 +597,6 @@
+ Executor::execute_subscription(const rclcpp::SubscriptionBase::SharedPtr & subscription)
+ {
++  if (probe.count < 64)
++    probe.rows[probe.count++] = {wait_complete, search_begin, trace_now()};
+   using rclcpp::dynamic_typesupport::DynamicMessage;
+
+@@ -781,4 +811,5 @@
+
+   this->wait_result_.emplace(wait_set_.wait(timeout));
++  wait_complete = trace_now();
+
+   if (!this->wait_result_ || this->wait_result_->kind() == WaitResultKind::Empty) {
+@@ -799,5 +830,6 @@
+ Executor::get_next_ready_executable(AnyExecutable & any_executable)
+ {
++  search_begin = trace_now();
+   TRACETOOLS_TRACEPOINT(rclcpp_executor_get_next_ready);
+
+   bool valid_executable = false;

@@ -1,0 +1,89 @@
+--- a/rclcpp/src/rclcpp/executor.cpp
++++ b/rclcpp/src/rclcpp/executor.cpp
+@@ -529,10 +529,10 @@
+ }
+
+-template<typename Taker, typename Handler>
++template<typename Name, typename Taker, typename Handler>
+ static
+ void
+ take_and_do_error_handling(
+   const char * action_description,
+-  const char * topic_or_service_name,
++  Name topic_or_service_name,
+   Taker take_action,
+   Handler handle_action)
+@@ -546,5 +546,5 @@
+       "executor %s '%s' unexpectedly failed: %s",
+       action_description,
+-      topic_or_service_name,
++      topic_or_service_name(),
+       rcl_error.what());
+   }
+@@ -562,5 +562,5 @@
+       "executor %s '%s' failed to take anything",
+       action_description,
+-      topic_or_service_name);
++      topic_or_service_name());
+   }
+ }
+@@ -583,5 +583,5 @@
+           take_and_do_error_handling(
+             "taking a loaned message from topic",
+-            subscription->get_topic_name(),
++            [&]() {return subscription->get_topic_name();},
+             [&]()
+             {
+@@ -618,5 +618,5 @@
+           take_and_do_error_handling(
+             "taking a message from topic",
+-            subscription->get_topic_name(),
++            [&]() {return subscription->get_topic_name();},
+             [&]() {return subscription->take_type_erased(message.get(), message_info);},
+             [&]() {subscription->handle_message(message, message_info);});
+@@ -640,5 +640,5 @@
+         take_and_do_error_handling(
+           "taking a serialized message from topic",
+-          subscription->get_topic_name(),
++          [&]() {return subscription->get_topic_name();},
+           [&]() {return subscription->take_serialized(*serialized_msg.get(), message_info);},
+           [&]()
+@@ -679,5 +679,5 @@
+   take_and_do_error_handling(
+     "taking a service server request from service",
+-    service->get_service_name(),
++    [&]() {return service->get_service_name();},
+     [&]() {return service->take_type_erased_request(request.get(), *request_header);},
+     [&]() {service->handle_request(request_header, request);});
+@@ -691,5 +691,5 @@
+   take_and_do_error_handling(
+     "taking a service client response from service",
+-    client->get_service_name(),
++    [&]() {return client->get_service_name();},
+     [&]() {return client->take_type_erased_response(response.get(), *request_header);},
+     [&]() {client->handle_response(request_header, response);});
+@@ -789,5 +789,14 @@
+     if (this->wait_result_->kind() == WaitResultKind::Ready && current_notify_waitable_) {
+       auto & rcl_wait_set = this->wait_result_->get_wait_set().get_rcl_wait_set();
+-      if (current_notify_waitable_->is_ready(rcl_wait_set)) {
++      // rcl_wait clears every inactive guard. Avoid locking the notify
++      // waitable when no guard could have interrupted this wait.
++      bool triggered = false;
++      for (size_t i = 0; i < rcl_wait_set.size_of_guard_conditions; ++i) {
++        if (rcl_wait_set.guard_conditions[i]) {
++          triggered = true;
++          break;
++        }
++      }
++      if (triggered && current_notify_waitable_->is_ready(rcl_wait_set)) {
+         current_notify_waitable_->execute(current_notify_waitable_->take_data());
+       }
+@@ -851,6 +860,6 @@
+           continue;
+         }
+-        any_executable.subscription = subscription;
+-        any_executable.callback_group = callback_group;
++        any_executable.subscription = std::move(subscription);
++        any_executable.callback_group = std::move(callback_group);
+         valid_executable = true;
+         break;

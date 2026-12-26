@@ -1183,3 +1183,154 @@ against both ROS executors. Preserve callback group selection, guard and
 shutdown handling and retained loan ownership. Keep the publisher layout
 walk as a separate target. Neither removing shared ownership nor forcing
 a single polling mode is supported by these results.
+
+## 2026-12-26 — CIE and EventsCBGExecutor dispatch
+
+Starting from `66573bd`, the [dispatch procedure](dispatch/README.md)
+compares a receiver-only rclcpp candidate over routed Agnocast, Cyclone
+DDS and Zenoh. All use the same ROS application at 50 Hz. The second
+executor is one-worker EventsCBGExecutor. Standalone CIE uses a wait
+set. EventsCBGExecutor goes straight from its scheduler to subscription
+execution. Never credit an event-executor gain to a wait-set change.
+
+### Does the ROS improvement transfer?
+
+The ROS candidate avoids locking the executor notify waitable if rcl
+cleared every guard, defers diagnostic name lookup, and moves two shared
+references during subscription selection. There are no API changes.
+rcl only supplied timestamps. Its readiness filtering took 0.58–0.76 µs
+in the baseline medians. Keep its validation, timers and error handling.
+
+[Separate binaries and alternating controls](dispatch/results.csv).
+For each middleware, take the median of 12 paired differences across two
+messages and six rounds. Positive savings in the table mean reduced time
+in µs. The columns use different comparisons and must not be added.
+
+| Middleware | CIE wait to take, combined patch | Guard check alone | CIE wait to take, guard only | Name lookup, CIE / EventsCBG |
+| --- | ---: | ---: | ---: | ---: |
+| rmw_agnocast | 1.23 | 0.73 | 0.41 | 0.07 / 0.05 |
+| Cyclone DDS | 1.96 | 0.75 | 0.21 | 0.22 / 0.15 |
+| Zenoh | 2.49 | 0.68 | 0.35 | 0.19 / 0.19 |
+
+The combined patch reduced the CIE wait-to-take median in 31/36 pairs.
+The stronger control switches the guard and name changes independently
+within one process. The guard interval improved in 36/36 launch medians
+and the wider wait-to-take interval in 32/36. Selection often took
+slightly longer afterward. The name column measures the interval from
+subscription execution to entry into rcl. It excludes service and client
+performance. Pointer moves were common to the alternating arms.
+
+Host variation can easily overwhelm this saving. For example, the first
+Cyclone IMU pair went from 203 to 94 µs in delivery, and its guard interval
+changed by only 1.26 µs. The combined patch improved CIE delivery medians
+in 22/36 pairs. There is no dependable end-to-end speedup or reason to
+change the recommended executor on this basis. Keep the guard change as
+a small general candidate. Assess larger sets of guards, active guard
+traffic and general ROS executor tests before proposing it upstream.
+
+### Can the worker handoff improve?
+
+Both RMW experiments preserve independent acquisition. They change only
+the receiver's wait.cpp. The ordinary CIE results use adjacent launches.
+Numbers are paired changes in µs. Negative means faster.
+
+| Change | Message | Admission to wait return | Delivery | Lower delivery median |
+| --- | --- | ---: | ---: | ---: |
+| Defer token read | IMU | −6.65 | −21.80 | 5/6 |
+| Defer token read | Path | +1.91 | +20.33 | 2/6 |
+| Cache polling vectors | IMU | +11.19 | +4.55 | 3/6 |
+| Cache polling vectors | Path | +0.45 | +24.28 | 2/6 |
+
+Polling buffer reuse had a median delivery change of +11.66 µs across the
+12 CIE pairs. The event control, which never ran the modified wait path,
+shifted by +11.52 µs. These observations cannot attribute the shift to
+the code. Caching also holds the largest vector capacities until wait-set
+destruction.
+
+[Two](dispatch/signal.csv) [runs](dispatch/signal-repeat.csv) held the
+binary fixed and alternated both wake changes independently. The last
+poll showed only the notification descriptor in 370/576 and 418/576
+frames. This classification does not identify the writer. Other outcomes
+can include time spent receiving from a route. Keep them separate.
+
+For each control, match medians within a launch holding the other bit
+fixed, requiring at least two observations per cell. The following
+numbers are medians of paired changes for those notification-only
+returns in µs. Counts show improvements among the 21 eligible pairs in
+each pass. Two pairs can share the same launch.
+
+| Deferring the read | First | Repeat |
+| --- | ---: | ---: |
+| Last poll to wait return | −4.10 (21) | −4.05 (21) |
+| Admission to wait return | −4.20 (20) | −4.34 (20) |
+| Admission to callback | −4.32 (17) | −3.61 (19) |
+| Publish to callback | −2.24 (11) | −2.82 (11) |
+
+This isolates a real saving on a particular return path. It does not
+establish a 4 µs delivery improvement. The optimization moves work off
+the callback path by letting the next blocking registration clear the
+token, a step it already performs. It also avoids scanning inactive
+routes. The contrast cannot separate these two effects. If readiness
+is stale, the original read, acquisition and recheck still run. Before
+adoption exercise competing readers with stale wakes, guard and timeout
+races, bursts, and repeated changes of the wait set. Retain this as the
+leading RMW candidate. Reusing the vectors saved only 0.78 and 0.75 µs
+after a lone notification and has a memory cost. Set it aside.
+
+### Without internal timing probes
+
+[Uninstrumented delivery](dispatch/clean.csv) compares the integrated
+receiver to the ROS changes, plus deferred read on Agnocast. The sender
+stays fixed. Each entry is the median of 12 paired delivery changes
+across IMU and Path in µs. Counts show how many pairs improved.
+
+| Stack | CIE median | CIE p95 | EventsCBG median | EventsCBG p95 |
+| --- | ---: | ---: | ---: | ---: |
+| rmw_agnocast | +8.72 (5) | −0.40 (6) | −2.97 (6) | +14.07 (4) |
+| Cyclone DDS | −5.48 (8) | −3.81 (8) | +3.55 (6) | +5.70 (5) |
+| Zenoh | −4.19 (7) | +2.45 (5) | −7.26 (7) | −7.47 (6) |
+
+The first Agnocast CIE Path result deserves particular attention. Its
+median increased by 19.86 µs, close to the traced deferred-read result.
+Between source timestamp and queue admission the paired median increased
+by 8.28 µs. Admission to callback increased by 3.63 µs. Baseline delivery
+medians ranged from 60.6 to 158.0 µs. These intervals need separate
+comparisons because a slow admission can change who wakes and when.
+
+The [Agnocast repeat](dispatch/confirm.csv) used the same binary hashes
+and a fresh smoke check. The runner gained a selector to skip the other
+two stacks. On CIE the Path delivery median increased again (+11.63 µs,
+only 2/6 pairs faster in each pass). The source-to-admission interval
+increased by 10.71 µs. Admission to callback changed by −0.27 µs.
+Delivery p95 changed by −5.43 µs. IMU delivery improved on both passes
+(−4.21 and −28.93 µs). The aggregate CIE median therefore reversed sign.
+EventsCBGExecutor p95 rose again (+19.27 µs across IMU and Path).
+This executor bypasses the changed wait logic.
+
+Do not adopt the combination. The per-wake saving is reproducible, but
+the repeated Path slowdown begins before the deferred read can run on
+that sample. Scheduling, previous-cycle work and which receiver wins
+remain possible explanations. Compare a no-change pair and deferred read
+alone on Path with balanced placement, recording the winning thread and
+its CPU. Check the event executor independently with the ROS patch alone.
+
+### Validation scope
+
+Release builds used sequential colcon and Clang 21 at `-O3`. Each
+uninstrumented variant separately passed 43/43 required contracts in a
+fresh guest (129 checks). This covered the combined ROS changes, deferred
+read alone and vector reuse alone. No public headers changed. Comparing
+`nm -D --defined-only` names for strong text and data symbols (T, D, B)
+against the integrated libraries showed no differences.
+
+All 528 timed launches delivered 31,680 ordered messages including warmup,
+with payload and retention checks. Only complete campaigns count. An
+earlier incomplete reuse campaign was discarded after a report script
+named signal.py shadowed Python's signal module. The rerun used
+report_signal.py and a fresh smoke check. The host used the extended 3.0.0
+driver `EC5AE9753A89A370697274E` and the stock hook. Available memory
+remained above 15 GiB in the five-second samples, with swap disabled.
+
+These are single-subscription experiments. They do not qualify a loaded
+Autoware graph, replace upstream executor tests or demonstrate native
+parity. The patches remain in qualification only.

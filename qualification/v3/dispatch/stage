@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+if [[ $# == 0 ]]; then set -- timing ros alternate wake reuse verify signal; fi
+for arm in "$@"; do
+  (
+    mkdir "dispatch-$arm"
+    cd "dispatch-$arm"
+    base=integrated
+    packages=src/rmw_agnocast
+    if [[ $arm == timing ]];then packages="src/rcl src/rclcpp";fi
+    if [[ $arm == ros ]];then base=dispatch-timing; packages=src/rclcpp;fi
+    if [[ $arm == alternate ]];then base=dispatch-ros; packages=src/rclcpp;fi
+    cp ../$base/{env,build} .
+    cp ../integrated/compile .
+    if [[ $arm == verify ]]; then packages="src/rclcpp"; fi
+    cp -a --reflink=auto ../$base/ws .
+    if [[ $arm == timing ]];then
+      cmp ../clean/ws/install/rcl/lib/librcl.so ws/install/rcl/lib/librcl.so
+      cp -a ../clean/ws/build/rcl ws/build/
+    fi
+    sed -i "s|--paths .* --executor|--paths $packages --executor|;s/BUILD_TESTING=ON/BUILD_TESTING=OFF/" compile
+    patch_name=$arm
+    if [[ $arm == verify ]];then patch_name=ros;fi
+    (cd ws/src && patch --fuzz=0 -p1 <"$here/$patch_name.patch")
+    if [[ $arm == wake || $arm == reuse ]]; then sed -i s/BUILD_TESTING=OFF/BUILD_TESTING=ON/ compile;fi
+    bash build 2>&1 | tee compile.log
+  )
+done

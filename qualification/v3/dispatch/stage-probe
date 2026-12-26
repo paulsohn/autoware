@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir dispatch-probe
+cd dispatch-probe
+cp ../latency-probe/{build,compile,env} .
+cp -a --reflink=auto ../latency-probe/ws .
+sed -i 's/set(arms native)/set(arms)/' ws/payload/CMakeLists.txt
+sed -i -e '1i#include <rclcpp/executors/events_cbg_executor/events_cbg_executor.hpp>' \
+  -e 's/if (std::getenv("SINGLE")).*/if (std::getenv("EVENTS")) executor = std::make_unique<rclcpp::executors::EventsCBGExecutor>(rclcpp::ExecutorOptions{}, 1);/' \
+  ws/payload/controls.cpp
+bash build 2>&1 | tee compile.log
