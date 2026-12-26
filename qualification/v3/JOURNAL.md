@@ -978,3 +978,109 @@ not a full Rolling qualification.
 Keep the existing same-thread allocation caveat. This round does not
 measure latency or replace the eight-hour endurance test. Rebuild actual
 consumers with the fixed header before either.
+
+## Integration and qualification of routed loans
+
+2026-12-26. Adopted the separately verified rclcpp destructor fix in
+bf4f2c1. Isolated the transport and RMW candidate in
+`experiment/v3-routed-loans` at 76caecb and beab007. No kernel, hook,
+gateway protocol or public ROS interface changes.
+
+The transport now owns an allocation scope that can end on any thread.
+The RMW stores the scope and shared message in one map entry. Removing
+the entry closes the scope before inspection or fallback. The writer
+compiles an immutable field walk once and validates the finished object
+outside the loan registry lock. The prototype's policy switch, separate
+origin map and speculative sequence reservation are absent.
+
+### Verification
+
+Use the [reproduction steps](routing/README.md) with the earlier verified
+workspace as a control. A sequential Release build with Clang 21 produced
+a byte-identical librclcpp.so. Rebuilding the six ROS publishers and
+checking the template dependency in each target was essential. Both ROS
+arms use that same application build so their comparison excludes any
+benefit of the logger change itself.
+
+* The transport test and all 43 middleware contracts passed. All nine
+  routed-loan stress cases passed with the integrated libraries. No
+  capacity drift appeared after warmup, including concurrent handoff,
+  failed second borrows and recovery from full-pool cancellation.
+* The tests retained 2,048 successive loans across writer teardown and
+  passed owner death, reader death and missing-pool recovery. With
+  1,536 MiB reserved inside the guest, three additional 2,048-writer
+  runs passed alongside the native lifetime check.
+* The smoke run checked 12 frames per launch. Moving private storage,
+  filling on a worker, clearing a sequence or supplying an empty vector
+  with private capacity triggered copying. Worker publication of an
+  already shared message and shrinking to one live element transferred
+  the underlying storage. All checked nested addresses matched for
+  ordinary routed planning messages.
+* The four gateway contracts and the discovery and recovery cycle passed.
+  The cycle delivered 173/173 and recorded 145 messages. A separate
+  61-second coexistence rehearsal delivered 1,200/1,200 with the native
+  client running, 572 churn events, 149 records and two injected crashes.
+  This is a short check and does not qualify eight-hour endurance.
+
+### Six-way comparison
+
+[routing-measure-20261226-100409](routing/results.csv) ran from 10:04
+to 10:16 JST after routing-smoke-20261226-100328. The 36 blocks
+completed 372 launches and verified 22,320 frames. Minimum host
+MemAvailable during timing was 15.21 GiB. Both endpoints ran the same
+stack under the extended 3.0.0 module EC5AE9753A89A370697274E and the
+stock hook. No host module change. The table uses medians of six
+within-round ratios, with the candidate as numerator.
+
+| Message and frequency | Delivery vs staged median / p95 | Total vs staged median / p95 | Delivery vs native median / p95 |
+|---|---|---|---|
+| Path 512 long, 10 Hz | 0.907 / 0.930 | 0.935 / 0.959 | 1.318 / 1.275 |
+| Path 512 long, 50 Hz | 0.773 / 0.865 | 0.812 / 0.898 | 1.607 / 1.387 |
+| Path 512 short, 50 Hz | 0.953 / 0.978 | 0.980 / 1.024 | 1.514 / 1.436 |
+| PathWithLaneId 128, 50 Hz | 0.755 / 0.905 | 0.824 / 0.916 | 1.294 / 1.246 |
+| PathWithLaneId 512, 50 Hz | 0.780 / 0.887 | 0.848 / 0.909 | 1.398 / 1.270 |
+| Trajectory 128, 50 Hz | 0.972 / 0.898 | 0.991 / 0.936 | 1.318 / 1.256 |
+| Trajectory 512, 50 Hz | 0.957 / 0.978 | 0.971 / 0.994 | 1.326 / 1.351 |
+
+All 2,520 routed planning frames retained the primary array compared
+with zero staged frames. Median publish time fell in all 42 comparisons.
+For 512-point long Path at 50 Hz the median paired publish saving was
+9.5 µs and preparation cost 2.3 µs more. For 512-point PathWithLaneId
+the corresponding changes were 15.5 and 4.2 µs. Admission and callback
+dispatch also moved, so only part of the delivery difference can be
+attributed directly to copy elimination. The planning launch CPU ratios
+were 0.989–1.000 versus staged, including startup and teardown.
+
+Routed delivery beat Cyclone DDS and Zenoh on the aggregate median
+and p95 for every planning case. The 1.20× native milestone was missed
+on both metrics in all seven cases. Even the split native client on
+the new transport versus the previous transport varied from 0.72× to
+1.45× on planning delivery medians. The experiment cannot resolve a
+small native transport penalty. Do not use the faster publish interval
+as a claim of native parity.
+
+The 4 MiB image uses a separate path. The ordinary delivery ratios
+versus staged were 1.017 / 0.936 and the shared view 1.040 / 1.079.
+The view preserved the same storage after its first frame. Ordinary
+image delivery remained 3.36× / 3.20× native. The view's median
+availability was 107.4 µs, compared with 255.8 µs for ordinary delivery.
+
+### Small-message repeat and decision
+
+The main run showed delivery medians of 1.137× staged on scalar and
+1.105× on IMU. The [adjacent repeat](routing/repeat.csv) added 72
+launches, alternating the order of 12 pairs at 50 Hz. Scalar delivery
+median / p95 was 1.042 / 1.030 and IMU was 1.091 / 0.926. Each won
+six median comparisons. The median IMU preparation cost increased by
+2.21 µs in paired differences and rose in 11 of 12 pairs. The direction
+of the delivery penalty is less certain. Short-string Path improved
+publish time in all 12 pairs but total median / p95 was 0.995 / 0.970.
+The primary array still transferred in every routed short-string frame.
+
+Keep routing as a candidate. The strongest case is avoiding copies of
+many nested allocations. It does not close the native delivery gap.
+For layouts containing only strings and fixed fields, shared allocation
+may add borrow cost without saving a heap allocation for short strings.
+The next comparison should isolate that cost using the same generated
+layout with short and long strings, keeping private-storage fallback and
+cross-thread cleanup intact. Avoid a message-specific policy.

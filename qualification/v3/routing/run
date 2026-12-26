@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Use one application build across all ROS implementations and both client references.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../build"
+base=$PWD
+cd integrated
+source ./env
+cd "$base"
+set -u
+exec 9>campaign.lock
+flock -n 9
+mode=${1:?smoke or measure}
+out=$PWD/routing-$mode-$(date +%Y%m%d-%H%M%S)
+mkdir "$out"
+echo "$out"
+image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
+echo "$image" >"$out/image"
+check(){
+  grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+  grep -qx 0 /sys/module/agnocast/refcnt
+  awk '/MemAvailable/{exit ($2<7000000)}' /proc/meminfo
+}
+check
+echo "$HOOK_SHA256  $HOOK" | sha256sum -c
+prefix=integrated-probe/ws/install
+for gate in verified/check-rmw integrated/contracts integrated-stress/{reliability,pressure}; do
+  (cd "$gate"; grep -qx passed status; sha256sum --quiet -c inputs.sha256)
+done
+for name in rclcpp agnocast_transport rmw_agnocast;do
+  diff -qr "../src/$name" "integrated/ws/src/$name"
+done
+for f in agnocast_transport/lib/libagnocast.so rmw_agnocast/lib/librmw_agnocast.so rclcpp/lib/librclcpp.so rclcpp/include/rclcpp/rclcpp/loaned_message.hpp;do
+  cmp "integrated/ws/install/$f" "integrated-stress/ws/install/$f"
+  cmp "integrated/ws/install/$f" "$prefix/$f"
+done
+sha256sum "$here"/{run,measure.py,inside} "$prefix"/autoware*msgs/lib/*.so "$HOOK" "$prefix"/v3_payload/bin/* \
+  "$prefix"/{agnocastlib,rcl,rclcpp,callback_isolated_executor}/lib/*.so \
+  integrated-probe/ws/payload/*.cpp "$prefix"/rclcpp/include/rclcpp/rclcpp/loaned_message.hpp \
+  {verified,integrated}/ws/install/{agnocast_transport,rmw_agnocast}/lib/*.so >"$out/inputs"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done 9>&- >"$out/memory" &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+block(){
+ local round=$1
+ shift
+ for arm;do
+  check
+  dir=$out/$round-$arm
+  mkdir "$dir"
+  case $arm in
+    base|previous) lib=verified/ws/install;;
+    route|native|zenoh|cyclone) lib=integrated/ws/install;;
+    *) exit 2;;
+  esac
+  echo "$(date -Is) $round $arm"
+  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$base/$prefix:/ws/install:ro" -v "$base/$lib/rmw_agnocast:/ws/install/rmw_agnocast:ro" \
+    -v "$base/$lib/agnocast_transport:/ws/install/agnocast_transport:ro" -v "$here:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs" \
+    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" /probe/inside "$arm" "$mode" >"$dir/output" 2>&1
+  test "$(cut -d' ' -f1 "$dir/library")" = "$(sha256sum "$lib/rmw_agnocast/lib/librmw_agnocast.so"|cut -d' ' -f1)"
+  test "$(cut -d' ' -f1 "$dir/transport")" = "$(sha256sum "$lib/agnocast_transport/lib/libagnocast.so"|cut -d' ' -f1)"
+  for i in {1..15};do grep -qx 0 /sys/module/agnocast/refcnt && break; sleep 1;done
+  check
+  touch "$dir/passed"
+ done
+}
+arms=(base route native previous cyclone zenoh)
+case $mode in
+ smoke) block 0 "${arms[@]}";;
+ measure)
+  grep -qx passed "$SMOKE/status"
+  cmp "$SMOKE/inputs" "$out/inputs"
+  cmp "$SMOKE/image" "$out/image"
+  # Rotate each arm through every position, balancing immediate predecessors.
+  for i in {0..5};do
+    order=()
+    for j in 0 1 5 2 4 3;do order+=("${arms[(i+j)%6]}");done
+    block "$((i+1))" "${order[@]}"
+  done;;
+ *) exit 2;;
+esac
+sha256sum --quiet -c "$out/inputs"
+echo passed >"$out/status"

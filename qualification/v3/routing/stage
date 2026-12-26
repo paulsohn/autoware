@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# The verified workspace holds the pre-routing pilot. Never build into that copy.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+v3=$(realpath "$here/..")
+cd "$v3/../../build"
+if [[ ${1:-build} == build ]]; then
+  mkdir integrated
+  cd integrated
+  cp ../verified/{build,compile,env} .
+  cp -a --reflink=auto ../verified/ws .
+  cp ../../src/rclcpp/include/rclcpp/loaned_message.hpp ws/src/rclcpp/include/rclcpp/
+  sed -i 's@--paths src/rmw_agnocast@--paths src/rclcpp@;s/BUILD_TESTING=ON/BUILD_TESTING=OFF/' compile
+  bash build >rclcpp.log 2>&1
+  cp memory rclcpp.memory
+  cp ../trial/compile .
+  cp -a ../../src/{agnocast_transport,rmw_agnocast} ws/src/
+  sed -i 's@--paths src/agnocast_transport src/rmw_agnocast@--paths src/agnocast_transport src/rmw_agnocast reliability@' compile
+  bash build >integrate.log 2>&1
+  cp memory integrate.memory
+  source ./env
+  "$v3/vm" contracts rmw >contracts.log 2>&1
+  cd ..
+fi
+(
+  cd integrated
+  grep -qx passed contracts/status
+  for name in rclcpp agnocast_transport rmw_agnocast; do
+    diff -qr "../../src/$name" "ws/src/$name"
+  done
+  cmp ws/install/rclcpp/lib/librclcpp.so ../verified/ws/install/rclcpp/lib/librclcpp.so
+  cmp ../../src/rclcpp/include/rclcpp/loaned_message.hpp ws/install/rclcpp/include/rclcpp/rclcpp/loaned_message.hpp
+)
+# Rebuild the identical routed-loan stress tests from the previous qualification.
+mkdir integrated-stress
+(
+  cd integrated-stress
+  cp ../route-fixed/{build,compile,env} .
+  cp -a --reflink=auto ../route-fixed/{v3,pilot5,ws} .
+  cmp ws/route_tests/stress.cpp "$v3/transparent/stress/stress.cpp"
+  cmp v3/reliability.bash "$v3/transparent/stress/reliability.bash"
+  cp -a ../integrated/ws/install/{agnocast_transport,rclcpp,rmw_agnocast} ws/install/
+  touch ws/route_tests/{stress,main}.cpp
+  bash build >compile.log 2>&1
+  source ./env
+  for mode in reliability pressure; do
+    ./v3/vm "$mode" "$mode" >"$mode.log" 2>&1
+    echo "passed $mode"
+  done
+)
+# Both ROS arms use the same application binary compiled with the corrected header.
+mkdir integrated-probe
+(
+  cd integrated-probe
+  cp ../ownership-probe/{build,compile,env} .
+  cp -a --reflink=auto ../ownership-probe/ws .
+  cp -a ../integrated/ws/install/{agnocast_transport,rclcpp,rmw_agnocast} ws/install/
+  cp ../paired-split/ws/payload/sample.cpp ws/payload/controls.cpp
+  sed -i -e 's/trajectory lane path)/trajectory lane path scalar imu image)/' \
+    -e '/add_executable(.*sample.cpp)/c\    if(kind MATCHES "^(scalar|imu|image)$")\n      add_executable(${bin} controls.cpp)\n    else()\n      add_executable(${bin} sample.cpp)\n    endif()' ws/payload/CMakeLists.txt
+  touch ws/payload/sample.cpp
+  bash build >compile.log 2>&1
+  for bin in path lane trajectory scalar imu image; do
+    grep -q 'rclcpp/loaned_message.hpp' ws/build/v3_payload/CMakeFiles/ros_"$bin".dir/*.o.d
+  done
+  echo "rebuilt workload binaries"
+)
