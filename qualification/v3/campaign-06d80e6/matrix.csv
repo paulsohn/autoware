@@ -1,0 +1,1333 @@
+order,suite,round,workload,arm,configuration,executor_or_client,frequency_hz,volume,coverage,planned_result_path
+1,storage,1,Path and DetectedObjects,base,Earlier full-copy fallback,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/1-base
+2,storage,1,Path and DetectedObjects,selective,Selective relocation,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/1-selective
+3,storage,1,Path and DetectedObjects,hybrid,Pilot 5 hybrid,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/1-hybrid
+4,storage,2,Path and DetectedObjects,base,Earlier full-copy fallback,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/2-base
+5,storage,2,Path and DetectedObjects,hybrid,Pilot 5 hybrid,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/2-hybrid
+6,storage,2,Path and DetectedObjects,selective,Selective relocation,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/2-selective
+7,storage,3,Path and DetectedObjects,selective,Selective relocation,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/3-selective
+8,storage,3,Path and DetectedObjects,base,Earlier full-copy fallback,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/3-base
+9,storage,3,Path and DetectedObjects,hybrid,Pilot 5 hybrid,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/3-hybrid
+10,storage,4,Path and DetectedObjects,selective,Selective relocation,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/4-selective
+11,storage,4,Path and DetectedObjects,hybrid,Pilot 5 hybrid,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/4-hybrid
+12,storage,4,Path and DetectedObjects,base,Earlier full-copy fallback,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/4-base
+13,storage,5,Path and DetectedObjects,hybrid,Pilot 5 hybrid,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/5-hybrid
+14,storage,5,Path and DetectedObjects,base,Earlier full-copy fallback,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/5-base
+15,storage,5,Path and DetectedObjects,selective,Selective relocation,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/5-selective
+16,storage,6,Path and DetectedObjects,hybrid,Pilot 5 hybrid,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/6-hybrid
+17,storage,6,Path and DetectedObjects,selective,Selective relocation,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/6-selective
+18,storage,6,Path and DetectedObjects,base,Earlier full-copy fallback,,,10 cases x 200 measured,direct / empty / one private / private parent / all private,storage/measure/6-base
+19,payload,1,path-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/path-512-50.csv
+20,payload,1,path-512-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/1-route/path-512-10.csv
+21,payload,1,pathShort-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/pathShort-512-50.csv
+22,payload,1,trajectory-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/trajectory-128-50.csv
+23,payload,1,trajectory-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/trajectory-512-50.csv
+24,payload,1,lane-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/lane-128-50.csv
+25,payload,1,lane-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/lane-512-50.csv
+26,payload,1,scalar-8-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/1-route/scalar-8-10.csv
+27,payload,1,imu-0-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/1-route/imu-0-10.csv
+28,payload,1,image-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/1-route/image-4194304-10.csv
+29,payload,1,imageView-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,explicit view,payload/1-route/imageView-4194304-10.csv
+30,payload,1,scalar-8-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/scalar-8-50.csv
+31,payload,1,imu-0-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/imu-0-50.csv
+32,payload,1,image-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/image-4194304-50.csv
+33,payload,1,imageView-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,explicit view,payload/1-route/imageView-4194304-50.csv
+34,payload,1,image-65536-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/1-route/image-65536-50.csv
+35,payload,1,path-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/path-512-50.csv
+36,payload,1,path-512-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/1-coupled/path-512-10.csv
+37,payload,1,pathShort-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/pathShort-512-50.csv
+38,payload,1,trajectory-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/trajectory-128-50.csv
+39,payload,1,trajectory-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/trajectory-512-50.csv
+40,payload,1,lane-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/lane-128-50.csv
+41,payload,1,lane-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/lane-512-50.csv
+42,payload,1,scalar-8-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/1-coupled/scalar-8-10.csv
+43,payload,1,imu-0-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/1-coupled/imu-0-10.csv
+44,payload,1,image-4194304-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/1-coupled/image-4194304-10.csv
+45,payload,1,scalar-8-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/scalar-8-50.csv
+46,payload,1,imu-0-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/imu-0-50.csv
+47,payload,1,image-4194304-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/image-4194304-50.csv
+48,payload,1,image-65536-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/1-coupled/image-65536-50.csv
+49,payload,1,path-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/path-512-50.csv
+50,payload,1,path-512-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/1-native/path-512-10.csv
+51,payload,1,pathShort-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/pathShort-512-50.csv
+52,payload,1,trajectory-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/trajectory-128-50.csv
+53,payload,1,trajectory-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/trajectory-512-50.csv
+54,payload,1,lane-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/lane-128-50.csv
+55,payload,1,lane-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/lane-512-50.csv
+56,payload,1,scalar-8-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/1-native/scalar-8-10.csv
+57,payload,1,imu-0-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/1-native/imu-0-10.csv
+58,payload,1,image-4194304-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/1-native/image-4194304-10.csv
+59,payload,1,scalar-8-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/scalar-8-50.csv
+60,payload,1,imu-0-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/imu-0-50.csv
+61,payload,1,image-4194304-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/image-4194304-50.csv
+62,payload,1,image-65536-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/1-native/image-65536-50.csv
+63,payload,1,path-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/path-512-50.csv
+64,payload,1,path-512-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/1-cyclone/path-512-10.csv
+65,payload,1,pathShort-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/pathShort-512-50.csv
+66,payload,1,trajectory-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/trajectory-128-50.csv
+67,payload,1,trajectory-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/trajectory-512-50.csv
+68,payload,1,lane-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/lane-128-50.csv
+69,payload,1,lane-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/lane-512-50.csv
+70,payload,1,scalar-8-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/1-cyclone/scalar-8-10.csv
+71,payload,1,imu-0-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/1-cyclone/imu-0-10.csv
+72,payload,1,image-4194304-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/1-cyclone/image-4194304-10.csv
+73,payload,1,scalar-8-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/scalar-8-50.csv
+74,payload,1,imu-0-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/imu-0-50.csv
+75,payload,1,image-4194304-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/image-4194304-50.csv
+76,payload,1,image-65536-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/1-cyclone/image-65536-50.csv
+77,payload,1,path-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/path-512-50.csv
+78,payload,1,path-512-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/1-events/path-512-10.csv
+79,payload,1,pathShort-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/pathShort-512-50.csv
+80,payload,1,trajectory-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/trajectory-128-50.csv
+81,payload,1,trajectory-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/trajectory-512-50.csv
+82,payload,1,lane-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/lane-128-50.csv
+83,payload,1,lane-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/lane-512-50.csv
+84,payload,1,scalar-8-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/1-events/scalar-8-10.csv
+85,payload,1,imu-0-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/1-events/imu-0-10.csv
+86,payload,1,image-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/1-events/image-4194304-10.csv
+87,payload,1,imageView-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,explicit view,payload/1-events/imageView-4194304-10.csv
+88,payload,1,scalar-8-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/scalar-8-50.csv
+89,payload,1,imu-0-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/imu-0-50.csv
+90,payload,1,image-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/image-4194304-50.csv
+91,payload,1,imageView-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,explicit view,payload/1-events/imageView-4194304-50.csv
+92,payload,1,image-65536-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/1-events/image-65536-50.csv
+93,payload,1,path-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/path-512-50.csv
+94,payload,1,path-512-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/1-zenoh/path-512-10.csv
+95,payload,1,pathShort-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/pathShort-512-50.csv
+96,payload,1,trajectory-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/trajectory-128-50.csv
+97,payload,1,trajectory-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/trajectory-512-50.csv
+98,payload,1,lane-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/lane-128-50.csv
+99,payload,1,lane-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/lane-512-50.csv
+100,payload,1,scalar-8-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/1-zenoh/scalar-8-10.csv
+101,payload,1,imu-0-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/1-zenoh/imu-0-10.csv
+102,payload,1,image-4194304-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/1-zenoh/image-4194304-10.csv
+103,payload,1,scalar-8-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/scalar-8-50.csv
+104,payload,1,imu-0-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/imu-0-50.csv
+105,payload,1,image-4194304-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/image-4194304-50.csv
+106,payload,1,image-65536-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/1-zenoh/image-65536-50.csv
+107,payload,1,path-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/path-512-50.csv
+108,payload,1,path-512-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/1-zenoh_shm/path-512-10.csv
+109,payload,1,pathShort-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/pathShort-512-50.csv
+110,payload,1,trajectory-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/trajectory-128-50.csv
+111,payload,1,trajectory-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/trajectory-512-50.csv
+112,payload,1,lane-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/lane-128-50.csv
+113,payload,1,lane-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/lane-512-50.csv
+114,payload,1,scalar-8-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/1-zenoh_shm/scalar-8-10.csv
+115,payload,1,imu-0-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/1-zenoh_shm/imu-0-10.csv
+116,payload,1,image-4194304-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/1-zenoh_shm/image-4194304-10.csv
+117,payload,1,scalar-8-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/scalar-8-50.csv
+118,payload,1,imu-0-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/imu-0-50.csv
+119,payload,1,image-4194304-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/image-4194304-50.csv
+120,payload,1,image-65536-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/1-zenoh_shm/image-65536-50.csv
+121,payload,2,path-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/path-512-50.csv
+122,payload,2,path-512-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/2-zenoh_shm/path-512-10.csv
+123,payload,2,pathShort-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/pathShort-512-50.csv
+124,payload,2,trajectory-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/trajectory-128-50.csv
+125,payload,2,trajectory-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/trajectory-512-50.csv
+126,payload,2,lane-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/lane-128-50.csv
+127,payload,2,lane-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/lane-512-50.csv
+128,payload,2,scalar-8-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/2-zenoh_shm/scalar-8-10.csv
+129,payload,2,imu-0-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/2-zenoh_shm/imu-0-10.csv
+130,payload,2,image-4194304-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/2-zenoh_shm/image-4194304-10.csv
+131,payload,2,scalar-8-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/scalar-8-50.csv
+132,payload,2,imu-0-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/imu-0-50.csv
+133,payload,2,image-4194304-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/image-4194304-50.csv
+134,payload,2,image-65536-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/2-zenoh_shm/image-65536-50.csv
+135,payload,2,path-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/path-512-50.csv
+136,payload,2,path-512-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/2-zenoh/path-512-10.csv
+137,payload,2,pathShort-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/pathShort-512-50.csv
+138,payload,2,trajectory-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/trajectory-128-50.csv
+139,payload,2,trajectory-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/trajectory-512-50.csv
+140,payload,2,lane-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/lane-128-50.csv
+141,payload,2,lane-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/lane-512-50.csv
+142,payload,2,scalar-8-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/2-zenoh/scalar-8-10.csv
+143,payload,2,imu-0-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/2-zenoh/imu-0-10.csv
+144,payload,2,image-4194304-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/2-zenoh/image-4194304-10.csv
+145,payload,2,scalar-8-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/scalar-8-50.csv
+146,payload,2,imu-0-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/imu-0-50.csv
+147,payload,2,image-4194304-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/image-4194304-50.csv
+148,payload,2,image-65536-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/2-zenoh/image-65536-50.csv
+149,payload,2,path-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/path-512-50.csv
+150,payload,2,path-512-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/2-events/path-512-10.csv
+151,payload,2,pathShort-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/pathShort-512-50.csv
+152,payload,2,trajectory-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/trajectory-128-50.csv
+153,payload,2,trajectory-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/trajectory-512-50.csv
+154,payload,2,lane-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/lane-128-50.csv
+155,payload,2,lane-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/lane-512-50.csv
+156,payload,2,scalar-8-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/2-events/scalar-8-10.csv
+157,payload,2,imu-0-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/2-events/imu-0-10.csv
+158,payload,2,image-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/2-events/image-4194304-10.csv
+159,payload,2,imageView-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,explicit view,payload/2-events/imageView-4194304-10.csv
+160,payload,2,scalar-8-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/scalar-8-50.csv
+161,payload,2,imu-0-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/imu-0-50.csv
+162,payload,2,image-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/image-4194304-50.csv
+163,payload,2,imageView-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,explicit view,payload/2-events/imageView-4194304-50.csv
+164,payload,2,image-65536-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/2-events/image-65536-50.csv
+165,payload,2,path-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/path-512-50.csv
+166,payload,2,path-512-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/2-cyclone/path-512-10.csv
+167,payload,2,pathShort-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/pathShort-512-50.csv
+168,payload,2,trajectory-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/trajectory-128-50.csv
+169,payload,2,trajectory-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/trajectory-512-50.csv
+170,payload,2,lane-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/lane-128-50.csv
+171,payload,2,lane-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/lane-512-50.csv
+172,payload,2,scalar-8-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/2-cyclone/scalar-8-10.csv
+173,payload,2,imu-0-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/2-cyclone/imu-0-10.csv
+174,payload,2,image-4194304-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/2-cyclone/image-4194304-10.csv
+175,payload,2,scalar-8-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/scalar-8-50.csv
+176,payload,2,imu-0-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/imu-0-50.csv
+177,payload,2,image-4194304-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/image-4194304-50.csv
+178,payload,2,image-65536-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/2-cyclone/image-65536-50.csv
+179,payload,2,path-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/path-512-50.csv
+180,payload,2,path-512-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/2-native/path-512-10.csv
+181,payload,2,pathShort-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/pathShort-512-50.csv
+182,payload,2,trajectory-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/trajectory-128-50.csv
+183,payload,2,trajectory-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/trajectory-512-50.csv
+184,payload,2,lane-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/lane-128-50.csv
+185,payload,2,lane-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/lane-512-50.csv
+186,payload,2,scalar-8-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/2-native/scalar-8-10.csv
+187,payload,2,imu-0-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/2-native/imu-0-10.csv
+188,payload,2,image-4194304-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/2-native/image-4194304-10.csv
+189,payload,2,scalar-8-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/scalar-8-50.csv
+190,payload,2,imu-0-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/imu-0-50.csv
+191,payload,2,image-4194304-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/image-4194304-50.csv
+192,payload,2,image-65536-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/2-native/image-65536-50.csv
+193,payload,2,path-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/path-512-50.csv
+194,payload,2,path-512-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/2-coupled/path-512-10.csv
+195,payload,2,pathShort-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/pathShort-512-50.csv
+196,payload,2,trajectory-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/trajectory-128-50.csv
+197,payload,2,trajectory-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/trajectory-512-50.csv
+198,payload,2,lane-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/lane-128-50.csv
+199,payload,2,lane-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/lane-512-50.csv
+200,payload,2,scalar-8-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/2-coupled/scalar-8-10.csv
+201,payload,2,imu-0-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/2-coupled/imu-0-10.csv
+202,payload,2,image-4194304-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/2-coupled/image-4194304-10.csv
+203,payload,2,scalar-8-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/scalar-8-50.csv
+204,payload,2,imu-0-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/imu-0-50.csv
+205,payload,2,image-4194304-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/image-4194304-50.csv
+206,payload,2,image-65536-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/2-coupled/image-65536-50.csv
+207,payload,2,path-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/path-512-50.csv
+208,payload,2,path-512-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/2-route/path-512-10.csv
+209,payload,2,pathShort-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/pathShort-512-50.csv
+210,payload,2,trajectory-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/trajectory-128-50.csv
+211,payload,2,trajectory-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/trajectory-512-50.csv
+212,payload,2,lane-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/lane-128-50.csv
+213,payload,2,lane-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/lane-512-50.csv
+214,payload,2,scalar-8-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/2-route/scalar-8-10.csv
+215,payload,2,imu-0-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/2-route/imu-0-10.csv
+216,payload,2,image-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/2-route/image-4194304-10.csv
+217,payload,2,imageView-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,explicit view,payload/2-route/imageView-4194304-10.csv
+218,payload,2,scalar-8-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/scalar-8-50.csv
+219,payload,2,imu-0-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/imu-0-50.csv
+220,payload,2,image-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/image-4194304-50.csv
+221,payload,2,imageView-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,explicit view,payload/2-route/imageView-4194304-50.csv
+222,payload,2,image-65536-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/2-route/image-65536-50.csv
+223,payload,3,path-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/path-512-50.csv
+224,payload,3,path-512-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/3-native/path-512-10.csv
+225,payload,3,pathShort-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/pathShort-512-50.csv
+226,payload,3,trajectory-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/trajectory-128-50.csv
+227,payload,3,trajectory-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/trajectory-512-50.csv
+228,payload,3,lane-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/lane-128-50.csv
+229,payload,3,lane-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/lane-512-50.csv
+230,payload,3,scalar-8-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/3-native/scalar-8-10.csv
+231,payload,3,imu-0-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/3-native/imu-0-10.csv
+232,payload,3,image-4194304-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/3-native/image-4194304-10.csv
+233,payload,3,scalar-8-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/scalar-8-50.csv
+234,payload,3,imu-0-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/imu-0-50.csv
+235,payload,3,image-4194304-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/image-4194304-50.csv
+236,payload,3,image-65536-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/3-native/image-65536-50.csv
+237,payload,3,path-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/path-512-50.csv
+238,payload,3,path-512-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/3-cyclone/path-512-10.csv
+239,payload,3,pathShort-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/pathShort-512-50.csv
+240,payload,3,trajectory-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/trajectory-128-50.csv
+241,payload,3,trajectory-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/trajectory-512-50.csv
+242,payload,3,lane-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/lane-128-50.csv
+243,payload,3,lane-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/lane-512-50.csv
+244,payload,3,scalar-8-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/3-cyclone/scalar-8-10.csv
+245,payload,3,imu-0-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/3-cyclone/imu-0-10.csv
+246,payload,3,image-4194304-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/3-cyclone/image-4194304-10.csv
+247,payload,3,scalar-8-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/scalar-8-50.csv
+248,payload,3,imu-0-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/imu-0-50.csv
+249,payload,3,image-4194304-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/image-4194304-50.csv
+250,payload,3,image-65536-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/3-cyclone/image-65536-50.csv
+251,payload,3,path-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/path-512-50.csv
+252,payload,3,path-512-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/3-events/path-512-10.csv
+253,payload,3,pathShort-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/pathShort-512-50.csv
+254,payload,3,trajectory-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/trajectory-128-50.csv
+255,payload,3,trajectory-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/trajectory-512-50.csv
+256,payload,3,lane-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/lane-128-50.csv
+257,payload,3,lane-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/lane-512-50.csv
+258,payload,3,scalar-8-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/3-events/scalar-8-10.csv
+259,payload,3,imu-0-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/3-events/imu-0-10.csv
+260,payload,3,image-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/3-events/image-4194304-10.csv
+261,payload,3,imageView-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,explicit view,payload/3-events/imageView-4194304-10.csv
+262,payload,3,scalar-8-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/scalar-8-50.csv
+263,payload,3,imu-0-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/imu-0-50.csv
+264,payload,3,image-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/image-4194304-50.csv
+265,payload,3,imageView-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,explicit view,payload/3-events/imageView-4194304-50.csv
+266,payload,3,image-65536-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/3-events/image-65536-50.csv
+267,payload,3,path-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/path-512-50.csv
+268,payload,3,path-512-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/3-zenoh/path-512-10.csv
+269,payload,3,pathShort-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/pathShort-512-50.csv
+270,payload,3,trajectory-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/trajectory-128-50.csv
+271,payload,3,trajectory-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/trajectory-512-50.csv
+272,payload,3,lane-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/lane-128-50.csv
+273,payload,3,lane-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/lane-512-50.csv
+274,payload,3,scalar-8-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/3-zenoh/scalar-8-10.csv
+275,payload,3,imu-0-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/3-zenoh/imu-0-10.csv
+276,payload,3,image-4194304-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/3-zenoh/image-4194304-10.csv
+277,payload,3,scalar-8-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/scalar-8-50.csv
+278,payload,3,imu-0-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/imu-0-50.csv
+279,payload,3,image-4194304-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/image-4194304-50.csv
+280,payload,3,image-65536-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/3-zenoh/image-65536-50.csv
+281,payload,3,path-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/path-512-50.csv
+282,payload,3,path-512-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/3-zenoh_shm/path-512-10.csv
+283,payload,3,pathShort-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/pathShort-512-50.csv
+284,payload,3,trajectory-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/trajectory-128-50.csv
+285,payload,3,trajectory-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/trajectory-512-50.csv
+286,payload,3,lane-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/lane-128-50.csv
+287,payload,3,lane-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/lane-512-50.csv
+288,payload,3,scalar-8-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/3-zenoh_shm/scalar-8-10.csv
+289,payload,3,imu-0-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/3-zenoh_shm/imu-0-10.csv
+290,payload,3,image-4194304-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/3-zenoh_shm/image-4194304-10.csv
+291,payload,3,scalar-8-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/scalar-8-50.csv
+292,payload,3,imu-0-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/imu-0-50.csv
+293,payload,3,image-4194304-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/image-4194304-50.csv
+294,payload,3,image-65536-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/3-zenoh_shm/image-65536-50.csv
+295,payload,3,path-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/path-512-50.csv
+296,payload,3,path-512-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/3-route/path-512-10.csv
+297,payload,3,pathShort-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/pathShort-512-50.csv
+298,payload,3,trajectory-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/trajectory-128-50.csv
+299,payload,3,trajectory-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/trajectory-512-50.csv
+300,payload,3,lane-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/lane-128-50.csv
+301,payload,3,lane-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/lane-512-50.csv
+302,payload,3,scalar-8-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/3-route/scalar-8-10.csv
+303,payload,3,imu-0-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/3-route/imu-0-10.csv
+304,payload,3,image-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/3-route/image-4194304-10.csv
+305,payload,3,imageView-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,explicit view,payload/3-route/imageView-4194304-10.csv
+306,payload,3,scalar-8-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/scalar-8-50.csv
+307,payload,3,imu-0-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/imu-0-50.csv
+308,payload,3,image-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/image-4194304-50.csv
+309,payload,3,imageView-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,explicit view,payload/3-route/imageView-4194304-50.csv
+310,payload,3,image-65536-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/3-route/image-65536-50.csv
+311,payload,3,path-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/path-512-50.csv
+312,payload,3,path-512-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/3-coupled/path-512-10.csv
+313,payload,3,pathShort-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/pathShort-512-50.csv
+314,payload,3,trajectory-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/trajectory-128-50.csv
+315,payload,3,trajectory-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/trajectory-512-50.csv
+316,payload,3,lane-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/lane-128-50.csv
+317,payload,3,lane-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/lane-512-50.csv
+318,payload,3,scalar-8-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/3-coupled/scalar-8-10.csv
+319,payload,3,imu-0-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/3-coupled/imu-0-10.csv
+320,payload,3,image-4194304-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/3-coupled/image-4194304-10.csv
+321,payload,3,scalar-8-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/scalar-8-50.csv
+322,payload,3,imu-0-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/imu-0-50.csv
+323,payload,3,image-4194304-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/image-4194304-50.csv
+324,payload,3,image-65536-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/3-coupled/image-65536-50.csv
+325,payload,4,path-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/path-512-50.csv
+326,payload,4,path-512-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/4-coupled/path-512-10.csv
+327,payload,4,pathShort-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/pathShort-512-50.csv
+328,payload,4,trajectory-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/trajectory-128-50.csv
+329,payload,4,trajectory-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/trajectory-512-50.csv
+330,payload,4,lane-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/lane-128-50.csv
+331,payload,4,lane-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/lane-512-50.csv
+332,payload,4,scalar-8-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/4-coupled/scalar-8-10.csv
+333,payload,4,imu-0-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/4-coupled/imu-0-10.csv
+334,payload,4,image-4194304-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/4-coupled/image-4194304-10.csv
+335,payload,4,scalar-8-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/scalar-8-50.csv
+336,payload,4,imu-0-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/imu-0-50.csv
+337,payload,4,image-4194304-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/image-4194304-50.csv
+338,payload,4,image-65536-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/4-coupled/image-65536-50.csv
+339,payload,4,path-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/path-512-50.csv
+340,payload,4,path-512-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/4-route/path-512-10.csv
+341,payload,4,pathShort-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/pathShort-512-50.csv
+342,payload,4,trajectory-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/trajectory-128-50.csv
+343,payload,4,trajectory-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/trajectory-512-50.csv
+344,payload,4,lane-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/lane-128-50.csv
+345,payload,4,lane-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/lane-512-50.csv
+346,payload,4,scalar-8-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/4-route/scalar-8-10.csv
+347,payload,4,imu-0-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/4-route/imu-0-10.csv
+348,payload,4,image-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/4-route/image-4194304-10.csv
+349,payload,4,imageView-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,explicit view,payload/4-route/imageView-4194304-10.csv
+350,payload,4,scalar-8-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/scalar-8-50.csv
+351,payload,4,imu-0-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/imu-0-50.csv
+352,payload,4,image-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/image-4194304-50.csv
+353,payload,4,imageView-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,explicit view,payload/4-route/imageView-4194304-50.csv
+354,payload,4,image-65536-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/4-route/image-65536-50.csv
+355,payload,4,path-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/path-512-50.csv
+356,payload,4,path-512-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/4-zenoh_shm/path-512-10.csv
+357,payload,4,pathShort-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/pathShort-512-50.csv
+358,payload,4,trajectory-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/trajectory-128-50.csv
+359,payload,4,trajectory-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/trajectory-512-50.csv
+360,payload,4,lane-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/lane-128-50.csv
+361,payload,4,lane-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/lane-512-50.csv
+362,payload,4,scalar-8-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/4-zenoh_shm/scalar-8-10.csv
+363,payload,4,imu-0-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/4-zenoh_shm/imu-0-10.csv
+364,payload,4,image-4194304-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/4-zenoh_shm/image-4194304-10.csv
+365,payload,4,scalar-8-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/scalar-8-50.csv
+366,payload,4,imu-0-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/imu-0-50.csv
+367,payload,4,image-4194304-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/image-4194304-50.csv
+368,payload,4,image-65536-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/4-zenoh_shm/image-65536-50.csv
+369,payload,4,path-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/path-512-50.csv
+370,payload,4,path-512-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/4-zenoh/path-512-10.csv
+371,payload,4,pathShort-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/pathShort-512-50.csv
+372,payload,4,trajectory-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/trajectory-128-50.csv
+373,payload,4,trajectory-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/trajectory-512-50.csv
+374,payload,4,lane-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/lane-128-50.csv
+375,payload,4,lane-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/lane-512-50.csv
+376,payload,4,scalar-8-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/4-zenoh/scalar-8-10.csv
+377,payload,4,imu-0-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/4-zenoh/imu-0-10.csv
+378,payload,4,image-4194304-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/4-zenoh/image-4194304-10.csv
+379,payload,4,scalar-8-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/scalar-8-50.csv
+380,payload,4,imu-0-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/imu-0-50.csv
+381,payload,4,image-4194304-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/image-4194304-50.csv
+382,payload,4,image-65536-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/4-zenoh/image-65536-50.csv
+383,payload,4,path-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/path-512-50.csv
+384,payload,4,path-512-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/4-events/path-512-10.csv
+385,payload,4,pathShort-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/pathShort-512-50.csv
+386,payload,4,trajectory-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/trajectory-128-50.csv
+387,payload,4,trajectory-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/trajectory-512-50.csv
+388,payload,4,lane-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/lane-128-50.csv
+389,payload,4,lane-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/lane-512-50.csv
+390,payload,4,scalar-8-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/4-events/scalar-8-10.csv
+391,payload,4,imu-0-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/4-events/imu-0-10.csv
+392,payload,4,image-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/4-events/image-4194304-10.csv
+393,payload,4,imageView-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,explicit view,payload/4-events/imageView-4194304-10.csv
+394,payload,4,scalar-8-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/scalar-8-50.csv
+395,payload,4,imu-0-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/imu-0-50.csv
+396,payload,4,image-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/image-4194304-50.csv
+397,payload,4,imageView-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,explicit view,payload/4-events/imageView-4194304-50.csv
+398,payload,4,image-65536-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/4-events/image-65536-50.csv
+399,payload,4,path-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/path-512-50.csv
+400,payload,4,path-512-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/4-cyclone/path-512-10.csv
+401,payload,4,pathShort-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/pathShort-512-50.csv
+402,payload,4,trajectory-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/trajectory-128-50.csv
+403,payload,4,trajectory-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/trajectory-512-50.csv
+404,payload,4,lane-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/lane-128-50.csv
+405,payload,4,lane-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/lane-512-50.csv
+406,payload,4,scalar-8-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/4-cyclone/scalar-8-10.csv
+407,payload,4,imu-0-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/4-cyclone/imu-0-10.csv
+408,payload,4,image-4194304-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/4-cyclone/image-4194304-10.csv
+409,payload,4,scalar-8-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/scalar-8-50.csv
+410,payload,4,imu-0-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/imu-0-50.csv
+411,payload,4,image-4194304-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/image-4194304-50.csv
+412,payload,4,image-65536-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/4-cyclone/image-65536-50.csv
+413,payload,4,path-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/path-512-50.csv
+414,payload,4,path-512-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/4-native/path-512-10.csv
+415,payload,4,pathShort-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/pathShort-512-50.csv
+416,payload,4,trajectory-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/trajectory-128-50.csv
+417,payload,4,trajectory-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/trajectory-512-50.csv
+418,payload,4,lane-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/lane-128-50.csv
+419,payload,4,lane-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/lane-512-50.csv
+420,payload,4,scalar-8-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/4-native/scalar-8-10.csv
+421,payload,4,imu-0-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/4-native/imu-0-10.csv
+422,payload,4,image-4194304-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/4-native/image-4194304-10.csv
+423,payload,4,scalar-8-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/scalar-8-50.csv
+424,payload,4,imu-0-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/imu-0-50.csv
+425,payload,4,image-4194304-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/image-4194304-50.csv
+426,payload,4,image-65536-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/4-native/image-65536-50.csv
+427,payload,5,path-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/path-512-50.csv
+428,payload,5,path-512-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/5-events/path-512-10.csv
+429,payload,5,pathShort-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/pathShort-512-50.csv
+430,payload,5,trajectory-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/trajectory-128-50.csv
+431,payload,5,trajectory-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/trajectory-512-50.csv
+432,payload,5,lane-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/lane-128-50.csv
+433,payload,5,lane-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/lane-512-50.csv
+434,payload,5,scalar-8-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/5-events/scalar-8-10.csv
+435,payload,5,imu-0-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/5-events/imu-0-10.csv
+436,payload,5,image-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/5-events/image-4194304-10.csv
+437,payload,5,imageView-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,explicit view,payload/5-events/imageView-4194304-10.csv
+438,payload,5,scalar-8-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/scalar-8-50.csv
+439,payload,5,imu-0-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/imu-0-50.csv
+440,payload,5,image-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/image-4194304-50.csv
+441,payload,5,imageView-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,explicit view,payload/5-events/imageView-4194304-50.csv
+442,payload,5,image-65536-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/5-events/image-65536-50.csv
+443,payload,5,path-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/path-512-50.csv
+444,payload,5,path-512-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/5-zenoh/path-512-10.csv
+445,payload,5,pathShort-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/pathShort-512-50.csv
+446,payload,5,trajectory-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/trajectory-128-50.csv
+447,payload,5,trajectory-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/trajectory-512-50.csv
+448,payload,5,lane-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/lane-128-50.csv
+449,payload,5,lane-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/lane-512-50.csv
+450,payload,5,scalar-8-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/5-zenoh/scalar-8-10.csv
+451,payload,5,imu-0-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/5-zenoh/imu-0-10.csv
+452,payload,5,image-4194304-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/5-zenoh/image-4194304-10.csv
+453,payload,5,scalar-8-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/scalar-8-50.csv
+454,payload,5,imu-0-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/imu-0-50.csv
+455,payload,5,image-4194304-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/image-4194304-50.csv
+456,payload,5,image-65536-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/5-zenoh/image-65536-50.csv
+457,payload,5,path-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/path-512-50.csv
+458,payload,5,path-512-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/5-zenoh_shm/path-512-10.csv
+459,payload,5,pathShort-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/pathShort-512-50.csv
+460,payload,5,trajectory-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/trajectory-128-50.csv
+461,payload,5,trajectory-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/trajectory-512-50.csv
+462,payload,5,lane-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/lane-128-50.csv
+463,payload,5,lane-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/lane-512-50.csv
+464,payload,5,scalar-8-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/5-zenoh_shm/scalar-8-10.csv
+465,payload,5,imu-0-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/5-zenoh_shm/imu-0-10.csv
+466,payload,5,image-4194304-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/5-zenoh_shm/image-4194304-10.csv
+467,payload,5,scalar-8-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/scalar-8-50.csv
+468,payload,5,imu-0-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/imu-0-50.csv
+469,payload,5,image-4194304-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/image-4194304-50.csv
+470,payload,5,image-65536-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/5-zenoh_shm/image-65536-50.csv
+471,payload,5,path-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/path-512-50.csv
+472,payload,5,path-512-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/5-route/path-512-10.csv
+473,payload,5,pathShort-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/pathShort-512-50.csv
+474,payload,5,trajectory-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/trajectory-128-50.csv
+475,payload,5,trajectory-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/trajectory-512-50.csv
+476,payload,5,lane-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/lane-128-50.csv
+477,payload,5,lane-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/lane-512-50.csv
+478,payload,5,scalar-8-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/5-route/scalar-8-10.csv
+479,payload,5,imu-0-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/5-route/imu-0-10.csv
+480,payload,5,image-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/5-route/image-4194304-10.csv
+481,payload,5,imageView-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,explicit view,payload/5-route/imageView-4194304-10.csv
+482,payload,5,scalar-8-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/scalar-8-50.csv
+483,payload,5,imu-0-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/imu-0-50.csv
+484,payload,5,image-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/image-4194304-50.csv
+485,payload,5,imageView-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,explicit view,payload/5-route/imageView-4194304-50.csv
+486,payload,5,image-65536-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/5-route/image-65536-50.csv
+487,payload,5,path-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/path-512-50.csv
+488,payload,5,path-512-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/5-coupled/path-512-10.csv
+489,payload,5,pathShort-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/pathShort-512-50.csv
+490,payload,5,trajectory-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/trajectory-128-50.csv
+491,payload,5,trajectory-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/trajectory-512-50.csv
+492,payload,5,lane-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/lane-128-50.csv
+493,payload,5,lane-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/lane-512-50.csv
+494,payload,5,scalar-8-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/5-coupled/scalar-8-10.csv
+495,payload,5,imu-0-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/5-coupled/imu-0-10.csv
+496,payload,5,image-4194304-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/5-coupled/image-4194304-10.csv
+497,payload,5,scalar-8-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/scalar-8-50.csv
+498,payload,5,imu-0-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/imu-0-50.csv
+499,payload,5,image-4194304-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/image-4194304-50.csv
+500,payload,5,image-65536-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/5-coupled/image-65536-50.csv
+501,payload,5,path-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/path-512-50.csv
+502,payload,5,path-512-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/5-native/path-512-10.csv
+503,payload,5,pathShort-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/pathShort-512-50.csv
+504,payload,5,trajectory-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/trajectory-128-50.csv
+505,payload,5,trajectory-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/trajectory-512-50.csv
+506,payload,5,lane-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/lane-128-50.csv
+507,payload,5,lane-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/lane-512-50.csv
+508,payload,5,scalar-8-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/5-native/scalar-8-10.csv
+509,payload,5,imu-0-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/5-native/imu-0-10.csv
+510,payload,5,image-4194304-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/5-native/image-4194304-10.csv
+511,payload,5,scalar-8-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/scalar-8-50.csv
+512,payload,5,imu-0-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/imu-0-50.csv
+513,payload,5,image-4194304-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/image-4194304-50.csv
+514,payload,5,image-65536-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/5-native/image-65536-50.csv
+515,payload,5,path-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/path-512-50.csv
+516,payload,5,path-512-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/5-cyclone/path-512-10.csv
+517,payload,5,pathShort-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/pathShort-512-50.csv
+518,payload,5,trajectory-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/trajectory-128-50.csv
+519,payload,5,trajectory-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/trajectory-512-50.csv
+520,payload,5,lane-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/lane-128-50.csv
+521,payload,5,lane-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/lane-512-50.csv
+522,payload,5,scalar-8-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/5-cyclone/scalar-8-10.csv
+523,payload,5,imu-0-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/5-cyclone/imu-0-10.csv
+524,payload,5,image-4194304-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/5-cyclone/image-4194304-10.csv
+525,payload,5,scalar-8-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/scalar-8-50.csv
+526,payload,5,imu-0-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/imu-0-50.csv
+527,payload,5,image-4194304-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/image-4194304-50.csv
+528,payload,5,image-65536-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/5-cyclone/image-65536-50.csv
+529,payload,6,path-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/path-512-50.csv
+530,payload,6,path-512-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/6-cyclone/path-512-10.csv
+531,payload,6,pathShort-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/pathShort-512-50.csv
+532,payload,6,trajectory-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/trajectory-128-50.csv
+533,payload,6,trajectory-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/trajectory-512-50.csv
+534,payload,6,lane-128-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/lane-128-50.csv
+535,payload,6,lane-512-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/lane-512-50.csv
+536,payload,6,scalar-8-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/6-cyclone/scalar-8-10.csv
+537,payload,6,imu-0-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/6-cyclone/imu-0-10.csv
+538,payload,6,image-4194304-10,cyclone,Cyclone DDS,standalone CIE,10,60 frames,one hop,payload/6-cyclone/image-4194304-10.csv
+539,payload,6,scalar-8-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/scalar-8-50.csv
+540,payload,6,imu-0-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/imu-0-50.csv
+541,payload,6,image-4194304-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/image-4194304-50.csv
+542,payload,6,image-65536-50,cyclone,Cyclone DDS,standalone CIE,50,60 frames,one hop,payload/6-cyclone/image-65536-50.csv
+543,payload,6,path-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/path-512-50.csv
+544,payload,6,path-512-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/6-native/path-512-10.csv
+545,payload,6,pathShort-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/pathShort-512-50.csv
+546,payload,6,trajectory-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/trajectory-128-50.csv
+547,payload,6,trajectory-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/trajectory-512-50.csv
+548,payload,6,lane-128-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/lane-128-50.csv
+549,payload,6,lane-512-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/lane-512-50.csv
+550,payload,6,scalar-8-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/6-native/scalar-8-10.csv
+551,payload,6,imu-0-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/6-native/imu-0-10.csv
+552,payload,6,image-4194304-10,native,Agnocast split client,bundled CIE,10,60 frames,one hop,payload/6-native/image-4194304-10.csv
+553,payload,6,scalar-8-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/scalar-8-50.csv
+554,payload,6,imu-0-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/imu-0-50.csv
+555,payload,6,image-4194304-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/image-4194304-50.csv
+556,payload,6,image-65536-50,native,Agnocast split client,bundled CIE,50,60 frames,one hop,payload/6-native/image-65536-50.csv
+557,payload,6,path-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/path-512-50.csv
+558,payload,6,path-512-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/6-coupled/path-512-10.csv
+559,payload,6,pathShort-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/pathShort-512-50.csv
+560,payload,6,trajectory-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/trajectory-128-50.csv
+561,payload,6,trajectory-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/trajectory-512-50.csv
+562,payload,6,lane-128-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/lane-128-50.csv
+563,payload,6,lane-512-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/lane-512-50.csv
+564,payload,6,scalar-8-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/6-coupled/scalar-8-10.csv
+565,payload,6,imu-0-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/6-coupled/imu-0-10.csv
+566,payload,6,image-4194304-10,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,one hop,payload/6-coupled/image-4194304-10.csv
+567,payload,6,scalar-8-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/scalar-8-50.csv
+568,payload,6,imu-0-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/imu-0-50.csv
+569,payload,6,image-4194304-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/image-4194304-50.csv
+570,payload,6,image-65536-50,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,one hop,payload/6-coupled/image-65536-50.csv
+571,payload,6,path-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/path-512-50.csv
+572,payload,6,path-512-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/6-route/path-512-10.csv
+573,payload,6,pathShort-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/pathShort-512-50.csv
+574,payload,6,trajectory-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/trajectory-128-50.csv
+575,payload,6,trajectory-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/trajectory-512-50.csv
+576,payload,6,lane-128-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/lane-128-50.csv
+577,payload,6,lane-512-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/lane-512-50.csv
+578,payload,6,scalar-8-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/6-route/scalar-8-10.csv
+579,payload,6,imu-0-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/6-route/imu-0-10.csv
+580,payload,6,image-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,one hop,payload/6-route/image-4194304-10.csv
+581,payload,6,imageView-4194304-10,route,Pilot 5 RMW,standalone CIE,10,60 frames,explicit view,payload/6-route/imageView-4194304-10.csv
+582,payload,6,scalar-8-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/scalar-8-50.csv
+583,payload,6,imu-0-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/imu-0-50.csv
+584,payload,6,image-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/image-4194304-50.csv
+585,payload,6,imageView-4194304-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,explicit view,payload/6-route/imageView-4194304-50.csv
+586,payload,6,image-65536-50,route,Pilot 5 RMW,standalone CIE,50,60 frames,one hop,payload/6-route/image-65536-50.csv
+587,payload,6,path-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/path-512-50.csv
+588,payload,6,path-512-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/6-zenoh_shm/path-512-10.csv
+589,payload,6,pathShort-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/pathShort-512-50.csv
+590,payload,6,trajectory-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/trajectory-128-50.csv
+591,payload,6,trajectory-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/trajectory-512-50.csv
+592,payload,6,lane-128-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/lane-128-50.csv
+593,payload,6,lane-512-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/lane-512-50.csv
+594,payload,6,scalar-8-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/6-zenoh_shm/scalar-8-10.csv
+595,payload,6,imu-0-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/6-zenoh_shm/imu-0-10.csv
+596,payload,6,image-4194304-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,one hop,payload/6-zenoh_shm/image-4194304-10.csv
+597,payload,6,scalar-8-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/scalar-8-50.csv
+598,payload,6,imu-0-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/imu-0-50.csv
+599,payload,6,image-4194304-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/image-4194304-50.csv
+600,payload,6,image-65536-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,one hop,payload/6-zenoh_shm/image-65536-50.csv
+601,payload,6,path-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/path-512-50.csv
+602,payload,6,path-512-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/6-zenoh/path-512-10.csv
+603,payload,6,pathShort-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/pathShort-512-50.csv
+604,payload,6,trajectory-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/trajectory-128-50.csv
+605,payload,6,trajectory-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/trajectory-512-50.csv
+606,payload,6,lane-128-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/lane-128-50.csv
+607,payload,6,lane-512-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/lane-512-50.csv
+608,payload,6,scalar-8-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/6-zenoh/scalar-8-10.csv
+609,payload,6,imu-0-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/6-zenoh/imu-0-10.csv
+610,payload,6,image-4194304-10,zenoh,Zenoh default,standalone CIE,10,60 frames,one hop,payload/6-zenoh/image-4194304-10.csv
+611,payload,6,scalar-8-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/scalar-8-50.csv
+612,payload,6,imu-0-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/imu-0-50.csv
+613,payload,6,image-4194304-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/image-4194304-50.csv
+614,payload,6,image-65536-50,zenoh,Zenoh default,standalone CIE,50,60 frames,one hop,payload/6-zenoh/image-65536-50.csv
+615,payload,6,path-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/path-512-50.csv
+616,payload,6,path-512-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/6-events/path-512-10.csv
+617,payload,6,pathShort-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/pathShort-512-50.csv
+618,payload,6,trajectory-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/trajectory-128-50.csv
+619,payload,6,trajectory-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/trajectory-512-50.csv
+620,payload,6,lane-128-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/lane-128-50.csv
+621,payload,6,lane-512-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/lane-512-50.csv
+622,payload,6,scalar-8-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/6-events/scalar-8-10.csv
+623,payload,6,imu-0-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/6-events/imu-0-10.csv
+624,payload,6,image-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,one hop,payload/6-events/image-4194304-10.csv
+625,payload,6,imageView-4194304-10,events,Pilot 5 RMW,EventsCBG,10,60 frames,explicit view,payload/6-events/imageView-4194304-10.csv
+626,payload,6,scalar-8-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/scalar-8-50.csv
+627,payload,6,imu-0-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/imu-0-50.csv
+628,payload,6,image-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/image-4194304-50.csv
+629,payload,6,imageView-4194304-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,explicit view,payload/6-events/imageView-4194304-50.csv
+630,payload,6,image-65536-50,events,Pilot 5 RMW,EventsCBG,50,60 frames,one hop,payload/6-events/image-65536-50.csv
+631,recording,1,1 MiB Image,off,No recorder,rclpy,20,60 frames,Pilot 5 source and local observer,recording/results/1-off
+632,recording,1,1 MiB Image,local,Local recorder,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/1-local
+633,recording,1,1 MiB Image,zenoh_shm,Gateway to Zenoh SHM 16 MiB,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/1-zenoh_shm
+634,recording,1,1 MiB Image,zenoh,Gateway to Zenoh default,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/1-zenoh
+635,recording,1,1 MiB Image,cyclone,Gateway to Cyclone DDS,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/1-cyclone
+636,recording,2,1 MiB Image,cyclone,Gateway to Cyclone DDS,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/2-cyclone
+637,recording,2,1 MiB Image,zenoh,Gateway to Zenoh default,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/2-zenoh
+638,recording,2,1 MiB Image,zenoh_shm,Gateway to Zenoh SHM 16 MiB,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/2-zenoh_shm
+639,recording,2,1 MiB Image,local,Local recorder,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/2-local
+640,recording,2,1 MiB Image,off,No recorder,rclpy,20,60 frames,Pilot 5 source and local observer,recording/results/2-off
+641,recording,3,1 MiB Image,local,Local recorder,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/3-local
+642,recording,3,1 MiB Image,cyclone,Gateway to Cyclone DDS,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/3-cyclone
+643,recording,3,1 MiB Image,off,No recorder,rclpy,20,60 frames,Pilot 5 source and local observer,recording/results/3-off
+644,recording,3,1 MiB Image,zenoh,Gateway to Zenoh default,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/3-zenoh
+645,recording,3,1 MiB Image,zenoh_shm,Gateway to Zenoh SHM 16 MiB,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/3-zenoh_shm
+646,recording,4,1 MiB Image,zenoh_shm,Gateway to Zenoh SHM 16 MiB,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/4-zenoh_shm
+647,recording,4,1 MiB Image,zenoh,Gateway to Zenoh default,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/4-zenoh
+648,recording,4,1 MiB Image,off,No recorder,rclpy,20,60 frames,Pilot 5 source and local observer,recording/results/4-off
+649,recording,4,1 MiB Image,cyclone,Gateway to Cyclone DDS,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/4-cyclone
+650,recording,4,1 MiB Image,local,Local recorder,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/4-local
+651,recording,5,1 MiB Image,cyclone,Gateway to Cyclone DDS,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/5-cyclone
+652,recording,5,1 MiB Image,zenoh_shm,Gateway to Zenoh SHM 16 MiB,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/5-zenoh_shm
+653,recording,5,1 MiB Image,local,Local recorder,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/5-local
+654,recording,5,1 MiB Image,zenoh,Gateway to Zenoh default,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/5-zenoh
+655,recording,5,1 MiB Image,off,No recorder,rclpy,20,60 frames,Pilot 5 source and local observer,recording/results/5-off
+656,recording,6,1 MiB Image,off,No recorder,rclpy,20,60 frames,Pilot 5 source and local observer,recording/results/6-off
+657,recording,6,1 MiB Image,zenoh,Gateway to Zenoh default,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/6-zenoh
+658,recording,6,1 MiB Image,local,Local recorder,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/6-local
+659,recording,6,1 MiB Image,zenoh_shm,Gateway to Zenoh SHM 16 MiB,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/6-zenoh_shm
+660,recording,6,1 MiB Image,cyclone,Gateway to Cyclone DDS,rclpy,20,60 frames,Pilot 5 source and local observer + MCAP readback,recording/results/6-cyclone
+661,cloud,1,cloud-single-10-plain,coupled,Agnocast 3.0 coupled,single-threaded,10,60 frames,separate,graph/measure/0-cloud-single-10-plain/coupled/result.json
+662,cloud,1,cloud-single-10-plain,p5,Pilot 5 RMW,single-threaded,10,60 frames,separate,graph/measure/0-cloud-single-10-plain/p5/result.json
+663,cloud,1,cloud-single-10-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,60 frames,separate,graph/measure/0-cloud-single-10-plain/zenoh_shm/result.json
+664,cloud,1,cloud-single-10-plain,native,Agnocast split client,single-threaded,10,60 frames,separate,graph/measure/0-cloud-single-10-plain/native/result.json
+665,cloud,1,cloud-single-10-plain,zenoh,Zenoh default,single-threaded,10,60 frames,separate,graph/measure/0-cloud-single-10-plain/zenoh/result.json
+666,cloud,1,cloud-single-10-plain,cyclone,Cyclone DDS,single-threaded,10,60 frames,separate,graph/measure/0-cloud-single-10-plain/cyclone/result.json
+667,cloud,1,cloud-single-10-group,coupled,Agnocast 3.0 coupled,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-10-group/coupled/result.json
+668,cloud,1,cloud-single-10-group,p5,Pilot 5 RMW,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-10-group/p5/result.json
+669,cloud,1,cloud-single-10-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-10-group/zenoh_shm/result.json
+670,cloud,1,cloud-single-10-group,native,Agnocast split client,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-10-group/native/result.json
+671,cloud,1,cloud-single-10-group,zenoh,Zenoh default,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-10-group/zenoh/result.json
+672,cloud,1,cloud-single-10-group,cyclone,Cyclone DDS,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-10-group/cyclone/result.json
+673,cloud,1,cloud-single-50-plain,coupled,Agnocast 3.0 coupled,single-threaded,50,60 frames,separate,graph/measure/0-cloud-single-50-plain/coupled/result.json
+674,cloud,1,cloud-single-50-plain,p5,Pilot 5 RMW,single-threaded,50,60 frames,separate,graph/measure/0-cloud-single-50-plain/p5/result.json
+675,cloud,1,cloud-single-50-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,60 frames,separate,graph/measure/0-cloud-single-50-plain/zenoh_shm/result.json
+676,cloud,1,cloud-single-50-plain,native,Agnocast split client,single-threaded,50,60 frames,separate,graph/measure/0-cloud-single-50-plain/native/result.json
+677,cloud,1,cloud-single-50-plain,zenoh,Zenoh default,single-threaded,50,60 frames,separate,graph/measure/0-cloud-single-50-plain/zenoh/result.json
+678,cloud,1,cloud-single-50-plain,cyclone,Cyclone DDS,single-threaded,50,60 frames,separate,graph/measure/0-cloud-single-50-plain/cyclone/result.json
+679,cloud,1,cloud-single-50-group,coupled,Agnocast 3.0 coupled,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-50-group/coupled/result.json
+680,cloud,1,cloud-single-50-group,p5,Pilot 5 RMW,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-50-group/p5/result.json
+681,cloud,1,cloud-single-50-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-50-group/zenoh_shm/result.json
+682,cloud,1,cloud-single-50-group,native,Agnocast split client,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-50-group/native/result.json
+683,cloud,1,cloud-single-50-group,zenoh,Zenoh default,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-50-group/zenoh/result.json
+684,cloud,1,cloud-single-50-group,cyclone,Cyclone DDS,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-single-50-group/cyclone/result.json
+685,cloud,1,cloud-cie-10-plain,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,separate,graph/measure/0-cloud-cie-10-plain/coupled/result.json
+686,cloud,1,cloud-cie-10-plain,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate,graph/measure/0-cloud-cie-10-plain/p5/result.json
+687,cloud,1,cloud-cie-10-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,separate,graph/measure/0-cloud-cie-10-plain/zenoh_shm/result.json
+688,cloud,1,cloud-cie-10-plain,native,Agnocast split client,bundled CIE,10,60 frames,separate,graph/measure/0-cloud-cie-10-plain/native/result.json
+689,cloud,1,cloud-cie-10-plain,zenoh,Zenoh default,standalone CIE,10,60 frames,separate,graph/measure/0-cloud-cie-10-plain/zenoh/result.json
+690,cloud,1,cloud-cie-10-plain,cyclone,Cyclone DDS,standalone CIE,10,60 frames,separate,graph/measure/0-cloud-cie-10-plain/cyclone/result.json
+691,cloud,1,cloud-cie-10-group,coupled,Agnocast 3.0 coupled,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-10-group/coupled/result.json
+692,cloud,1,cloud-cie-10-group,p5,Pilot 5 RMW,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-10-group/p5/result.json
+693,cloud,1,cloud-cie-10-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-10-group/zenoh_shm/result.json
+694,cloud,1,cloud-cie-10-group,native,Agnocast split client,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-10-group/native/result.json
+695,cloud,1,cloud-cie-10-group,zenoh,Zenoh default,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-10-group/zenoh/result.json
+696,cloud,1,cloud-cie-10-group,cyclone,Cyclone DDS,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-10-group/cyclone/result.json
+697,cloud,1,cloud-cie-50-plain,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,separate,graph/measure/0-cloud-cie-50-plain/coupled/result.json
+698,cloud,1,cloud-cie-50-plain,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate,graph/measure/0-cloud-cie-50-plain/p5/result.json
+699,cloud,1,cloud-cie-50-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,separate,graph/measure/0-cloud-cie-50-plain/zenoh_shm/result.json
+700,cloud,1,cloud-cie-50-plain,native,Agnocast split client,bundled CIE,50,60 frames,separate,graph/measure/0-cloud-cie-50-plain/native/result.json
+701,cloud,1,cloud-cie-50-plain,zenoh,Zenoh default,standalone CIE,50,60 frames,separate,graph/measure/0-cloud-cie-50-plain/zenoh/result.json
+702,cloud,1,cloud-cie-50-plain,cyclone,Cyclone DDS,standalone CIE,50,60 frames,separate,graph/measure/0-cloud-cie-50-plain/cyclone/result.json
+703,cloud,1,cloud-cie-50-group,coupled,Agnocast 3.0 coupled,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-50-group/coupled/result.json
+704,cloud,1,cloud-cie-50-group,p5,Pilot 5 RMW,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-50-group/p5/result.json
+705,cloud,1,cloud-cie-50-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-50-group/zenoh_shm/result.json
+706,cloud,1,cloud-cie-50-group,native,Agnocast split client,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-50-group/native/result.json
+707,cloud,1,cloud-cie-50-group,zenoh,Zenoh default,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-50-group/zenoh/result.json
+708,cloud,1,cloud-cie-50-group,cyclone,Cyclone DDS,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/0-cloud-cie-50-group/cyclone/result.json
+709,cloud,1,cloud-cie-10-view,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with explicit view,graph/measure/0-cloud-cie-10-view/p5/result.json
+710,cloud,1,cloud-cie-50-view,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with explicit view,graph/measure/0-cloud-cie-50-view/p5/result.json
+711,cloud,1,cloud-cie-10-loan,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with publisher loan and explicit view,graph/measure/0-cloud-cie-10-loan/p5/result.json
+712,cloud,1,cloud-cie-50-loan,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with publisher loan and explicit view,graph/measure/0-cloud-cie-50-loan/p5/result.json
+713,crop,1,crop-straight-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/0-crop-straight-10/coupled/result.json
+714,crop,1,crop-straight-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-straight-10/p5/result.json
+715,crop,1,crop-straight-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-straight-10/zenoh_shm/result.json
+716,crop,1,crop-straight-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/0-crop-straight-10/native/result.json
+717,crop,1,crop-straight-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-straight-10/zenoh/result.json
+718,crop,1,crop-straight-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-straight-10/cyclone/result.json
+719,crop,1,crop-straight-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/0-crop-straight-50/coupled/result.json
+720,crop,1,crop-straight-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-straight-50/p5/result.json
+721,crop,1,crop-straight-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-straight-50/zenoh_shm/result.json
+722,crop,1,crop-straight-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/0-crop-straight-50/native/result.json
+723,crop,1,crop-straight-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-straight-50/zenoh/result.json
+724,crop,1,crop-straight-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-straight-50/cyclone/result.json
+725,crop,1,crop-branched-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/0-crop-branched-10/coupled/result.json
+726,crop,1,crop-branched-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-branched-10/p5/result.json
+727,crop,1,crop-branched-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-branched-10/zenoh_shm/result.json
+728,crop,1,crop-branched-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/0-crop-branched-10/native/result.json
+729,crop,1,crop-branched-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-branched-10/zenoh/result.json
+730,crop,1,crop-branched-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/0-crop-branched-10/cyclone/result.json
+731,crop,1,crop-branched-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/0-crop-branched-50/coupled/result.json
+732,crop,1,crop-branched-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-branched-50/p5/result.json
+733,crop,1,crop-branched-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-branched-50/zenoh_shm/result.json
+734,crop,1,crop-branched-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/0-crop-branched-50/native/result.json
+735,crop,1,crop-branched-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-branched-50/zenoh/result.json
+736,crop,1,crop-branched-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/0-crop-branched-50/cyclone/result.json
+737,sync,1,sync-nominal,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-nominal/coupled/result.json
+738,sync,1,sync-nominal,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-nominal/p5/result.json
+739,sync,1,sync-nominal,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-nominal/zenoh_shm/result.json
+740,sync,1,sync-nominal,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-nominal/native/result.json
+741,sync,1,sync-nominal,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-nominal/zenoh/result.json
+742,sync,1,sync-nominal,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-nominal/cyclone/result.json
+743,sync,1,sync-regions,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-regions/coupled/result.json
+744,sync,1,sync-regions,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-regions/p5/result.json
+745,sync,1,sync-regions,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-regions/zenoh_shm/result.json
+746,sync,1,sync-regions,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-regions/native/result.json
+747,sync,1,sync-regions,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-regions/zenoh/result.json
+748,sync,1,sync-regions,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-regions/cyclone/result.json
+749,sync,1,sync-fast,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-fast/coupled/result.json
+750,sync,1,sync-fast,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-fast/p5/result.json
+751,sync,1,sync-fast,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-fast/zenoh_shm/result.json
+752,sync,1,sync-fast,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-fast/native/result.json
+753,sync,1,sync-fast,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-fast/zenoh/result.json
+754,sync,1,sync-fast,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-fast/cyclone/result.json
+755,sync,1,sync-pressure,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-pressure/coupled/result.json
+756,sync,1,sync-pressure,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-pressure/p5/result.json
+757,sync,1,sync-pressure,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-pressure/zenoh_shm/result.json
+758,sync,1,sync-pressure,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-pressure/native/result.json
+759,sync,1,sync-pressure,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-pressure/zenoh/result.json
+760,sync,1,sync-pressure,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/0-sync-pressure/cyclone/result.json
+761,road,1,road-fine,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-fine/coupled/result.json
+762,road,1,road-fine,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-fine/p5/result.json
+763,road,1,road-fine,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-fine/zenoh_shm/result.json
+764,road,1,road-fine,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-fine/native/result.json
+765,road,1,road-fine,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-fine/zenoh/result.json
+766,road,1,road-fine,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-fine/cyclone/result.json
+767,road,1,road-coarse,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-coarse/coupled/result.json
+768,road,1,road-coarse,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-coarse/p5/result.json
+769,road,1,road-coarse,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-coarse/zenoh_shm/result.json
+770,road,1,road-coarse,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-coarse/native/result.json
+771,road,1,road-coarse,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-coarse/zenoh/result.json
+772,road,1,road-coarse,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/0-road-coarse/cyclone/result.json
+773,road,2,road-coarse,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-coarse/cyclone/result.json
+774,road,2,road-coarse,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-coarse/zenoh/result.json
+775,road,2,road-coarse,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-coarse/native/result.json
+776,road,2,road-coarse,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-coarse/zenoh_shm/result.json
+777,road,2,road-coarse,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-coarse/p5/result.json
+778,road,2,road-coarse,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-coarse/coupled/result.json
+779,road,2,road-fine,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-fine/cyclone/result.json
+780,road,2,road-fine,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-fine/zenoh/result.json
+781,road,2,road-fine,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-fine/native/result.json
+782,road,2,road-fine,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-fine/zenoh_shm/result.json
+783,road,2,road-fine,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-fine/p5/result.json
+784,road,2,road-fine,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/1-road-fine/coupled/result.json
+785,sync,2,sync-pressure,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-pressure/cyclone/result.json
+786,sync,2,sync-pressure,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-pressure/zenoh/result.json
+787,sync,2,sync-pressure,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-pressure/native/result.json
+788,sync,2,sync-pressure,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-pressure/zenoh_shm/result.json
+789,sync,2,sync-pressure,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-pressure/p5/result.json
+790,sync,2,sync-pressure,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-pressure/coupled/result.json
+791,sync,2,sync-fast,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-fast/cyclone/result.json
+792,sync,2,sync-fast,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-fast/zenoh/result.json
+793,sync,2,sync-fast,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-fast/native/result.json
+794,sync,2,sync-fast,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-fast/zenoh_shm/result.json
+795,sync,2,sync-fast,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-fast/p5/result.json
+796,sync,2,sync-fast,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-fast/coupled/result.json
+797,sync,2,sync-regions,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-regions/cyclone/result.json
+798,sync,2,sync-regions,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-regions/zenoh/result.json
+799,sync,2,sync-regions,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-regions/native/result.json
+800,sync,2,sync-regions,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-regions/zenoh_shm/result.json
+801,sync,2,sync-regions,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-regions/p5/result.json
+802,sync,2,sync-regions,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-regions/coupled/result.json
+803,sync,2,sync-nominal,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-nominal/cyclone/result.json
+804,sync,2,sync-nominal,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-nominal/zenoh/result.json
+805,sync,2,sync-nominal,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-nominal/native/result.json
+806,sync,2,sync-nominal,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-nominal/zenoh_shm/result.json
+807,sync,2,sync-nominal,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-nominal/p5/result.json
+808,sync,2,sync-nominal,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/1-sync-nominal/coupled/result.json
+809,crop,2,crop-branched-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-branched-50/cyclone/result.json
+810,crop,2,crop-branched-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-branched-50/zenoh/result.json
+811,crop,2,crop-branched-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/1-crop-branched-50/native/result.json
+812,crop,2,crop-branched-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-branched-50/zenoh_shm/result.json
+813,crop,2,crop-branched-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-branched-50/p5/result.json
+814,crop,2,crop-branched-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/1-crop-branched-50/coupled/result.json
+815,crop,2,crop-branched-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-branched-10/cyclone/result.json
+816,crop,2,crop-branched-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-branched-10/zenoh/result.json
+817,crop,2,crop-branched-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/1-crop-branched-10/native/result.json
+818,crop,2,crop-branched-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-branched-10/zenoh_shm/result.json
+819,crop,2,crop-branched-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-branched-10/p5/result.json
+820,crop,2,crop-branched-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/1-crop-branched-10/coupled/result.json
+821,crop,2,crop-straight-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-straight-50/cyclone/result.json
+822,crop,2,crop-straight-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-straight-50/zenoh/result.json
+823,crop,2,crop-straight-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/1-crop-straight-50/native/result.json
+824,crop,2,crop-straight-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-straight-50/zenoh_shm/result.json
+825,crop,2,crop-straight-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/1-crop-straight-50/p5/result.json
+826,crop,2,crop-straight-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/1-crop-straight-50/coupled/result.json
+827,crop,2,crop-straight-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-straight-10/cyclone/result.json
+828,crop,2,crop-straight-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-straight-10/zenoh/result.json
+829,crop,2,crop-straight-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/1-crop-straight-10/native/result.json
+830,crop,2,crop-straight-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-straight-10/zenoh_shm/result.json
+831,crop,2,crop-straight-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/1-crop-straight-10/p5/result.json
+832,crop,2,crop-straight-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/1-crop-straight-10/coupled/result.json
+833,cloud,2,cloud-cie-50-loan,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with publisher loan and explicit view,graph/measure/1-cloud-cie-50-loan/p5/result.json
+834,cloud,2,cloud-cie-10-loan,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with publisher loan and explicit view,graph/measure/1-cloud-cie-10-loan/p5/result.json
+835,cloud,2,cloud-cie-50-view,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with explicit view,graph/measure/1-cloud-cie-50-view/p5/result.json
+836,cloud,2,cloud-cie-10-view,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with explicit view,graph/measure/1-cloud-cie-10-view/p5/result.json
+837,cloud,2,cloud-cie-50-group,cyclone,Cyclone DDS,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-50-group/cyclone/result.json
+838,cloud,2,cloud-cie-50-group,zenoh,Zenoh default,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-50-group/zenoh/result.json
+839,cloud,2,cloud-cie-50-group,native,Agnocast split client,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-50-group/native/result.json
+840,cloud,2,cloud-cie-50-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-50-group/zenoh_shm/result.json
+841,cloud,2,cloud-cie-50-group,p5,Pilot 5 RMW,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-50-group/p5/result.json
+842,cloud,2,cloud-cie-50-group,coupled,Agnocast 3.0 coupled,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-50-group/coupled/result.json
+843,cloud,2,cloud-cie-50-plain,cyclone,Cyclone DDS,standalone CIE,50,60 frames,separate,graph/measure/1-cloud-cie-50-plain/cyclone/result.json
+844,cloud,2,cloud-cie-50-plain,zenoh,Zenoh default,standalone CIE,50,60 frames,separate,graph/measure/1-cloud-cie-50-plain/zenoh/result.json
+845,cloud,2,cloud-cie-50-plain,native,Agnocast split client,bundled CIE,50,60 frames,separate,graph/measure/1-cloud-cie-50-plain/native/result.json
+846,cloud,2,cloud-cie-50-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,separate,graph/measure/1-cloud-cie-50-plain/zenoh_shm/result.json
+847,cloud,2,cloud-cie-50-plain,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate,graph/measure/1-cloud-cie-50-plain/p5/result.json
+848,cloud,2,cloud-cie-50-plain,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,separate,graph/measure/1-cloud-cie-50-plain/coupled/result.json
+849,cloud,2,cloud-cie-10-group,cyclone,Cyclone DDS,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-10-group/cyclone/result.json
+850,cloud,2,cloud-cie-10-group,zenoh,Zenoh default,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-10-group/zenoh/result.json
+851,cloud,2,cloud-cie-10-group,native,Agnocast split client,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-10-group/native/result.json
+852,cloud,2,cloud-cie-10-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-10-group/zenoh_shm/result.json
+853,cloud,2,cloud-cie-10-group,p5,Pilot 5 RMW,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-10-group/p5/result.json
+854,cloud,2,cloud-cie-10-group,coupled,Agnocast 3.0 coupled,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-cie-10-group/coupled/result.json
+855,cloud,2,cloud-cie-10-plain,cyclone,Cyclone DDS,standalone CIE,10,60 frames,separate,graph/measure/1-cloud-cie-10-plain/cyclone/result.json
+856,cloud,2,cloud-cie-10-plain,zenoh,Zenoh default,standalone CIE,10,60 frames,separate,graph/measure/1-cloud-cie-10-plain/zenoh/result.json
+857,cloud,2,cloud-cie-10-plain,native,Agnocast split client,bundled CIE,10,60 frames,separate,graph/measure/1-cloud-cie-10-plain/native/result.json
+858,cloud,2,cloud-cie-10-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,separate,graph/measure/1-cloud-cie-10-plain/zenoh_shm/result.json
+859,cloud,2,cloud-cie-10-plain,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate,graph/measure/1-cloud-cie-10-plain/p5/result.json
+860,cloud,2,cloud-cie-10-plain,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,separate,graph/measure/1-cloud-cie-10-plain/coupled/result.json
+861,cloud,2,cloud-single-50-group,cyclone,Cyclone DDS,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-50-group/cyclone/result.json
+862,cloud,2,cloud-single-50-group,zenoh,Zenoh default,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-50-group/zenoh/result.json
+863,cloud,2,cloud-single-50-group,native,Agnocast split client,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-50-group/native/result.json
+864,cloud,2,cloud-single-50-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-50-group/zenoh_shm/result.json
+865,cloud,2,cloud-single-50-group,p5,Pilot 5 RMW,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-50-group/p5/result.json
+866,cloud,2,cloud-single-50-group,coupled,Agnocast 3.0 coupled,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-50-group/coupled/result.json
+867,cloud,2,cloud-single-50-plain,cyclone,Cyclone DDS,single-threaded,50,60 frames,separate,graph/measure/1-cloud-single-50-plain/cyclone/result.json
+868,cloud,2,cloud-single-50-plain,zenoh,Zenoh default,single-threaded,50,60 frames,separate,graph/measure/1-cloud-single-50-plain/zenoh/result.json
+869,cloud,2,cloud-single-50-plain,native,Agnocast split client,single-threaded,50,60 frames,separate,graph/measure/1-cloud-single-50-plain/native/result.json
+870,cloud,2,cloud-single-50-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,60 frames,separate,graph/measure/1-cloud-single-50-plain/zenoh_shm/result.json
+871,cloud,2,cloud-single-50-plain,p5,Pilot 5 RMW,single-threaded,50,60 frames,separate,graph/measure/1-cloud-single-50-plain/p5/result.json
+872,cloud,2,cloud-single-50-plain,coupled,Agnocast 3.0 coupled,single-threaded,50,60 frames,separate,graph/measure/1-cloud-single-50-plain/coupled/result.json
+873,cloud,2,cloud-single-10-group,cyclone,Cyclone DDS,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-10-group/cyclone/result.json
+874,cloud,2,cloud-single-10-group,zenoh,Zenoh default,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-10-group/zenoh/result.json
+875,cloud,2,cloud-single-10-group,native,Agnocast split client,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-10-group/native/result.json
+876,cloud,2,cloud-single-10-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-10-group/zenoh_shm/result.json
+877,cloud,2,cloud-single-10-group,p5,Pilot 5 RMW,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-10-group/p5/result.json
+878,cloud,2,cloud-single-10-group,coupled,Agnocast 3.0 coupled,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/1-cloud-single-10-group/coupled/result.json
+879,cloud,2,cloud-single-10-plain,cyclone,Cyclone DDS,single-threaded,10,60 frames,separate,graph/measure/1-cloud-single-10-plain/cyclone/result.json
+880,cloud,2,cloud-single-10-plain,zenoh,Zenoh default,single-threaded,10,60 frames,separate,graph/measure/1-cloud-single-10-plain/zenoh/result.json
+881,cloud,2,cloud-single-10-plain,native,Agnocast split client,single-threaded,10,60 frames,separate,graph/measure/1-cloud-single-10-plain/native/result.json
+882,cloud,2,cloud-single-10-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,60 frames,separate,graph/measure/1-cloud-single-10-plain/zenoh_shm/result.json
+883,cloud,2,cloud-single-10-plain,p5,Pilot 5 RMW,single-threaded,10,60 frames,separate,graph/measure/1-cloud-single-10-plain/p5/result.json
+884,cloud,2,cloud-single-10-plain,coupled,Agnocast 3.0 coupled,single-threaded,10,60 frames,separate,graph/measure/1-cloud-single-10-plain/coupled/result.json
+885,cloud,3,cloud-single-10-plain,p5,Pilot 5 RMW,single-threaded,10,60 frames,separate,graph/measure/2-cloud-single-10-plain/p5/result.json
+886,cloud,3,cloud-single-10-plain,native,Agnocast split client,single-threaded,10,60 frames,separate,graph/measure/2-cloud-single-10-plain/native/result.json
+887,cloud,3,cloud-single-10-plain,coupled,Agnocast 3.0 coupled,single-threaded,10,60 frames,separate,graph/measure/2-cloud-single-10-plain/coupled/result.json
+888,cloud,3,cloud-single-10-plain,cyclone,Cyclone DDS,single-threaded,10,60 frames,separate,graph/measure/2-cloud-single-10-plain/cyclone/result.json
+889,cloud,3,cloud-single-10-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,60 frames,separate,graph/measure/2-cloud-single-10-plain/zenoh_shm/result.json
+890,cloud,3,cloud-single-10-plain,zenoh,Zenoh default,single-threaded,10,60 frames,separate,graph/measure/2-cloud-single-10-plain/zenoh/result.json
+891,cloud,3,cloud-single-10-group,p5,Pilot 5 RMW,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-10-group/p5/result.json
+892,cloud,3,cloud-single-10-group,native,Agnocast split client,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-10-group/native/result.json
+893,cloud,3,cloud-single-10-group,coupled,Agnocast 3.0 coupled,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-10-group/coupled/result.json
+894,cloud,3,cloud-single-10-group,cyclone,Cyclone DDS,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-10-group/cyclone/result.json
+895,cloud,3,cloud-single-10-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-10-group/zenoh_shm/result.json
+896,cloud,3,cloud-single-10-group,zenoh,Zenoh default,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-10-group/zenoh/result.json
+897,cloud,3,cloud-single-50-plain,p5,Pilot 5 RMW,single-threaded,50,60 frames,separate,graph/measure/2-cloud-single-50-plain/p5/result.json
+898,cloud,3,cloud-single-50-plain,native,Agnocast split client,single-threaded,50,60 frames,separate,graph/measure/2-cloud-single-50-plain/native/result.json
+899,cloud,3,cloud-single-50-plain,coupled,Agnocast 3.0 coupled,single-threaded,50,60 frames,separate,graph/measure/2-cloud-single-50-plain/coupled/result.json
+900,cloud,3,cloud-single-50-plain,cyclone,Cyclone DDS,single-threaded,50,60 frames,separate,graph/measure/2-cloud-single-50-plain/cyclone/result.json
+901,cloud,3,cloud-single-50-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,60 frames,separate,graph/measure/2-cloud-single-50-plain/zenoh_shm/result.json
+902,cloud,3,cloud-single-50-plain,zenoh,Zenoh default,single-threaded,50,60 frames,separate,graph/measure/2-cloud-single-50-plain/zenoh/result.json
+903,cloud,3,cloud-single-50-group,p5,Pilot 5 RMW,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-50-group/p5/result.json
+904,cloud,3,cloud-single-50-group,native,Agnocast split client,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-50-group/native/result.json
+905,cloud,3,cloud-single-50-group,coupled,Agnocast 3.0 coupled,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-50-group/coupled/result.json
+906,cloud,3,cloud-single-50-group,cyclone,Cyclone DDS,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-50-group/cyclone/result.json
+907,cloud,3,cloud-single-50-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-50-group/zenoh_shm/result.json
+908,cloud,3,cloud-single-50-group,zenoh,Zenoh default,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-single-50-group/zenoh/result.json
+909,cloud,3,cloud-cie-10-plain,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate,graph/measure/2-cloud-cie-10-plain/p5/result.json
+910,cloud,3,cloud-cie-10-plain,native,Agnocast split client,bundled CIE,10,60 frames,separate,graph/measure/2-cloud-cie-10-plain/native/result.json
+911,cloud,3,cloud-cie-10-plain,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,separate,graph/measure/2-cloud-cie-10-plain/coupled/result.json
+912,cloud,3,cloud-cie-10-plain,cyclone,Cyclone DDS,standalone CIE,10,60 frames,separate,graph/measure/2-cloud-cie-10-plain/cyclone/result.json
+913,cloud,3,cloud-cie-10-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,separate,graph/measure/2-cloud-cie-10-plain/zenoh_shm/result.json
+914,cloud,3,cloud-cie-10-plain,zenoh,Zenoh default,standalone CIE,10,60 frames,separate,graph/measure/2-cloud-cie-10-plain/zenoh/result.json
+915,cloud,3,cloud-cie-10-group,p5,Pilot 5 RMW,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-10-group/p5/result.json
+916,cloud,3,cloud-cie-10-group,native,Agnocast split client,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-10-group/native/result.json
+917,cloud,3,cloud-cie-10-group,coupled,Agnocast 3.0 coupled,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-10-group/coupled/result.json
+918,cloud,3,cloud-cie-10-group,cyclone,Cyclone DDS,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-10-group/cyclone/result.json
+919,cloud,3,cloud-cie-10-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-10-group/zenoh_shm/result.json
+920,cloud,3,cloud-cie-10-group,zenoh,Zenoh default,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-10-group/zenoh/result.json
+921,cloud,3,cloud-cie-50-plain,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate,graph/measure/2-cloud-cie-50-plain/p5/result.json
+922,cloud,3,cloud-cie-50-plain,native,Agnocast split client,bundled CIE,50,60 frames,separate,graph/measure/2-cloud-cie-50-plain/native/result.json
+923,cloud,3,cloud-cie-50-plain,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,separate,graph/measure/2-cloud-cie-50-plain/coupled/result.json
+924,cloud,3,cloud-cie-50-plain,cyclone,Cyclone DDS,standalone CIE,50,60 frames,separate,graph/measure/2-cloud-cie-50-plain/cyclone/result.json
+925,cloud,3,cloud-cie-50-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,separate,graph/measure/2-cloud-cie-50-plain/zenoh_shm/result.json
+926,cloud,3,cloud-cie-50-plain,zenoh,Zenoh default,standalone CIE,50,60 frames,separate,graph/measure/2-cloud-cie-50-plain/zenoh/result.json
+927,cloud,3,cloud-cie-50-group,p5,Pilot 5 RMW,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-50-group/p5/result.json
+928,cloud,3,cloud-cie-50-group,native,Agnocast split client,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-50-group/native/result.json
+929,cloud,3,cloud-cie-50-group,coupled,Agnocast 3.0 coupled,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-50-group/coupled/result.json
+930,cloud,3,cloud-cie-50-group,cyclone,Cyclone DDS,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-50-group/cyclone/result.json
+931,cloud,3,cloud-cie-50-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-50-group/zenoh_shm/result.json
+932,cloud,3,cloud-cie-50-group,zenoh,Zenoh default,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/2-cloud-cie-50-group/zenoh/result.json
+933,cloud,3,cloud-cie-10-view,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with explicit view,graph/measure/2-cloud-cie-10-view/p5/result.json
+934,cloud,3,cloud-cie-50-view,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with explicit view,graph/measure/2-cloud-cie-50-view/p5/result.json
+935,cloud,3,cloud-cie-10-loan,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with publisher loan and explicit view,graph/measure/2-cloud-cie-10-loan/p5/result.json
+936,cloud,3,cloud-cie-50-loan,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with publisher loan and explicit view,graph/measure/2-cloud-cie-50-loan/p5/result.json
+937,crop,3,crop-straight-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-straight-10/p5/result.json
+938,crop,3,crop-straight-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/2-crop-straight-10/native/result.json
+939,crop,3,crop-straight-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/2-crop-straight-10/coupled/result.json
+940,crop,3,crop-straight-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-straight-10/cyclone/result.json
+941,crop,3,crop-straight-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-straight-10/zenoh_shm/result.json
+942,crop,3,crop-straight-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-straight-10/zenoh/result.json
+943,crop,3,crop-straight-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-straight-50/p5/result.json
+944,crop,3,crop-straight-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/2-crop-straight-50/native/result.json
+945,crop,3,crop-straight-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/2-crop-straight-50/coupled/result.json
+946,crop,3,crop-straight-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-straight-50/cyclone/result.json
+947,crop,3,crop-straight-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-straight-50/zenoh_shm/result.json
+948,crop,3,crop-straight-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-straight-50/zenoh/result.json
+949,crop,3,crop-branched-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-branched-10/p5/result.json
+950,crop,3,crop-branched-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/2-crop-branched-10/native/result.json
+951,crop,3,crop-branched-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/2-crop-branched-10/coupled/result.json
+952,crop,3,crop-branched-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-branched-10/cyclone/result.json
+953,crop,3,crop-branched-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-branched-10/zenoh_shm/result.json
+954,crop,3,crop-branched-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/2-crop-branched-10/zenoh/result.json
+955,crop,3,crop-branched-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-branched-50/p5/result.json
+956,crop,3,crop-branched-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/2-crop-branched-50/native/result.json
+957,crop,3,crop-branched-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/2-crop-branched-50/coupled/result.json
+958,crop,3,crop-branched-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-branched-50/cyclone/result.json
+959,crop,3,crop-branched-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-branched-50/zenoh_shm/result.json
+960,crop,3,crop-branched-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/2-crop-branched-50/zenoh/result.json
+961,sync,3,sync-nominal,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-nominal/p5/result.json
+962,sync,3,sync-nominal,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-nominal/native/result.json
+963,sync,3,sync-nominal,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-nominal/coupled/result.json
+964,sync,3,sync-nominal,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-nominal/cyclone/result.json
+965,sync,3,sync-nominal,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-nominal/zenoh_shm/result.json
+966,sync,3,sync-nominal,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-nominal/zenoh/result.json
+967,sync,3,sync-regions,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-regions/p5/result.json
+968,sync,3,sync-regions,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-regions/native/result.json
+969,sync,3,sync-regions,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-regions/coupled/result.json
+970,sync,3,sync-regions,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-regions/cyclone/result.json
+971,sync,3,sync-regions,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-regions/zenoh_shm/result.json
+972,sync,3,sync-regions,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-regions/zenoh/result.json
+973,sync,3,sync-fast,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-fast/p5/result.json
+974,sync,3,sync-fast,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-fast/native/result.json
+975,sync,3,sync-fast,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-fast/coupled/result.json
+976,sync,3,sync-fast,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-fast/cyclone/result.json
+977,sync,3,sync-fast,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-fast/zenoh_shm/result.json
+978,sync,3,sync-fast,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-fast/zenoh/result.json
+979,sync,3,sync-pressure,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-pressure/p5/result.json
+980,sync,3,sync-pressure,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-pressure/native/result.json
+981,sync,3,sync-pressure,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-pressure/coupled/result.json
+982,sync,3,sync-pressure,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-pressure/cyclone/result.json
+983,sync,3,sync-pressure,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-pressure/zenoh_shm/result.json
+984,sync,3,sync-pressure,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/2-sync-pressure/zenoh/result.json
+985,road,3,road-fine,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-fine/p5/result.json
+986,road,3,road-fine,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-fine/native/result.json
+987,road,3,road-fine,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-fine/coupled/result.json
+988,road,3,road-fine,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-fine/cyclone/result.json
+989,road,3,road-fine,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-fine/zenoh_shm/result.json
+990,road,3,road-fine,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-fine/zenoh/result.json
+991,road,3,road-coarse,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-coarse/p5/result.json
+992,road,3,road-coarse,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-coarse/native/result.json
+993,road,3,road-coarse,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-coarse/coupled/result.json
+994,road,3,road-coarse,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-coarse/cyclone/result.json
+995,road,3,road-coarse,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-coarse/zenoh_shm/result.json
+996,road,3,road-coarse,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/2-road-coarse/zenoh/result.json
+997,road,4,road-coarse,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-coarse/zenoh/result.json
+998,road,4,road-coarse,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-coarse/zenoh_shm/result.json
+999,road,4,road-coarse,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-coarse/cyclone/result.json
+1000,road,4,road-coarse,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-coarse/coupled/result.json
+1001,road,4,road-coarse,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-coarse/native/result.json
+1002,road,4,road-coarse,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-coarse/p5/result.json
+1003,road,4,road-fine,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-fine/zenoh/result.json
+1004,road,4,road-fine,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-fine/zenoh_shm/result.json
+1005,road,4,road-fine,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-fine/cyclone/result.json
+1006,road,4,road-fine,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-fine/coupled/result.json
+1007,road,4,road-fine,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-fine/native/result.json
+1008,road,4,road-fine,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/3-road-fine/p5/result.json
+1009,sync,4,sync-pressure,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-pressure/zenoh/result.json
+1010,sync,4,sync-pressure,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-pressure/zenoh_shm/result.json
+1011,sync,4,sync-pressure,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-pressure/cyclone/result.json
+1012,sync,4,sync-pressure,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-pressure/coupled/result.json
+1013,sync,4,sync-pressure,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-pressure/native/result.json
+1014,sync,4,sync-pressure,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-pressure/p5/result.json
+1015,sync,4,sync-fast,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-fast/zenoh/result.json
+1016,sync,4,sync-fast,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-fast/zenoh_shm/result.json
+1017,sync,4,sync-fast,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-fast/cyclone/result.json
+1018,sync,4,sync-fast,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-fast/coupled/result.json
+1019,sync,4,sync-fast,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-fast/native/result.json
+1020,sync,4,sync-fast,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-fast/p5/result.json
+1021,sync,4,sync-regions,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-regions/zenoh/result.json
+1022,sync,4,sync-regions,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-regions/zenoh_shm/result.json
+1023,sync,4,sync-regions,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-regions/cyclone/result.json
+1024,sync,4,sync-regions,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-regions/coupled/result.json
+1025,sync,4,sync-regions,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-regions/native/result.json
+1026,sync,4,sync-regions,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-regions/p5/result.json
+1027,sync,4,sync-nominal,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-nominal/zenoh/result.json
+1028,sync,4,sync-nominal,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-nominal/zenoh_shm/result.json
+1029,sync,4,sync-nominal,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-nominal/cyclone/result.json
+1030,sync,4,sync-nominal,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-nominal/coupled/result.json
+1031,sync,4,sync-nominal,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-nominal/native/result.json
+1032,sync,4,sync-nominal,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/3-sync-nominal/p5/result.json
+1033,crop,4,crop-branched-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-branched-50/zenoh/result.json
+1034,crop,4,crop-branched-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-branched-50/zenoh_shm/result.json
+1035,crop,4,crop-branched-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-branched-50/cyclone/result.json
+1036,crop,4,crop-branched-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/3-crop-branched-50/coupled/result.json
+1037,crop,4,crop-branched-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/3-crop-branched-50/native/result.json
+1038,crop,4,crop-branched-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-branched-50/p5/result.json
+1039,crop,4,crop-branched-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-branched-10/zenoh/result.json
+1040,crop,4,crop-branched-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-branched-10/zenoh_shm/result.json
+1041,crop,4,crop-branched-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-branched-10/cyclone/result.json
+1042,crop,4,crop-branched-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/3-crop-branched-10/coupled/result.json
+1043,crop,4,crop-branched-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/3-crop-branched-10/native/result.json
+1044,crop,4,crop-branched-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-branched-10/p5/result.json
+1045,crop,4,crop-straight-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-straight-50/zenoh/result.json
+1046,crop,4,crop-straight-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-straight-50/zenoh_shm/result.json
+1047,crop,4,crop-straight-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-straight-50/cyclone/result.json
+1048,crop,4,crop-straight-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/3-crop-straight-50/coupled/result.json
+1049,crop,4,crop-straight-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/3-crop-straight-50/native/result.json
+1050,crop,4,crop-straight-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/3-crop-straight-50/p5/result.json
+1051,crop,4,crop-straight-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-straight-10/zenoh/result.json
+1052,crop,4,crop-straight-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-straight-10/zenoh_shm/result.json
+1053,crop,4,crop-straight-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-straight-10/cyclone/result.json
+1054,crop,4,crop-straight-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/3-crop-straight-10/coupled/result.json
+1055,crop,4,crop-straight-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/3-crop-straight-10/native/result.json
+1056,crop,4,crop-straight-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/3-crop-straight-10/p5/result.json
+1057,cloud,4,cloud-cie-50-loan,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with publisher loan and explicit view,graph/measure/3-cloud-cie-50-loan/p5/result.json
+1058,cloud,4,cloud-cie-10-loan,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with publisher loan and explicit view,graph/measure/3-cloud-cie-10-loan/p5/result.json
+1059,cloud,4,cloud-cie-50-view,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with explicit view,graph/measure/3-cloud-cie-50-view/p5/result.json
+1060,cloud,4,cloud-cie-10-view,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with explicit view,graph/measure/3-cloud-cie-10-view/p5/result.json
+1061,cloud,4,cloud-cie-50-group,zenoh,Zenoh default,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-50-group/zenoh/result.json
+1062,cloud,4,cloud-cie-50-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-50-group/zenoh_shm/result.json
+1063,cloud,4,cloud-cie-50-group,cyclone,Cyclone DDS,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-50-group/cyclone/result.json
+1064,cloud,4,cloud-cie-50-group,coupled,Agnocast 3.0 coupled,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-50-group/coupled/result.json
+1065,cloud,4,cloud-cie-50-group,native,Agnocast split client,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-50-group/native/result.json
+1066,cloud,4,cloud-cie-50-group,p5,Pilot 5 RMW,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-50-group/p5/result.json
+1067,cloud,4,cloud-cie-50-plain,zenoh,Zenoh default,standalone CIE,50,60 frames,separate,graph/measure/3-cloud-cie-50-plain/zenoh/result.json
+1068,cloud,4,cloud-cie-50-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,separate,graph/measure/3-cloud-cie-50-plain/zenoh_shm/result.json
+1069,cloud,4,cloud-cie-50-plain,cyclone,Cyclone DDS,standalone CIE,50,60 frames,separate,graph/measure/3-cloud-cie-50-plain/cyclone/result.json
+1070,cloud,4,cloud-cie-50-plain,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,separate,graph/measure/3-cloud-cie-50-plain/coupled/result.json
+1071,cloud,4,cloud-cie-50-plain,native,Agnocast split client,bundled CIE,50,60 frames,separate,graph/measure/3-cloud-cie-50-plain/native/result.json
+1072,cloud,4,cloud-cie-50-plain,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate,graph/measure/3-cloud-cie-50-plain/p5/result.json
+1073,cloud,4,cloud-cie-10-group,zenoh,Zenoh default,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-10-group/zenoh/result.json
+1074,cloud,4,cloud-cie-10-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-10-group/zenoh_shm/result.json
+1075,cloud,4,cloud-cie-10-group,cyclone,Cyclone DDS,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-10-group/cyclone/result.json
+1076,cloud,4,cloud-cie-10-group,coupled,Agnocast 3.0 coupled,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-10-group/coupled/result.json
+1077,cloud,4,cloud-cie-10-group,native,Agnocast split client,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-10-group/native/result.json
+1078,cloud,4,cloud-cie-10-group,p5,Pilot 5 RMW,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-cie-10-group/p5/result.json
+1079,cloud,4,cloud-cie-10-plain,zenoh,Zenoh default,standalone CIE,10,60 frames,separate,graph/measure/3-cloud-cie-10-plain/zenoh/result.json
+1080,cloud,4,cloud-cie-10-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,separate,graph/measure/3-cloud-cie-10-plain/zenoh_shm/result.json
+1081,cloud,4,cloud-cie-10-plain,cyclone,Cyclone DDS,standalone CIE,10,60 frames,separate,graph/measure/3-cloud-cie-10-plain/cyclone/result.json
+1082,cloud,4,cloud-cie-10-plain,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,separate,graph/measure/3-cloud-cie-10-plain/coupled/result.json
+1083,cloud,4,cloud-cie-10-plain,native,Agnocast split client,bundled CIE,10,60 frames,separate,graph/measure/3-cloud-cie-10-plain/native/result.json
+1084,cloud,4,cloud-cie-10-plain,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate,graph/measure/3-cloud-cie-10-plain/p5/result.json
+1085,cloud,4,cloud-single-50-group,zenoh,Zenoh default,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-50-group/zenoh/result.json
+1086,cloud,4,cloud-single-50-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-50-group/zenoh_shm/result.json
+1087,cloud,4,cloud-single-50-group,cyclone,Cyclone DDS,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-50-group/cyclone/result.json
+1088,cloud,4,cloud-single-50-group,coupled,Agnocast 3.0 coupled,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-50-group/coupled/result.json
+1089,cloud,4,cloud-single-50-group,native,Agnocast split client,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-50-group/native/result.json
+1090,cloud,4,cloud-single-50-group,p5,Pilot 5 RMW,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-50-group/p5/result.json
+1091,cloud,4,cloud-single-50-plain,zenoh,Zenoh default,single-threaded,50,60 frames,separate,graph/measure/3-cloud-single-50-plain/zenoh/result.json
+1092,cloud,4,cloud-single-50-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,60 frames,separate,graph/measure/3-cloud-single-50-plain/zenoh_shm/result.json
+1093,cloud,4,cloud-single-50-plain,cyclone,Cyclone DDS,single-threaded,50,60 frames,separate,graph/measure/3-cloud-single-50-plain/cyclone/result.json
+1094,cloud,4,cloud-single-50-plain,coupled,Agnocast 3.0 coupled,single-threaded,50,60 frames,separate,graph/measure/3-cloud-single-50-plain/coupled/result.json
+1095,cloud,4,cloud-single-50-plain,native,Agnocast split client,single-threaded,50,60 frames,separate,graph/measure/3-cloud-single-50-plain/native/result.json
+1096,cloud,4,cloud-single-50-plain,p5,Pilot 5 RMW,single-threaded,50,60 frames,separate,graph/measure/3-cloud-single-50-plain/p5/result.json
+1097,cloud,4,cloud-single-10-group,zenoh,Zenoh default,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-10-group/zenoh/result.json
+1098,cloud,4,cloud-single-10-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-10-group/zenoh_shm/result.json
+1099,cloud,4,cloud-single-10-group,cyclone,Cyclone DDS,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-10-group/cyclone/result.json
+1100,cloud,4,cloud-single-10-group,coupled,Agnocast 3.0 coupled,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-10-group/coupled/result.json
+1101,cloud,4,cloud-single-10-group,native,Agnocast split client,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-10-group/native/result.json
+1102,cloud,4,cloud-single-10-group,p5,Pilot 5 RMW,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/3-cloud-single-10-group/p5/result.json
+1103,cloud,4,cloud-single-10-plain,zenoh,Zenoh default,single-threaded,10,60 frames,separate,graph/measure/3-cloud-single-10-plain/zenoh/result.json
+1104,cloud,4,cloud-single-10-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,60 frames,separate,graph/measure/3-cloud-single-10-plain/zenoh_shm/result.json
+1105,cloud,4,cloud-single-10-plain,cyclone,Cyclone DDS,single-threaded,10,60 frames,separate,graph/measure/3-cloud-single-10-plain/cyclone/result.json
+1106,cloud,4,cloud-single-10-plain,coupled,Agnocast 3.0 coupled,single-threaded,10,60 frames,separate,graph/measure/3-cloud-single-10-plain/coupled/result.json
+1107,cloud,4,cloud-single-10-plain,native,Agnocast split client,single-threaded,10,60 frames,separate,graph/measure/3-cloud-single-10-plain/native/result.json
+1108,cloud,4,cloud-single-10-plain,p5,Pilot 5 RMW,single-threaded,10,60 frames,separate,graph/measure/3-cloud-single-10-plain/p5/result.json
+1109,cloud,5,cloud-single-10-plain,native,Agnocast split client,single-threaded,10,60 frames,separate,graph/measure/4-cloud-single-10-plain/native/result.json
+1110,cloud,5,cloud-single-10-plain,cyclone,Cyclone DDS,single-threaded,10,60 frames,separate,graph/measure/4-cloud-single-10-plain/cyclone/result.json
+1111,cloud,5,cloud-single-10-plain,p5,Pilot 5 RMW,single-threaded,10,60 frames,separate,graph/measure/4-cloud-single-10-plain/p5/result.json
+1112,cloud,5,cloud-single-10-plain,zenoh,Zenoh default,single-threaded,10,60 frames,separate,graph/measure/4-cloud-single-10-plain/zenoh/result.json
+1113,cloud,5,cloud-single-10-plain,coupled,Agnocast 3.0 coupled,single-threaded,10,60 frames,separate,graph/measure/4-cloud-single-10-plain/coupled/result.json
+1114,cloud,5,cloud-single-10-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,60 frames,separate,graph/measure/4-cloud-single-10-plain/zenoh_shm/result.json
+1115,cloud,5,cloud-single-10-group,native,Agnocast split client,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-10-group/native/result.json
+1116,cloud,5,cloud-single-10-group,cyclone,Cyclone DDS,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-10-group/cyclone/result.json
+1117,cloud,5,cloud-single-10-group,p5,Pilot 5 RMW,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-10-group/p5/result.json
+1118,cloud,5,cloud-single-10-group,zenoh,Zenoh default,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-10-group/zenoh/result.json
+1119,cloud,5,cloud-single-10-group,coupled,Agnocast 3.0 coupled,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-10-group/coupled/result.json
+1120,cloud,5,cloud-single-10-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-10-group/zenoh_shm/result.json
+1121,cloud,5,cloud-single-50-plain,native,Agnocast split client,single-threaded,50,60 frames,separate,graph/measure/4-cloud-single-50-plain/native/result.json
+1122,cloud,5,cloud-single-50-plain,cyclone,Cyclone DDS,single-threaded,50,60 frames,separate,graph/measure/4-cloud-single-50-plain/cyclone/result.json
+1123,cloud,5,cloud-single-50-plain,p5,Pilot 5 RMW,single-threaded,50,60 frames,separate,graph/measure/4-cloud-single-50-plain/p5/result.json
+1124,cloud,5,cloud-single-50-plain,zenoh,Zenoh default,single-threaded,50,60 frames,separate,graph/measure/4-cloud-single-50-plain/zenoh/result.json
+1125,cloud,5,cloud-single-50-plain,coupled,Agnocast 3.0 coupled,single-threaded,50,60 frames,separate,graph/measure/4-cloud-single-50-plain/coupled/result.json
+1126,cloud,5,cloud-single-50-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,60 frames,separate,graph/measure/4-cloud-single-50-plain/zenoh_shm/result.json
+1127,cloud,5,cloud-single-50-group,native,Agnocast split client,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-50-group/native/result.json
+1128,cloud,5,cloud-single-50-group,cyclone,Cyclone DDS,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-50-group/cyclone/result.json
+1129,cloud,5,cloud-single-50-group,p5,Pilot 5 RMW,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-50-group/p5/result.json
+1130,cloud,5,cloud-single-50-group,zenoh,Zenoh default,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-50-group/zenoh/result.json
+1131,cloud,5,cloud-single-50-group,coupled,Agnocast 3.0 coupled,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-50-group/coupled/result.json
+1132,cloud,5,cloud-single-50-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-single-50-group/zenoh_shm/result.json
+1133,cloud,5,cloud-cie-10-plain,native,Agnocast split client,bundled CIE,10,60 frames,separate,graph/measure/4-cloud-cie-10-plain/native/result.json
+1134,cloud,5,cloud-cie-10-plain,cyclone,Cyclone DDS,standalone CIE,10,60 frames,separate,graph/measure/4-cloud-cie-10-plain/cyclone/result.json
+1135,cloud,5,cloud-cie-10-plain,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate,graph/measure/4-cloud-cie-10-plain/p5/result.json
+1136,cloud,5,cloud-cie-10-plain,zenoh,Zenoh default,standalone CIE,10,60 frames,separate,graph/measure/4-cloud-cie-10-plain/zenoh/result.json
+1137,cloud,5,cloud-cie-10-plain,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,separate,graph/measure/4-cloud-cie-10-plain/coupled/result.json
+1138,cloud,5,cloud-cie-10-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,separate,graph/measure/4-cloud-cie-10-plain/zenoh_shm/result.json
+1139,cloud,5,cloud-cie-10-group,native,Agnocast split client,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-10-group/native/result.json
+1140,cloud,5,cloud-cie-10-group,cyclone,Cyclone DDS,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-10-group/cyclone/result.json
+1141,cloud,5,cloud-cie-10-group,p5,Pilot 5 RMW,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-10-group/p5/result.json
+1142,cloud,5,cloud-cie-10-group,zenoh,Zenoh default,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-10-group/zenoh/result.json
+1143,cloud,5,cloud-cie-10-group,coupled,Agnocast 3.0 coupled,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-10-group/coupled/result.json
+1144,cloud,5,cloud-cie-10-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-10-group/zenoh_shm/result.json
+1145,cloud,5,cloud-cie-50-plain,native,Agnocast split client,bundled CIE,50,60 frames,separate,graph/measure/4-cloud-cie-50-plain/native/result.json
+1146,cloud,5,cloud-cie-50-plain,cyclone,Cyclone DDS,standalone CIE,50,60 frames,separate,graph/measure/4-cloud-cie-50-plain/cyclone/result.json
+1147,cloud,5,cloud-cie-50-plain,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate,graph/measure/4-cloud-cie-50-plain/p5/result.json
+1148,cloud,5,cloud-cie-50-plain,zenoh,Zenoh default,standalone CIE,50,60 frames,separate,graph/measure/4-cloud-cie-50-plain/zenoh/result.json
+1149,cloud,5,cloud-cie-50-plain,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,separate,graph/measure/4-cloud-cie-50-plain/coupled/result.json
+1150,cloud,5,cloud-cie-50-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,separate,graph/measure/4-cloud-cie-50-plain/zenoh_shm/result.json
+1151,cloud,5,cloud-cie-50-group,native,Agnocast split client,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-50-group/native/result.json
+1152,cloud,5,cloud-cie-50-group,cyclone,Cyclone DDS,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-50-group/cyclone/result.json
+1153,cloud,5,cloud-cie-50-group,p5,Pilot 5 RMW,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-50-group/p5/result.json
+1154,cloud,5,cloud-cie-50-group,zenoh,Zenoh default,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-50-group/zenoh/result.json
+1155,cloud,5,cloud-cie-50-group,coupled,Agnocast 3.0 coupled,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-50-group/coupled/result.json
+1156,cloud,5,cloud-cie-50-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/4-cloud-cie-50-group/zenoh_shm/result.json
+1157,cloud,5,cloud-cie-10-view,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with explicit view,graph/measure/4-cloud-cie-10-view/p5/result.json
+1158,cloud,5,cloud-cie-50-view,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with explicit view,graph/measure/4-cloud-cie-50-view/p5/result.json
+1159,cloud,5,cloud-cie-10-loan,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with publisher loan and explicit view,graph/measure/4-cloud-cie-10-loan/p5/result.json
+1160,cloud,5,cloud-cie-50-loan,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with publisher loan and explicit view,graph/measure/4-cloud-cie-50-loan/p5/result.json
+1161,crop,5,crop-straight-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/4-crop-straight-10/native/result.json
+1162,crop,5,crop-straight-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-straight-10/cyclone/result.json
+1163,crop,5,crop-straight-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-straight-10/p5/result.json
+1164,crop,5,crop-straight-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-straight-10/zenoh/result.json
+1165,crop,5,crop-straight-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/4-crop-straight-10/coupled/result.json
+1166,crop,5,crop-straight-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-straight-10/zenoh_shm/result.json
+1167,crop,5,crop-straight-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/4-crop-straight-50/native/result.json
+1168,crop,5,crop-straight-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-straight-50/cyclone/result.json
+1169,crop,5,crop-straight-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-straight-50/p5/result.json
+1170,crop,5,crop-straight-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-straight-50/zenoh/result.json
+1171,crop,5,crop-straight-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/4-crop-straight-50/coupled/result.json
+1172,crop,5,crop-straight-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-straight-50/zenoh_shm/result.json
+1173,crop,5,crop-branched-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/4-crop-branched-10/native/result.json
+1174,crop,5,crop-branched-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-branched-10/cyclone/result.json
+1175,crop,5,crop-branched-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-branched-10/p5/result.json
+1176,crop,5,crop-branched-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-branched-10/zenoh/result.json
+1177,crop,5,crop-branched-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/4-crop-branched-10/coupled/result.json
+1178,crop,5,crop-branched-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/4-crop-branched-10/zenoh_shm/result.json
+1179,crop,5,crop-branched-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/4-crop-branched-50/native/result.json
+1180,crop,5,crop-branched-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-branched-50/cyclone/result.json
+1181,crop,5,crop-branched-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-branched-50/p5/result.json
+1182,crop,5,crop-branched-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-branched-50/zenoh/result.json
+1183,crop,5,crop-branched-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/4-crop-branched-50/coupled/result.json
+1184,crop,5,crop-branched-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/4-crop-branched-50/zenoh_shm/result.json
+1185,sync,5,sync-nominal,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-nominal/native/result.json
+1186,sync,5,sync-nominal,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-nominal/cyclone/result.json
+1187,sync,5,sync-nominal,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-nominal/p5/result.json
+1188,sync,5,sync-nominal,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-nominal/zenoh/result.json
+1189,sync,5,sync-nominal,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-nominal/coupled/result.json
+1190,sync,5,sync-nominal,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-nominal/zenoh_shm/result.json
+1191,sync,5,sync-regions,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-regions/native/result.json
+1192,sync,5,sync-regions,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-regions/cyclone/result.json
+1193,sync,5,sync-regions,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-regions/p5/result.json
+1194,sync,5,sync-regions,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-regions/zenoh/result.json
+1195,sync,5,sync-regions,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-regions/coupled/result.json
+1196,sync,5,sync-regions,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-regions/zenoh_shm/result.json
+1197,sync,5,sync-fast,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-fast/native/result.json
+1198,sync,5,sync-fast,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-fast/cyclone/result.json
+1199,sync,5,sync-fast,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-fast/p5/result.json
+1200,sync,5,sync-fast,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-fast/zenoh/result.json
+1201,sync,5,sync-fast,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-fast/coupled/result.json
+1202,sync,5,sync-fast,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-fast/zenoh_shm/result.json
+1203,sync,5,sync-pressure,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-pressure/native/result.json
+1204,sync,5,sync-pressure,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-pressure/cyclone/result.json
+1205,sync,5,sync-pressure,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-pressure/p5/result.json
+1206,sync,5,sync-pressure,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-pressure/zenoh/result.json
+1207,sync,5,sync-pressure,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-pressure/coupled/result.json
+1208,sync,5,sync-pressure,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/4-sync-pressure/zenoh_shm/result.json
+1209,road,5,road-fine,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-fine/native/result.json
+1210,road,5,road-fine,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-fine/cyclone/result.json
+1211,road,5,road-fine,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-fine/p5/result.json
+1212,road,5,road-fine,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-fine/zenoh/result.json
+1213,road,5,road-fine,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-fine/coupled/result.json
+1214,road,5,road-fine,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-fine/zenoh_shm/result.json
+1215,road,5,road-coarse,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-coarse/native/result.json
+1216,road,5,road-coarse,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-coarse/cyclone/result.json
+1217,road,5,road-coarse,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-coarse/p5/result.json
+1218,road,5,road-coarse,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-coarse/zenoh/result.json
+1219,road,5,road-coarse,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-coarse/coupled/result.json
+1220,road,5,road-coarse,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/4-road-coarse/zenoh_shm/result.json
+1221,road,6,road-coarse,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-coarse/zenoh_shm/result.json
+1222,road,6,road-coarse,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-coarse/coupled/result.json
+1223,road,6,road-coarse,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-coarse/zenoh/result.json
+1224,road,6,road-coarse,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-coarse/p5/result.json
+1225,road,6,road-coarse,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-coarse/cyclone/result.json
+1226,road,6,road-coarse,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-coarse/native/result.json
+1227,road,6,road-fine,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-fine/zenoh_shm/result.json
+1228,road,6,road-fine,coupled,Agnocast 3.0 coupled,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-fine/coupled/result.json
+1229,road,6,road-fine,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-fine/zenoh/result.json
+1230,road,6,road-fine,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-fine/p5/result.json
+1231,road,6,road-fine,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-fine/cyclone/result.json
+1232,road,6,road-fine,native,Agnocast split client,native client,,120 groups,handoff / copy / cloud / cluster / tracker / MCAP,graph/measure/5-road-fine/native/result.json
+1233,sync,6,sync-pressure,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-pressure/zenoh_shm/result.json
+1234,sync,6,sync-pressure,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-pressure/coupled/result.json
+1235,sync,6,sync-pressure,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-pressure/zenoh/result.json
+1236,sync,6,sync-pressure,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-pressure/p5/result.json
+1237,sync,6,sync-pressure,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-pressure/cyclone/result.json
+1238,sync,6,sync-pressure,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-pressure/native/result.json
+1239,sync,6,sync-fast,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-fast/zenoh_shm/result.json
+1240,sync,6,sync-fast,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-fast/coupled/result.json
+1241,sync,6,sync-fast,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-fast/zenoh/result.json
+1242,sync,6,sync-fast,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-fast/p5/result.json
+1243,sync,6,sync-fast,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-fast/cyclone/result.json
+1244,sync,6,sync-fast,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-fast/native/result.json
+1245,sync,6,sync-regions,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-regions/zenoh_shm/result.json
+1246,sync,6,sync-regions,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-regions/coupled/result.json
+1247,sync,6,sync-regions,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-regions/zenoh/result.json
+1248,sync,6,sync-regions,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-regions/p5/result.json
+1249,sync,6,sync-regions,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-regions/cyclone/result.json
+1250,sync,6,sync-regions,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-regions/native/result.json
+1251,sync,6,sync-nominal,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-nominal/zenoh_shm/result.json
+1252,sync,6,sync-nominal,coupled,Agnocast 3.0 coupled,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-nominal/coupled/result.json
+1253,sync,6,sync-nominal,zenoh,Zenoh default,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-nominal/zenoh/result.json
+1254,sync,6,sync-nominal,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-nominal/p5/result.json
+1255,sync,6,sync-nominal,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-nominal/cyclone/result.json
+1256,sync,6,sync-nominal,native,Agnocast split client,native client,,24 groups,check full and partial groups plus metadata,graph/measure/5-sync-nominal/native/result.json
+1257,crop,6,crop-branched-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-branched-50/zenoh_shm/result.json
+1258,crop,6,crop-branched-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/5-crop-branched-50/coupled/result.json
+1259,crop,6,crop-branched-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-branched-50/zenoh/result.json
+1260,crop,6,crop-branched-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-branched-50/p5/result.json
+1261,crop,6,crop-branched-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-branched-50/cyclone/result.json
+1262,crop,6,crop-branched-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/5-crop-branched-50/native/result.json
+1263,crop,6,crop-branched-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-branched-10/zenoh_shm/result.json
+1264,crop,6,crop-branched-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/5-crop-branched-10/coupled/result.json
+1265,crop,6,crop-branched-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-branched-10/zenoh/result.json
+1266,crop,6,crop-branched-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-branched-10/p5/result.json
+1267,crop,6,crop-branched-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-branched-10/cyclone/result.json
+1268,crop,6,crop-branched-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/5-crop-branched-10/native/result.json
+1269,crop,6,crop-straight-50,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-straight-50/zenoh_shm/result.json
+1270,crop,6,crop-straight-50,coupled,Agnocast 3.0 coupled,native client,50,60 frames,,graph/measure/5-crop-straight-50/coupled/result.json
+1271,crop,6,crop-straight-50,zenoh,Zenoh default,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-straight-50/zenoh/result.json
+1272,crop,6,crop-straight-50,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-straight-50/p5/result.json
+1273,crop,6,crop-straight-50,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,50,60 frames,,graph/measure/5-crop-straight-50/cyclone/result.json
+1274,crop,6,crop-straight-50,native,Agnocast split client,native client,50,60 frames,,graph/measure/5-crop-straight-50/native/result.json
+1275,crop,6,crop-straight-10,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-straight-10/zenoh_shm/result.json
+1276,crop,6,crop-straight-10,coupled,Agnocast 3.0 coupled,native client,10,60 frames,,graph/measure/5-crop-straight-10/coupled/result.json
+1277,crop,6,crop-straight-10,zenoh,Zenoh default,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-straight-10/zenoh/result.json
+1278,crop,6,crop-straight-10,p5,Pilot 5 RMW,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-straight-10/p5/result.json
+1279,crop,6,crop-straight-10,cyclone,Cyclone DDS,standalone CIE at filter or synchronizer,10,60 frames,,graph/measure/5-crop-straight-10/cyclone/result.json
+1280,crop,6,crop-straight-10,native,Agnocast split client,native client,10,60 frames,,graph/measure/5-crop-straight-10/native/result.json
+1281,cloud,6,cloud-cie-50-loan,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with publisher loan and explicit view,graph/measure/5-cloud-cie-50-loan/p5/result.json
+1282,cloud,6,cloud-cie-10-loan,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with publisher loan and explicit view,graph/measure/5-cloud-cie-10-loan/p5/result.json
+1283,cloud,6,cloud-cie-50-view,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate with explicit view,graph/measure/5-cloud-cie-50-view/p5/result.json
+1284,cloud,6,cloud-cie-10-view,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate with explicit view,graph/measure/5-cloud-cie-10-view/p5/result.json
+1285,cloud,6,cloud-cie-50-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-50-group/zenoh_shm/result.json
+1286,cloud,6,cloud-cie-50-group,coupled,Agnocast 3.0 coupled,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-50-group/coupled/result.json
+1287,cloud,6,cloud-cie-50-group,zenoh,Zenoh default,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-50-group/zenoh/result.json
+1288,cloud,6,cloud-cie-50-group,p5,Pilot 5 RMW,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-50-group/p5/result.json
+1289,cloud,6,cloud-cie-50-group,cyclone,Cyclone DDS,standalone CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-50-group/cyclone/result.json
+1290,cloud,6,cloud-cie-50-group,native,Agnocast split client,bundled CIE,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-50-group/native/result.json
+1291,cloud,6,cloud-cie-50-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,50,60 frames,separate,graph/measure/5-cloud-cie-50-plain/zenoh_shm/result.json
+1292,cloud,6,cloud-cie-50-plain,coupled,Agnocast 3.0 coupled,bundled CIE,50,60 frames,separate,graph/measure/5-cloud-cie-50-plain/coupled/result.json
+1293,cloud,6,cloud-cie-50-plain,zenoh,Zenoh default,standalone CIE,50,60 frames,separate,graph/measure/5-cloud-cie-50-plain/zenoh/result.json
+1294,cloud,6,cloud-cie-50-plain,p5,Pilot 5 RMW,standalone CIE,50,60 frames,separate,graph/measure/5-cloud-cie-50-plain/p5/result.json
+1295,cloud,6,cloud-cie-50-plain,cyclone,Cyclone DDS,standalone CIE,50,60 frames,separate,graph/measure/5-cloud-cie-50-plain/cyclone/result.json
+1296,cloud,6,cloud-cie-50-plain,native,Agnocast split client,bundled CIE,50,60 frames,separate,graph/measure/5-cloud-cie-50-plain/native/result.json
+1297,cloud,6,cloud-cie-10-group,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-10-group/zenoh_shm/result.json
+1298,cloud,6,cloud-cie-10-group,coupled,Agnocast 3.0 coupled,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-10-group/coupled/result.json
+1299,cloud,6,cloud-cie-10-group,zenoh,Zenoh default,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-10-group/zenoh/result.json
+1300,cloud,6,cloud-cie-10-group,p5,Pilot 5 RMW,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-10-group/p5/result.json
+1301,cloud,6,cloud-cie-10-group,cyclone,Cyclone DDS,standalone CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-10-group/cyclone/result.json
+1302,cloud,6,cloud-cie-10-group,native,Agnocast split client,bundled CIE,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-cie-10-group/native/result.json
+1303,cloud,6,cloud-cie-10-plain,zenoh_shm,Zenoh SHM 16 MiB,standalone CIE,10,60 frames,separate,graph/measure/5-cloud-cie-10-plain/zenoh_shm/result.json
+1304,cloud,6,cloud-cie-10-plain,coupled,Agnocast 3.0 coupled,bundled CIE,10,60 frames,separate,graph/measure/5-cloud-cie-10-plain/coupled/result.json
+1305,cloud,6,cloud-cie-10-plain,zenoh,Zenoh default,standalone CIE,10,60 frames,separate,graph/measure/5-cloud-cie-10-plain/zenoh/result.json
+1306,cloud,6,cloud-cie-10-plain,p5,Pilot 5 RMW,standalone CIE,10,60 frames,separate,graph/measure/5-cloud-cie-10-plain/p5/result.json
+1307,cloud,6,cloud-cie-10-plain,cyclone,Cyclone DDS,standalone CIE,10,60 frames,separate,graph/measure/5-cloud-cie-10-plain/cyclone/result.json
+1308,cloud,6,cloud-cie-10-plain,native,Agnocast split client,bundled CIE,10,60 frames,separate,graph/measure/5-cloud-cie-10-plain/native/result.json
+1309,cloud,6,cloud-single-50-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-50-group/zenoh_shm/result.json
+1310,cloud,6,cloud-single-50-group,coupled,Agnocast 3.0 coupled,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-50-group/coupled/result.json
+1311,cloud,6,cloud-single-50-group,zenoh,Zenoh default,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-50-group/zenoh/result.json
+1312,cloud,6,cloud-single-50-group,p5,Pilot 5 RMW,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-50-group/p5/result.json
+1313,cloud,6,cloud-single-50-group,cyclone,Cyclone DDS,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-50-group/cyclone/result.json
+1314,cloud,6,cloud-single-50-group,native,Agnocast split client,single-threaded,50,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-50-group/native/result.json
+1315,cloud,6,cloud-single-50-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,50,60 frames,separate,graph/measure/5-cloud-single-50-plain/zenoh_shm/result.json
+1316,cloud,6,cloud-single-50-plain,coupled,Agnocast 3.0 coupled,single-threaded,50,60 frames,separate,graph/measure/5-cloud-single-50-plain/coupled/result.json
+1317,cloud,6,cloud-single-50-plain,zenoh,Zenoh default,single-threaded,50,60 frames,separate,graph/measure/5-cloud-single-50-plain/zenoh/result.json
+1318,cloud,6,cloud-single-50-plain,p5,Pilot 5 RMW,single-threaded,50,60 frames,separate,graph/measure/5-cloud-single-50-plain/p5/result.json
+1319,cloud,6,cloud-single-50-plain,cyclone,Cyclone DDS,single-threaded,50,60 frames,separate,graph/measure/5-cloud-single-50-plain/cyclone/result.json
+1320,cloud,6,cloud-single-50-plain,native,Agnocast split client,single-threaded,50,60 frames,separate,graph/measure/5-cloud-single-50-plain/native/result.json
+1321,cloud,6,cloud-single-10-group,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-10-group/zenoh_shm/result.json
+1322,cloud,6,cloud-single-10-group,coupled,Agnocast 3.0 coupled,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-10-group/coupled/result.json
+1323,cloud,6,cloud-single-10-group,zenoh,Zenoh default,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-10-group/zenoh/result.json
+1324,cloud,6,cloud-single-10-group,p5,Pilot 5 RMW,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-10-group/p5/result.json
+1325,cloud,6,cloud-single-10-group,cyclone,Cyclone DDS,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-10-group/cyclone/result.json
+1326,cloud,6,cloud-single-10-group,native,Agnocast split client,single-threaded,10,3 layouts x 60 frames,composed / fanout / mixed recorder,graph/measure/5-cloud-single-10-group/native/result.json
+1327,cloud,6,cloud-single-10-plain,zenoh_shm,Zenoh SHM 16 MiB,single-threaded,10,60 frames,separate,graph/measure/5-cloud-single-10-plain/zenoh_shm/result.json
+1328,cloud,6,cloud-single-10-plain,coupled,Agnocast 3.0 coupled,single-threaded,10,60 frames,separate,graph/measure/5-cloud-single-10-plain/coupled/result.json
+1329,cloud,6,cloud-single-10-plain,zenoh,Zenoh default,single-threaded,10,60 frames,separate,graph/measure/5-cloud-single-10-plain/zenoh/result.json
+1330,cloud,6,cloud-single-10-plain,p5,Pilot 5 RMW,single-threaded,10,60 frames,separate,graph/measure/5-cloud-single-10-plain/p5/result.json
+1331,cloud,6,cloud-single-10-plain,cyclone,Cyclone DDS,single-threaded,10,60 frames,separate,graph/measure/5-cloud-single-10-plain/cyclone/result.json
+1332,cloud,6,cloud-single-10-plain,native,Agnocast split client,single-threaded,10,60 frames,separate,graph/measure/5-cloud-single-10-plain/native/result.json

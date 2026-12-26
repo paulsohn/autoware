@@ -1,0 +1,8 @@
+block,arm,rejection,missing_at_handoff
+1-lane-512-50,zenoh_shm,loopback fraction 1.01432,
+1-road-coarse,cyclone,AssertionError: edge-received.csv,[0]
+2-road-fine,cyclone,AssertionError: edge-received.csv,[0]
+3-road-coarse,cyclone,AssertionError: edge-received.csv,[25]
+3-road-fine,cyclone,"AssertionError: {'live': [], 'MCAP': [41]}",[]
+4-road-fine,coupled,"AssertionError: {'live': [14], 'MCAP': []}",[]
+5-crop-branched-10,zenoh_shm,loopback fraction 0.41265,
