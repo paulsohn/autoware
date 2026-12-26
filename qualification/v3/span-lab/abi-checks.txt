@@ -1,0 +1,35 @@
+cpu
+rmw_agnocast serialized=0 default=cpu shared=1 detach=ok clone=ok retention=ok cdr=ok
+rmw_agnocast serialized=1 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+rmw_cyclonedds_cpp serialized=0 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+rmw_cyclonedds_cpp serialized=1 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+payload=4194304 wire=48 decoded=0
+CDR round trip
+span
+rmw_agnocast serialized=0 default=cpu shared=1 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=ok
+rmw_agnocast serialized=1 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=n/a
+rmw_cyclonedds_cpp serialized=0 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=n/a
+rmw_cyclonedds_cpp serialized=1 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=n/a
+payload=4194304 wire=48 decoded=0
+CDR round trip
+first
+rmw_agnocast serialized=0 default=cpu shared=1 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=ok
+rmw_agnocast serialized=1 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=n/a
+rmw_cyclonedds_cpp serialized=0 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=n/a
+rmw_cyclonedds_cpp serialized=1 default=cpu shared=0 detach=ok clone=ok retention=ok cdr=ok
+retained_after_release=ok raw_cdr=n/a
+payload=4194304 wire=48 decoded=0
+CDR round trip
+bgr8 copy=1 borrowed=1 aliases=0 input_green=0 peer_green=0 output_green=255
+rgb8 copy=0 borrowed=1 aliases=0 input_green=0 peer_green=0 output_green=255
+bgr8 copy=0 borrowed=0 aliases=1 input_green=255 peer_green=0 output_green=255
+read_first=0 read=42 written=42
+read_first=1 read=0 written=42
+expired_on_mutable_data=1

@@ -1,0 +1,107 @@
+#!/bin/bash
+# Reconstruct the archived span experiment with the qualified publisher implementation.
+set -eo pipefail
+cd "${OUT:?}"
+top=$PWD
+base=$FIXTURE/..
+tools=$top/qualification/v3/auto-buffer
+src=$FIXTURE/../../src
+case $1 in
+prepare)
+ mkdir -p "$tools" build
+ git -C "$src/.." archive f289183 qualification/v3/auto-buffer |tar -x
+ sed -i 's/LEVEL=2 MAKEFLAGS=-j2/LEVEL=1 MAKEFLAGS=-j1/; /runtime)/a edge) build src/edge ;;' "$tools/compile"
+ sed -i '/^  first)/a\  private) workspace=private-ownership ;;' "$tools/profile"
+ sed -i 's/if \[\[ $workspace == first-ownership \]\]/if [[ $workspace == first-ownership || $workspace == private-ownership ]]/' "$tools/build"
+ cd build
+ for variant in explicit cpu span first private;do
+   origin=$base/$variant-ownership
+   case $variant in
+     explicit) origin=$base/crop-loop/once ;;
+     span) origin=$base/crop-ownership ;;
+     private) origin=$base/first-ownership ;;
+   esac
+   dest=$variant-ownership
+   mkdir -p "$dest/p5/ws/build"
+   cp -a "$origin"/{bench,container,env,graph.py,image,road-prefix,rootfs,scripts,revision} "$dest/"
+   ws=$dest/p5/ws
+   cp -a "$origin"/p5/ws/{src,install} "$ws"
+   cp -a "$base/first-ownership/p5/ws/build/schema" "$ws/build/"
+   for pkg in agnocast_transport agnocast_ioctl_wrapper rosidl_storage_cpp rcl rclcpp;do
+     cp -a "$FIXTURE/split/ws/install/$pkg" "$ws/install/"
+   done
+   cmp "$ws/install/agnocastlib/lib/libagnocast_heaphook.so" "$FIXTURE/../split/live/libagnocast_heaphook.so"
+   stock=$FIXTURE/split/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+   cp "$FIXTURE"/split/ws/install/rmw_agnocast/lib/*__rosidl_storage_cpp.so "$ws/install/rmw_agnocast/lib/"
+   if [[ $variant == explicit ]]; then
+     cp "$stock" "$ws/install/rmw_agnocast/lib/"
+     continue
+   fi
+   cp "$stock" "$ws/install/pilot/"
+   cp -a "$origin/include" "$dest/"
+   mv "$ws/src/rmw_agnocast" "$dest/before"
+   cp -a "$src/rmw_agnocast" "$ws/src/"
+   git -C "$src/.." diff 8064a21 f289183 -- src/rmw_agnocast | patch -s -p1 -d "$ws"
+   if [[ $variant == first || $variant == private ]];then
+     for file in endpoints.cpp message_codec.cpp;do
+       (diff -u "$base/cpu-ownership/p5/ws/src/rmw_agnocast/src/$file" "$base/first-ownership/p5/ws/src/rmw_agnocast/src/$file" || test $? == 1) |patch -s "$ws/src/rmw_agnocast/src/$file"
+     done
+   fi
+   if [[ $variant == private ]];then
+     sed -i 's/share_cpu = accepted == "cpu";/share_cpu = false;/' "$ws/src/rmw_agnocast/src/reader.cpp"
+     sed -i 's/if (!msg->data.is_borrowed()) throw std::runtime_error("handoff copy");/if (msg->data.is_borrowed()) throw std::runtime_error("expected private");/' "$ws/src/edge/edge.cpp"
+     sed -i -e "s/actual == ((n, 0) if arm == 'p5' else (0, n))/actual == (0, n)/" -e "s/shared = arm in ('p5', 'cpu', 'coupled', 'native')/shared = False/" "$dest/graph.py"
+   fi
+   if [[ $variant == cpu ]];then
+     sed 's/auto output_data = output.data.write_view();/auto * output_data = output.data.data();/' "$tools/crop-output.patch" >"$ws/src/universe_crop_benchmark/crop.patch"
+   fi
+ done
+ ;;
+build)
+ cd build
+ for profile in cpu span first private;do
+   export BUFFER_PROFILE=$profile
+   for target in runtime $(case $profile in cpu) echo crop;; private) echo edge;;esac) $(if [[ $profile != private ]];then echo ownership wire;fi);do
+     log=$profile-$target.log
+     if ! grep -qx passed "$log" 2>/dev/null;then
+       echo "$(date -Is) $profile $target"
+       bash "$tools/build" "$target" >"$log" 2>&1 || { tail -40 "$log";exit 1; }
+       echo passed >>"$log"
+     fi
+   done
+   if [[ $profile != private ]];then
+     (cd "$profile-ownership/p5/ws/wire/data";sha256sum --quiet -c "$tools/first-wire.sha256")
+     bash "$tools/check/run" >"$profile-check.log" 2>&1 || { tail -15 "$profile-check.log";exit 1; }
+     if STOCK_CODEC=1 bash "$tools/check/run" >"$profile-negative.log" 2>&1;then echo "unexpected stock codec success";exit 1;fi
+   fi
+ done
+ ;;
+audit)
+ source "$FIXTURE/env"
+ cd "$HOME/workspace/autoware"
+ BUFFER_PROFILE=first ROS_INCLUDE="$LYRICAL_ROOT/opt/ros/lyrical/include" bash "$tools/audit/run"
+ ;;
+measure)
+ cd build
+ exec 9>../campaign.lock
+ flock -n 9
+ while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 3;done 9>&- >>memory &
+ mon=$!
+ trap 'kill "$mon" || true' EXIT
+ python3 -B - <<'PY'
+from pathlib import Path
+import os,sys
+top=Path.cwd()
+arms=['explicit','private','cpu','span','first']
+for k in range(5):
+    order=arms[k:]+arms[:k]
+    for grid in (['fine','coarse'] if k%2 else ['coarse','fine']):
+        for arm in (order if grid=='fine' else order[::-1]):
+            os.chdir(top/(arm+'-ownership'))
+            sys.modules.pop('graph',None)
+            import graph
+            if not graph.launch(Path('pairs'),k,'road-'+grid,'p5',60):
+                raise RuntimeError((arm,grid,k))
+PY
+ ;;
+esac
