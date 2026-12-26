@@ -1,0 +1,36 @@
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "${FIXTURE:?}"
+exec 9>../campaign.lock
+flock -w 900 9
+sha256sum --quiet -c payload/inputs
+cd "${OUT:?}"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 4;done 9>&- >>memory &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+mkdir startup
+cp "$here"/{container,startup.py} startup/
+cp "$here/startup-inside" startup/inside
+cp "$FIXTURE"/split/ws/payload/{controls.cpp,CMakeLists.txt} startup/
+cd startup
+python3 - <<'PY'
+from pathlib import Path
+p=Path('controls.cpp')
+s=p.read_text().replace('void require(bool ok) {','void require(bool ok, int line=__builtin_LINE()) {\n  if(!ok) std::cerr << "failure line=" << line << std::endl;')
+s=s.replace('    require(count<frames);','''    if(msg->header.stamp.sec != count) {
+        std::cerr << "expected=" << count << " received=" << msg->header.stamp.sec
+                  << " bytes=" << msg->data.size() << std::endl;
+      }
+      require(count<frames);''')
+p.write_text(s)
+Path('CMakeLists.txt').write_text(Path('CMakeLists.txt').read_text()
+    .replace('set(arms native)','set(arms)')
+    .replace('ITEMS trajectory lane path scalar imu image','ITEMS image'))
+PY
+bash container build startup "$PWD" >build.log 2>&1 || { tail -16 build.log;exit 1; }
+for arm in shm default;do
+ test ! -e ../STOP
+ mkdir "$arm"
+ bash container "$arm" startup "$PWD/$arm" |tee "$arm/log"
+done

@@ -1,0 +1,17 @@
+arm,topic,messages,shm_out,shm_in
+default,raw/left,20,0,0
+default,raw/right,20,0,0
+default,raw/top,20,0,0
+default,sync/left,20,0,0
+default,sync/right,20,0,0
+default,sync/top,20,0,0
+default,output,20,0,0
+default,perception/cloud,20,0,0
+shm,raw/left,20,0,19
+shm,raw/right,20,0,19
+shm,raw/top,20,0,20
+shm,sync/left,20,0,19
+shm,sync/right,20,0,20
+shm,sync/top,20,0,20
+shm,output,20,0,20
+shm,perception/cloud,20,0,18

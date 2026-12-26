@@ -1,0 +1,11 @@
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "${FIXTURE:?}"
+exec 9>../campaign.lock
+flock -n 9
+sha256sum --quiet -c graph.inputs
+cd "${OUT:?}"
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 4;done 9>&- >>memory &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+python3 -B "$here/road.py" "$1"

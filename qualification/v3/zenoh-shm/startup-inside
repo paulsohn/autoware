@@ -1,0 +1,16 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+if [[ $1 == build ]];then
+ cd /out/startup
+ export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1
+ colcon build --paths /study --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_ROS_PROBES=ON "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15"
+ exit
+fi
+if [[ $1 == shm ]];then export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true';fi
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp ROS_DISABLE_LOANED_MESSAGES=1 SHORT=1
+/opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd >/logs/router.log 2>&1 &
+router=$!
+trap 'kill -INT "$router" || true; wait "$router" || true' EXIT
+sleep 1
+python3 -B /study/startup.py

@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(zenoh_shm_trace LANGUAGES C)
+find_package(zenohc REQUIRED CONFIG)
+add_library(trace SHARED trace.c)
+target_link_libraries(trace PRIVATE zenohc::lib ${CMAKE_DL_LIBS})
+install(TARGETS trace LIBRARY DESTINATION lib)

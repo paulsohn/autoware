@@ -1,0 +1,44 @@
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "${FIXTURE:?}"
+source ./env
+cd "${OUT:?}"
+exec 9>"$FIXTURE/../campaign.lock"
+flock -n 9
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 4;done 9>&- >>memory &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+check(){
+ grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+ grep -qx 0 /sys/module/agnocast/refcnt
+ grep -qx On /sys/class/drm/card2-eDP-2/dpms
+ grep -qx 1 /sys/class/power_supply/ACAD/online
+ awk '/MemAvailable/{if($2<8388608)exit 1} /SwapTotal/{if($2)exit 1}' /proc/meminfo
+ test ! -e STOP
+}
+block(){
+ local dir=$1-$2
+ check
+ echo "$(date -Is) $dir"
+ mkdir "$dir"
+ local awake=$(python3 -c 'import time;print(time.clock_gettime(time.CLOCK_BOOTTIME)-time.monotonic())')
+ bash "$here/container" "$2" "$3" "$dir" >"$dir/output" 2>&1 || { tail -15 "$dir/output" | cut -c1-160;exit 1; }
+ python3 -c 'import time,sys;assert abs(float(sys.argv[1])-time.clock_gettime(time.CLOCK_BOOTTIME)+time.monotonic())<0.2' "$awake"
+ check
+ touch "$dir/passed"
+}
+(cd "$FIXTURE"; sha256sum --quiet -c payload/inputs)
+case "$1" in
+ retry6) block 6 shm measure;;
+ smoke) for a in shm default pilot;do block 0 "$a" smoke;done;;
+ measure)
+   test -e proof.csv
+   k=0
+   for order in 'pilot default shm' 'shm default pilot' 'default shm pilot' 'pilot shm default' 'shm pilot default' 'default pilot shm';do
+     k=$((k+1))
+     for a in $order; do block "$k" "$a" measure;done
+   done;;
+ *) exit 2;;
+esac
+(cd "$FIXTURE"; sha256sum --quiet -c payload/inputs)
+date -Is

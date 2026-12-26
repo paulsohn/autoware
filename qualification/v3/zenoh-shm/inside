@@ -1,0 +1,21 @@
+set -eo pipefail
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+if [[ $1 == build ]];then
+ cd /out
+ export CMAKE_BUILD_PARALLEL_LEVEL=1 CC=clang-21
+ colcon build --paths /study/trace --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -Dzenohc_DIR=/opt/ros/lyrical/opt/zenoh_cpp_vendor/lib/cmake/zenohc
+ exit
+fi
+grep "locked memory" /proc/self/limits
+if [[ $1 != pilot ]];then
+ if [[ $1 == shm ]];then
+   export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true'
+ fi
+ /opt/ros/lyrical/lib/rmw_zenoh_cpp/rmw_zenohd >/logs/router.log 2>&1 &
+ router=$!
+ trap 'kill -INT "$router" || true; wait "$router" || true' EXIT
+ sleep 1
+ kill -0 "$router"
+fi
+python3 -B /study/payload.py "$1" "$2"

@@ -2555,3 +2555,32 @@ The extra Path and Trajectory p95 did not repeat under fixed placement.
 Regenerate the measurement and guest overlays from the adopted revision
 and include generated companions for representative dynamic messages.
 Rehearse with those exact inputs before starting the deferred eight-hour soak.
+
+## 27 December 2026 — 0A, native Zenoh SHM against hybrid Pilot 5
+
+[Procedure, limitations and failures](zenoh-shm/README.md). This is a separate research branch. Reuse the qualified 06d80e6 overlay and extended 3.0.0 driver. No application, middleware or driver change entered the pilot. The baseline Zenoh configuration used the Lyrical 0.10.6 defaults. Only the SHM arm sets ZENOH_CONFIG_OVERRIDE in both peers and the router. This test does not select the shmem Buffer plugin.
+
+Six orders, 264 validated launches and 15,840 messages. One partial final SHM block failed an Image assertion and was replaced as a unit. The cause remains unresolved after 40 additional short launches per Zenoh setting. The [six-round summary](zenoh-shm/paired.csv) and [individual runs](zenoh-shm/rounds.csv) show successful launches. Separate instrumented passes counted 450/500 and 500/500 eligible post-warmup SHM receptions. One entire Path session used loopback despite SHM on the publisher. The timed launches passed the independent loopback-volume checks. Displayed pairs below are medians of per-run p50 / p95, in microseconds from publish call to callback entry.
+
+| 50 Hz payload | Zenoh default | Zenoh SHM | Pilot 5 |
+| --- | ---: | ---: | ---: |
+| Image 4 MiB | 2054 / 2405 | 999 / 1069 | 260 / 305 CPU, 110 / 124 view |
+| Image 64 KiB | 347 / 399 | 370 / 413 | 124 / 157 CPU |
+| Path 512 | 414 / 473 | 397 / 441 | 129 / 152 |
+| Lane 512 | 463 / 498 | 452 / 485 | 139 / 152 |
+| Trajectory 512 | 402 / 437 | 391 / 447 | 137 / 152 |
+
+The 4 MiB median improved in every round at both 10 and 50 Hz. At 50 Hz the median paired SHM/default delivery ratio was 0.488. Including preparation the separate run medians were 2.215 ms default, 1.157 ms SHM, 0.434 ms Pilot CPU and 0.279 ms Pilot view. The 512-element planning workloads had small or inconsistent gains and 23–28% more publisher and subscriber CPU time with Zenoh SHM including initialization. Image arrived in Zenoh SHM after ordinary bytes were handed to Zenoh. Planning payloads usually went directly into SHM. Both paths still reconstruct ordinary ROS messages.
+
+[Road comparisons](zenoh-shm/road-paired.csv) and [individual launches](zenoh-shm/road-rounds.csv) cover 18 validated graphs and 2,160 three-cloud groups. Each grid has three rounds. Values below are milliseconds. Readable ends when the first usable cloud view reaches the handoff. Private ends after the handoff copy. Tracker includes preparation.
+
+| Grid and stack | Readable | Private | Tracker | Child CPU s |
+| --- | ---: | ---: | ---: | ---: |
+| Fine, default | 5.49 / 7.10 | 5.53 / 7.14 | 53.96 / 56.65 | 13.03 |
+| Fine, SHM | 3.95 / 5.40 | 4.00 / 5.48 | 52.06 / 55.24 | 12.45 |
+| Fine, Pilot 5 | 2.43 / 5.87 | 2.51 / 6.81 | 50.97 / 55.64 | 11.47 |
+| Coarse, default | 7.04 / 8.43 | 7.10 / 8.50 | 30.23 / 32.12 | 10.41 |
+| Coarse, SHM | 5.05 / 6.75 | 5.10 / 6.84 | 27.72 / 29.69 | 9.68 |
+| Coarse, Pilot 5 | 3.09 / 7.60 | 3.20 / 7.94 | 26.61 / 32.03 | 8.83 |
+
+Use verified Zenoh SHM as a performance control alongside the default. Across all six matched road pairs Pilot 5 had lower readable median and lower graph CPU. Zenoh SHM had lower readable and private p95 in all six. Tracker p95 favored Zenoh SHM in all three coarse runs and two of three fine runs. The small fine-grid tracker gap does not establish a general improvement. Single laptop only. A larger campaign should guard against silent fallback, include the locked-memory limits and retain all failed attempts.
