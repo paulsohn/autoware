@@ -1747,3 +1747,96 @@ was `334581ea3e9d` and the full traced RMW was `daa0b8658d23`.
 The light series used the adopted RMW `bcc4487748ae` throughout.
 The library compiler flags matched their controls. Only the disposable
 builds included probes. This is a pinned single-hop Path diagnostic.
+
+## 2026-12-26 — Sequential wait and shared storage validation on Path
+
+Use the [qualification procedure](power/paths/README.md) on `1e7ac75`
+with the experimental patches in this entry. Keep the deferred read,
+independent acquisition, CPU placement, automatic frequency and idle
+settings, and the refactored native client from the previous study.
+No public ROS API, driver, heaphook or transport changes. Only isolated
+colcon builds contain these candidates.
+
+### Executor dispatch
+
+Pass the three callbacks directly to the protected sequential wait
+template and remove the loop that exits on every branch. Keep rebuild
+and timeout accounting. These are paired changes in µs from the
+[eight-round comparison](power/paths/results.csv). Negative is faster.
+
+| Standalone CIE | Wait result creation, 5 / 35 ms | Wait return to take, 5 / 35 ms | Faster wait-to-take pairs, 5 / 35 ms |
+| --- | ---: | ---: | ---: |
+| rmw_agnocast | −0.22 / −0.90 | −0.21 / −0.77 | 7/8 and 8/8 |
+| Cyclone DDS | −0.49 / −1.03 | −1.06 / −0.93 | 5/8 and 7/8 |
+| Zenoh | −0.17 / −0.89 | +0.22 / −0.72 | 4/8 and 8/8 |
+
+The long-gap wait interval improved across the three implementations.
+Whole delivery varied even on EventsCBGExecutor, which bypasses the
+changed path. The clean RMW CIE wait-only arm improved paired delivery
+medians by 3.23 and 3.66 µs, with p95 changes of +1.76 and −2.27 µs.
+Do not attribute the entire change to the wait template. Keep this
+candidate separate pending broader rclcpp coverage and rebuild testing.
+
+### Publisher
+
+Compile offsets through inline submessages once and avoid a recursive
+walk per element when the only remaining check is one scalar string.
+This depends on the introspected layout, with no message name checks.
+Continue checking each live string and its capacity on every publish.
+Never reuse a prior instance's eligibility.
+
+With equal probes on both publishers, validation accounted for 88% and
+74% of the median pre-send interval after the two gaps. The paired
+validation reduction was 3.57 and 3.85 µs, lower in 8/8 rounds for
+both. Independent clean launches saved 4.53 and 3.90 µs before the
+source timestamp. In the [same publisher](power/paths/paired.csv)
+the paired savings were 3.77 and 4.14 µs for CIE and 3.60 and 4.73 µs
+for EventsCBG, lower in all 12 launches for each executor and gap.
+Paired delivery improved in 11/12 and 7/12 CIE launches and 8/12 and
+9/12 EventsCBG launches. Scheduling still matters downstream.
+
+### Combined check and decision
+
+The [untraced check](power/paths/combined.csv) uses the candidate RMW
+at both endpoints and the candidate rclcpp on the receiver. Times
+are µs from publish entry to callback. The first three numeric columns
+show medians of per-launch delivery medians. Compute each delta and
+ratio within a round first, then take its median.
+
+| Executor, gap | Native | Current | Both | Paired change | Both / native | p95 ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CIE, 5 ms | 42.49 | 70.11 | 64.88 | −3.51 | 1.591 | 1.521 |
+| CIE, 35 ms | 76.99 | 120.56 | 114.77 | −6.00 | 1.460 | 1.477 |
+| EventsCBG, 5 ms | 42.49 | 74.34 | 61.89 | −3.10 | 1.505 | 1.504 |
+| EventsCBG, 35 ms | 76.99 | 123.98 | 115.45 | −3.28 | 1.451 | 1.512 |
+
+CIE delivery improved in 9/12 rounds per gap. EventsCBG improved
+in 8/12 and 6/12. Mean changes over the same CIE frames break down
+as −4.14/+0.29/+0.33 µs after 5 ms and −4.38/−1.70/−0.91 µs after
+35 ms for publisher, source timestamp to queue admission and queue
+to callback respectively. Most repeatable savings precede send.
+Neither executor met 1.20× native on this diagnostic. Revisit the
+independent receiver's handoff and ready-entity selection before
+broadening the ROS patch. Prioritize the publisher plan for further
+qualification on additional layouts. Both remain experiments.
+
+Each clean variant passed all 43 required RMW contracts independently.
+Both publisher arms copied all nine private-string frames and returned
+to shared root and vector addresses on all three recovery frames.
+All eight focused wait tests passed on Cyclone DDS with the fixture
+substitution documented in the procedure. These checks do not replace
+a complete rclcpp test suite.
+
+The independent, within-publisher and combined studies retained 152,
+24 and 60 timed launches respectively. All 14,160 frames passed the
+application checks, with 11,328 used for timing. Replace the original
+independent rounds 2–4 in full due to a concurrent filesystem search.
+Maximum spacing errors were 0.99 ms in the retained independent runs
+and 2.92 ms in the combined runs. Only two combined groups exceeded
+1 ms, both on EventsCBG. As a sensitivity check, excluding intervals
+more than 1 ms from their requested gap left the reported paired
+delivery changes and win counts unchanged. Retain every measured
+frame in the tables. Minimum sampled host memory available was
+14.76 GiB. Extended driver `EC5AE9753A89A370697274E` was idle at exit.
+Clean layout library `37f6b41d9532`, clean rclcpp `6538bd2d2654`,
+native executable `3799c08114a3`.

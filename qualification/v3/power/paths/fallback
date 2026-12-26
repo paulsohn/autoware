@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir path-fallback
+cd path-fallback
+cp ../power-path/{build,compile,env} .
+cp -a --reflink=auto ../power-path/ws .
+# Inject a private string into the first, middle or final pose. Every fourth
+# frame keeps the original shared allocations, checking immediate recovery.
+sed -i '/auto loan=pub->borrow_loaned_message();/i\    std::string external(80, char(\x27A\x27+i%26));
+ /else fill(value,i,size);/a\    if (i%4 != 3) {\n      const int positions[] = {0, size/2, size-1};\n      value.poses[positions[i%4]].header.frame_id.swap(external);\n    }
+' ws/payload/controls.cpp
+bash build 2>&1 |tee compile.log

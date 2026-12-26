@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+for name in "$@";do
+  case $name in
+    wait) base=dispatch-timing; package=rclcpp; patches=(wait);;
+    wait-clean) base=adopted-wake; package=rclcpp; patches=(wait);;
+    layout) base=adopted-wake; package=rmw_agnocast; patches=(layout);;
+    cost) base=adopted-wake; package=rmw_agnocast; patches=(cost);;
+    cost-layout) base=adopted-wake; package=rmw_agnocast; patches=(cost layout);;
+    *) exit 2;;
+  esac
+  (
+    mkdir "path-$name"
+    cd "path-$name"
+    cp ../$base/{env,build,compile} .
+    cp -a --reflink=auto ../$base/ws .
+    sed -i "s|--paths .* --executor|--paths src/$package --executor|" compile
+    if [[ $name == wait-clean ]];then sed -i s/BUILD_TESTING=ON/BUILD_TESTING=OFF/ compile;fi
+    for patch_name in "${patches[@]}";do
+      (cd ws/src && patch -p1 --fuzz=0 <"$here/$patch_name.patch")
+    done
+    bash build 2>&1 | tee compile.log
+  )
+done

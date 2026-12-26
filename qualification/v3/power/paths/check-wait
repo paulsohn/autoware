@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Rebuild only the test in a disposable workspace against the clean candidate.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir path-wait-check
+cd path-wait-check
+mkdir -p ws/check/{rclcpp,utils}
+cp ../path-wait-clean/build .
+cp -a --reflink=auto ../path-wait-clean/ws/install ws/
+tests=../path-wait-clean/ws/src/rclcpp/test
+cp "$tests/utils/rclcpp_gtest_macros.hpp" ws/check/utils/
+# test_msgs is absent in this root. The tests use the message only as a topic type.
+sed -e 's@test_msgs/msg/basic_types.hpp@std_msgs/msg/int64.hpp@g' \
+    -e 's/test_msgs::msg::BasicTypes/std_msgs::msg::Int64/g' \
+    "$tests/rclcpp/test_wait_set.cpp" >ws/check/rclcpp/test.cpp
+cat >>ws/check/rclcpp/test.cpp <<'CPP'
+
+TEST_F(TestWaitSet, reuse_static_and_dynamic_after_timeout) {
+  using namespace std::chrono_literals;
+  auto check = [](auto & set, auto & guard) {
+      for (int i = 0; i < 10; ++i) {
+        EXPECT_EQ(set.wait(0ns).kind(), rclcpp::WaitResultKind::Timeout);
+        EXPECT_EQ(set.wait(1ms).kind(), rclcpp::WaitResultKind::Timeout);
+        guard->trigger();
+        EXPECT_EQ(set.wait().kind(), rclcpp::WaitResultKind::Ready);
+      }
+    };
+  auto first = std::make_shared<rclcpp::GuardCondition>();
+  rclcpp::WaitSet dynamic_set({}, {first});
+  check(dynamic_set, first);
+  auto second = std::make_shared<rclcpp::GuardCondition>();
+  rclcpp::StaticWaitSet<0, 1, 0, 0, 0, 0> static_set({}, {second});
+  check(static_set, second);
+}
+CPP
+cat >ws/check/CMakeLists.txt <<'CMAKE'
+cmake_minimum_required(VERSION 3.16)
+project(wait_check CXX)
+foreach(pkg IN ITEMS ament_cmake_gtest std_msgs rcl_interfaces rclcpp)
+  find_package(${pkg} REQUIRED)
+endforeach()
+ament_add_gtest_executable(wait_probe rclcpp/test.cpp)
+target_compile_features(wait_probe PRIVATE cxx_std_20)
+target_link_libraries(wait_probe rclcpp::rclcpp rcl_interfaces::rcl_interfaces std_msgs::std_msgs)
+install(TARGETS wait_probe DESTINATION bin)
+CMAKE
+sed '/^colcon build/,$d' ../path-wait-clean/compile >compile
+cat >>compile <<'SHELL'
+colcon build --paths check --executor sequential --cmake-args "${flags[@]}" -DBUILD_TESTING=ON
+export ROS_DOMAIN_ID=173
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>'
+ldd install/wait_check/bin/wait_probe |grep /ws/install/rclcpp/lib/librclcpp.so
+timeout 60 install/wait_check/bin/wait_probe
+SHELL
+bash build 2>&1 |tee check.log

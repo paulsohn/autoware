@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+root=$PWD
+cd power-path
+source ./env
+set -u
+case ${1:?mode} in
+  smoke) rounds=1;;
+  measure) rounds=8;;
+  *) exit 2;;
+esac
+check() {
+  test ! -e STOP
+  grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+  grep -qx 0 /sys/module/agnocast/refcnt
+  grep -qx 1 /sys/class/power_supply/ACAD/online
+  grep -qx On /sys/class/drm/card2-eDP-2/dpms
+  awk '/MemAvailable/{if($2<7000000) exit 1} /SwapTotal/{if($2) exit 1}' /proc/meminfo
+  for cpu in 4 5 6 20 21 22; do
+    prefix=/sys/devices/system/cpu/cpu$cpu
+    grep -qx 0 "$prefix/cpuidle/state3/disable"
+    grep -qx 1492514 "$prefix/cpufreq/scaling_min_freq"
+    grep -qx 5386028 "$prefix/cpufreq/scaling_max_freq"
+  done
+}
+check
+for name in adopted-wake path-layout path-wait-clean;do
+  (cd "../$name/contracts";grep -qx passed status;sha256sum --quiet -c inputs.sha256)
+done
+grep -qx passed light-measure/status
+tail -n +2 recovered/inputs | sha256sum --quiet -c -
+image=$(docker image inspect --format '{{.Id}}' local/autoware-migration:awf-buffer-lyrical-zenoh)
+out=$PWD/paths-$1
+mkdir "$out"
+echo "$image" >"$out/image"
+cmp recovered/image "$out/image"
+sha256sum "$here"/{run,inside,measure.py} recovered/inputs \
+  ../path-fallback/ws/install/v3_payload/bin/ros_path \
+  ../{adopted-wake,path-layout,path-cost,path-cost-layout}/ws/install/rmw_agnocast/lib/librmw_agnocast.so \
+  ../{dispatch-timing,path-wait,path-wait-clean}/ws/install/{rcl,rclcpp}/lib/*.so \
+  ../power-client/ws/install/v3_payload/bin/native_path ws/install/agnocastlib/lib/libagnocast_client.so >"$out/inputs"
+if [[ $1 == measure ]];then
+  grep -qx passed paths-smoke/status
+  cmp paths-smoke/inputs "$out/inputs"
+fi
+mounts=()
+for name in adopted-wake path-layout path-cost path-cost-layout dispatch-timing path-wait path-wait-clean;do
+  mounts+=(-v "$root/$name/ws/install:/$name:ro")
+done
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 5;done 9>&- >"$out/memory" &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+for ((i=1;i<=rounds;i++));do
+  check
+  dir=$out/$i
+  echo "$(date -Is) $1 $i"
+  mkdir "$dir"
+  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$root/path-fallback/ws/install/v3_payload/bin/ros_path:/fallback:ro" \
+    -v "$PWD/ws/install:/ws/install:ro" -v "$root/power-client/ws/install/v3_payload/bin/native_path:/native:ro" "${mounts[@]}" \
+    -v "$here:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs" \
+    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" /probe/inside "$1" "$i" >"$dir/output" 2>&1
+  check
+  touch "$dir/passed"
+done
+sha256sum --quiet -c "$out/inputs"
+echo passed >"$out/status"

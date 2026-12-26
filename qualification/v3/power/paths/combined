@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Reuse the checked mounts, probes and guards from the individual comparisons.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+grep -qx passed power-path/paths-measure/status
+(cd power-path; sha256sum --quiet -c paths-measure/inputs)
+mkdir path-combined
+cd path-combined
+cp "$here/inside" .
+sed -e '/^if phase == "smoke":/,$d' \
+    -e 's/variant == "wait-clean"/variant == "combined"/' \
+    -e '/^                if net == "agno" and not native:/i\                if variant == "combined":\n                    libs["rmw_agnocast"] = "path-layout"' \
+    -e 's/^                if net == "agno" and not native:/                elif net == "agno" and not native:/' \
+    "$here/measure.py" >measure.py
+cat >>measure.py <<'PY'
+groups = [("cie", ("native",)), ("cie", ("base", "combined")), ("events", ("base", "combined"))]
+offset = round_id % len(groups)
+for executor, pair in groups[offset:] + groups[:offset]:
+    for arm in (reversed(pair) if round_id % 2 else pair):
+        launch("agno", executor, arm)
+PY
+sed -e "s|^cd .*build\"$|cd '$PWD/..'|" \
+    -e 's/rounds=8/rounds=12/' -e 's@/paths-@/combined-@g' \
+    -e 's@paths-smoke@combined-smoke@g' "$here/run" >run
+grep -Fx "cd '$PWD/..'" run
+bash run smoke
+bash run measure

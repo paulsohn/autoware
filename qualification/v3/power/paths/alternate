@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Qualification only. Select two independent eligibility plans on one publisher.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+root=$PWD
+mkdir path-alternate
+cd path-alternate
+cp ../path-layout/{build,env,compile} .
+cp -a --reflink=auto ../path-layout/ws .
+src=ws/src/rmw_agnocast/src
+sed 's/SharedLayout/OriginalLayout/g' ../adopted-wake/$src/shared_layout.hpp >"$src/original_layout.hpp"
+sed -i '/struct SharedLayout;/a struct OriginalLayout;
+  /unique_ptr<const SharedLayout> layout;/a\  std::unique_ptr<const OriginalLayout> original;\n  unsigned validation_index{};
+' "$src/endpoints.hpp"
+for f in endpoints publisher;do
+  sed -i '/#include "shared_layout.hpp"/a #include "original_layout.hpp"' "$src/$f.cpp"
+done
+sed -i '/if (!fixed_loan) layout = SharedLayout::make/a\    if (layout) original = OriginalLayout::make(*members);' "$src/endpoints.cpp"
+sed -i '/  if (publish \&\& layout \&\& !layout->eligible(msg)) {/c\  static const bool flip = std::getenv("FLIP") != nullptr;\n  const bool optimized = (((validation_index++ / 4 + 1) / 2) % 2) != flip;\n  if (publish \&\& layout \&\& !(optimized ? layout->eligible(msg) : original->eligible(msg))) {' "$src/publisher.cpp"
+grep -F 'original->eligible' "$src/publisher.cpp"
+bash build 2>&1 | tee compile.log
+source ./env
+# Reuse the same process and payload checks. Each receiver is unchanged.
+sed '/^if phase == "smoke":/,$d' "$here/measure.py" > alternate.py
+cat >>alternate.py <<'PY'
+if (round_id//2) % 2:
+    os.environ["FLIP"] = "1"
+for executor in (("cie","events") if round_id%2 else ("events","cie")):
+    launch("agno", executor, "layout")
+PY
+# Sender-only override. Keep measurements outside the source workspace.
+grep -qx passed ../power-path/paths-measure/status
+sha256sum alternate.py ws/install/rmw_agnocast/lib/librmw_agnocast.so "$HOOK" \
+  ../power-path/ws/install/v3_payload/bin/ros_path ../adopted-wake/ws/install/rmw_agnocast/lib/librmw_agnocast.so > inputs
+image=$(cat ../power-path/paths-measure/image)
+echo "$HOOK_SHA256  $HOOK" |sha256sum -c
+sed -n '/^check() {/,/^}/p' "$here/run" > check
+source ./check
+for i in {0..12};do
+  check
+  mode=measure
+  if [[ $i == 0 ]];then mode=smoke;fi
+  mkdir "$i"
+  echo "$(date -Is) $mode $i"
+  awk '/MemAvailable/{print systime(),$2}' /proc/meminfo >>memory
+  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
+    --user "$(id -u):$(id -g)" --device /dev/agnocast \
+    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+    -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$root/power-path/ws/install:/ws/install:ro" -v "$PWD/ws/install:/path-layout:ro" \
+    -v "$root/adopted-wake/ws/install:/adopted-wake:ro" -v "$PWD/alternate.py:/alternate.py:ro" \
+    -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$PWD/$i:/logs" \
+    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" -ec 'source /opt/ros/lyrical/setup.bash; source install/local_setup.bash; exec python3 /alternate.py "$@"' bash "$mode" "$i" >"$i/output" 2>&1
+  check
+done
+sha256sum --quiet -c inputs
+echo passed >status

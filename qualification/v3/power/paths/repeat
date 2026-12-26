@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Replay the affected rounds with exactly the same order and phase.
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build/power-path"
+grep -qx passed paths-measure/status
+sha256sum --quiet -c paths-measure/inputs
+# Reuse the original launch body and compare its original runner hash.
+sed -e "s|^here=.*|here='$here'|" \
+    -e 's@out=\$PWD/paths-\$1@out=$PWD/paths-repeat@' \
+    -e 's/for ((i=1;i<=rounds;i++))/for ((i=2;i<=4;i++))/' \
+    "$here/run" | bash -s -- measure
