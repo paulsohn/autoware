@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$PWD/qualification/v3/nested
+ref=$PWD/build/crop-loop/original
+dest=$PWD/build/storage27
+exec 9>build/campaign.lock
+flock -n 9
+root=$(cat "$ref/rootfs")
+arm=p5
+if [[ $1 == native ]]; then arm=native; fi
+mkdir -p "$dest"
+guard() {
+  test "$(cat /sys/module/agnocast/srcversion)" = EC5AE9753A89A370697274E
+  test "$(cat /sys/module/agnocast/refcnt)" = 0
+  test "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -gt 8388608
+}
+guard
+while true; do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 2; done 9>&- >>"$dest/memory" &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+docker run --rm --network none --memory 6g --memory-swap 6g --shm-size 512m \
+  --device /dev/agnocast --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /dev/agnocast)" \
+  -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" \
+  -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+  -v "$ref/$arm/ws/install:/ws/install:ro" -v "$ref/p5/ws/build/schema:/ws/build/schema:ro" \
+  -v "$PWD/src/agnocast_transport:/agnocast_transport:ro" \
+  -v "$PWD/src/rmw_agnocast:/rmw_agnocast:ro" \
+  -v "$dest/interfaces:/interfaces:ro" -v "$PWD/src/rosidl_storage_cpp:/rosidl_storage_cpp:ro" \
+  -v "$here:/probe:ro" -v "$dest:/out" \
+  -v "$PWD/build/nested26/data:/out/data:ro" -w /out -e HOME=/tmp -e ARM=$arm \
+  -e ROS_DOMAIN_ID=173 -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 \
+  --entrypoint bash "$(cat "$ref/image")" /probe/storage/inside "$@"
+guard

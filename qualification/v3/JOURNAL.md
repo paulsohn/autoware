@@ -2521,3 +2521,18 @@ for three empty cases that had no private storage. Each private footprint
 caused an already shared classification to be copied too. Keep the
 fallback until storage provenance can be established for empty sequences.
 No runtime changes.
+
+## December 27, 2026 — optional storage visitors
+
+Qualified the pool snapshot independently of the split native client.
+A ROSIDL extension now generates visitors during interface builds. The
+RMW uses them only on supported C++ publisher loans. An unavailable or
+mismatched visitor keeps the original inspection path. A failed repair
+keeps the full-copy fallback.
+
+See [qualification and replay commands](nested/storage/README.md).
+All 44 RMW tests passed with and without standard-message visitors.
+The comparison reproduced the benefit for empty and mixed allocations
+and the regression for a fully private Path. Keep this branch separate
+from Pilot 5 while evaluating the latter. Neither native publication nor
+the driver, heap hook, rcl, rclcpp or ROSIDL core changed.

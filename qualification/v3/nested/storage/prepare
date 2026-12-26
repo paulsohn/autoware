@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Use the same Lyrical and message inputs as the existing replay.
+set -euo pipefail
+root=$(cat build/crop-loop/original/rootfs)
+dest=build/storage27/interfaces
+mkdir -p "$dest"
+cp -a "${1:?path to autoware_msgs}"/autoware_{perception,planning}_msgs "$dest/"
+for package in nav_msgs std_msgs sensor_msgs; do
+  here="$root/opt/ros/lyrical/share/$package"
+  mkdir -p "$dest/$package/msg"
+  cp "$here/package.xml" "$dest/$package/"
+  cp "$here"/msg/*.msg "$dest/$package/msg/"
+  cp qualification/v3/nested/storage/interfaces.cmake "$dest/$package/CMakeLists.txt"
+done
+mkdir -p build/storage27/native
+cp -a build/nested26/native/install/. build/storage27/native/install/
