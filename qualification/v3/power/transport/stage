@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+mkdir power-transport
+cd power-transport
+cp ../adopted-wake/{build,compile,env} .
+cp -a --reflink=auto ../adopted-wake/ws .
+sed -i 's/--paths src\/rmw_agnocast /--paths src\/agnocast_transport src\/agnocastlib src\/rmw_agnocast /;s/BUILD_TESTING=ON/BUILD_TESTING=OFF/' compile
+cd ws/src
+for pkg in agnocast_transport agnocastlib rmw_agnocast; do
+  diff -qr "../../../../src/$pkg" "$pkg"
+done
+# Reuse only the IPC timestamps from the older multi-candidate experiment.
+sed -n '/^--- a\/agnocast_transport\/src\/ipc_trace.hpp/,$p' "$here/../../latency/detail.patch" | patch -p1 --fuzz=0
+cd rmw_agnocast
+patch -p1 --fuzz=0 <"$here/../../dispatch/placement/placement.patch"
+# Record the end of the successful take before storing probe data.
+sed -i 's/long returned, take;/long returned, take, taken;/;s/%ld\\n"/%ld %ld\\n"/;s/r.returned, r.take);/r.returned, r.take, r.taken);/' src/placement.hpp
+sed -i '/auto result = take(s, nullptr, m, t, i);/a\  auto taken = placement::now();
+ /row.take = start;/a\    row.taken = taken;
+' src/subscription_take.cpp
+cd ../../..
+bash build 2>&1 | tee compile.log

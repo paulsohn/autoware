@@ -1654,3 +1654,96 @@ longer on RMW CIE after the longer interval. The call overlaps receiver
 work. Preparation is outside delivery. Separate sender and receiver
 events at equivalent transport boundaries before attributing the gap
 to acquisition, scheduling or callback dispatch.
+
+## 2026-12-26 — Compare both ROS executors with the refactored native client
+
+Use the [transport timeline procedure](power/transport/README.md) on
+`03ef3ad` plus the benchmark changes here. This controls for the transport
+implementation, payload, host policy, ROS library overlays and CPU
+placement. Use separate untraced launches for each traced stack.
+Compare spacing within a process and each client within the same round.
+All times below are µs. Preparation precedes publish entry.
+
+In the [full trace](power/transport/results.csv), the adopted ROS CIE
+path was slower than native both before entering the IPC publish call
+and after mapping in 12/12 paired medians at both gaps. Below are
+**arithmetic mean differences** (ROS CIE minus native) over the same
+288 measured frames per stack per gap. These spans partition delivery.
+
+| Preceding gap | Before IPC | IPC entry to poll return | Receive setup | Receive and map | Map to callback | Delivery |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 ms | +9.57 | −1.38 | −5.51 | −0.38 | +23.18 | +25.48 |
+| 35 ms | +12.39 | −0.95 | −8.02 | −0.30 | +31.64 | +34.75 |
+
+The receiver's poll return includes publisher work and scheduler delay.
+The public publish call overlaps part of the receive path. Avoid adding
+its duration again. Native spends more time preparing the receive before
+mapping, partially offsetting ROS overhead elsewhere.
+
+| Full trace, median of launch medians | 5 ms | 35 ms |
+| --- | ---: | ---: |
+| Native mapping completion to callback | 0.56 | 1.26 |
+| CIE mapping completion to callback | 18.69 | 30.62 |
+| CIE mapping completion to queue | 2.36 | 5.30 |
+| CIE queue to take | 14.51 | 19.77 |
+| CIE queue to wait return | 9.86 | 9.47 |
+| CIE wait return to take | 3.99 | 15.46 |
+| CIE successful take | 0.53 | 1.14 |
+| CIE take completion to callback | 0.94 | 3.36 |
+
+The two wait rows are subdivisions of queue to take. Separate medians
+do not add. The CIE worker [won acquisition](power/transport/owners.csv)
+in 236/288 short-gap frames and 176/288 long-gap frames. With at least
+four frames per winner per launch, worker wins had longer queue-to-wait
+medians in all 7 and 12 eligible pairs respectively (+9.69 and +12.19).
+This is observational. The worker won less often after a long gap, and
+the overall queue-to-wait median hardly changed. Forcing direct polling
+would remove independent acquisition without addressing the observed
+increase between wait return and take.
+
+The full probes shifted paired delivery medians by +0.72/−0.59 on the
+native client, +2.83/+2.87 on ROS CIE and +10.03/+6.54 on EventsCBG.
+The CIE queue-to-callback shift using ordinary ROS timestamps was only
+−0.13/+0.13. Use the untraced baselines to compare overall performance.
+
+The [lighter repeat](power/transport/light.csv) removed RMW instrumentation
+while retaining the common IPC probes and the same three untraced arms.
+The paired shifts in overall median delivery were −0.05/+2.28 for
+native, +1.04/−1.51 for CIE and −2.43/+4.15 for EventsCBG. The shift
+in ROS queue-to-callback time stayed within 0.71 µs for both executors
+at both gaps. No independent timing of the winning poll is available
+on the lighter RMW path.
+
+| Light series, 5 ms / 35 ms | Refactored native | ROS CIE | ROS EventsCBG |
+| --- | ---: | ---: | ---: |
+| Plain delivery median | 43.25 / 75.14 | 67.36 / 117.02 | 66.14 / 117.84 |
+| Plain delivery p95 | 89.43 / 90.83 | 135.97 / 138.85 | 140.10 / 140.66 |
+| Traced before IPC | 0.38 / 1.21 | 8.84 / 14.50 | 8.45 / 14.91 |
+| Traced receive and map | 7.32 / 13.24 | 7.42 / 12.37 | 7.35 / 12.73 |
+| Traced map to callback | 0.55 / 1.29 | 17.97 / 28.53 | 18.16 / 40.76 |
+| Plain ROS queue to callback | — | 16.89 / 27.67 | 16.97 / 36.57 |
+
+The paired median excess before IPC was +8.46/+13.38 for CIE. After
+mapping it was +17.40/+27.22. EventsCBG also showed both differences.
+Each difference was positive in 12/12 rounds per gap on both trace
+levels. The common receive operation was within 1 µs of native in
+paired medians. For the 35 ms gap the light CIE path also reached
+receive earlier relative to IPC entry (−9.34). Keep these offsets when
+assessing the potential benefit of an optimization.
+
+Prioritize queue-to-take dispatch and measure the publisher's shared
+storage checks separately. The pre-IPC span includes validation, loan
+bookkeeping and ROS metadata. This trace does not isolate validation
+cost. Keep ownership checks and independent acquisition. Neither a
+change in driver nor special host tuning follows from this comparison.
+
+All 144 timed launches passed across the two series. Each series measured
+12 rounds × six launches × 48 frames after checking all 60 per launch,
+for 8,640 delivered and 6,912 analyzed overall. Maximum schedule errors
+were 1.55 and 1.83 ms. Minimum sampled available memory through build
+and measurement was 14.83 GiB. The extended 3.0.0 driver remained
+`EC5AE9753A89A370697274E`, idle at completion. The traced transport
+was `334581ea3e9d` and the full traced RMW was `daa0b8658d23`.
+The light series used the adopted RMW `bcc4487748ae` throughout.
+The library compiler flags matched their controls. Only the disposable
+builds included probes. This is a pinned single-hop Path diagnostic.

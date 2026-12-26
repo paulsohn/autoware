@@ -7,12 +7,16 @@ import sys
 import tempfile
 import time
 
-phase, number, arm = sys.argv[1:]
+phase, number, name = sys.argv[1:]
+arm = name.removesuffix("-trace")
+traced = arm != name
+if traced:
+    from timeline import fields, read_traces, timeline
 native = arm in ("coupled", "client")
 env = dict(os.environ, LD_PRELOAD="/libagnocast_heaphook.so", VARY="1",
            AGNOCAST_NO_DISCOVERY_AGENT="1", AGNOCAST_BRIDGE_MODE="off",
            ROS_DISABLE_LOANED_MESSAGES="1" if native else "0")
-invert = ((int(number)-1)//4) % 2
+invert = ((int(number)-1)//(6 if os.getenv("TRANSPORT_SERIES") else 4)) % 2
 if invert:
     env["INVERT"] = "1"
 frames = 12 if phase == "smoke" else 60
@@ -75,9 +79,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert len(lines) == frames
         return [list(map(int, line.split())) for line in lines]
 
-    with open(f"/logs/{arm}.csv", "x") as f:
+    traces = read_traces(tmp, frames, arm, os.getenv("TRANSPORT_SERIES")) if traced else None
+    with open(f"/logs/{name}.csv", "x") as f:
         writer = csv.writer(f)
-        writer.writerow("gap start publish done arrived sent admitted tx_a tx_m rx_a rx_m".split())
+        writer.writerow("gap start publish done arrived sent admitted tx_a tx_m rx_a rx_m".split() + (fields if traced else []))
         for i, (tx, rx) in enumerate(zip(read(0), read(1))):
             assert tx[8] == 4 and rx[8] == 5
             assert tx[4] == rx[3] != 0 and tx[6] == rx[5] != 0
@@ -86,4 +91,5 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert tx[2] <= rx[11] <= rx[12] <= rx[0]
             gap = 5 if ((i % 4 in (1, 2)) != bool(invert)) else 35
             assert tx[14] == gap
-            writer.writerow([gap, tx[1], tx[2], tx[10], rx[0], *rx[11:13], *tx[15:17], *rx[15:17]])
+            extra = timeline(traces[i], tx, rx, arm) if traced else []
+            writer.writerow([gap, tx[1], tx[2], tx[10], rx[0], *rx[11:13], *tx[15:17], *rx[15:17], *extra])

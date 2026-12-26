@@ -13,8 +13,14 @@ case ${1:?smoke or measure} in
   measure) rounds=16;;
   *) exit 2;;
 esac
-case ${2:-original} in
+series=${2:-original}
+case $series in
   original) out=$PWD/native-$1; coupled=coupled; reference=bench-native;;
+  transport|light)
+    out=$PWD/$series-$1
+    coupled=matched
+    reference=paired-coupled
+    if [[ $1 == measure ]];then rounds=12;fi;;
   matched) out=$PWD/matched-$1; coupled=matched; reference=paired-coupled;;
   *) exit 2;;
 esac
@@ -62,6 +68,10 @@ cmp recovered/image "$out/image"
 sha256sum "$here"/{run,measure.py} ws/payload/controls.cpp recovered/inputs \
   ../power-{client,$coupled}/ws/install/{v3_payload/bin/native_path,agnocastlib/lib/*.so} \
   ../power-client/ws/install/agnocast_transport/lib/libagnocast.so >"$out/inputs"
+if [[ $series == transport || $series == light ]]; then
+  grep -qx passed matched-measure/status
+  sha256sum "$here/../transport/timeline.py" ../power-transport/ws/install/{agnocast_transport,agnocastlib,rmw_agnocast}/lib/*.so >>"$out/inputs"
+fi
 if [[ $1 == measure ]]; then
   grep -qx passed "${out%-measure}-smoke/status"
   cmp "${out%-measure}-smoke/inputs" "$out/inputs"
@@ -71,21 +81,41 @@ monitor=$!
 trap 'kill "$monitor" || true' EXIT
 # Balance launch position and preceding arm. Invert the schedule every four rounds.
 orders=("coupled client events cie" "client cie coupled events" "cie events client coupled" "events coupled cie client")
+if [[ $series == transport || $series == light ]]; then
+  # Six cyclic shifts of a balanced order, repeated with inverted gap phase.
+  arms=(client cie events client-trace cie-trace events-trace)
+  orders=()
+  for shift in {0..5};do
+    row=()
+    for offset in 0 1 5 2 4 3;do row+=("${arms[(shift+offset)%6]}");done
+    orders+=("${row[*]}")
+  done
+fi
 for ((i=1;i<=rounds;i++));do
-  order=${orders[(i-1)%4]}
+  order=${orders[(i-1)%${#orders[@]}]}
   echo "$(date -Is) $1 $i $order"
   dir=$out/$i
   mkdir "$dir"
   for arm in $order; do
     check
     stack=path
-    if [[ $arm == coupled || $arm == client ]];then stack=$arm;fi
+    if [[ $arm == client* ]];then stack=client;fi
     if [[ $arm == coupled ]];then stack=$coupled;fi
+    rmw=adopted-wake
+    extra=()
+    if [[ $series == transport || $series == light ]];then extra+=(-e TRANSPORT_SERIES="$series");fi
+    if [[ $arm == *-trace ]];then
+      if [[ $series == transport ]];then rmw=power-transport;fi
+      for pkg in agnocast_transport agnocastlib;do
+        extra+=(-v "$root/power-transport/ws/install/$pkg:/ws/install/$pkg:ro")
+      done
+      extra+=(-v "$here/../transport:/trace:ro" -e PYTHONPATH=/trace)
+    fi
     docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
       --user "$(id -u):$(id -g)" --device /dev/agnocast \
       -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
       -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
-      -v "$root/power-$stack/ws/install:/ws/install:ro" -v "$root/adopted-wake/ws/install:/adopted:ro" \
+      -v "$root/power-$stack/ws/install:/ws/install:ro" -v "$root/$rmw/ws/install:/adopted:ro" "${extra[@]}" \
       -v "$here:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs" \
       -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
       --entrypoint bash "$image" -ec 'source /opt/ros/lyrical/setup.bash; source install/local_setup.bash; exec python3 /probe/measure.py "$@"' bash "$1" "$i" "$arm" >"$dir/$arm.output" 2>&1
