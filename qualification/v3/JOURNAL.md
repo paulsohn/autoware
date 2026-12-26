@@ -1595,3 +1595,62 @@ changed paired median delivery by −6.00 µs for adopted CIE, +6.93 µs
 for adopted split CIE and −9.38 µs for the adopted EventsCBG control.
 Keep default power policies. Before further middleware changes, separate
 sender work, wakeup and acquisition under the alternating schedule.
+
+## 2026-12-26 — Native Path sensitivity to the same 5 and 35 ms gaps
+
+Use the [native interval procedure](power/native/README.md) on
+`0ab7e29`. Each round includes coupled Agnocast 3.0.0 and the refactored
+client with bundled CIE plus the adopted RMW with standalone CIE and
+one-worker EventsCBGExecutor. The same fixture checks all 512 poses,
+retained samples, addresses and CPU placement. The sender and receiver
+in an arm use the same stack. The RMW now uses the adopted library on
+both sides. Keep the extended driver, stock heap hook, automatic CPU
+frequency and C3 enabled throughout.
+
+The [first series](power/native/results.csv) used the original coupled
+library against the Lyrical underlay. After 5 and 35 ms the medians
+were 43.32 and 75.45 µs for native, 41.34 and 73.70 µs for the
+refactored client, 64.02 and 113.80 µs for RMW CIE, and 65.13 and
+118.99 µs for RMW EventsCBG. The paired interval penalty increased
+by 17.87 µs for RMW CIE relative to coupled. The median of their
+within-round slowdown ratios was 1.015. The absolute increase was
+larger while the proportional increase was similar.
+
+For the [matched repeat](power/native/matched.csv), rebuild the native
+Path fixture with the paired-coupled workspace. Verify byte-identical
+rcl and rclcpp libraries across all arms. In both series the RMW used
+`bcc4487748ae`, the split transport used `53aa8366b3dd` and the
+driver stayed at `EC5AE9753A89A370697274E`. All 128 timed launches
+passed with 7,680 ordered samples including warmup and 6,144 measured
+samples. Minimum observed MemAvailable was 15.05 GiB. Worst start
+spacing errors were 1.95 and 2.65 ms respectively. Keep all frames
+in the prespecified measurement window.
+
+| Matched delivery in µs | 5 ms median / p95 | 35 ms median / p95 | Paired median change | 35/5 factor |
+| --- | ---: | ---: | ---: | ---: |
+| Coupled native | 43.44 / 89.88 | 78.38 / 91.60 | +29.50 | 1.683 |
+| Refactored native | 43.16 / 88.81 | 73.02 / 90.84 | +28.76 | 1.688 |
+| RMW CIE | 67.96 / 134.47 | 113.91 / 138.23 | +49.62 | 1.732 |
+| RMW EventsCBG | 66.14 / 136.42 | 119.72 / 141.43 | +55.32 | 1.860 |
+
+Each column takes the median across 16 launches. Compute differences
+and ratios within each launch first. With 24 observations per gap, p95
+uses the second slowest sample. Treat tail estimates as exploratory.
+
+The coupled client slowed in 15/16 rounds in each series. With identical
+ROS libraries, RMW CIE paid a larger interval penalty in 14/16 rounds
+with a paired excess of 20.12 µs. Its paired delivery ratios to native
+were 1.414 and 1.462 at 5 and 35 ms. The p95 ratios were 1.498 and
+1.499. Both missed the 1.20 milestone for this pinned workload.
+The paired proportional slowdown relative to native was 1.047. Switching
+to EventsCBG did not remove the excess. The refactored native client
+on the same split transport as the RMW stayed near coupled delivery
+at both intervals (0.985 median ratio at each).
+
+A longer interval hurts native delivery too. These measurements cannot
+identify a common cause or assign the additional RMW cost to the OS.
+The publisher call itself took 8.07 µs longer on native and 14.41 µs
+longer on RMW CIE after the longer interval. The call overlaps receiver
+work. Preparation is outside delivery. Separate sender and receiver
+events at equivalent transport boundaries before attributing the gap
+to acquisition, scheduling or callback dispatch.

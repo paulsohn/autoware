@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -eo pipefail
+here=$(dirname "$(realpath "$0")")
+cd "$here/../../../../build"
+exec 9>campaign.lock
+flock -n 9
+grep -qx passed power-path/recovered/status
+case ${1:-original} in
+  original) arms=(coupled client);;
+  matched) arms=(matched);;
+  *) exit 2;;
+esac
+for arm in "${arms[@]}"; do
+  source_dir=bench-native
+  if [[ $arm == client ]]; then source_dir=power-path; fi
+  if [[ $arm == matched ]]; then source_dir=paired-coupled; fi
+  dir=power-$arm
+  mkdir "$dir"
+  cp bench-native/{env,build} "$dir"
+  cp -a --reflink=auto "$source_dir/ws" "$dir/"
+  cp power-path/ws/payload/controls.cpp "$dir/ws/payload/controls.cpp"
+  # Use the same Path-only application on the two native client stacks.
+  sed -e 's/ITEMS scalar imu path image/ITEMS path/' -e 's/sample.cpp/controls.cpp/' \
+    bench-native/ws/payload/CMakeLists.txt >"$dir/ws/payload/CMakeLists.txt"
+  sed 's/BUILD_ROS_PROBES=ON/BUILD_ROS_PROBES=OFF/' power-path/compile >"$dir/compile"
+  (cd "$dir"; bash build 2>&1 | tee compile.log)
+  grep -q -- '-O3 ' "$dir/ws/build/v3_payload/CMakeFiles/native_path.dir/flags.make"
+done
