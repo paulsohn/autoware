@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+dir=qualification/v3/nested/storage
+root=build/storage27
+# Restart both processes for each arm and keep the same driver loaded.
+# Repeat the four balanced orders in reverse block order.
+series=${1:-cost}
+case "$series" in
+  cost|confirm) probe=cost ;;
+  breadth) probe=breadth ;;
+  *) exit 2 ;;
+esac
+orders=("base generated typed early" "generated early base typed"
+        "early typed generated base" "typed base early generated")
+block=0
+for i in 0 1 2 3 3 2 1 0; do
+  block=$((block+1))
+  for arm in ${orders[i]}; do
+    echo "$block $arm"
+    bash "$dir/container" run "$probe" "$arm" "$series$block" >"$root/current.log" 2>&1 || {
+      tail -15 "$root/current.log"
+      exit 1
+    }
+  done
+done

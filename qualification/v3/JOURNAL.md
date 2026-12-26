@@ -2536,3 +2536,12 @@ The comparison reproduced the benefit for empty and mixed allocations
 and the regression for a fully private Path. Keep this branch separate
 from Pilot 5 while evaluating the latter. Neither native publication nor
 the driver, heap hook, rcl, rclcpp or ROSIDL core changed.
+
+## December 27, 2026 — fully private publisher loans
+
+[Compared four copy policies](nested/storage/dense/README.md) on the
+same extended driver. A typed copy recovered the fully private Path
+regression across three series. Checking for reusable allocations added
+work to mixed loans and did not help short Paths. Keep the experiment
+in qualification pending evidence that the allocation mix warrants it.
+No runtime or generator changes.

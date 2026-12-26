@@ -24,13 +24,13 @@ template<class M> auto & leaf(M & msg, size_t i)
 }
 
 template<class M>
-void fill(M & msg, int serial, bool empty)
+void fill(M & msg, int serial, bool empty, size_t length, bool short_text)
 {
   msg.header.stamp.sec = serial;
-  msg.header.frame_id.assign(48, 'x');
+  msg.header.frame_id.assign(short_text ? 3 : 48, 'x');
   if constexpr (std::is_same_v<M, Path>) {
-    msg.poses.resize(512);
-    for (auto & p : msg.poses) p.header.frame_id.assign(48, 'f');
+    msg.poses.resize(length);
+    for (auto & p : msg.poses) p.header.frame_id.assign(short_text ? 3 : 48, 'f');
     if (empty) msg.poses.back().header.frame_id.clear();
   } else {
     msg.objects.resize(100);
@@ -45,7 +45,7 @@ void fill(M & msg, int serial, bool empty)
 }
 
 template<class M>
-void measure(rclcpp::Node & node, bool writer, int fd, const std::string & name, std::ostream & log)
+void measure(rclcpp::Node & node, bool writer, int fd, const std::string & name, std::ostream & log, size_t length = 512)
 {
   const auto topic = "/storage_cost_" + name;
   auto pub = writer ? node.create_publisher<M>(topic, 2) : nullptr;
@@ -63,18 +63,45 @@ void measure(rclcpp::Node & node, bool writer, int fd, const std::string & name,
     return addr >= pool.start && addr < pool.end &&
            v.capacity() <= (pool.end - addr) / sizeof(typename std::decay_t<decltype(v)>::value_type);
   };
+#ifdef DENSE_CHECK
+  constexpr std::array cases = {"all_private", "short", "last_shared", "shared_header"};
+#else
   constexpr std::array cases = {"direct", "empty", "one_private", "private_parent", "all_private"};
-  for (int i = 0; i < 1100; ++i) {
-    int mode = (i / 5) % 2 ? 4 - i % 5 : i % 5;
+#endif
+  constexpr int n = cases.size();
+  for (int i = 0; i < 100 + 200 * n; ++i) {
+    int mode = (i / n) % 2 ? n - 1 - i % n : i % n;
     char ack = 'a';
     M expected;
-    fill(expected, i, mode == 1);
+#ifdef DENSE_CHECK
+    fill(expected, i, false, length, mode == 1);
+#else
+    fill(expected, i, mode == 1, length, false);
+#endif
     auto record = [&](const M & msg) {
       log << name << ' ' << i << ' ' << cases[mode] << ' ' << &msg << ' '
           << outer(msg).data() << ' ' << static_cast<const void *>(leaf(msg, 0).data()) << ' '
           << static_cast<const void *>(leaf(msg, outer(msg).size() - 1).data()) << ' ';
     };
     if (writer) {
+#ifdef DENSE_CHECK
+      auto loan = pub->borrow_loaned_message();
+      auto & msg = loan.get();
+      if (!pool.start) pool = Pool::locate(&msg, true);
+      msg = std::move(expected);
+      if (mode == 2) {
+        auto & last = leaf(msg, length - 1);
+        std::string replacement(last);
+        last.swap(replacement);
+      }
+      if (mode == 3) {
+        std::string replacement(msg.header.frame_id);
+        msg.header.frame_id.swap(replacement);
+      }
+      require(!shared(outer(msg)) && !shared(leaf(msg, 0)) &&
+              shared(leaf(msg, length - 1)) == (mode == 2) &&
+              shared(msg.header.frame_id) == (mode == 3 || mode == 1), "input provenance");
+#else
       // Allocate the outer vector privately, then grow within its capacity
       // during the loan so every non-inline child can be shared.
       M before;
@@ -84,11 +111,12 @@ void measure(rclcpp::Node & node, bool writer, int fd, const std::string & name,
       if (!pool.start) pool = Pool::locate(&msg, true);
       if (mode == 3) outer(msg) = std::move(outer(before));
       if (mode == 4) msg = std::move(expected);
-      else fill(msg, i, mode == 1);
+      else fill(msg, i, mode == 1, length, false);
       const auto last = outer(msg).size() - 1;
       if (mode == 2) leaf(msg, last) = std::move(leaf(expected, last));
       require(shared(outer(msg)) == (mode < 3) && shared(leaf(msg, 0)) == (mode != 4) &&
               shared(leaf(msg, last)) == (mode != 2 && mode != 4), "input provenance");
+#endif
       // Record addresses before the application relinquishes ownership.
       record(msg);
       const auto cpu = cpu_ns();
@@ -138,8 +166,13 @@ int main(int argc, char ** argv)
   {
     rclcpp::Node node(writer ? "cost_source" : "cost_sink");
     std::ofstream log(std::string(argv[1]) + ".trace");
+#ifdef DENSE_CHECK
+    for (size_t n : {10, 128, 512})
+      measure<Path>(node, writer, fd, "path" + std::to_string(n), log, n);
+#else
     measure<Objects>(node, writer, fd, "detected", log);
     measure<Path>(node, writer, fd, "path", log);
+#endif
     log.flush();
     require(log.good(), "missing trace");
   }

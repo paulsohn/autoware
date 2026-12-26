@@ -10,6 +10,12 @@ build() {
     "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option" "${@:2}"
 }
 case "$1" in
+  breadth)
+    mkdir -p /out/breadth
+    cd /out/breadth
+    build /probe/probe -DSTORAGE_COST=ON -DDENSE_CHECK=ON -DCMAKE_CXX_STANDARD=20 ;;
+  density)
+    build /probe/storage/dense -Drosidl_storage_cpp_DIR=/out/install/rosidl_storage_cpp/share/rosidl_storage_cpp/cmake ;;
   smoke) source /probe/storage/smoke-test ;;
   native)
     export ENABLE_AGNOCAST=1 AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF
@@ -52,6 +58,7 @@ case "$1" in
       base) ;;
       missing) export LD_LIBRARY_PATH="$overlay:$LD_LIBRARY_PATH" ;;
       faults) export LD_LIBRARY_PATH="/out/faults/install/storage_faults/lib:$companions:$overlay:$LD_LIBRARY_PATH" ;;
+      early|typed) export LD_LIBRARY_PATH="/out/install/storage_density/lib/$3:$overlay:$LD_LIBRARY_PATH" ;;
       generated) export LD_LIBRARY_PATH="/out/install/autoware_perception_msgs/lib:$companions:$overlay:$LD_LIBRARY_PATH" ;;
       *) exit 2;;
     esac
