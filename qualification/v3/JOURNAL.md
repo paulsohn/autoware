@@ -2062,3 +2062,65 @@ the repeated wait-set tests, 96 churn processes, all 44 contracts,
 nine loan stress modes, owner and reader loss and missing mapping.
 The guest manifests matched after execution. No timing runs or soak
 were needed for this ownership change.
+
+## 2026-12-26 — Clean integration of the Lyrical client baseline
+
+The tested source is 65a08ce on experiment/v3-client-cache. Start in an
+empty workspace with `git archive 65a08ce src examples qualification`
+extracted at the root. Follow [the split build](README.md#shared-transport)
+and [reliability procedure](README.md#reliability-qualification), including
+the lifetime fixture and offline XML catalog. The only build setting
+changed in split-build and extra-build was to allow three compiler jobs
+within one package at a time. Use Clang 21 Release, a 6 GiB container
+without swap and Cyclone DDS. Build the [cache checks](client-cache/README.md)
+against the resulting install. Run the configurator tests with
+`ctest --test-dir build/agnocast_cie_thread_configurator --output-on-failure`.
+
+The clean build linked both clients to the same transport. The RMW and
+transport loaded without rcl, rclcpp, the native client or Cyclone DDS.
+The native client, examples and gateway export worker resolved the new
+rcl and rclcpp. Distribution rclpy loaded the overlay's rcl. The rcl,
+RMW, transport and native client binaries matched the prior qualification.
+All 91 rclcpp objects and the build-tree library matched as well. The
+clean install removed the build RUNPATH, yielding bd9dff3ca9d9 for
+librclcpp.so. Use the installed library for every integration check.
+
+Use the extended 3.0.0 guest module EC5AE9753A89A370697274E and released
+3.0.0 hook for all runs. The [guest runner](vm) modes were rmw, guest,
+churn, tests, reliability, pressure, notification, gateway and a 60-second
+soak. Build the [notification fixture](notification/README.md) in the
+workspace as notification with notification-arm set to wake. In another
+guest run the nine modes from [the routed stress fixture](transparent/stress/reliability.bash)
+and the four cache checks. Compile stress.cpp as the route_tests stress
+target following [the fixture build](transparent/stress/stage), using
+the installed headers as shipped. Use the regular reliability guest for
+crash.py. Keep each guest's input manifest and check the install tree
+against a single SHA-256 manifest before and after the series.
+
+* All 44 RMW contracts and 152 CIE configurator cases passed. The
+  native suite passed 758 cases in 21 executables with the same five
+  upstream #1263 timer skips. Native topics, both service responses and
+  16,000 reader registrations passed. Destroying a native publisher
+  with a loan held still grew shared RSS by 49,176 KiB between samples
+  32 and 128, identical to the earlier split build. Neither native
+  control without outstanding loans grew during that interval.
+* The RMW's persistent reader used 5,252 KiB of shared RSS at writers
+  256 and 2,048. Owner loss, reader loss and a missing pool passed.
+  Three additional runs reserving 1,536 MiB in the guest grew by 4,
+  256 and 4 KiB respectively over the same interval. Three notification
+  rounds, nine stress modes, the three retained-loan cases and concurrent
+  type lookup passed.
+* Four gateway contracts, lifecycle, import, export, removal and
+  rediscovery passed on Cyclone DDS loopback. The local stream delivered
+  177/177. The independently checked MCAP window held 146 messages.
+* The 61-second coexistence rehearsal delivered 1,199/1,199, completed
+  569 churn operations, verified 161 MCAP records, recovered from two
+  peer crashes and completed one route cycle. The native listener count
+  advanced on every sample. All ten guest runs reported VM_PASS and
+  all input and install checksums verified. Minimum sampled host
+  MemAvailable was 13.22 GiB.
+
+Adopt this overlay on rewrite/pilot5-v3. Evidence is under
+`build/client-adoption`. These are functional checks on one laptop.
+The full performance comparison and eight-hour endurance run remain
+separate qualification steps.
