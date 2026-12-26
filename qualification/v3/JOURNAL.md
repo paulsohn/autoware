@@ -1486,3 +1486,31 @@ window compare the same pinned binaries under automatic and bounded CPU
 frequency policies, recording actual frequencies and idle-state counters
 for the publisher and both receiver cores. Do not infer a fixed clock
 from requested limits alone.
+
+## 2026-12-26 — Adopt the deferred notification read independently
+
+Apply only [wake.patch](dispatch/wake.patch) from `ed04333` to
+`src/rmw_agnocast/src/wait.cpp`. Keep the old integrated workspace as
+the before control. The [dispatch](dispatch/README.md) and
+[notification](notification/README.md) staging scripts use that earlier
+checkout. To reproduce the adoption check, copy `build/integrated/ws`
+to `build/adopted-wake/ws` with `cp -a --reflink=auto`. Copy the
+`build`, `compile` and `env` files from `build/dispatch-wake` to the
+new directory. Replace only the workspace wait.cpp with the adopted
+source. From the repository root run these commands.
+
+```bash
+q=$PWD/qualification/v3
+cd build/adopted-wake
+diff -qr ../../src/rmw_agnocast ws/src/rmw_agnocast
+bash build
+cmp ws/install/rmw_agnocast/lib/librmw_agnocast.so ../dispatch-wake/ws/install/rmw_agnocast/lib/librmw_agnocast.so
+source ./env
+"$q/vm" contracts rmw
+```
+
+The rebuilt Release library matched the qualified binary byte for byte
+(SHA-256 prefix `bcc4487748ae`). The installed rcl, rclcpp and transport
+trees matched the integrated control. The fresh guest passed the
+transport check and 43/43 contracts. No vector caching, executor,
+public API, kernel or heap hook changes were included.
