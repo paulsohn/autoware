@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "${FIXTURE:?}"
+exec 9>../campaign.lock
+flock -n 9
+while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 3;done 9>&- >>matrix.memory &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+sha256sum --quiet -c payload/inputs recording/results/inputs graph.inputs
+bash payload-measure payload smoke
+bash recording-run smoke
+bash graph-run smoke

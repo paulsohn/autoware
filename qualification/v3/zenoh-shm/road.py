@@ -11,7 +11,11 @@ import sys
 from results import save, summarize
 
 fixture = Path(os.environ['FIXTURE']).resolve()/'graph'
-sys.path.insert(0,str(fixture))
+# Keep the original 0A diagnostic independent of the expanded matrix.
+runner = fixture.parent/'before-zenoh-shm/graph'
+if not runner.exists():
+    runner = fixture
+sys.path.insert(0,str(runner))
 from graph import launch
 
 out = Path(os.environ['OUT']).resolve()
@@ -30,7 +34,7 @@ def prepare():
     shutil.copytree(fixture/'bench','bench')
     # Record traffic between container startup and child shutdown, outside callbacks.
     p = Path('bench/measure.py')
-    s = p.read_text().replace('process = subprocess.Popen',"""loopback = Path('/sys/class/net/lo/statistics/tx_bytes')
+    s = (runner/'bench/measure.py').read_text().replace('process = subprocess.Popen',"""loopback = Path('/sys/class/net/lo/statistics/tx_bytes')
 start_bytes = int(loopback.read_text())
 process = subprocess.Popen""")
     p.write_text(s.replace('sys.exit(process.returncode)',"""Path('/logs/loopback').write_text(str(int(loopback.read_text()) - start_bytes))
@@ -39,7 +43,7 @@ sys.exit(process.returncode)"""))
     p = Path('bench/work')
     p.write_text(p.read_text().replace('source install/local_setup.bash','''source install/local_setup.bash
 if [[ $TRACE == yes ]];then export LD_PRELOAD=/trace.so;fi'''))
-    script = (fixture/'container').read_text()
+    script = (runner/'container').read_text()
     assert script.count('--shm-size 1g')==1
     Path('container').write_text(script.replace('--shm-size 1g',
       '--shm-size 1g --ulimit memlock=536870912:536870912 -e ZENOH_CONFIG_OVERRIDE -e TRACE -v "$OUT/install/zenoh_shm_trace/lib/libtrace.so:/trace.so:ro"'))

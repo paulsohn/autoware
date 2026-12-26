@@ -60,3 +60,35 @@ The first SHM attempt in payload round 6 stopped near startup of the 4 MiB, 50 H
 The optional `bash "$STUDY/startup"` builds only a diagnostic Image test through colcon with assertion line and out-of-order stamp logging. It starts fresh endpoints 40 times per Zenoh configuration and tests the first 12 frames at 50 Hz. Both sets passed. The short checks do not rule out an intermittent issue during a longer run.
 
 After smoke checks and measurement run `python3 -B "$STUDY/evidence.py"` in OUT. The two optional controls under initial/0-shm and eager/0-shm are included if present. To retain multiple full diagnostics, rename audit-shm and audit-harness before running steady again. Reprocess an archived directory with `python3 -B "$STUDY/steady.py" audit-one`.
+
+## Comprehensive Pilot 5 matrix
+
+The frozen host campaign at 06d80e6 uses separate `zenoh` and `zenoh_shm` rows. They select the same rmw_zenoh_cpp and use the same ROS messages, applications, executor and QoS within a comparison. The default leaves the override unset. The SHM row sets the following for the whole Zenoh side, including its router.
+
+```bash
+export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true;transport/shared_memory/transport_optimization/pool_size=16777216'
+```
+
+The matrix uses **16 MiB** throughout. The earlier focused 0A results above used 48 MiB. Keep the two datasets separate. A large first-publication delay with 48 MiB disrupted the three-LiDAR synchronizer. Both matrix rows have the same locked-memory budget of 128 MiB per process for payloads and 512 MiB for graphs and recording. Zenoh still deserializes at the ROS boundary. A SHM-backed transport sample does not imply identity of the ROS object.
+
+The seven payload configurations include Pilot 5 with CIE and EventsCBG, coupled and split native Agnocast, Cyclone DDS and both Zenoh settings. Only Pilot 5 has the explicit Agnocast Image view cases. Native data paths use the Agnocast client API. The graph suite keeps both Zenoh controls on every comparable topology. Pure intra-process legs exercise rclcpp IPC. In grouped composition, the mixed recorder leg crosses a process boundary. In recording trials, the local application stays on rmw_agnocast and only the gateway export and recorder change network RMW. The storage comparison and KVM soak are independent.
+
+### Preparing another copy
+
+The current laptop fixture already contains the update. To upgrade another verified, unmeasured copy of the original 06d80e6 campaign, first set FIXTURE, OUT and STUDY as above and build the diagnostic with colcon. The installer archives the old scripts and smoke checks in before-zenoh-shm. Keep that directory to replay the original 0A study. The patch targets the machine-specific launcher files in the fixture, outside Pilot 5 source. It does not rebuild the binaries or change guest.inputs.
+
+```bash
+bash "$STUDY/install-matrix"
+systemd-inhibit --what=sleep:idle bash "$STUDY/smoke-matrix"
+cd "$FIXTURE"
+bash run verify
+bash run status
+```
+
+Reserve a quiet window before starting `bash run benchmark`. Six rounds cover 612 payload launches, 30 recording trials, 672 graph blocks and 18 storage blocks. The summary compares paired rounds against each Zenoh control independently. Keep failed attempts separate. Start endurance separately with `bash run soak` only after deciding to freeze the revision.
+
+### Evidence and limits
+
+The short payload checks trace the subscriber boundary. For each payload at or above 512 bytes, require the last six of twelve SHM-mode receptions to be SHM-backed with the correct length. Require ordinary storage throughout for the default and the below-threshold cases. The timed launches run without tracing. Check loopback bytes against the traced message size times the frame count. Apply the same check to the recorder using its 1 MiB image size. For above-threshold traffic the default must carry at least the nominal bytes and the SHM setting must carry less than 30%.
+
+For graphs, compare isolated loopback traffic with the matched default launch. Require less than 30% for SHM. For six-frame cloud checks only, allow less than 50% to accommodate startup. A missing default or an excessive ratio quarantines the candidate as unverified.json. The graph traffic check covers the complete launch. It cannot identify fallback on an individual edge or classify IPC deliveries. Inspect loopback_bytes in the reports alongside latency and CPU time.

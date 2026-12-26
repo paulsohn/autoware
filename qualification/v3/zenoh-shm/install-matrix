@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Upgrade a verified, unmeasured 06d80e6 host campaign. Preserve the VM and binaries.
+set -euo pipefail
+study=$(dirname "$(realpath "$0")")
+trace=$(realpath "${OUT:?}/install/zenoh_shm_trace/lib/libtrace.so")
+test -s "$trace"
+cd "${FIXTURE:?}"
+test "$(cat revision)" = 06d80e65fff388ef6134aeb531f94762737cb12b
+test ! -e before-zenoh-shm
+bash run verify
+exec 9>../campaign.lock
+flock -n 9
+for name in payload/[1-6]-* recording/results/[1-6]-* graph/measure storage/measure overnight;do
+    test ! -e "$name"
+done
+patch --dry-run --fuzz=0 -p1 <"$study/matrix.patch"
+python3 - "$study/matrix.patch" "$trace" <<'PY'
+from pathlib import Path
+import hashlib
+import shutil
+import subprocess
+import sys
+
+patch = Path(sys.argv[1])
+backup = Path("before-zenoh-shm")
+files = {line[6:] for line in patch.read_text().splitlines() if line.startswith("+++ b/")}
+manifests = ["payload/inputs", "recording/results/inputs", "graph.inputs"]
+assert files and not any(Path(f).is_absolute() or ".." in Path(f).parts for f in files)
+for name in files.union(manifests):
+    path = backup / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(name, path)
+for root in ("payload", "recording/results"):
+    for folder in Path(root).glob("0-*"):
+        folder.rename(backup / folder)
+Path("graph/smoke").rename(backup / "graph/smoke")
+subprocess.run(["patch","--fuzz=0","-p1","-i",str(patch)],check=True)
+shutil.copy2(sys.argv[2], "probe/libtrace.so")
+files.add("probe/libtrace.so")
+# Refresh only the changed entries, then their parent manifest entries.
+seen = set()
+for name in manifests:
+    path = Path(name)
+    lines = path.read_text().splitlines()
+    if name == "payload/inputs":
+        lines.append("  probe/libtrace.so")
+    for i,line in enumerate(lines):
+        file = line.split("  ", 1)[1]
+        if file in files:
+            seen.add(file)
+            lines[i] = hashlib.sha256(Path(file).read_bytes()).hexdigest() + "  " + file
+    path.write_text("\n".join(lines)+"\n")
+    files.add(name)
+assert files - seen == {"graph.inputs"}, files - seen
+PY
+sha256sum --quiet -c guest.inputs payload/inputs recording/results/inputs graph.inputs

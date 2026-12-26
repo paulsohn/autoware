@@ -1,0 +1,312 @@
+--- a/graph/bench/measure.py
++++ b/graph/bench/measure.py
+@@ -4,0 +5,2 @@
++loopback = Path('/sys/class/net/lo/statistics/tx_bytes')
++start_bytes = int(loopback.read_text())
+@@ -33 +35 @@
+-    peak_child_kib=usage.ru_maxrss, processes=seen, hashes=hashes), indent=2))
++    loopback_bytes=int(loopback.read_text()) - start_bytes, peak_child_kib=usage.ru_maxrss, processes=seen, hashes=hashes), indent=2))
+--- a/graph/container
++++ b/graph/container
+@@ -3,0 +4,5 @@
++options=()
++if [[ $arm == zenoh_shm ]];then
++  options+=(-e 'ZENOH_CONFIG_OVERRIDE=transport/shared_memory/enabled=true;transport/shared_memory/transport_optimization/pool_size=16777216')
++  arm=zenoh
++fi
+@@ -13 +18 @@
+-docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g \
++docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --ulimit memlock=536870912:536870912 "${options[@]}" \
+--- a/graph/execute.py
++++ b/graph/execute.py
+@@ -14 +14 @@
+-require(len(set(jobs)) == len(jobs) == (32 if smoke else 564), 'unexpected plan')
++require(len(set(jobs)) == len(jobs) == (38 if smoke else 672), 'unexpected plan')
+@@ -28,0 +29,18 @@
++# Compare whole launches, including startup. The grouped composition test
++# includes one external recorder. Its other readers stay inside rclcpp.
++for job in jobs:
++    k, case, arm, frames = job
++    if arm != 'zenoh_shm':
++        continue
++    folder = root / f'{k}-{case}'
++    control = folder / 'zenoh' / 'result.json'
++    candidate = folder / arm / 'result.json'
++    if not candidate.exists():
++        continue
++    traffic = json.loads(candidate.read_text())['loopback_bytes']
++    baseline = json.loads(control.read_text())['loopback_bytes'] if control.exists() else 0
++    limit = .50 if smoke and case.startswith('cloud-') else .30
++    if not 0 < traffic < baseline * limit:
++        print('UNVERIFIED Zenoh SHM', case, traffic, baseline, flush=True)
++        candidate.rename(candidate.with_name('unverified.json'))
++        failed.append(job)
+--- a/graph/graph.py
++++ b/graph/graph.py
+@@ -17,11 +17,4 @@
+-ARMS = ('coupled', 'p5', 'native', 'cyclone', 'zenoh')
+-# Each consecutive pair reverses the full order. Rotate the primary arms
+-# across pairs so each occupies each position among the three twice.
+-ORDERS = [
+-    ('coupled', 'p5', 'native', 'cyclone', 'zenoh'),
+-    ('zenoh', 'cyclone', 'native', 'p5', 'coupled'),
+-    ('cyclone', 'p5', 'native', 'coupled', 'zenoh'),
+-    ('zenoh', 'coupled', 'native', 'p5', 'cyclone'),
+-    ('native', 'zenoh', 'coupled', 'cyclone', 'p5'),
+-    ('p5', 'cyclone', 'coupled', 'zenoh', 'native'),
+-]
++ARMS = ('coupled', 'p5', 'native', 'cyclone', 'zenoh', 'zenoh_shm')
++# Balanced six-treatment order. Each stack occupies every position once.
++ORDERS = [tuple(ARMS[(i+j) % 6] for j in (0, 1, 5, 2, 4, 3))
++          for i in (0, 3, 1, 4, 2, 5)]
+@@ -56,0 +50,4 @@
++    traffic = usage['loopback_bytes']
++    if arm in ('zenoh', 'zenoh_shm'):
++        (folder / 'loopback').write_text(str(traffic))
++        arm = 'zenoh'
+@@ -154 +151 @@
+-    return dict(metrics=result, cpu_s=usage['cpu_s'], peak_child_kib=usage['peak_child_kib'])
++    return dict(metrics=result, loopback_bytes=traffic, cpu_s=usage['cpu_s'], peak_child_kib=usage['peak_child_kib'])
+@@ -213 +210 @@
+-        require(len(jobs)==len(set(jobs))==(32 if smoke else 564),len(jobs))
++        require(len(jobs)==len(set(jobs))==(38 if smoke else 672),len(jobs))
+--- a/payload-balanced
++++ b/payload-balanced
+@@ -1,67 +1,2 @@
+-set -eo pipefail
+-cd "$(dirname "$0")"
+-
+-source ./env
+-test "$(cat revision)" = "$(git rev-parse HEAD)"
+-echo "$HOOK_SHA256  $HOOK"|sha256sum -c
+-for w in split coupled; do
+- grep -q '^Finished <<< v3_payload ' "$w/compile.log"
+- for lib in rcl/lib/librcl.so rclcpp/lib/librclcpp.so;do cmp "$w/ws/install/$lib" "../client-adoption/ws/install/$lib";done
+-done
+-for lib in rmw_agnocast/lib/librmw_agnocast.so agnocast_transport/lib/libagnocast.so agnocastlib/lib/libagnocast_client.so;do cmp "split/ws/install/$lib" "graph/p5/ws/install/$lib";done
+-cmp {split,coupled}/ws/payload/sample.cpp
+-cmp {split,coupled}/ws/payload/controls.cpp
+-image=$(cat image)
+-export PYTHONDONTWRITEBYTECODE=1
+-out=$1
+-mkdir -p "$out"
+-if ! test -f "$out/inputs";then
+-  find {split,coupled}/ws/{install,payload} probe -type f -print0 |sort -z |xargs -0 sha256sum >"$out/inputs"
+-  sha256sum revision image payload-balanced env "$HOOK" >>"$out/inputs"
+-fi
+-sha256sum --quiet -c "$out/inputs"
+-check(){
+- grep -qx "$DRIVER_ID" /sys/module/agnocast/srcversion
+- grep -qx 0 /sys/module/agnocast/refcnt
+- grep -qx On /sys/class/drm/card2-eDP-2/dpms
+- grep -qx 1 /sys/class/power_supply/ACAD/online
+- awk '/MemAvailable/{if($2<8388608)exit 1} /SwapTotal/{if($2)exit 1}' /proc/meminfo
+- test ! -e "$out/STOP"
+-}
+-while true;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 4;done 9>&- >>"$out/memory" &
+-mon=$!
+-trap 'kill "$mon" || true' EXIT
+-block(){
+-  arm=$1
+-  which=split
+-  [[ $arm != coupled ]] || which=coupled
+-  dir=$PWD/$out/$round-$arm
+-  if [[ -e $dir/passed ]];then return;fi
+-  if [[ -d $dir ]];then mv "$dir" "$dir.failed-$(date +%s)";fi
+-  mkdir "$dir"
+-  check
+-  echo "$(date -Is) $round $arm"
+-  python3 -c 'import time; print(time.clock_gettime(time.CLOCK_BOOTTIME)-time.monotonic())' >"$dir/awake"
+-  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g    --user "$(id -u):$(id -g)" --device /dev/agnocast    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro"    -v "$PWD/$which/ws/install:/ws/install:ro" -v "$PWD/probe:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs"    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp    --entrypoint bash "$image" /probe/inside "$arm" "$mode" >"$dir/output" 2>&1 || { tail -12 "$dir/output";exit 1; }
+-  python3 -c 'import time,sys;assert abs(float(open(sys.argv[1]).read())-time.clock_gettime(time.CLOCK_BOOTTIME)+time.monotonic())<0.25' "$dir/awake"
+-  for retry in {1..15};do grep -qx 0 /sys/module/agnocast/refcnt && break;sleep 1;done
+-  check
+-  touch "$dir/passed"
+-}
+-arms=(route coupled native cyclone events zenoh)
+-mode=smoke
+-round=0
+-for a in "${arms[@]}";do block "$a";done
+-sha256sum --quiet -c "$out/inputs"
+-echo 'SMOKE PASS'
+-if [[ $2 == smoke ]];then exit 0;fi
+-test "$2" = measure
+-mode=measure
+-for i in {0..5};do
+- round=$((i+1))
+- for j in 0 1 5 2 4 3;do block "${arms[(i+j)%6]}";done
+-done
+-sha256sum --quiet -c "$out/inputs"
+-test "$(find "$out" -name passed | wc -l)" = 42
+-echo passed >"$out/status"
+-date -Is
++#!/usr/bin/env bash
++exec bash "$(dirname "$0")/payload-measure" "$@"
+--- a/payload-measure
++++ b/payload-measure
+@@ -46 +46 @@
+-  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g    --user "$(id -u):$(id -g)" --device /dev/agnocast    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro"    -v "$PWD/$which/ws/install:/ws/install:ro" -v "$PWD/probe:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs"    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp    --entrypoint bash "$image" /probe/inside "$arm" "$mode" >"$dir/output" 2>&1 || { tail -12 "$dir/output"; [[ $arm == cyclone && $round != 0 ]] || exit 1; failed=1; }
++  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --ulimit memlock=134217728:134217728    --user "$(id -u):$(id -g)" --device /dev/agnocast    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro"    -v "$PWD/$which/ws/install:/ws/install:ro" -v "$PWD/probe:/probe:ro" -v "$PWD/$out/0-$arm:/baseline:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs"    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp    --entrypoint bash "$image" /probe/inside "$arm" "$mode" >"$dir/output" 2>&1 || { tail -12 "$dir/output"; [[ $arm == cyclone && $round != 0 ]] || exit 1; failed=1; }
+@@ -53 +53 @@
+-arms=(route coupled native cyclone events zenoh)
++arms=(route coupled native cyclone events zenoh zenoh_shm)
+@@ -64 +64,5 @@
+- for j in 0 1 5 2 4 3;do block "${arms[(i+j)%6]}";done
++ # Three rotated orders and their reversals give equal mean positions.
++ for j in {0..6};do
++   index=$(( (i/2*2 + (i%2 ? 6-j : j) + 7) % 7 ))
++   block "${arms[index]}"
++ done
+@@ -67 +71 @@
+-test "$(find "$out" -name passed | wc -l)" = 42
++test "$(find "$out" -name passed | wc -l)" = 49
+--- a/probe/inside
++++ b/probe/inside
+@@ -6 +6,4 @@
+-if [[ $1 == zenoh ]]; then
++if [[ $1 == zenoh_shm ]];then
++  export ZENOH_CONFIG_OVERRIDE='transport/shared_memory/enabled=true;transport/shared_memory/transport_optimization/pool_size=16777216'
++fi
++if [[ $1 == zenoh || $1 == zenoh_shm ]]; then
+--- a/probe/measure.py
++++ b/probe/measure.py
+@@ -12,0 +13,2 @@
++if label == "zenoh_shm":
++    arm = "zenoh"
+@@ -32,0 +35,2 @@
++    if arm == "zenoh":
++        env["LD_PRELOAD"] = "/probe/libtrace.so"
+@@ -41,0 +46,2 @@
++    loopback = Path("/sys/class/net/lo/statistics/tx_bytes")
++    start_bytes = int(loopback.read_text())
+@@ -58 +64 @@
+-                time.sleep(.08)
++                time.sleep(.16)
+@@ -84,0 +91,26 @@
++        if arm == "zenoh":
++            sent_bytes = int(loopback.read_text()) - start_bytes
++            with open("/logs/loopback.csv", "a") as f:
++                csv.writer(f).writerow([name, sent_bytes])
++            text = Path(log.name).read_text()
++            assert "Error creating" not in text, name
++            if mode == "smoke":
++                received = [line.split() for line in text.splitlines()
++                            if line.startswith("PROOF receive ") and "/payload_0/" in line]
++                assert len(received) == frames, name
++                lengths = {int(row[2]) for row in received}
++                assert len(lengths) == 1
++                length = lengths.pop()
++                flags = "".join(row[3] for row in received)
++                expected = label == "zenoh_shm" and length >= 512
++                assert (flags.endswith("111111") if expected else "1" not in flags), (name, flags)
++                assert all(int(row[4]) == int(row[3]) * length for row in received)
++                with open("/logs/received.csv", "a") as f:
++                    csv.writer(f).writerow([name, length, flags])
++            else:
++                assert "PROOF " not in text
++                with open("/baseline/received.csv") as f:
++                    length = {case: int(n) for case,n,_ in csv.reader(f)}[name]
++                if length >= 512:
++                    fraction = sent_bytes / (frames * length)
++                    assert (fraction < .30 if label == "zenoh_shm" else fraction >= 1), (name, fraction)
+--- a/recording/trial.py
++++ b/recording/trial.py
+@@ -10,0 +11,3 @@
++label = arm
++if label == 'zenoh_shm':
++    arm = 'zenoh'
+@@ -13,0 +17,4 @@
++if label == 'zenoh_shm':
++    wire['ZENOH_CONFIG_OVERRIDE'] = 'transport/shared_memory/enabled=true;transport/shared_memory/transport_optimization/pool_size=16777216'
++loopback = Path('/sys/class/net/lo/statistics/tx_bytes')
++start_bytes = int(loopback.read_text())
+@@ -112,2 +119,7 @@
+-(root/'verified.json').write_text(json.dumps(dict(arm=arm,count=count,cpu_s=usage.ru_stime+usage.ru_utime,peak_kib=usage.ru_maxrss)))
+-print(arm,count,'verified')
++traffic = int(loopback.read_text()) - start_bytes
++(root/'loopback').write_text(str(traffic))
++if arm == 'zenoh':
++    fraction = traffic / (count * 1048576)
++    assert (fraction < .30 if label == 'zenoh_shm' else fraction >= 1), (label, fraction)
++(root/'verified.json').write_text(json.dumps(dict(arm=label,loopback_bytes=traffic,count=count,cpu_s=usage.ru_stime+usage.ru_utime,peak_kib=usage.ru_maxrss)))
++print(label,count,'verified')
+--- a/recording-run
++++ b/recording-run
+@@ -24 +24 @@
+-  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g    --user "$(id -u):$(id -g)" --device /dev/agnocast    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro"    -v "$PWD/split/ws/install:/ws/install:ro" -v "$PWD/recording:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs"    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp    --entrypoint bash "$image" /probe/inside "$arm" "$frames" >"$dir/output" 2>&1 || { tail -12 "$dir/output";return 1; }
++  docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --ulimit memlock=536870912:536870912    --user "$(id -u):$(id -g)" --device /dev/agnocast    -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro"    -v "$PWD/split/ws/install:/ws/install:ro" -v "$PWD/recording:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" -v "$dir:/logs"    -w /ws -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp    --entrypoint bash "$image" /probe/inside "$arm" "$frames" >"$dir/output" 2>&1 || { tail -12 "$dir/output";return 1; }
+@@ -30 +30 @@
+-names=(off local cyclone zenoh)
++names=(off local cyclone zenoh zenoh_shm)
+@@ -36,6 +36,6 @@
+- 0|1) order=(0 1 3 2);;
+- 2) order=(2 3 1 0);;
+- 3) order=(1 2 0 3);;
+- 4) order=(3 0 2 1);;
+- 5) order=(2 1 3 0);;
+- 6) order=(0 3 1 2);;
++ 0|1) order=(0 1 4 3 2);;
++ 2) order=(2 3 4 1 0);;
++ 3) order=(1 2 0 3 4);;
++ 4) order=(4 3 0 2 1);;
++ 5) order=(2 4 1 3 0);;
++ 6) order=(0 3 1 4 2);;
+--- a/report.py
++++ b/report.py
+@@ -23,0 +24,3 @@
++    if arm in ('zenoh','zenoh_shm'):
++        for name,total in csv.reader((folder/'loopback.csv').open()):
++            add('payload',name,'loopback_bytes',arm,int(k),total)
+@@ -36,0 +40,3 @@
++    assert result['arm']==arm
++    if arm in ('zenoh','zenoh_shm'):
++        add('record','1MiB-20Hz','loopback_bytes',arm,int(k),result['loopback_bytes'])
+@@ -42,0 +49,2 @@
++    if arm == 'zenoh_shm' and not (p.parent.parent/'zenoh/result.json').exists():
++        continue
+@@ -47,0 +56,2 @@
++    if arm in ('zenoh','zenoh_shm'):
++        add('graph',case,'loopback_bytes',arm,k+1,result['loopback_bytes'])
+@@ -49 +59 @@
+-print('Validated payload launches',payloads,'/ 528, recording trials',recordings,'/ 24, graph blocks',graphs,'/ 564')
++print('Validated payload launches',payloads,'/ 612, recording trials',recordings,'/ 30, graph blocks',graphs,'/ 672')
+@@ -60 +70 @@
+-        for ref in (['off'] if section=='record' else ['coupled','native','cyclone','zenoh']):
++        for ref in (['off','zenoh','zenoh_shm'] if section=='record' else ['coupled','native','cyclone','zenoh','zenoh_shm']):
+--- a/run
++++ b/run
+@@ -47,2 +47,2 @@
+-for x in route native coupled zenoh cyclone events;do test -e payload/0-"$x"/passed;done
+-for x in local off cyclone zenoh;do test -e recording/results/0-"$x"/passed;done
++for x in route native coupled zenoh zenoh_shm cyclone events;do test -e payload/0-"$x"/passed;done
++for x in local off cyclone zenoh zenoh_shm;do test -e recording/results/0-"$x"/passed;done
+@@ -51 +51,25 @@
+-python3 -B -c 'from graph.graph import guard; guard()'
++python3 -B - <<'PYTHON'
++from graph.graph import guard, plan
++import csv, json
++from pathlib import Path
++guard()
++def validated_sizes(label):
++    with Path(f'payload/0-{label}/received.csv').open() as f:
++        rows = list(csv.reader(f))
++    result = {}
++    for case, size, flags in rows:
++        result[case] = int(size)
++        assert len(flags) == 12
++        if label == 'zenoh_shm' and int(size) >= 512:
++            assert flags.endswith('111111')
++        else:
++            assert flags == '0'*12
++    assert len(result) == 14
++    return result
++assert validated_sizes('zenoh') == validated_sizes('zenoh_shm')
++jobs = list(plan(True))
++assert len(jobs) == 38 and len(set(plan(False))) == 672
++assert json.loads(Path('graph/smoke/plan.json').read_text()) == [list(j) for j in jobs]
++for k,case,arm,_ in jobs:
++    assert (Path('graph/smoke') / f'{k}-{case}' / arm / 'result.json').is_file()
++PYTHON
+@@ -70 +94 @@
+-   for arm in route native coupled events zenoh;do test -e "payload/$i-$arm/passed";done
++   for arm in route native coupled events zenoh zenoh_shm;do test -e "payload/$i-$arm/passed";done

@@ -5,13 +5,15 @@ out=$(realpath "${OUT:?set OUT}")
 logs=$(realpath "$3")
 cd "$fixture"
 source ./env
+probe=$PWD/probe
+if [[ -d before-zenoh-shm ]];then probe=$PWD/before-zenoh-shm/probe;fi
 device=()
 if [[ $1 == pilot ]];then device+=(--device /dev/agnocast);fi
 docker run --rm --network none --memory 4g --memory-swap 4g --shm-size 1g --ulimit memlock=134217728:134217728 \
  --user "$(id -u):$(id -g)" "${device[@]}" \
  -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
  -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
- -v "$WS/install:/ws/install:ro" -v "$PWD/probe:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" \
+ -v "$WS/install:/ws/install:ro" -v "$probe:/probe:ro" -v "$HOOK:/libagnocast_heaphook.so:ro" \
  -v "$here:/study:ro" -v "$out:/out" -v "$logs:/logs" -w /ws \
  -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1 -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
  --entrypoint bash "$(cat image)" /study/inside "$1" "$2"
