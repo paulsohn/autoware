@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+v3=$(realpath "$q/../..")
+cd "$v3/../../build"
+case ${1:-fixed} in
+  control|fixed) target="route-${1:-fixed}" ;;
+  *) exit 2 ;;
+esac
+mkdir "$target"
+cd "$target"
+cp ../transparent/{build,compile,env} .
+cp -a --reflink=auto ../transparent/ws .
+header=ws/install/rclcpp/include/rclcpp
+cmp "$header/rclcpp/loaned_message.hpp" ws/src/rclcpp/include/rclcpp/loaned_message.hpp
+if [[ $target == route-fixed ]]; then
+  patch --batch -F0 -p3 -d "$header" < "$q/logger.patch"
+fi
+cp -a "$v3/reliability" ws/route_tests
+cp "$q/stress.cpp" ws/route_tests/
+sed -i -e 's/Message message;/auto loan = pub->borrow_loaned_message(); auto \& message = loan.get();/' \
+  -e 's/pub->publish(message);/require(agnocast::is_in_local_mempool(message.data.data(), bytes), "private payload"); pub->publish(std::move(loan));/' \
+  -e '1i#include <agnocast/ipc_utils.hpp>' ws/route_tests/main.cpp
+test "$(grep -c 'private payload' ws/route_tests/main.cpp)" = 2
+cat >>ws/route_tests/CMakeLists.txt <<'CMAKE'
+target_link_libraries(reliability PRIVATE agnocast_transport::agnocast_transport)
+add_executable(stress stress.cpp)
+target_compile_features(stress PRIVATE cxx_std_20)
+target_link_libraries(stress PRIVATE rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp agnocast_transport::agnocast_transport)
+install(TARGETS stress DESTINATION bin)
+CMAKE
+sed -i 's/project(v3_reliability/project(route_tests/' ws/route_tests/CMakeLists.txt
+sed -i 's@--paths src/agnocast_transport src/rmw_agnocast@--paths route_tests@' compile
+sed -i 's@install/v3_reliability/bin@install/route_tests/bin@g' ws/qualification/v3/crash.py
+mkdir -p v3 pilot5
+cp "$v3/../pilot5/contracts" pilot5/
+cp "$v3"/{init,vm,pressure.bash} v3/
+cp "$q/reliability.bash" v3/
+sed -i 's@install/v3_reliability/bin@install/route_tests/bin@g' v3/{pressure.bash,vm}
+sed -i '/^  reliability) libraries+=/s@libraries+=(@libraries+=("$ws/install/route_tests/bin/stress" @' v3/vm
+sed -i '/^sha256sum "\$kernel"/i libraries+=("$ws/install/rclcpp/include/rclcpp/rclcpp/loaned_message.hpp")' v3/vm
+bash build >compile.log 2>&1

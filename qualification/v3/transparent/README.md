@@ -48,9 +48,10 @@ that map the pool. Keep sensitive data out of that interval.
 
 For pilot evaluation, this is an accepted tradeoff. Routing that persists
 after the last loan closes, unsafe delivery of private pointers and
-incorrect reclamation remain defects. Before adoption, test overlapping
-loans under pool pressure and verify recovery after failed allocations,
-exceptions, cancellation and cross-thread completion.
+incorrect reclamation remain defects. The [reliability checks](stress/README.md)
+found a required rclcpp fix. When the pool is full, constructing a logger
+before returning the loan can terminate the process. Rebuild consumers
+with the corrected header when evaluating Route under pressure.
 
 ## Reproduce
 

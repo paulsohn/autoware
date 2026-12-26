@@ -906,3 +906,75 @@ Accept [same-thread allocation during an open loan](transparent/README.md#alloca
 as a documented caveat for further pilot evaluation. This reopens Route
 as a candidate. Keeping unrelated allocations private remains a desirable
 improvement. The default implementation is unchanged.
+
+## Routed loan reliability
+
+2026-12-26. The [Route prototype](transparent/README.md) on 3cc835e
+needs a consumer-side rclcpp fix before further qualification. Keep both
+changes experimental. The directory [stress](transparent/stress/README.md)
+contains the exact build and guest commands. No production sources changed.
+
+The isolated Clang 21 Release builds used the extended 3.0.0 guest
+driver EC5AE9753A89A370697274E, stock 3.0.0 hook, 3 GiB RAM and four
+vCPUs. The transport, RMW, rcl and rclcpp shared libraries compared
+byte-for-byte equal across the original Route workspace and both stress
+arms. The installed header and the rebuilt fixtures differ. Hash checks
+passed for the recorded inputs. Minimum sampled host MemAvailable across
+the main guest runs was 13.63 GiB. No host driver swap.
+
+### Failure and correction
+
+The first sparse allocator check was inconclusive because an optimized
+one-byte allocation did not reliably exercise the hook. Calling through
+a volatile function pointer and checking every allocated span made the
+failure condition observable. The control then aborted on cancellation,
+failed string growth, a failed second borrow and exception unwinding.
+A termination backtrace resolved to the LoanedMessage destructor.
+Even an unpublished loan with no failed application operation aborted.
+
+The destructor constructed a named Logger before returning the loan.
+That construction allocates while routing is still active. An exception
+escaping the destructor terminates the process. Moving construction to
+the error branch fixed the three original reproducers. The [tested patch](transparent/stress/logger.patch)
+uses the named rcutils macro only on error, preserving the severity
+guard and error reset. This also removes C++ logger construction on a
+failed return. Logging backends may still allocate.
+
+The exact upstream Rolling header from e116786d reproduced all four
+aborts in a separate Lyrical overlay. [31d4d1ec](https://github.com/paulsohn/rclcpp/commit/31d4d1ec)
+passed all nine guest cases and four existing Rolling loan tests in a
+focused colcon build with Cyclone DDS. This was a header comparison,
+not a full Rolling qualification.
+
+### Results
+
+* Both fixed runs passed all nine cases with identical input manifests.
+  Per run, four threads resolved 4,096 overlapping loans across workers.
+  Eight full-pool scenarios each completed 128 cycles with recovery.
+  Direct sends preserved payload addresses. Private storage forced a
+  clean rejection when copying had no space. Cross-thread completion
+  cleared the origin and the next publish succeeded.
+* Requiring equal sparse capacity on every iteration initially failed.
+  At depth four the first recovery messages filled publisher history.
+  In steady state the nested case rotated through a 160-byte range
+  every five iterations. At depth one it alternated over 288 bytes.
+  This is consistent with allocation placement and history rotation.
+  The min/max range repeated over all three 32-cycle windows after
+  warmup in each fixed run. No progressive loss was observed.
+* Each fixed run retained 2,048 successive 256 KiB loaned messages across
+  writer teardown, one at a time, and passed writer death, reader death
+  and missing-pool checks. Pool cleanup took zero seconds at the script's
+  resolution. With 1,536 MiB reserved inside the guest, three more runs
+  of 2,048 writers passed alongside the native lifetime control.
+* For surrounding regressions, reuse the Route stage's 43 passed
+  contracts. From `build/transparent`, source `./env` and run
+  `SOAK_SECONDS=60 ../../qualification/v3/vm "route-$mode" "$mode"`
+  separately for reliability, pressure, gateway and soak. All passed.
+  The gateway delivered 169/169, including recovery checks. The short
+  coexistence rehearsal delivered 1,198/1,198 with 571 churn events,
+  152 records and two injected crashes. These original fixtures do
+  not establish that every message took the new publisher loan path.
+
+Keep the existing same-thread allocation caveat. This round does not
+measure latency or replace the eight-hour endurance test. Rebuild actual
+consumers with the fixed header before either.
