@@ -93,3 +93,45 @@ The three-slot memfd pool reserves a reference per queued reader before notifica
 The provider and explicit arms both use the existing shmem_buffer pool, its FD broker, import cache and generation checks. The former pins an imported reader behind a CPU span. The latter uses stock ShmemBufferImpl and a read handle. Neither arm loads a ROS transport plugin. The writer holds the block until the receiver acknowledges acquisition. Merely queuing a descriptor would leave a race with reuse or shutdown before the first import.
 
 The provider enforces a 100 ms reuse grace period. Burst traffic showed steep fault and memory costs with either API. A 55 ms delay between sends allowed two alternating buffers to age, bringing the median timed publisher fault count to zero. The paced check also delayed one take 150 ms. Pacing changes scheduling and cache temperature too. Do not interpret it as an isolated estimate of the grace period cost. Prefer explicit queue leases and a bounded pool over relying on elapsed time.
+
+## 3. iceoryx2 versus its ROS adapter
+
+Use the adapter's own pinned provider. The small Lyrical patch makes the service response argument match the installed mutable signature and records Cargo's resolution of the adjacent path dependency. It changes no pub/sub code. The provider and adapter were built offline in the container through colcon. This is separate from the earlier classic iceoryx PSMX experiment.
+
+```bash
+export ICEORYX=/tmp/p5iox
+export ADAPTER=/tmp/p5adapter
+export CARGO_HOME=/tmp/p5cargo
+export PATH="$HOME/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin:$PATH"
+export OUT="$HOME/workspace/rmw-agnocast-lab/build/lab/iox"
+mkdir -p "$OUT"
+git clone https://github.com/eclipse-iceoryx/iceoryx2.git "$ICEORYX"
+git -C "$ICEORYX" checkout 600b2d80c2d44e3a7d938e15689a7e222ca6ac8d
+git clone https://github.com/ekxide/rmw_iceoryx2.git "$ADAPTER"
+git -C "$ADAPTER" checkout d729532a6803f8169f8bcf26aa4f72a76f7124be
+git -C "$ADAPTER" apply --unidiff-zero "$PWD/lyrical.patch"
+ln -s "$ICEORYX" /tmp/iceoryx2
+cargo fetch --locked --manifest-path "$ICEORYX/Cargo.toml"
+cargo fetch --locked --manifest-path "$ADAPTER/rmw_iceoryx2_interoperability/Cargo.toml"
+bash run iox-build
+bash run iox > "$OUT/iox.csv"
+bash run iox-adapter > "$OUT/iox-adapter.csv"
+python3 collect.py iox
+python3 collect.py iox-adapter
+```
+
+Cargo 1.99.0 was used. The host relative path for interoperability must resolve to a sibling named iceoryx2. Fetch all locked targets because binding generation reads Cargo metadata. The container mounts the same checkout at /iceoryx2.
+
+| Native slice | Prep | Ready | Copy | Total | Writer minor faults | Reader peak MiB |
+|---|---|---|---|---|---|---|
+| iox-cloud | 12.45/15.37 | 5.41/7.95 | 21.61/26.98 | 17.86/22.51 | 0 | 12.4 |
+| iox-image | 49.69/58.16 | 8.93/11.75 | 82.00/94.18 | 57.89/69.56 | 0 | 24.2 |
+
+| Adapter | Publish to typed take, µs | Reader minor faults |
+|---|---|---|
+| iox-adapter-cloud | 94.56/849.47 | 391.0 |
+| iox-adapter-image | 403.04/3494.18 | 1495.5 |
+
+All twelve adapter invocations reported loan support for Int64 and none for the dynamic type. The adapter's rmw_publish uses serialized size and serialization into a byte loan in that case. A manual rclcpp take rebuilt an ordinary typed message and checked every byte. The probe omits the executor and times from before publish through take including side-channel notification. It cannot predict full ROS graph performance. The adapter also warned that several event handlers are unsupported.
+
+The native C++ probe filled an uninitialized loaned slice and retained the received sample behind the CPU Buffer. The shared byte field worked without process-global allocation routing. Generalizing that to existing nested ROS messages requires another representation or a serializer. A raw slice does not preserve a vector of strings.

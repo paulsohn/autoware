@@ -1,0 +1,121 @@
+diff --git a/rmw_iceoryx2_cxx/src/rmw/service.cpp b/rmw_iceoryx2_cxx/src/rmw/service.cpp
+index aec281e..fce4e2c 100644
+--- a/rmw_iceoryx2_cxx/src/rmw/service.cpp
++++ b/rmw_iceoryx2_cxx/src/rmw/service.cpp
+@@ -189 +189 @@ rmw_ret_t
+-rmw_send_response(const rmw_service_t* rmw_service, rmw_request_id_t* request_header, const void* ros_response) {
++rmw_send_response(const rmw_service_t* rmw_service, rmw_request_id_t* request_header, void* ros_response) {
+diff --git a/rmw_iceoryx2_interoperability/Cargo.lock b/rmw_iceoryx2_interoperability/Cargo.lock
+index 0a87d0c..5e36ad0 100644
+--- a/rmw_iceoryx2_interoperability/Cargo.lock
++++ b/rmw_iceoryx2_interoperability/Cargo.lock
+@@ -317 +317 @@ name = "iceoryx2"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -330,0 +331 @@ dependencies = [
++ "iceoryx2-bb-si-units",
+@@ -342 +343 @@ name = "iceoryx2-bb-concurrency"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -350 +351 @@ name = "iceoryx2-bb-container"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -362 +363 @@ name = "iceoryx2-bb-derive-macros"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -364 +364,0 @@ dependencies = [
+- "iceoryx2-bb-elementary",
+@@ -373 +373 @@ name = "iceoryx2-bb-elementary"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -384 +384 @@ name = "iceoryx2-bb-elementary-traits"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -388 +388 @@ name = "iceoryx2-bb-flatbuffers"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -401 +401 @@ name = "iceoryx2-bb-linux"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -414 +414 @@ name = "iceoryx2-bb-lock-free"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -425 +425 @@ name = "iceoryx2-bb-loggers"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -435 +435 @@ name = "iceoryx2-bb-memory"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -448 +448 @@ name = "iceoryx2-bb-posix"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -456,0 +457 @@ dependencies = [
++ "iceoryx2-bb-si-units",
+@@ -462 +462,0 @@ dependencies = [
+- "tiny-fn",
+@@ -467 +467 @@ name = "iceoryx2-bb-print"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -471,0 +472,9 @@ dependencies = [
++[[package]]
++name = "iceoryx2-bb-si-units"
++version = "0.10.999"
++dependencies = [
++ "iceoryx2-bb-derive-macros",
++ "iceoryx2-bb-elementary-traits",
++ "serde",
++]
++
+@@ -474 +483 @@ name = "iceoryx2-bb-system-types"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -488 +497 @@ name = "iceoryx2-cal"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -498,0 +508 @@ dependencies = [
++ "iceoryx2-bb-si-units",
+@@ -510 +520 @@ name = "iceoryx2-log"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -518 +528 @@ name = "iceoryx2-log-types"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -522 +532 @@ name = "iceoryx2-pal-concurrency-sync"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -526 +536 @@ name = "iceoryx2-pal-configuration"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -530 +540 @@ name = "iceoryx2-pal-os-api"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -532,2 +541,0 @@ dependencies = [
+- "bindgen",
+- "cc",
+@@ -540 +548 @@ name = "iceoryx2-pal-posix"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -552 +560 @@ name = "iceoryx2-pal-print"
+-version = "0.10.0"
++version = "0.10.999"
+@@ -1208,20 +1215,0 @@ checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+-
+-[[patch.unused]]
+-name = "action_msgs"
+-version = "2.5.0"
+-
+-[[patch.unused]]
+-name = "builtin_interfaces"
+-version = "2.5.0"
+-
+-[[patch.unused]]
+-name = "rmw_iceoryx2_interoperation_demo_msgs"
+-version = "0.1.0"
+-
+-[[patch.unused]]
+-name = "service_msgs"
+-version = "2.5.0"
+-
+-[[patch.unused]]
+-name = "unique_identifier_msgs"
+-version = "2.9.0"
