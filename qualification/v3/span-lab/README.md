@@ -61,3 +61,35 @@ Times below are medians of per-job p50/p95 in milliseconds. The first two column
 | coarse | first | 2.782/7.528 | 2.888/7.798 | 6.793/12.876 | 26.390/32.630 | 8.888 |
 
 Sharing matters at the handoff. No one shared representation consistently improves both percentiles over explicit Pilot 5 views. Keep the latter for the pilot. The other experiments use first as a way to express ownership across providers.
+
+## 2. Lifetime and shared memory without Agnocast
+
+The remaining exchange probes send the byte fields of a 4 MiB Image and a 1 MiB PointCloud2. They do not implement a new RMW. A Unix socket coordinates independent reader and writer processes, with one outstanding send plus a retained previous sample. This limits queuing. The socket is also a notification for iceoryx2 and Zenoh. The probes omit ROS discovery, executor dispatch and normal message metadata. The costs are useful for comparing storage designs, not as end-to-end ROS timings.
+
+Set OUT to a fresh directory per mode. For example, run the following from this directory, repeating with provider, explicit and paced. The wrapper mounts the archived span headers, the first build's CDR codec for the pool fallback, and the existing shmem_buffer installation from autoware-buffer-clean. The recorded provider library SHA-256 was 0780040d11fd41f68cb8bfd270bd60af1894b317475671c8abbda66861e99d6a.
+
+```bash
+export OUT="$HOME/workspace/rmw-agnocast-lab/build/lab/pool"
+mkdir -p "$OUT"
+bash run pool > "$OUT/pool.csv"
+python3 collect.py pool
+```
+
+Each row summarizes six launches with ten warmup and fifty timed frames per launch. Measurements are microseconds, p50/p95. Prep includes filling bytes. Ready runs from end of fill to receipt of the first readable span. Copy runs from the same starting point through copying into a preallocated private vector. Total includes preparation through ready. CPU counters include the later whole-payload checks. The warmups check shared mapping device, inode and offset between processes. Every frame checks the pointer returned by the Buffer or read handle and both current and retained content. The last view survives writer exit. The CSV includes cold delivery, observed alignment capped at 64, resource counts, and resident memory. Reader peak RSS can include library code and shared pages.
+
+| Mode | Prep | Ready | Copy | Total | Writer minor faults | Reader peak MiB |
+|---|---|---|---|---|---|---|
+| pool-cloud | 11.86/15.02 | 4.79/6.39 | 20.84/23.97 | 16.72/19.83 | 0 | 23.7 |
+| pool-image | 46.81/50.88 | 8.10/8.81 | 80.28/87.22 | 55.03/60.45 | 0 | 35.6 |
+| explicit-cloud | 553.44/743.27 | 41.21/66.55 | 85.22/116.32 | 596.31/786.17 | 12081 | 63.4 |
+| explicit-image | 156.88/2541.57 | 10.91/93.86 | 110.17/399.07 | 168.06/2616.30 | 20501 | 129.3 |
+| provider-cloud | 548.85/687.01 | 40.59/51.03 | 84.51/97.35 | 590.25/728.44 | 11952 | 62.9 |
+| provider-image | 162.39/2454.05 | 10.18/87.02 | 113.66/375.71 | 171.50/2528.28 | 20501 | 129.4 |
+| paced-cloud | 52.32/64.19 | 62.91/70.60 | 104.06/120.89 | 115.18/132.91 | 0 | 8.9 |
+| paced-image | 128.25/159.03 | 59.19/69.77 | 218.63/254.10 | 190.44/216.25 | 0 | 21.0 |
+
+The three-slot memfd pool reserves a reference per queued reader before notification. A separate two-reader process test delays one take until the other exits. Pressure, stale generations, last-release recycling and explicit writes after retention pass. Under a full pool, an additional functional test sends a complete serialized 64 KiB Image and PointCloud2, then verifies private reconstruction after publisher exit. Direct Cyclone serialization of the borrowed experimental Image terminated the test writer with signal 11. Explicitly materializing the CPU vector first passed. This is a mixed-dependency configuration. The failure does not establish which generated component must change. Reject automatic deployment. The probe does not reclaim a lease after an unannounced reader crash or implement late joining.
+
+The provider and explicit arms both use the existing shmem_buffer pool, its FD broker, import cache and generation checks. The former pins an imported reader behind a CPU span. The latter uses stock ShmemBufferImpl and a read handle. Neither arm loads a ROS transport plugin. The writer holds the block until the receiver acknowledges acquisition. Merely queuing a descriptor would leave a race with reuse or shutdown before the first import.
+
+The provider enforces a 100 ms reuse grace period. Burst traffic showed steep fault and memory costs with either API. A 55 ms delay between sends allowed two alternating buffers to age, bringing the median timed publisher fault count to zero. The paced check also delayed one take 150 ms. Pacing changes scheduling and cache temperature too. Do not interpret it as an isolated estimate of the grace period cost. Prefer explicit queue leases and a bounded pool over relying on elapsed time.
