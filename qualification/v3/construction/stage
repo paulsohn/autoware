@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+cd "$q/../../../build"
+mkdir path-directloan path-scope
+cp trial/{build,compile,env} path-directloan/
+cp -a --reflink=auto verified/ws path-directloan/
+cp copy-probe/{build,compile,env} path-scope/
+cp -a --reflink=auto copy-probe/ws path-scope/
+# Only the controlled fixture may opt into this unchecked direct-loan ceiling.
+sed -i '/fixed_loan = !library/a\  if (std::getenv("SCOPE_PROBE") \&\& topic == "/payload_0" \&\& type == "nav_msgs/msg/Path") fixed_loan = true;' path-directloan/ws/src/rmw_agnocast/src/endpoints.cpp
+cd path-directloan
+bash build >compile.log 2>&1
+source ./env
+"$q/../vm" contracts rmw >contracts.log 2>&1

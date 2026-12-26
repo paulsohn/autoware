@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+cd "$q/../../../build"
+mkdir plan-loan plan-probe plan-run
+cp trial/{build,compile,env} plan-loan/
+cp -a --reflink=auto verified/ws plan-loan/
+sed '/fixed_loan = !library/a\  if (std::getenv("SCOPE_PROBE") \&\& topic == "/payload_0" \&\& (type == "autoware_planning_msgs/msg/Trajectory" || type == "autoware_internal_planning_msgs/msg/PathWithLaneId")) fixed_loan = true;' verified/ws/src/rmw_agnocast/src/endpoints.cpp >plan-loan/ws/src/rmw_agnocast/src/endpoints.cpp
+(
+ cd plan-loan
+ bash build >compile.log 2>&1
+ source ./env
+ "$q/../vm" contracts rmw >contracts.log 2>&1
+)
+cp copy-probe/{build,compile,env} plan-probe/
+cp -a --reflink=auto copy-probe/ws plan-probe/
+cp -a --reflink=auto ../../autoware-buffer-clean/build/tracker-replay/install/autoware*msgs plan-probe/ws/install/
+cp -a --reflink=auto ../../autoware-buffer-clean/build/perception-replay/install/autoware_perception_msgs plan-probe/ws/install/
+cd plan-probe
+sed -i -e 's/foreach(kind IN ITEMS scalar imu path image)/foreach(kind IN ITEMS trajectory lane)/' -e '/set(arms native)/i find_package(agnocast_transport REQUIRED)\nfind_package(autoware_internal_planning_msgs REQUIRED)\nfind_package(autoware_planning_msgs REQUIRED)' -e 's/PRIVATE callback_isolated_executor/PRIVATE agnocast_transport::agnocast_transport callback_isolated_executor/' -e 's/PRIVATE ${std_msgs_TARGETS}/PRIVATE ${autoware_internal_planning_msgs_TARGETS} ${autoware_planning_msgs_TARGETS} ${std_msgs_TARGETS}/' ws/payload/CMakeLists.txt
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text()
+s=s[:s.index('#ifdef TYPE_scalar')]+'''#ifdef TYPE_lane
+#include <autoware_internal_planning_msgs/msg/path_with_lane_id.hpp>
+using T=autoware_internal_planning_msgs::msg::PathWithLaneId;
+#else
+#include <autoware_planning_msgs/msg/trajectory.hpp>
+using T=autoware_planning_msgs::msg::Trajectory;
+#endif
+
+void fill(T & m,int i,int n){
+  m.header.stamp.sec=i;
+  m.header.frame_id="map";
+  m.points.resize(n);
+#ifdef TYPE_lane
+  m.left_bound.resize(n);
+  m.right_bound.resize(n);
+#endif
+  for(int k=0;k<n;++k){
+#ifdef TYPE_lane
+    auto & pt=m.points[k].point;
+    auto & ids=m.points[k].lane_ids;
+    ids.push_back(i+k);
+    if(k%5==0) ids.push_back(i+k+1);
+    m.left_bound[k].y=i+k;
+    m.right_bound[k].y=-i-k;
+#else
+    auto & pt=m.points[k];
+#endif
+    pt.pose.position.x=i*n+k;
+    pt.longitudinal_velocity_mps=k;
+  }
+}
+void verify(const T & m,int i,int n){
+  require(m.header.frame_id=="map" && m.header.stamp.sec==i && int(m.points.size())==n);
+#ifdef TYPE_lane
+  require(int(m.left_bound.size())==n && int(m.right_bound.size())==n);
+#endif
+  for(int k=0;k<n;++k){
+#ifdef TYPE_lane
+    auto & pt=m.points[k].point;
+    auto & ids=m.points[k].lane_ids;
+    require(ids.size()==1+(k%5==0) && ids[0]==i+k && ids.back()==i+k+(k%5==0));
+    require(m.left_bound[k].y==i+k && m.right_bound[k].y==-i-k);
+#else
+    auto & pt=m.points[k];
+#endif
+    require(pt.pose.position.x==i*n+k && pt.longitudinal_velocity_mps==k);
+  }
+}
+uintptr_t storage(const T & m){return reinterpret_cast<uintptr_t>(m.points.data());}
+#ifndef NATIVE
+#include <agnocast/ipc_publisher.hpp>
+#include <agnocast/ipc_utils.hpp>
+struct Scope {
+  Scope(){agnocast::increment_borrowed_publisher_num();}
+  ~Scope(){agnocast::decrement_borrowed_publisher_num();}
+};
+void check_ranges(const T & m){
+  uintptr_t lo=UINTPTR_MAX,hi=0;
+  auto include=[&](auto & vec){
+    require(!vec.empty());
+    auto start=reinterpret_cast<uintptr_t>(vec.data());
+    require(vec.capacity()<=(UINTPTR_MAX-start)/sizeof(vec[0]));
+    lo=std::min(lo,start);
+    hi=std::max(hi,start+vec.capacity()*sizeof(vec[0]));
+  };
+  include(m.points);
+#ifdef TYPE_lane
+  include(m.left_bound);
+  include(m.right_bound);
+  for(auto & p:m.points) include(p.lane_ids);
+#endif
+  require(agnocast::is_in_local_mempool(reinterpret_cast<void *>(lo),hi-lo));
+  require(agnocast::is_in_local_mempool(m.header.frame_id.data(),m.header.frame_id.capacity()+1));
+}
+#endif
+''' + s[s.index('struct Sample'):]
+s=s.replace('  auto send=', '  const bool direct=std::getenv("SCOPE_PROBE");\n  auto send=')
+s=s.replace('    if(incoming) value=*incoming;', '''#ifndef NATIVE
+    if(direct){
+      { Scope scope; fill(value,i,size); }
+      row.publish=now();
+      check_ranges(value);
+    } else
+#endif
+    if(incoming) value=*incoming;''').replace('    row.publish=now();\n    pub->publish','    if(!row.publish) row.publish=now();\n    pub->publish')
+p.write_text(s)
+PY
+bash build >compile.log 2>&1
+cd ..
+sed -e 's/path-directloan/plan-loan/g' -e 's/path-scope/plan-probe/g' -e 's/scope-/planning-/g' \
+ -e '/^sha256sum .*measure.py/s| "$HOOK"| "$prefix"/autoware*msgs/lib/*.so "$HOOK"|' \
+ -e 's/block 0 .*/block 0 base direct native;;/' \
+ -e '/^  block 1 /,/^  block 6 /c\  block 1 base direct native\n  block 2 native direct base\n  block 3 direct native base\n  block 4 base native direct\n  block 5 direct base native\n  block 6 native base direct;;' scope-run/run >plan-run/run
+sed '/^run("path"/,$d' scope-run/measure.py >plan-run/measure.py
+cat >>plan-run/measure.py <<'PY'
+for kind in ("trajectory","lane"):
+    for n in (128,512):
+        run(kind,n,50)
+PY
+bash plan-run/run smoke |tee plan-probe/smoke.log
+SMOKE=$(head -1 plan-probe/smoke.log) bash plan-run/run measure |tee plan-probe/measure.log

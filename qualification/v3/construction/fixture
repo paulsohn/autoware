@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build/path-scope"
+sed -i -e 's/foreach(kind IN ITEMS scalar imu path image)/foreach(kind IN ITEMS path)/' -e '/set(arms native)/i find_package(agnocast_transport REQUIRED)' -e 's/PRIVATE callback_isolated_executor/PRIVATE agnocast_transport::agnocast_transport callback_isolated_executor/' ws/payload/CMakeLists.txt
+python3 - <<'PY'
+from pathlib import Path
+p=Path("ws/payload/sample.cpp")
+s=p.read_text().replace('#include <callback_isolated_executor/', '''#include <agnocast/ipc_publisher.hpp>
+#include <agnocast/ipc_utils.hpp>
+#include <callback_isolated_executor/''')
+s=s.replace('  auto send=', '''#ifndef NATIVE
+  const std::string strategy=std::getenv("SCOPE_PROBE") ? std::getenv("SCOPE_PROBE") : "";
+  struct Scope {
+    Scope(){agnocast::increment_borrowed_publisher_num();}
+    ~Scope(){agnocast::decrement_borrowed_publisher_num();}
+  };
+  auto shared=[](const T & x){
+    auto valid=[](const std::string & id){
+      return agnocast::is_in_local_mempool(id.data(),id.capacity()+1);
+    };
+    if (!agnocast::is_in_local_mempool(x.poses.data(),x.poses.capacity()*sizeof(x.poses[0]))) return false;
+    for (auto & pose:x.poses) if(!valid(pose.header.frame_id)) return false;
+    return true;
+  };
+#endif
+  auto send=''')
+s=s.replace('    if(incoming) value=*incoming;', '''#ifndef NATIVE
+    if (!strategy.empty()) {
+      require(agnocast::is_in_local_mempool(&value,sizeof(value)));
+      if (strategy=="copy") {
+        T src;
+        fill(src,i,size);
+        row.publish=now();
+        Scope scope;
+        value=src;
+      } else if (strategy=="move" || strategy=="mixed") {
+        T src;
+        { Scope scope; fill(src,i,size); }
+        if(strategy=="mixed" && i%2) {
+          std::string external(label_bytes,'A'+i%26);
+          src.poses.back().header.frame_id.swap(external);
+        }
+        row.publish=now();
+        bool transferable=shared(src);
+        require(transferable == !(strategy=="mixed" && i%2 && label_bytes>15));
+        if (transferable) value.poses=std::move(src.poses);
+        else { Scope scope; value.poses=src.poses; }
+        value.header.stamp.sec=i;
+      } else {
+        { Scope scope; fill(value,i,size); }
+        row.publish=now();
+        if(strategy=="checked") require(shared(value));
+      }
+    } else
+#endif
+    if(incoming) value=*incoming;''')
+s=s.replace('    row.publish=now();\n    pub->publish','    if (!row.publish) row.publish=now();\n    pub->publish')
+p.write_text(s)
+PY
+bash build >compile.log 2>&1

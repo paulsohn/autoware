@@ -770,3 +770,75 @@ Keep the experiment isolated. Path still misses 1.20× native. The
 extra dependency on an unstable allocator API, reliance on serialized
 sends and lack of spare eviction under pressure need design review.
 A representative dynamic planning workload should precede adoption.
+
+## 2026-12-26 — Can direct construction remove the Path delivery gap?
+
+See the [isolated procedure](construction/README.md). Keep the
+extended 3.0.0 driver EC5AE9753A89A370697274E and released hook
+except in the explicit batch arm. Use sequential Release builds.
+No deployed source changes. Restricted fixture publishers borrow a
+shared root and use an explicit, thread-local allocation guard only
+during population. A generic application cannot safely select this
+bypass. Passing the 43 normal contracts with the switch off only
+protects baseline behavior.
+
+[Historical rescore](construction/history.csv) uses the same warmup
+and nearest-rank p95 in each session. The earlier 2.4.1 paired Pilot 5
+512-pose 50 Hz delivery median/p95 was 83.15/108.12 µs. The packed
+3.0.0 pilot measured 91.73/109.65 and 79.83/106.52. Every pilot copied
+the array and native always shared it. Scalar medians at 10 Hz fell
+from 90.98 and 108.18 in the earlier Pilot 4 and 5 stage 9 sessions
+to about 55 in both v3 runs. Native also sped up. Private Image p95
+at 10 Hz was worse than the original stage 9 and better than the
+later paired run. These sessions do not isolate a driver effect.
+
+[First six rounds](construction/scope.csv), scope-measure-20261226-085302.
+108 launches passed. For long labels, unchecked direct construction
+gave paired median/p95 delivery ratios of 0.518/0.521 and 0.627/0.577
+to base at 10 and 50 Hz. Against native these were 1.167/1.087 and
+1.213/1.134. Total latency ratios to native were 1.253/1.145 and
+1.322/1.113. Short labels showed almost no total median gain (0.988
+to base). Generated typed assignment gave delivery median ratios of
+0.928 and 1.073 to base, with inconsistent direction. Checking every
+string through is_in_local_mempool took a separate process identity
+check per field and pushed delivery near 280–300 µs.
+
+[Follow-up](construction/span.csv), span-measure-20261226-085925,
+56 launches. Checking the outer vector and one covering interval
+for the nested strings reduced median publish-to-writer time from
+29.39 to 3.13 µs at 10 Hz and 23.56 to 2.17 µs at 50 Hz. Delivery
+ratios to base were 0.637/0.695 and 0.616/0.643. To native they were
+1.461/1.465 and 1.215/1.276. Total ratios to base were 0.891/0.758
+and 0.958/0.909. Different rounds preclude attributing the change
+from the unchecked ceiling solely to validation.
+
+Move and grouped frees each improved both delivery statistics versus
+span at 10 Hz but lost both at 50 Hz. Single threaded had slightly
+lower medians and higher p95s than standalone CIE. One-worker
+EventsCBGExecutor was slower on both measures at both rates.
+Mixed ownership smoke passed with fallback, cross-thread completion
+and cancellation after an exception. This does not prove safety for
+arbitrary C++ messages or unrestricted allocation scopes.
+
+[Planning fixtures](construction/planning.csv), planning-measure-20261226-090501.
+Autoware internal planning also exports a dependency on perception
+messages. Added the generated perception replay package to the isolated
+overlay after CMake rejected the tracker-only set. All 72 launches
+passed. Paired direct/base delivery and total ratios at 50 Hz follow.
+
+| Message | Points | Delivery median/p95 | Total median/p95 | Delivery vs native |
+|---|---:|---|---|---|
+| Trajectory | 128 | 1.081/0.882 | 1.100/0.981 | 1.249/1.310 |
+| Trajectory | 512 | 0.795/0.768 | 0.917/0.929 | 1.187/1.359 |
+| PathWithLaneId | 128 | 0.847/0.867 | 0.909/0.921 | 1.223/1.246 |
+| PathWithLaneId | 512 | 0.435/0.616 | 0.597/0.798 | 1.271/1.203 |
+
+The large nested input won 6/6 pairs on both delivery statistics.
+Over the three timed experiments, 236 launches verified 14,160
+frames. Minimum sampled available memory was 12.67 GiB or higher.
+Keep these as diagnostics. Favor a scoped, opt-in typed construction
+API with explicit validation and safe fallback for unsupported layouts.
+Do not change default publisher loans. The test bypass requires
+application cooperation and cannot verify arbitrary allocator ownership.
+Performance of a full planning graph and transparent zero-copy support
+for general dynamic ROS messages remain open.

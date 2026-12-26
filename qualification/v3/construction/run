@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir scope-run
+sed -e 's/path-reuse/path-directloan/g' -e 's/copy-probe/path-scope/g' -e 's/paths-/scope-/' \
+ -e 's/reuse) lib/direct|checked|move|mixed|copy) lib/' \
+ -e 's/block 0 base reuse native/block 0 base direct checked move mixed copy native/' \
+ -e '/^  block 1 /,/^  block 6 /c\  block 1 base direct copy checked native move\n  block 2 direct checked base move copy native\n  block 3 checked move direct native base copy\n  block 4 move native checked copy direct base\n  block 5 native copy move base checked direct\n  block 6 copy base native direct move checked;;' path-run/run >scope-run/run
+sed -e '/^if native:/i if arm not in ("native","base"): env["SCOPE_PROBE"]=arm' \
+ -e 's/(native or (extra/(arm != "base" or (extra/' \
+ -e '/^for label in /,$d' path-run/measure.py >scope-run/measure.py
+cat >>scope-run/measure.py <<'PY'
+run("path",512,50)
+run("path",512,10)
+run("path",512,50,"Short")
+PY
+bash scope-run/run smoke |tee path-scope/smoke.log
+SMOKE=$(head -1 path-scope/smoke.log) bash scope-run/run measure |tee path-scope/measure.log

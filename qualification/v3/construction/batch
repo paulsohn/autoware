@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir path-batch
+cd path-batch
+cp -r ../path-meter/control/agnocast_heaphook/{Cargo.lock,Cargo.toml,build.rs,src,stub} .
+cat >batch.c <<'C'
+#include <stddef.h>
+struct batch { size_t count; void *items[64]; };
+static __thread __attribute__((tls_model("initial-exec"))) struct batch *active;
+extern void flush_frees(void **items, size_t n);
+void switch_scope(struct batch *p) {
+  struct batch *old=active;
+  active=p;
+  if(old && old->count) flush_frees(old->items,old->count);
+}
+int queue_free(void *p) {
+  if(!active) return 0;
+  active->items[active->count++]=p;
+  if(active->count==64) {
+    flush_frees(active->items,64);
+    active->count=0;
+  }
+  return 1;
+}
+C
+sed -i '/let out_dir/a\    assert!(std::process::Command::new("cc").args(["-O3","-fPIC","-c","batch.c","-o"]).arg(out_dir.join("batch.o")).status().unwrap().success());\n    println!("cargo:rustc-link-arg={}", out_dir.join("batch.o").display());' build.rs
+cat >>src/tlsf.rs <<'RS'
+
+#[cfg(not(test))]
+#[no_mangle]
+pub unsafe extern "C" fn flush_frees(items:*const *mut u8,n:usize) {
+    let alloc=&crate::AGNOCAST_SHARED_MEMORY_ALLOCATOR.get().unwrap().inner;
+    let mut tlsf=alloc.inner.lock().unwrap();
+    for &p in std::slice::from_raw_parts(items,n) {
+        let original= *p.byte_sub(POINTER_SIZE).cast();
+        tlsf.deallocate(original,LAYOUT_ALIGN);
+    }
+}
+RS
+cat >>src/lib.rs <<'RS'
+
+#[cfg(not(test))]
+extern "C" {
+    fn queue_free(p:*mut c_void) -> i32;
+    fn switch_scope(p:*mut c_void);
+}
+#[cfg(not(test))]
+#[no_mangle]
+pub unsafe extern "C" fn release_scope(p:*mut c_void) { switch_scope(p); }
+RS
+sed -i '/pub unsafe extern "C" fn free(/,/^}/ { /let non_null_ptr/i\    #[cfg(not(test))]\n    if queue_free(ptr)!=0 { return; }
+}' src/lib.rs
+cargo build --offline --locked -j1 --release >compile.log 2>&1

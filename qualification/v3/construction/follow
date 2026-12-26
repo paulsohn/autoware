@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$(realpath "$0")")/../../../build"
+mkdir span-run
+sed -e 's/path-scope/path-span/g' -e 's/scope-/span-/g' \
+ -e 's/direct|checked|move|mixed|copy/span|move|mixed|single|events|batch/' \
+ -e '/^prefix=/i stock=$HOOK\nbatched=$base/path-batch/target/release/libagnocast_heaphook.so\nsha256sum "$batched" >"$out/batch"' \
+ -e '/^  docker run/i\  HOOK=$stock; if [[ $arm == batch ]];then HOOK=$batched; fi' \
+ -e '/^  cmp .*inputs/a\  cmp "$SMOKE/batch" "$out/batch"' \
+ -e '/^sha256sum --quiet -c/i sha256sum --quiet -c "$out/batch"' \
+ -e 's/block 0 .*/block 0 base native span mixed move batch single events;;/' \
+ -e '/^  block 1 /,/^  block 6 /c\  block 1 base span single native move events batch\n  block 2 batch events move native single span base\n  block 3 native batch base events span move single\n  block 4 single move span events base batch native;;' scope-run/run >span-run/run
+sed '/^run("path",512,50,"Short")/c if mode=="smoke": run("path",512,50,"Short")' scope-run/measure.py >span-run/measure.py
+bash span-run/run smoke |tee path-span/smoke.log
+SMOKE=$(head -1 path-span/smoke.log) bash span-run/run measure |tee path-span/measure.log
