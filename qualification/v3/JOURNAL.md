@@ -2023,3 +2023,42 @@ No consistent steady-state delivery regression was evident. This
 does not bound CPU cost under simultaneous graph churn. The queue
 wakes all waiters, and the registry adds a short global lookup.
 [Feedback for the proposal author](client-cache/UPSTREAM.md) is a draft.
+
+## 2026-12-26 — Drop the redundant subscription context capture
+
+Starting from 9e12d74, remove the extra context from the subscription
+handle deleter. Lyrical’s NodeBase returns an aliasing shared pointer to
+the rcl node. Its owner already holds the context and destroys its node
+handle before the context. The upstream typed loan deleter keeps the
+subscription handle alive until it has returned the message. Keep the
+node cache guard around rcl_subscription_fini.
+
+Run the [private-context probes](client-cache/README.md) on the same
+extended 3.0.0 setup as above. Rebuild the rclcpp library and probe
+with Clang 21 Release in a separate copy of the qualified workspace.
+Check the loaded library before each run. No headers changed.
+
+| Subscription deleter | Normal | Shutdown before return | Weak subscription observer |
+| --- | --- | --- | --- |
+| Previous pilot, 2608795385e5 | Pass | Pass | Pass |
+| Remove the context and node reset, d012cb79c88e | Pass | Pass | Node retained |
+| Remove only the extra context, 6e56bad0f5f7 | 20/20 | 20/20 | 20/20 |
+
+A weak observer can keep the control block and its deleter alive after
+the C subscription has been finalized. Reset the captured node handle
+at the end of the deleter. A separate ordinary subscription test on
+unmodified Lyrical rcl ca4e2190 and rclcpp 53681ba3 reproduced the
+delayed node release three times on Cyclone DDS. With just the reset,
+all 21 subscription cases and ten repeats of the new test passed on
+each of Cyclone DDS and Zenoh. This used no Agnocast device or loans.
+
+The [48 client test binaries](client-cache/targets.txt) passed 618 cases
+on each network backend, with the same seven explicit skips per backend.
+This includes the distinct node lock test previously run separately.
+The original retained-loan probe, 15 focused Agnocast cases and bridge
+and type-description checks on all three backends passed. The
+[executor and guest checks](power/paths/qualification/README.md) passed
+the repeated wait-set tests, 96 churn processes, all 44 contracts,
+nine loan stress modes, owner and reader loss and missing mapping.
+The guest manifests matched after execution. No timing runs or soak
+were needed for this ownership change.

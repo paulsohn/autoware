@@ -67,15 +67,27 @@ export ROS_DISABLE_LOANED_MESSAGES=0
 timeout 125 env LD_PRELOAD="$HOOK" "$stress"
 timeout 50 env LD_PRELOAD="$HOOK" "$probe"
 timeout 20 env LD_PRELOAD="$HOOK" "$probe" release
+timeout 20 env LD_PRELOAD="$HOOK" "$probe" shutdown
+timeout 20 env LD_PRELOAD="$HOOK" "$probe" observe
 ```
 
 The bridge exercise constructs actual vendored clients and services,
 checks the last registration with all workers joined and queries a
 changing type 300 times. Require both presence and absence. Successful
-responses must include every source. The release mode holds an actual
-shared message after destroying the node and executor. It checks node
-independence, waits for a different thread to start releasing the message
-while the guard is held and verifies final destruction after unlocking.
+responses must include every source.
+
+The three loan checks use a private context. Each retains the original
+message after the executor and C++ node are gone and drops the caller’s
+last context reference. A second thread returns the loan. Subscription
+finalization must wait for the node guard and then release both the node
+and its context.
+
+* `release` checks normal teardown.
+* `shutdown` shuts down the private context before returning the loan.
+* `observe` keeps a weak reference to the C subscription handle. Its
+  control block may keep the deleter alive after the subscription is
+  finalized. The deleter must release the node at finalization, even if
+  the observer remains in scope.
 
 For the Path comparison apply [the paired harness](paired.patch) to a
 disposable copy of [measure.py](../power/paths/measure.py). Use identical
