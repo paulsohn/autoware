@@ -20,6 +20,65 @@ check_case() {
       # Let TLC reach the user-visible failure instead of reporting a count mismatch first.
       sed -e "s/Fault = \"none\"/Fault = \"$name\"/" -e 's/ Ready Accounting/ Ready/' \
           -e '/^PROPERTY/d' LoanPool.cfg > "$config" ;;
+    connections|offsets|carry|repeatOffset|evict|forget|noMonitor|noRefresh|noCollect)
+      module=ConnectionLoans
+      # One reader and one offset suffice except for fanout and overflow.
+      local readers=1 offsets=1 fault=none spec=Spec properties=all
+      case "$name" in
+        connections) readers=2; offsets=2 ;;
+        offsets) offsets=3 ;;
+        evict) readers=2; offsets=2; fault=evict; properties=none ;;
+        carry) fault=carry; properties=none ;;
+        repeatOffset) fault=duplicate; properties=none ;;
+        forget) fault=forget; properties=Drains ;;
+        noMonitor) spec=NoMonitor; properties=Reaped ;;
+        noRefresh) spec=NoRefresh; properties=Retired ;;
+        noCollect) spec=NoCollect; properties=Collected ;;
+      esac
+      awk -v r="$readers" -v n="$offsets" -v f="$fault" -v s="$spec" -v p="$properties" '
+        $1 == "SPECIFICATION" { $2 = s }
+        $1 == "ReaderCount" { $3 = r }
+        $1 == "OffsetCount" { $3 = n }
+        $1 == "Fault" { $3 = "\"" f "\"" }
+        $1 == "INVARIANTS" && f != "none" { sub(/ Accounting/, "") }
+        $1 == "PROPERTIES" && p != "all" { if (p != "none") print "PROPERTY", p; next }
+        { print }
+      ' ConnectionLoans.cfg > "$config" ;;
+    publishers|currentOrigin|unmap|waitForWriter)
+      module=PublisherRestart
+      case "$name" in
+        publishers) cat PublisherRestart.cfg ;;
+        currentOrigin) sed -e 's/"none"/"current"/' -e 's/ Accounting//' -e '/^PROPERTY/d' PublisherRestart.cfg ;;
+        unmap) sed -e 's/"none"/"unmap"/' -e '/^PROPERTY/d' PublisherRestart.cfg ;;
+        waitForWriter) sed 's/"none"/"wait"/' PublisherRestart.cfg ;;
+      esac > "$config" ;;
+    pilot-*)
+      module=PilotLoans
+      local readers=1 slots=1 path=typed fault=none spec=Spec props=none invariants=all
+      case "$name" in
+        pilot-typed|pilot-view) readers=2; slots=2; path=${name#pilot-}; props=all ;;
+        pilot-fanout) readers=3; props=all ;;
+        pilot-overlap) slots=3; path=view; props=all ;;
+        pilot-grant|pilot-mutable|pilot-handoff|pilot-callback) fault=${name#pilot-} ;;
+        pilot-detach) path=view; fault=detach ;;
+        pilot-history) fault=history; props=Refines; invariants=TypeOK ;;
+        pilot-accounting) fault=leak ;;
+        pilot-leak) fault=leak; props=Drains; invariants=TypeOK ;;
+        pilot-reap) spec=NoReap; props=Reaped ;;
+        pilot-free) spec=NoFree; props=Reclaimed ;;
+        *) echo "unknown check: $name" >&2; exit 2 ;;
+      esac
+      awk -v readers="$readers" -v slots="$slots" -v path="$path" -v fault="$fault" \
+          -v spec="$spec" -v props="$props" -v invariants="$invariants" '
+        $1 == "SPECIFICATION" { $2 = spec }
+        $1 == "ReaderCount" { $3 = readers }
+        $1 == "SlotCount" { $3 = slots }
+        $1 == "Path" { $3 = "\"" path "\"" }
+        $1 == "Fault" { $3 = "\"" fault "\"" }
+        $1 == "INVARIANTS" && invariants != "all" { print "INVARIANT", invariants; next }
+        $1 == "PROPERTIES" && props != "all" { if (props != "none") print "PROPERTY", props; next }
+        { print }
+      ' PilotLoans.cfg > "$config" ;;
     *)
       module=EndpointRecovery
       case "$name" in
@@ -52,6 +111,20 @@ check_case() {
   fi
 }
 
+check_case pilot-mutable 12 'Invariant Exclusive is violated.'
+for policy in grant handoff callback; do
+  check_case "pilot-$policy" 12 'Invariant Protected is violated.'
+done
+check_case pilot-detach 12 'Invariant Registered is violated.'
+check_case pilot-accounting 12 'Invariant Accounting is violated.'
+check_case pilot-history 13 'of module CpuOwnership is violated.'
+check_case pilot-leak 13 'Temporal property Drains was violated.'
+check_case pilot-reap 13 'Temporal property Reaped was violated.'
+check_case pilot-free 13 'Temporal property Reclaimed was violated.'
+for policy in fanout overlap typed view; do
+  check_case "pilot-$policy" 0 'Model checking completed. No error has been found.'
+done
+
 check_case latePin 12 'Invariant QueueSafe is violated.'
 check_case earlyRelease 12 'Invariant DeviceSafe is violated.'
 check_case skipWait 12 'Invariant Ready is violated.'
@@ -67,5 +140,21 @@ check_case trustExit 12 'Invariant DeviceSafe is violated.'
 check_case eventOnly 13 'Temporal property Drains was violated.'
 check_case shutdownOnly 13 'Temporal property Reclaims was violated.'
 for policy in direct fenced wider; do
+  check_case "$policy" 0 'Model checking completed. No error has been found.'
+done
+
+check_case currentOrigin 12 'Invariant MappingSafe is violated.'
+check_case unmap 12 'Invariant MappingSafe is violated.'
+check_case waitForWriter 13 'Temporal property Drains was violated.'
+check_case publishers 0 'Model checking completed. No error has been found.'
+
+for policy in carry repeatOffset evict; do
+  check_case "$policy" 12 'Invariant ReaderSafe is violated.'
+done
+check_case forget 13 'Temporal property Drains was violated.'
+check_case noMonitor 13 'Temporal property Reaped was violated.'
+check_case noRefresh 13 'Temporal property Retired was violated.'
+check_case noCollect 13 'Temporal property Collected was violated.'
+for policy in offsets connections; do
   check_case "$policy" 0 'Model checking completed. No error has been found.'
 done

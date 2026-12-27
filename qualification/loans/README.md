@@ -6,6 +6,10 @@ that question for the proposed ROSIDL design. It also asks whether the pool
 can drain after new work stops. This is a protocol experiment independent
 of the implementation and of the Pilot 5 endurance run.
 
+For the disclosure assessment, start with the [Pilot 5 CPU refinement](PILOT5.md).
+It maps typed loans and shared Buffer views to a CPU ownership contract,
+including worker teardown, reader death and delayed history reclamation.
+
 ## Reproduce
 
 Use Linux, Bash and Java 21. From the repository root download the
@@ -23,7 +27,7 @@ fresh directory under `build/tla`. It runs one process at a time with one
 worker, a 384 MiB maximum Java heap and reduced CPU priority. It checks
 available host memory before each run. No ROS installation, driver, GPU
 or active transport is required. A successful run must find the specified
-failures as well as complete both positive checks.
+failures as well as complete every reference search.
 
 ## What a reservation means
 
@@ -99,7 +103,7 @@ bound, guarantee that Stop occurs, or promise of publisher progress while
 a reader holds a sample indefinitely. Under the model, shutdown may discard
 queued entries. Draining describes reclamation, not lossless delivery.
 
-## Limits and companion model
+## Limits and companion models
 
 The state counts apply only to the specified bounds. TLC did not verify
 Pilot 5 code, language bindings, the CUDA driver or an arbitrary pool size.
@@ -115,5 +119,9 @@ no evidence that a device has finished.
 
 [Endpoint recovery](RECOVERY.md) adds delayed and duplicate releases,
 endpoint restarts, counter wrap and crashes during device submission.
-The same checker runs both models. See the recovery notes for the extra
-assumptions needed to reclaim a slot while the service keeps running.
+It explains which progress assumptions allow reclamation during operation.
+
+[Connection ownership](CONNECTIONS.md) follows the [provider investigation](PROVIDERS.md).
+It separates dead-node cleanup from sender refresh and offset collection,
+then checks publisher replacement while an old sample is still borrowed.
+The same checker runs these models and the Pilot 5 refinement.
