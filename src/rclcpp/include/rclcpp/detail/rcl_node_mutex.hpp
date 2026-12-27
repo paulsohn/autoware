@@ -15,8 +15,6 @@
 #ifndef RCLCPP__DETAIL__RCL_NODE_MUTEX_HPP_
 #define RCLCPP__DETAIL__RCL_NODE_MUTEX_HPP_
 
-#include <condition_variable>
-#include <cstdint>
 #include <memory>
 #include <mutex>
 
@@ -29,34 +27,6 @@ namespace rclcpp
 {
 namespace detail
 {
-
-/// Admit waiting lifecycle operations in order, even when a single thread
-/// continuously reconfigures introspection on the same node.
-class RclNodeMutex
-{
-public:
-  void lock()
-  {
-    std::unique_lock<std::mutex> lock(guard_);
-    const auto ticket = next_++;
-    ready_.wait(lock, [this, ticket] {return serving_ == ticket;});
-  }
-
-  void unlock()
-  {
-    {
-      std::lock_guard<std::mutex> lock(guard_);
-      ++serving_;
-    }
-    ready_.notify_all();
-  }
-
-private:
-  std::mutex guard_;
-  std::condition_variable ready_;
-  std::uint64_t next_{0};
-  std::uint64_t serving_{0};
-};
 
 /// Return the mutex that serializes changes to the given rcl node's type cache.
 /**
@@ -71,15 +41,19 @@ private:
  * on the same node, so rclcpp makes those calls while holding this mutex,
  * usually through RclNodeLock.
  *
- * NodeBase registers the underlying node address for the lifetime of the
- * rcl node. Handles to the same node can have different control blocks.
- * Handles from outside NodeBase share one fallback mutex.
+ * For node handles created by rclcpp::node_interfaces::NodeBase the mutex is
+ * per node: it is owned by the deleter of the node handle and found with
+ * std::get_deleter(), so it lives exactly as long as the node handle.
+ * Any other node handle (for example one made by hand around an rcl_node_t)
+ * has no such deleter, and for those a single process wide mutex is returned.
+ * That fallback is still correct, it only serializes these calls across all
+ * such nodes instead of per node.
  *
  * \param[in] node_handle the shared rcl node handle
  * \return the mutex, never nullptr
  */
 RCLCPP_PUBLIC
-std::shared_ptr<RclNodeMutex>
+std::shared_ptr<std::mutex>
 get_rcl_node_mutex(const std::shared_ptr<const rcl_node_t> & node_handle);
 
 /// Hold the mutex from get_rcl_node_mutex() for the lifetime of this object.
@@ -106,8 +80,8 @@ public:
 private:
   RCLCPP_DISABLE_COPY(RclNodeLock)
 
-  std::shared_ptr<RclNodeMutex> mutex_;
-  std::lock_guard<RclNodeMutex> lock_;
+  std::shared_ptr<std::mutex> mutex_;
+  std::lock_guard<std::mutex> lock_;
 };
 
 }  // namespace detail
