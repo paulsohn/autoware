@@ -2664,3 +2664,88 @@ Host MemAvailable bottomed at 15.82 GiB across sampled checks. The
 extended 3.0.0 module remained loaded with zero final references.
 This qualifies the two fixes for the pilot on this laptop. The latency
 campaign and eight-hour soak were outside this run.
+
+## 2026-12-27 — Pilot 5 evaluation checkpoint
+
+The tested revision was `32fea6e1ed4035b0188917877916ed7f7680f1b6`.
+Subsequent tutorial and disclosure edits do not change the tested runtime.
+All measurements here are from one laptop. The comparison and the endurance
+run answer different questions.
+
+### Timing evidence
+
+The [full per-round matrix](rounds-06d80e6.csv) is from `06d80e6`,
+before the two rclcpp lifetime fixes. It includes 612 payload launches,
+30 recording trials and 672 graph blocks. Times are microseconds. Read
+CPU seconds, peak child KiB and loopback bytes separately. Each latency
+row is a within-run percentile. Pair by round before taking the median of
+ratios. For example, pair the imageView case with the same image size and
+rate in the plain reference. Keep delivery separate from total time.
+
+- `coupled` and `native` are the coupled and split Agnocast clients.
+  Comparisons use the pilot driver. They do not establish stock kmod parity.
+- `route` and `events` are the RMW payload paths with the default benchmark
+  executor and EventsCBGExecutor. `p5` is the RMW graph arm. Distinguish
+  `plain`, `loan` and `view` cases when comparing application costs.
+- `cyclone`, `zenoh` and `zenoh_shm` distinguish Cyclone DDS, default Zenoh
+  and Zenoh with shared memory enabled. For recording, `off` and `local`
+  distinguish no recorder and a local RMW recorder.
+
+The [six-pair comparison](comparison-32fea6e.csv) and [individual pairs](pairs-32fea6e.csv)
+compare `06d80e6` (old) with `32fea6e` (new). The two arms loaded identical
+RMW binaries and different rclcpp binaries. One smoke block per arm
+preceded six rounds with alternating order. In each arm, exercise 512-pose
+Path and 4 MiB Image views at 10 and 50 Hz, repeat 50 Hz with the events
+executor, then run separate-process three-LiDAR synchronization and the
+fine-grid road graph. Discard the first ten of 60 payload observations.
+Require matching storage after the first observation. Check 120 sink rows
+per LiDAR run and 120 observations per road stage. The summary reports
+both the ratio of medians and the median paired ratio.
+
+The median paired ratio of full LiDAR readable p95 was 1.021, with all six
+pairs slower. Road tracker p95 was 0.988. Path delivery p50 at 50 Hz was
+1.122 with a 0.765–2.085 range. These results leave room for a small
+regression and do not establish blanket performance parity. The CSVs are
+measurement records. Reproducing the Autoware graphs requires the external
+workloads and fixtures used for the campaign.
+
+### Eight-hour guest
+
+Use the [split workspace and guest setup](README.md#shared-transport)
+including the native client, examples, gateway, RMW tests and endurance
+fixtures. Use a fresh output directory for each invocation. With HERE set
+to the absolute qualification/v3 directory, run from the output parent.
+
+```bash
+SOAK_SECONDS=60 bash "$HERE/vm" rehearsal soak
+export REHEARSAL="$PWD/rehearsal"
+SOAK_SECONDS=28800 bash "$HERE/vm" overnight soak
+cat overnight/status
+grep -x VM_PASS overnight/console
+tail -1 overnight/logs/result/events.jsonl
+```
+
+The [summary and fingerprints](soak-32fea6e.json) record the extended
+3.0.0 driver, released heap hook and loaded libraries. The guest passed
+after 28,801.36 seconds with 572,435 sent and received, 270,495 churn
+iterations, 480 Cyclone gateway exports and 960 intentional peer exits.
+The recorder read back 70,607 samples across intermittent recording windows.
+This is separate from the continuous delivery count. Native talker and
+listener also ran alongside the RMW. Across 2,863 samples, final RSS was
+72, 68 and 88 KiB above initial RSS for writer, reader and churn.
+The guest cleaned up its pools, powered off and passed both input checks.
+No second physical host, GPU completion or vehicle workload was qualified.
+
+### Tutorial rehearsal
+
+Built the 14-package Release overlay from a clean source export with
+Clang 21 and GCC 15 headers in the existing Lyrical image. Colcon selected
+packages sequentially with two compiler jobs and a 5 GiB container limit.
+The cached schemas and heap hook package were already present. No fresh
+apt installation was tested. The first module link lost agnocast_main.o
+as in the earlier build. A repeat of the same make command succeeded.
+Two disposable guests passed the strict check, the first talker message,
+the listener's use_sim_time parameter request and pool cleanup. One used
+the soak module and the other used the new build. Both reported
+`EC5AE9753A89A370697274E`. The rebuilt file had a different SHA-256.
+No host module was changed.
