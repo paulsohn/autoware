@@ -99,7 +99,7 @@ bound, guarantee that Stop occurs, or promise of publisher progress while
 a reader holds a sample indefinitely. Under the model, shutdown may discard
 queued entries. Draining describes reclamation, not lossless delivery.
 
-## Limits and next experiment
+## Limits and companion model
 
 The state counts apply only to the specified bounds. TLC did not verify
 Pilot 5 code, language bindings, the CUDA driver or an arbitrary pool size.
@@ -113,9 +113,7 @@ It permits releasing CPU positions after confirmed termination but does
 not model how termination is detected. A stopped process alone supplies
 no evidence that a device has finished.
 
-Next separate endpoint identity from process incarnation. Delay a release,
-restart the endpoint, reuse its slot and replay the old release. Require
-that it cannot retire a new reservation. Then model owner death before
-and after device submission, including a missing completion event. Record
-which progress assumptions require provider support before turning these
-traces into Rust and C++ conformance tests.
+[Endpoint recovery](RECOVERY.md) adds delayed and duplicate releases,
+endpoint restarts, counter wrap and crashes during device submission.
+The same checker runs both models. See the recovery notes for the extra
+assumptions needed to reclaim a slot while the service keeps running.

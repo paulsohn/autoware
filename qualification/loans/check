@@ -9,9 +9,9 @@ run=$(mktemp -d "$out/check.XXXXXXXX")
 echo "Logs in $(realpath "$run")"
 
 check_case() {
-  local name=$1 expected=$2 message=$3 rc=0
+  local name=$1 expected=$2 message=$3 rc=0 module=LoanPool
   local log="$run/$name.log" config="$run/$name.cfg"
-  awk '/^MemAvailable:/ {print $2; exit ($2 < 4194304)}' /proc/meminfo >> "$run/available-kib"
+  awk '/^MemAvailable:/ {print $2; exit ($2 < 8388608)}' /proc/meminfo >> "$run/available-kib"
   case "$name" in
     reference) cp LoanPool.cfg "$config" ;;
     concurrent) sed 's/WriterCount = 1/WriterCount = 2/' LoanPool.cfg > "$config" ;;
@@ -20,10 +20,25 @@ check_case() {
       # Let TLC reach the user-visible failure instead of reporting a count mismatch first.
       sed -e "s/Fault = \"none\"/Fault = \"$name\"/" -e 's/ Ready Accounting/ Ready/' \
           -e '/^PROPERTY/d' LoanPool.cfg > "$config" ;;
+    *)
+      module=EndpointRecovery
+      case "$name" in
+        generation|tag|current)
+          sed -e "s/\"fenced\"/\"$name\"/" -e 's/"duplicate"/"delay"/' EndpointRecovery.cfg ;;
+        duplicate) sed 's/"fenced"/"tag"/' EndpointRecovery.cfg ;;
+        peer) sed 's/"fenced"/"peer"/' EndpointRecovery.cfg ;;
+        trustExit|eventOnly)
+          sed -e "s/\"quiesce\"/\"$name\"/" -e 's/ CanWrap Reclaims/ CanWrap/' EndpointRecovery.cfg ;;
+        shutdownOnly) sed 's/SPECIFICATION Spec/SPECIFICATION ShutdownOnly/' EndpointRecovery.cfg ;;
+        direct) sed -e 's/"fenced"/"tag"/' -e 's/"duplicate"/"direct"/' EndpointRecovery.cfg ;;
+        fenced) cat EndpointRecovery.cfg ;;
+        wider) sed 's/Generations = 2/Generations = 3/' EndpointRecovery.cfg ;;
+        *) echo "unknown check: $name" >&2; exit 2 ;;
+      esac > "$config" ;;
   esac
   nice -n 15 java -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xms48m -Xmx384m \
     -cp "$jar" tlc2.TLC -workers 1 -fpmem 0.1 -noGenerateSpecTE -fp 1 \
-    -metadir "$run/$name.states" -config "$config" LoanPool > "$log" 2>&1 || rc=$?
+    -metadir "$run/$name.states" -config "$config" "$module" > "$log" 2>&1 || rc=$?
   if [[ $rc != "$expected" ]] || ! grep -Fq "$message" "$log"; then
     tail -35 "$log" >&2
     exit 1
@@ -32,7 +47,8 @@ check_case() {
   if [[ $rc == 0 ]]; then
     grep 'distinct states found, 0 states left on queue' "$log" | tail -1
   else
-    sed -nE 's/^State [0-9]+: <?([^ >]+).*/\1/p' "$log" | paste -sd ' '
+    sed -nE 's/^State [0-9]+: (.*)$/\1/p; s/^Back to state ([0-9]+):.*/Loop(\1)/p' "$log" |
+      sed -E 's/ line .*//; s/[<>]//g' | paste -sd ' '
   fi
 }
 
@@ -42,3 +58,14 @@ check_case skipWait 12 'Invariant Ready is violated.'
 check_case unfair 13 'Temporal property Drains was violated.'
 check_case reference 0 'Model checking completed. No error has been found.'
 check_case concurrent 0 'Model checking completed. No error has been found.'
+
+for policy in generation tag current duplicate; do
+  check_case "$policy" 12 'Invariant HostSafe is violated.'
+done
+check_case peer 13 'Temporal property CanWrap was violated.'
+check_case trustExit 12 'Invariant DeviceSafe is violated.'
+check_case eventOnly 13 'Temporal property Drains was violated.'
+check_case shutdownOnly 13 'Temporal property Reclaims was violated.'
+for policy in direct fenced wider; do
+  check_case "$policy" 0 'Model checking completed. No error has been found.'
+done
