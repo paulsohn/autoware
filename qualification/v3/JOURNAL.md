@@ -2555,3 +2555,112 @@ The extra Path and Trajectory p95 did not repeat under fixed placement.
 Regenerate the measurement and guest overlays from the adopted revision
 and include generated companions for representative dynamic messages.
 Rehearse with those exact inputs before starting the deferred eight-hour soak.
+
+## 2026-12-27 — Adopt the executor and cache registry lifetime fixes
+
+Pilot 5 now includes [rclcpp #3550](https://github.com/ros2/rclcpp/pull/3550)
+in `9cec9ba` and the registry fix in `eb9df4f`. Unregister the context
+shutdown callback before the EventsCBGExecutor destructor releases
+resources. A static TF provider may destroy its subscription after other
+static objects. Keep the registry and fallback mutex available until
+process exit. The hash table may retain capacity. The last node handle
+still releases its entry and per-node mutex.
+
+Keep the existing queued locks. The original deleter lookup on branch
+`experiment/p5-upstream-clients` failed to distinguish independent nodes
+and lost its fallback mutex before late subscription cleanup. See the
+comparison at `750182e`. The C layer, RMW, native client, transport,
+hook and host module are unchanged.
+
+### Build and identity
+
+Start with fresh colcon build and install directories. Use the
+[split build](split-build), [examples and gateway](extra-build) and
+[client checks](client-cache/README.md) with Clang 21, Lyrical Release
+(`-O3 -DNDEBUG`), sequential packages and at most three compiler jobs.
+Limit each container to 6 GiB without swap. Include the five generated
+[storage visitors](nested/storage/hybrid/README.md) from the `06d80e6`
+campaign and check their SHA-256 against its guest manifest.
+
+The new rclcpp library `d1129d367ab6` matched the earlier queued control
+byte for byte. The clean build also matched rcl `c9b9fa5cb80d`, RMW
+`93cd9ebd8b44` and the transport from the comparison. The extended
+3.0.0 module was `EC5AE9753A89A370697274E`, hook `2f3238e07626`.
+
+### Cache progress and teardown
+
+Run the unchanged concurrency test once, then three more times in
+one process. Apply a 125 s limit per invocation. The table gives
+the range across four successful trials per backend. The separate
+control caps both background loops at 2,400 iterations. These
+durations measure test completion under variable background work.
+They are unsuitable for comparing message latency.
+
+| RMW | Original workload | Capped control |
+| --- | ---: | ---: |
+| rmw_agnocast | 1.26–1.39 s | 1.24 s |
+| Cyclone DDS | 4.78–5.57 s | 5.48 s |
+| Zenoh | 1.80–1.84 s | 1.94 s |
+
+The distinct-node check and concurrent service checks passed on each
+backend. Out of 300 queries per backend the readers observed 175, 154
+and 149 complete replies respectively. All others reported expected
+absence. The 30 retained loan checks passed. The [new probe](client-cache/late.cpp)
+verified that both locks survive until entity release and the node lock
+expires after the last reference. All nine scoped and six supported
+static-owner checks passed. The three additional Zenoh static-owner
+controls aborted during Tokio teardown as previously seen on stock
+Lyrical. Release Zenoh entities before leaving main.
+
+### Guest and executor checks
+
+Use the [isolated guest procedure](README.md#reliability-qualification)
+with separate output directories. Run `report.py rmw guest churn tests`
+on the four corresponding guest results. Validate the other guests
+against their own success markers and logs. For the additional
+[routing test](transparent/stress/reliability.bash), run all nine modes
+and the client cache release, shutdown, observe and service checks.
+Run crash recovery in its own guest.
+
+* All ten guests passed. All 44 RMW contracts, 16,000 reader registrations,
+  native examples and nine routing modes passed. The 21 native test
+  executables passed 758 cases with five skips for issue #1263.
+* Fixed and released samples showed zero shared memory growth from 32
+  to 128 messages. Deliberately holding all samples added 49,176 KiB.
+  Three paired pressure checks passed with 1,536 MiB reserved in 3 GiB.
+  Owner loss, reader loss and missing pool recovery passed.
+* All three notification checks passed including the one-CPU run.
+  In a dedicated guest with the existing allocation-failure module
+  `E86BD1A5F362FF0DD91C3DE`, single, multi and event executors each
+  reported the intended error once. Unrelated delivery continued.
+* Four gateway contracts, lifecycle and discovery passed. One recovery
+  cycle included two forced exits, 174/174 delivered and 141 recorded.
+* The CIE configurator passed 152 tests. The [live executor test](power/paths/qualification/churn-test)
+  passed 240 wait-set checks and 1,920 node cycles across 96 processes.
+  The new #3550 ordering test passed ten times on each backend. Agnocast
+  passed 15 publisher-loan repetitions and 15 focused action, lifecycle
+  and service introspection checks.
+
+### Integration outcome
+
+Run the [48 selected executables](client-cache/targets.txt) separately
+against Cyclone DDS and Zenoh with a local router. Each passed 619,
+skipped seven and failed zero. The skip identities matched the earlier
+comparison. Both passed `TestNodeBase.distinct_type_cache_locks`.
+
+Repeat the three-LiDAR shutdown test from
+`6b2cc67:qualification/v3/lidar/extra` with the clean client overlay.
+Rebuild the crop, synchronizer and runner against the corresponding
+headers. Use both the unprimed runner from that script and the normal
+`runner.cpp` that creates a management node before loading the TF
+provider. For each startup order run the `all` and `process` layouts
+three times per stack. Use `view` for Pilot 5 and `plain` for the split
+and coupled native clients. Require 12 synchronized outputs per run,
+six complete and six deliberately partial, plus metadata and clean exit.
+
+All 36 launches passed. Checked the loaded runner and client library
+hashes in each usage record. The install manifest remained unchanged.
+Host MemAvailable bottomed at 15.82 GiB across sampled checks. The
+extended 3.0.0 module remained loaded with zero final references.
+This qualifies the two fixes for the pilot on this laptop. The latency
+campaign and eight-hour soak were outside this run.
