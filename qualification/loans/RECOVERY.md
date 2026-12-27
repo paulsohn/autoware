@@ -110,17 +110,17 @@ A real provider must justify these assumptions. Where proof of quiescence
 is unavailable, quarantine the allocation and report the capacity loss.
 Do not convert a timeout into permission to reuse storage.
 
-## Next implementation checks
+## Provider evidence and remaining checks
 
-1. Trace a provider's actual release path. Establish whether a return can
-   remain in flight past reap, or an earlier release can be repeated.
-   If neither can happen, use the direct case as the comparison. Avoid
-   adding a barrier to the common path without evidence of a need.
-2. For a queued provider, hold one release, restart twice, force generation
+The [Agnocast and iceoryx2 comparison](PROVIDERS.md) traces both return
+paths and tests reader and writer replacement in iceoryx2. It distinguishes
+normal lifecycle evidence from forced counter reuse in the model.
+
+1. For a queued provider, hold one release, restart twice, force generation
    reuse in a test fixture and verify that the new reader stays pinned.
    Repeat with a duplicate and no restart. Test concurrent retirement of
    the last CPU and device references.
-3. Terminate a consumer after device submission but before event
+2. Terminate a consumer after device submission but before event
    registration. Document which provider operation establishes quiescence,
    how it survives endpoint restart and what happens if that operation fails.
 

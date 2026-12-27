@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(loan_replay LANGUAGES CXX)
+find_package(iceoryx2-cxx REQUIRED)
+add_executable(port port.cpp)
+target_compile_features(port PRIVATE cxx_std_20)
+target_link_libraries(port PRIVATE iceoryx2-cxx::static-lib-cxx)
+install(TARGETS port DESTINATION bin)

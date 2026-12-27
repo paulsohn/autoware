@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -eo pipefail
+study=$(dirname "$(realpath "$0")")
+cd "${FIXTURE:?path to Pilot 5 benchmark}"
+source ./env
+prefix=$(realpath -e "${IOX_PREFIX:?iceoryx2_cxx install prefix}")
+mkdir -p "${OUT:?fresh build directory}"
+cd "$OUT"
+awk '/MemAvailable/{exit ($2<8388608)}' /proc/meminfo
+sha256sum "$prefix"/lib/*.a > libraries.sha256
+while true; do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo; sleep 2; done >memory &
+monitor=$!
+trap 'kill "$monitor" || true' EXIT
+docker run --rm --network none --cpus=1 --memory=2g --memory-swap=2g --shm-size=128m \
+  --ulimit core=0 --user "$(id -u):$(id -g)" -e HOME=/tmp -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  -v "$LYRICAL_ROOT/etc/passwd:/etc/passwd:ro" -v "$LYRICAL_ROOT/etc/group:/etc/group:ro" \
+  -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" \
+  -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+  -v "$prefix:/iox:ro" -v "$study:/study:ro" -v "$PWD:/out" -w /out \
+  --entrypoint bash "$(cat "$FIXTURE/image")" -ec '
+    source /opt/ros/lyrical/setup.bash
+    export CC=clang-21 CXX=clang++-21 CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1
+    mkdir -p src
+    cp /study/{CMakeLists.txt,port.cpp} src/
+    colcon build --paths src --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH=/iox "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15"
+    timeout 90 python3 -Bu /study/replay.py
+  '
+sha256sum --quiet -c libraries.sha256
