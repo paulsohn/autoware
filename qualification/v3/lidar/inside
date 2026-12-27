@@ -1,0 +1,28 @@
+set -eo pipefail
+umask 002
+source /opt/ros/lyrical/setup.bash
+source /ws/install/local_setup.bash
+if [[ $1 == cluster ]];then
+  source /perception/local_setup.bash
+  export CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 PYTHON_CPU_COUNT=1 CC=clang-21 CXX=clang++-21
+  colcon build --paths src/universe_detection_replay --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_STANDARD=20 \
+    "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option" \
+    -DBUILD_TESTING=OFF
+  exit
+fi
+if [[ $1 == build ]];then
+  mkdir -p src
+  cp /test/{runner.cpp,package.xml,CMakeLists.txt} src
+  (cd src;python3 /test/adapt.py)
+  export CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 PYTHON_CPU_COUNT=1 CC=clang-21 CXX=clang++-21
+  native=ON
+  if [[ $2 == p5 ]];then native=OFF;fi
+  colcon build --paths src --executor sequential --cmake-args -DCMAKE_BUILD_TYPE=Release \
+    "-DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -Wno-error=unknown-warning-option" \
+    -DBUILD_TESTING=OFF -DNATIVE="$native"
+  exit
+fi
+shift
+export LD_LIBRARY_PATH=/ws/install/universe_sync_benchmark/lib:/ws/install/universe_crop_benchmark/lib:$LD_LIBRARY_PATH
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>'
+exec python3 /test/drive.py "$@"

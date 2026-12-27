@@ -1,0 +1,36 @@
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+root=$(cat road/rootfs)
+stack=$1
+case $stack in p5|native|coupled) ;; *) exit 1;; esac
+shift
+mounts=(--rm --network none --memory 4g --memory-swap 4g --shm-size 1g
+  -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro"
+  -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro"
+  -v "$PWD/road/$stack/ws/install:/ws/install:ro" -v "$q:/test:ro"
+  -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e HOME=/tmp -e OPENBLAS_NUM_THREADS=1
+  -e PYTHONDONTWRITEBYTECODE=1 -e ROS_DOMAIN_ID=173 --entrypoint bash)
+if [[ $1 == cluster ]];then
+  aw=${AW_SRC:-$HOME/workspace/autoware-rmw-transport/src}
+  mkdir -p cluster/src/{core,universe/autoware_universe/perception}
+  cp -a "$aw/universe_detection_replay" cluster/src/
+  cp -a "$aw/universe/autoware_universe/perception/autoware_euclidean_cluster" cluster/src/universe/autoware_universe/perception/
+  cp "$q/projection.cpp" cluster/src/universe_detection_replay/
+  (cd cluster/src/universe_detection_replay;python3 "$q/cluster.py")
+  docker run "${mounts[@]}" --user "$(id -u):$(id -g)" -w /test_ws -v "$PWD/cluster:/test_ws" \
+    -v "$aw/core/autoware_utils:/test_ws/src/core/autoware_utils:ro" \
+    -v "$(cat road/road-prefix)/build/perception-replay/install:/perception:ro" \
+    "$(cat road/image)" /test/inside cluster
+elif [[ $1 == build ]];then
+  mkdir -p "$stack"
+  docker run "${mounts[@]}" --user "$(id -u):$(id -g)" -w /test_ws -v "$PWD/$stack:/test_ws" \
+    -v "$pilot/build/road-candidate/$stack/ws/src/universe_sync_benchmark:/seed:ro" \
+    "$(cat road/image)" /test/inside build "$stack"
+else
+  mkdir "$1"
+  chmod g+w "$1"
+  docker run "${mounts[@]}" --user "65534:$(id -g)" --device /dev/agnocast \
+    --group-add "$(stat -c %g /dev/agnocast)" --ulimit memlock=536870912:536870912 \
+    -w /ws -v "$PWD/$stack/install:/trial:ro" -v "$PWD/$1:/logs" \
+    "$(cat road/image)" /test/inside "$@"
+fi

@@ -2555,3 +2555,30 @@ The extra Path and Trajectory p95 did not repeat under fixed placement.
 Regenerate the measurement and guest overlays from the adopted revision
 and include generated companions for representative dynamic messages.
 Rehearse with those exact inputs before starting the deferred eight-hour soak.
+
+## December 27, 2026 — LiDAR ownership and composition
+
+Investigated the apparent three-LiDAR and road reversals against Zenoh SHM
+at `06d80e6`. The [procedure, tables and controls](lidar/README.md)
+use the frozen Lyrical overlays and extended 3.0.0 module. This is an
+experiment branch. No production libraries or workload sources changed.
+
+The earlier nominal synchronizer counted CPU inputs at both processing
+stages. Matching the early window reproduced its ordering. Explicit views
+help first read and the advantage changes with warm-up. Keep CPU-ready,
+first-read and cold results separate. The 180 main synthetic launches,
+26 controls, 30 smoke and 18 traces validated. The road matrices accepted
+172 of 174 slots after retries. Two missing composed Cyclone DDS timings
+remain missing. The separate Cyclone DDS receive-buffer
+control passed 8/8 with 8 MiB versus 2/8 with defaults. Those runs do
+not enter the timing tables.
+The late-loan adapter never transferred its output allocation. Filling
+the reservation retained only the alternating smaller outputs without a
+latency benefit. Keep ordinary output and the checked Buffer input profile.
+
+Before the deferred soak, resolve a shutdown failure specific to the
+local rclcpp mutex registry. After verification, seven of twelve native
+component launches without a management node crashed on exit. The minimal
+case also failed on both Pilot 5 and Cyclone DDS. The isolated lifetime
+candidate passed all eighteen repeats. Review that patch and requalify
+the selected overlay before investing in endurance testing.

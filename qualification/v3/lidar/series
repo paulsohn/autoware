@@ -1,0 +1,33 @@
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+case $1 in
+  build)
+    for arm in p5 native coupled;do
+      python3 -B -c 'import sys;sys.path.insert(0,"road");import graph;graph.guard()'
+      bash "$q/container" "$arm" build >build-"$arm".log 2>&1 || { tail -40 build-"$arm".log; exit 1; }
+      tail -2 build-"$arm".log
+    done
+    ;;
+  smoke|trace|measure|single)
+    python3 -B "$q/matrix.py" "$@"
+    ;;
+  road)
+    cd road
+    PYTHONPATH=$PWD python3 -B "$q/road.py"
+    ;;
+  composed)
+    cd composed
+    shift
+    python3 -B "$q/composed.py" "$@"
+    ;;
+  cluster)
+    bash "$q/container" p5 cluster >build-cluster.log 2>&1 || { tail -30 build-cluster.log; exit 1; }
+    tail -2 build-cluster.log
+    ;;
+  typed)
+    cd projection
+    shift
+    python3 -B "$q/typed_run.py" "$@"
+    ;;
+  *) exit 1;;
+esac

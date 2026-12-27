@@ -1,0 +1,7 @@
+mode,process,observed,released
+view,crop,30,30
+view,sync,30,30
+view,sink,12,12
+loan,crop,30,30
+loan,sync,30,30
+loan,sink,12,12

@@ -1,0 +1,25 @@
+--- a/rclcpp/src/rclcpp/node_interfaces/node_base.cpp
++++ b/rclcpp/src/rclcpp/node_interfaces/node_base.cpp
+@@ -48,2 +48,3 @@
+   std::mutex guard;
++  std::shared_ptr<rclcpp::detail::RclNodeMutex> fallback;
+   std::unordered_map<const rcl_node_t *, std::shared_ptr<rclcpp::detail::RclNodeMutex>> by_node;
+@@ -53,4 +54,7 @@
+ {
+-  static NodeMutexes registry;
+-  return registry;
++  // A static TF provider can outlive the first call to this function and
++  // finalize nodes during process teardown. Keep the registry available
++  // through the last node deleter. Individual entries are still erased.
++  static auto * const registry = new NodeMutexes;
++  return *registry;
+ }
+@@ -68,4 +72,6 @@
+   }
+-  static auto fallback = std::make_shared<rclcpp::detail::RclNodeMutex>();
+-  return fallback;
++  if (!registry.fallback) {
++    registry.fallback = std::make_shared<rclcpp::detail::RclNodeMutex>();
++  }
++  return registry.fallback;
+ }

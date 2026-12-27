@@ -1,0 +1,55 @@
+set -eu
+: "${pilot:?path to Pilot 5 checkout}"
+q=$(dirname "$(realpath "$0")")
+g=$pilot/build/bench-06d80e6/graph
+case $1 in
+  road)
+    mkdir -p road
+    cp -a "$g"/{graph.py,container,bench,scripts,image,rootfs,road-prefix} road/
+    ln -s "$g"/{coupled,native,p5} road/
+    ;;
+  composed)
+    mkdir -p composed
+    cp -a road/{graph.py,container,bench,scripts,image,rootfs,road-prefix,p5,native,coupled} composed/
+    cp "$q/road.launch.py" composed/scripts/
+    cd composed
+    python3 - <<'PY'
+from pathlib import Path
+
+def edit(file, old, new):
+    p = Path(file)
+    s = p.read_text()
+    assert s.count(old) == 1, old
+    p.write_text(s.replace(old, new))
+
+edit("container", "-e SYNC_AUDIT", '-v "$PWD/../$prefix/install:/trial:ro" -e LOCAL_IPC -e SYNC_AUDIT')
+edit("bench/measure.py", 'if ("/component_container"',
+     'if ("/trial/lidar_matrix/bin/runner" in maps and "/libuniverse_sync.so" not in maps): continue\n'
+     '            if ("/component_container"')
+edit("graph.py", "want = (expected,0) if shared", """ipc = os.environ["LOCAL_IPC"] == "yes"
+            native = arm in ("native","coupled")
+            routes = re.findall(r"routes raw=0 crop=(\\d+) out=(\\d+) loan=0 ipc=(\\d+)",log)
+            require(routes == [(str(0 if native or ipc else expected),str(0 if native else expected//3),str(int(ipc)))],
+                    ("wrong route",routes))
+            shared = shared and not ipc
+            want = (expected,0) if shared""")
+PY
+    ;;
+  startup|udp)
+    mkdir "$1"
+    cp -a composed/{graph.py,container,bench,scripts,image,rootfs,road-prefix,p5,native,coupled} "$1/"
+    sed -i 's/-e LOCAL_IPC/-e ATTACH_DELAY -e LOCAL_IPC/' "$1/container"
+    sed -i 's/time.sleep(.5)$/time.sleep(float(os.environ["ATTACH_DELAY"]))/' "$1/scripts/drive.py"
+    if [[ $1 == udp ]];then
+      sed -i 's|</General></Domain>|</General><Internal><SocketReceiveBufferSize min="8MiB" max="8MiB"/></Internal></Domain>|' udp/bench/work
+      grep -q 'min="8MiB"' udp/bench/work
+    fi
+    ;;
+  typed)
+    mkdir -p projection
+    cp -a road/{graph.py,container,bench,scripts,image,rootfs,road-prefix,p5,native,coupled} projection/
+    cd projection
+    python3 "$q/typed.py"
+    ;;
+  *) exit 1 ;;
+esac

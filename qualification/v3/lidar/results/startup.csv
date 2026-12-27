@@ -1,0 +1,17 @@
+socket,ipc,delay,run,crop,received,udp_errors,accepted
+default,off,0.5,0,358,119,13,0
+default,off,0.5,1,357,120,52,0
+default,off,2.5,0,360,120,0,1
+default,off,2.5,1,358,119,29,0
+default,on,0.5,0,360,120,0,1
+default,on,0.5,1,356,120,98,0
+default,on,2.5,0,357,119,44,0
+default,on,2.5,1,358,119,17,0
+8MiB,off,0.5,0,360,120,0,1
+8MiB,off,0.5,1,360,120,0,1
+8MiB,off,2.5,0,360,120,0,1
+8MiB,off,2.5,1,360,120,0,1
+8MiB,on,0.5,0,360,120,0,1
+8MiB,on,0.5,1,360,120,0,1
+8MiB,on,2.5,0,360,120,0,1
+8MiB,on,2.5,1,360,120,0,1

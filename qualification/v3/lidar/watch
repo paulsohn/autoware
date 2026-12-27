@@ -1,0 +1,7 @@
+set -eu
+exec 9>"$pilot/build/campaign.lock"
+flock -n 9
+(while :;do awk '/MemAvailable/{print systime(),$2}' /proc/meminfo;sleep 3;done) 9>&- >>memory &
+mon=$!
+trap 'kill "$mon" || true' EXIT
+systemd-inhibit --what=sleep:idle --why='Pilot 5 matched graph timing' "$@"

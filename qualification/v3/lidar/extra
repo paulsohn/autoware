@@ -1,0 +1,111 @@
+# Use throwaway overlays. Never mutate an install in the reference campaign.
+set -eo pipefail
+q=$(dirname "$(realpath "$0")")
+base=$PWD
+aw=${AW_SRC:-$HOME/workspace/autoware-rmw-transport/src}
+root=$(cat road/rootfs)
+image=$(cat road/image)
+mode=$1
+if [[ $mode == prepare ]];then
+  for trial in reserve registry;do
+    mkdir -p "$trial/road"
+    cp -a road/{graph.py,rootfs,image} "$trial/road"
+    if [[ $trial == reserve ]];then
+      mkdir -p reserve/road/p5/ws
+      cp -a road/p5/ws/install reserve/road/p5/ws/
+      ln -s "$base/p5" reserve/p5
+      cp -a "$pilot/build/road-candidate/p5/ws/src/universe_sync_benchmark" reserve/
+      sed -i '/^add_library(universe_sync SHARED/i execute_process(COMMAND python3 /test/fill.py WORKING_DIRECTORY "${input_sources}" COMMAND_ERROR_IS_FATAL ANY)' reserve/universe_sync_benchmark/CMakeLists.txt
+    else
+      for arm in coupled native p5;do
+        mkdir -p "registry/road/$arm/ws"
+        cp -a "road/$arm/ws/install" "registry/road/$arm/ws/"
+      done
+      mkdir -p registry/test
+      cp "$q"/{adapt.py,CMakeLists.txt,package.xml,runner.cpp,drive.py,container,inside} registry/test/
+      cp "$q/late.cpp" registry/test/
+      cat >>registry/test/CMakeLists.txt <<'CMAKE'
+add_executable(late /test/late.cpp)
+target_link_libraries(late ${rclcpp_TARGETS})
+install(TARGETS late DESTINATION bin)
+CMAKE
+      sed -i '/^exec python3/i if [[ $1 == late ]]; then if [[ $2 == p5 ]]; then export RMW_IMPLEMENTATION=rmw_agnocast LD_PRELOAD=/ws/install/agnocastlib/lib/libagnocast_heaphook.so AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=OFF; fi;exec /trial/lidar_matrix/bin/late;fi' registry/test/inside
+      # Construct the TF provider before the first ROS node, exactly as in the
+      # failing preflight. No dummy nodes and no special process exit handling.
+      python3 - <<'PY'
+from pathlib import Path
+p=Path("registry/test/runner.cpp")
+s=p.read_text()
+p.write_text(s[:s.index("  // A normal component container")]+"  graph(role);\n"+s[s.index("#ifdef SYNC_NATIVE\n  if (crop) autoware::agnocast_wrapper::shutdown"):])
+PY
+      cp -a "$q/../../../src/rclcpp" registry/rclcpp
+      (cd registry;patch -p1 <"$q/registry.patch")
+    fi
+  done
+  exit
+fi
+if [[ $mode == registry || $mode == reserve ]];then
+  docker run --rm --network none --memory 6g --memory-swap 6g --user "$(id -u):$(id -g)" \
+    -v "$root/usr:/usr:ro" -v "$root/etc/alternatives:/etc/alternatives:ro" \
+    -v "$root/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$root/opt/ros/lyrical:/opt/ros/lyrical:ro" \
+    -v "$base/road/p5/ws/install:/ws/install:ro" -v "$q:/test:ro" -v "$aw:/aw:ro" \
+    -v "$base/$mode:/trial" -w /trial -e HOME=/tmp -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+    --entrypoint bash "$image" /test/extra-build "$mode"
+  if [[ $mode == reserve ]];then
+    cp reserve/build/universe_sync_benchmark/libuniverse_sync.so reserve/road/p5/ws/install/universe_sync_benchmark/lib/
+  fi
+elif [[ $mode == exit ]];then
+  cd registry
+  for stack in native coupled p5;do
+    bash test/container "$stack" build
+  done
+  for which in frozen candidate;do
+    if [[ $which == candidate ]];then
+      for stack in native coupled p5;do cp install/rclcpp/lib/librclcpp.so "road/$stack/ws/install/rclcpp/lib/";done
+    fi
+    mkdir "$which"
+    for i in 1 2 3;do
+      for stack in cyclone p5;do
+        dest=$which/$i-$stack-late
+        if bash test/container p5 "$dest" late "$stack" >"$dest.log" 2>&1;then
+          grep -q "late release finished" "$dest.log"
+          echo "PASS $dest"
+        else
+          echo "FAIL $dest"
+        fi
+      done
+      for stack in native coupled;do
+        for layout in all process;do
+          dest=$which/$i-$stack-$layout
+          if bash test/container "$stack" "$dest" "$layout" "$stack" plain 12 normal;then
+            grep -qh 'verified 12 synchronized' "$dest"/*.log
+            echo "PASS $dest"
+          else
+            echo "FAIL $dest"
+          fi
+        done
+      done
+    done
+  done
+elif [[ $mode == owners ]];then
+  mkdir owners
+  cd owners
+  cp -a ../road/{graph.py,rootfs,image} .
+  mkdir road test
+  ln -s "$base/road/p5" road/p5
+  mv graph.py rootfs image road/
+  cp "$q"/{adapt.py,CMakeLists.txt,package.xml,runner.cpp,drive.py,container,inside} test/
+  (cd test; python3 "$q/owners.py")
+  bash test/container p5 build
+  for mode in view loan;do
+    bash test/container p5 "$mode" separate p5 "$mode" 12 smoke
+    grep -h 'final_views' "$mode"/*.log
+    test "$(grep -hc 'final_views owners=30 released=30' "$mode"/{sync,crop}.log | grep -cx 1)" = 2
+    grep -q 'final_views owners=12 released=12' "$mode/sink.log"
+  done
+elif [[ $mode == compare ]];then
+  cd reserve
+  python3 -B "$q/reserve.py"
+else
+  exit 1
+fi
