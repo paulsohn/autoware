@@ -1,3 +1,5 @@
+> **Historical plan for the earlier 2.4.1 prototype.** For the Agnocast 3.0.0 branch use the [evaluation record](EVALUATION.md) and [tutorial](TUTORIAL.md).
+
 # Pilot 5 rewrite plan
 
 Pilot 5 is an AI-authored engineering pilot for ROS 2 Lyrical. Its goal is a
