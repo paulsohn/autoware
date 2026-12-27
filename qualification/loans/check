@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Run the small model and verify the reason each negative control fails.
+set -euo pipefail
+cd "$(dirname "$0")"
+out=../../build/tla
+jar=$out/tla2tools.jar
+echo "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8  $jar" | sha256sum --check --quiet
+run=$(mktemp -d "$out/check.XXXXXXXX")
+echo "Logs in $(realpath "$run")"
+
+check_case() {
+  local name=$1 expected=$2 message=$3 rc=0
+  local log="$run/$name.log" config="$run/$name.cfg"
+  awk '/^MemAvailable:/ {print $2; exit ($2 < 4194304)}' /proc/meminfo >> "$run/available-kib"
+  case "$name" in
+    reference) cp LoanPool.cfg "$config" ;;
+    concurrent) sed 's/WriterCount = 1/WriterCount = 2/' LoanPool.cfg > "$config" ;;
+    unfair) sed 's/SPECIFICATION Spec/SPECIFICATION UnfairSpec/' LoanPool.cfg > "$config" ;;
+    latePin|earlyRelease|skipWait)
+      # Let TLC reach the user-visible failure instead of reporting a count mismatch first.
+      sed -e "s/Fault = \"none\"/Fault = \"$name\"/" -e 's/ Ready Accounting/ Ready/' \
+          -e '/^PROPERTY/d' LoanPool.cfg > "$config" ;;
+  esac
+  nice -n 15 java -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xms48m -Xmx384m \
+    -cp "$jar" tlc2.TLC -workers 1 -fpmem 0.1 -noGenerateSpecTE -fp 1 \
+    -metadir "$run/$name.states" -config "$config" LoanPool > "$log" 2>&1 || rc=$?
+  if [[ $rc != "$expected" ]] || ! grep -Fq "$message" "$log"; then
+    tail -35 "$log" >&2
+    exit 1
+  fi
+  echo "$name ($rc) $message"
+  if [[ $rc == 0 ]]; then
+    grep 'distinct states found, 0 states left on queue' "$log" | tail -1
+  else
+    sed -nE 's/^State [0-9]+: <?([^ >]+).*/\1/p' "$log" | paste -sd ' '
+  fi
+}
+
+check_case latePin 12 'Invariant QueueSafe is violated.'
+check_case earlyRelease 12 'Invariant DeviceSafe is violated.'
+check_case skipWait 12 'Invariant Ready is violated.'
+check_case unfair 13 'Temporal property Drains was violated.'
+check_case reference 0 'Model checking completed. No error has been found.'
+check_case concurrent 0 'Model checking completed. No error has been found.'
