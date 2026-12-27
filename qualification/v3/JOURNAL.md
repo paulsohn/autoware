@@ -2555,3 +2555,148 @@ The extra Path and Trajectory p95 did not repeat under fixed placement.
 Regenerate the measurement and guest overlays from the adopted revision
 and include generated companions for representative dynamic messages.
 Rehearse with those exact inputs before starting the deferred eight-hour soak.
+
+## 2026-12-27 — Qualify an upstream-oriented Lyrical client overlay
+
+**Keep this branch experimental.** The original cache proposal failed
+lock isolation and late teardown. The shutdown ordering fix in 9cec9ba
+is independent of those failures.
+
+### What changed
+
+Start at Pilot 5 `06d80e6` with Lyrical rcl `ca4e2190` and rclcpp
+`53681ba3`. The backports of [rcl #1394](https://github.com/ros2/rcl/pull/1394)
+and [rclcpp #3551](https://github.com/ros2/rclcpp/pull/3551) were already
+present. Keep the sequential wait and loan destructor optimizations and
+release the node when the subscription finalizes. No extra context pin.
+Backport [rclcpp #3550](https://github.com/ros2/rclcpp/pull/3550) at
+`c52dff00`, including its destructor-order test. In `0b2b1ba` restore
+[Sudarshan Sridhar's mutex lookup](https://github.com/sudarshan-sridhar/rclcpp/commit/c8f54231d36b5e8be2d96c7ffb54403abd3138a8).
+Keep the client-side lock sites, native service wrapper guards, original
+concurrency test and the pilot's separate distinct-node assertion.
+No change to the RMW, message generators, native client, transport, hook
+or module.
+
+### Checks
+
+Use the [client procedure](client-cache/README.md) in a fresh Lyrical
+workspace with Clang 21 Release, sequential colcon, up to three compiler
+jobs, 6 GiB container limits and no swap. Verify the extended 3.0.0
+driver `EC5AE9753A89A370697274E` and stock hook `2f3238e07626`.
+The installed rcl, rclcpp and RMW library SHA-256 prefixes were
+`c9b9fa5cb80d`, `32d46136489a` and `93cd9ebd8b44`. The five generated
+storage libraries matched the frozen Pilot 5 manifest. Verify both
+native and C++ examples and the gateway resolve the overlay. The RMW
+and transport still load independently of the client libraries.
+
+* Run the [48 test executables](client-cache/targets.txt) against
+  Cyclone DDS and Zenoh with a local router. Each backend passed 618
+  tests, skipped seven and failed only `TestNodeBase.distinct_type_cache_locks`.
+  The skips are the same four warmups, legacy executor case and two
+  action filtering cases as on December 26.
+* Repeat `TestEventsCBGExecutorShutdown.destructor_unregisters_before_removing_nodes`
+  ten times per backend, including Agnocast. All 30 passed. On Agnocast,
+  repeat the publisher loan tests for return after shutdown, move and
+  shutdown before publish five times each. All 15 passed. The 15 focused
+  action, lifecycle and service introspection cases passed too.
+* Repeat the [wait and live executor checks](power/paths/qualification/churn-test).
+  All 240 wait-set cases and 96 processes with 1,920 add/remove cycles
+  passed. The CIE configurator passed 152 tests.
+* All 30 Agnocast loan releases passed across normal shutdown, a stopped
+  context and a weak handle observer. The service wrapper test passed.
+  The type-description reader saw 165, 140 and 145 complete responses
+  out of 300 on Agnocast, Cyclone DDS and Zenoh. The rest reported
+  the expected absence.
+
+### Lock lifetime and ownership
+
+Both public node handles alias the NodeBase control block. The lookup
+cannot find the inner deleter there, so unrelated nodes used the same
+fallback lock on all three backends. In all nine late-release probes
+that mutex expired while the subscription was still alive. The weak
+witness stopped the test before the destructor could reuse the static.
+
+In a disposable copy apply `git apply qualification/v3/client-cache/fallback-lifetime.patch`
+and rebuild rclcpp. Keeping the fallback alive fixed all six late
+releases on Cyclone DDS and Agnocast. It still serialized unrelated nodes.
+Zenoh aborted in its Tokio teardown in all three runs. As a control,
+build [the probe](client-cache/late.cpp) against the stock Lyrical
+underlay without the internal header, lock witness or its guard. Zenoh
+also aborted three times there. Giving the owner automatic storage
+duration instead passed three times, even after context shutdown.
+Destroy Zenoh entities before leaving main.
+
+Recreate the unprimed TF provider from `6b2cc67:qualification/v3/lidar/extra`.
+Rebuild the crop, synchronizer and runner against each overlay. For each
+implementation use three launches per layout (`all` and `process`), 12
+groups, `normal`, native and coupled clients in `plain` and Pilot 5 in
+`view`. Check the loaded hashes and require verified clouds, metadata
+and clean exit. All 18 original and 18 fallback-lifetime runs passed.
+The component run alone would have missed the lifetime failure.
+
+### Cache contention
+
+Run the original `test_node_type_cache_concurrency` once per backend.
+Twelve creators perform 200 iterations each. The query and service
+introspection threads normally continue until all creators join.
+For the diagnostic control only, cap both background loops at 2,400
+iterations. The last column retains the original workload. Use
+`9cec9ba` with the existing lifetime fix from the LiDAR experiment
+in an isolated checkout and rebuild against the queued mutex headers.
+
+```bash
+git show 6b2cc67:qualification/v3/lidar/registry.patch > /tmp/p5-registry.patch
+git apply --directory=src /tmp/p5-registry.patch
+```
+
+| Backend | Original proposal | Capped diagnostic | Queued with registry fix |
+| --- | ---: | ---: | ---: |
+| rmw_agnocast | 57.01 s | 1.33 s | 1.03 s |
+| Cyclone DDS | timeout | 6.14 s | 5.68 s |
+| Zenoh | timeout | 2.40 s | 1.95 s |
+
+Both network runs reached the 125 s limit. Context errors appeared
+after SIGTERM. The harness terminated each process after a further
+three seconds. There is evidence of slow progress, insufficient to
+diagnose a deadlock. These runs overlap other functional checks and
+perform different amounts of background work. Do not compare these
+times as throughput or message latency.
+
+The queued control (`d1129d367ab6`) passed lock identity, concurrent
+service checks and all 30 retained loan checks. It passed all six
+Agnocast and Cyclone late releases. The same Zenoh process-exit
+restriction remained. Retaining this registry keeps a process-wide
+allocation and its bucket capacity alive. Node entries still retire.
+It preserves independent node locks, at the cost of shared lookups
+and waking queued waiters. Prefer this control for further qualification.
+The lifetime-only change on the original proposal fixes neither the
+alias lookup nor admission order.
+
+### Isolated integration checks
+
+Use one matching 3 GiB guest per job with the [VM launcher](vm).
+For the additional routing guest, use a copy of the
+[stress runner](transparent/stress/reliability.bash) and include
+`route_tests/bin/stress` and `client_cache_checks/bin/cache_checks`
+in the VM input hashes. Run `crash.py` in the ordinary reliability
+guest. After the stress loop, execute the three retained loan modes
+and the bridge check. Run the identity check separately so its failure
+cannot hide the other results. All nine guests passed. Use
+`report.py rmw guest churn tests` for those four output directories.
+I initially passed every guest to that reporter. Its lifetime parser
+also matches unrelated `samples=` lines. Check the pressure rounds and
+gateway XML and summary separately.
+
+* All 44 RMW contracts and nine loan stress modes passed. The owner
+  and reader loss tests and missing pool check passed. All three
+  notification trials passed, including the single-CPU trial.
+* The native examples and 16,000 reader registrations completed. Fixed
+  and released runs showed no growth from 32 to 128 samples. Holding
+  128 buffers added 49,176 KiB over the 32-sample point. Three RMW and
+  native pairs passed with 1,536 MiB reserved. The 21 native executables
+  passed 758 cases and skipped five for issue #1263.
+* Four gateway contracts, lifecycle and discovery passed. One recovery
+  cycle with two forced exits delivered 182/182 and recorded 150.
+* The install manifest remained unchanged. Minimum sampled host
+  MemAvailable was 15.32 GiB. The extended driver stayed loaded with
+  zero final references. No latency campaign or eight-hour soak ran.

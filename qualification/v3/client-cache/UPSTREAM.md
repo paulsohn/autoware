@@ -2,8 +2,8 @@
 
 I tried [c8f54231](https://github.com/sudarshan-sridhar/rclcpp/commit/c8f54231d36b5e8be2d96c7ffb54403abd3138a8)
 on Lyrical. I think the lock sites make sense, especially keeping the
-guard through the type-description copy. I found two details worth
-checking before opening the rclcpp PR.
+guard through the type-description copy. I found three details worth
+checking on the client side.
 
 Both overloads of NodeBase::get_shared_rcl_node_handle() alias
 shared_from_this(). The resulting pointer points at the rcl node but its
@@ -29,9 +29,19 @@ entry on finalization. That preserves the public handle and the class
 layout. It does introduce a short shared lookup, so I would be interested
 in a simpler way of associating the state.
 
-With that change, the unbounded introspection loop could still delay
+There is a separate teardown issue. A static owner can construct the
+first node after the owner itself has been initialized. In that order,
+the fallback shared pointer is destroyed before the owner releases its
+subscription. I kept a weak reference to the mutex and saw it expire
+before the subscription destructor ran. I stopped the test at that
+point to avoid reading a destroyed static. Keeping the fallback alive
+until process exit fixed this check with Cyclone DDS. A per-node registry
+also needs to survive the last node deleter.
+
+With the address registry, the unbounded introspection loop could still delay
 other operations enough to exceed the test timeout on Cyclone DDS and
-Zenoh. Limiting that loop to 2,400 iterations let both runs finish.
+Zenoh. Capping both the query and introspection loops at 2,400 iterations
+let both runs finish.
 For comparison, admitting callers in ticket order let the original
 unmodified stress test complete on both backends in four runs each.
 There is a tradeoff here since a condition variable with notify_all

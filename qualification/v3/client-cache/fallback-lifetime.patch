@@ -1,0 +1,12 @@
+--- a/src/rclcpp/src/rclcpp/node_interfaces/node_base.cpp
++++ b/src/rclcpp/src/rclcpp/node_interfaces/node_base.cpp
+@@ -85,4 +85,7 @@
+   // Not created by NodeBase, so fall back to one mutex shared by all such nodes.
+-  static std::shared_ptr<std::mutex> fallback_mutex = std::make_shared<std::mutex>();
+-  return fallback_mutex;
++  // A static owner can release an entity after other static destructors run.
++  // Keep the single fallback and its control block alive until process exit.
++  static const auto * const fallback_mutex =
++    new const std::shared_ptr<std::mutex>(std::make_shared<std::mutex>());
++  return *fallback_mutex;
+ }
