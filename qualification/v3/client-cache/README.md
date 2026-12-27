@@ -25,6 +25,12 @@ underlying node address with a lock from initialization to finalization.
 The registry lock protects only lookup and membership. Release it before
 waiting on the node or calling rcl. Foreign nodes share a fallback lock.
 
+A static TF provider can create the first node after the provider itself
+has been initialized. At exit it may still own a subscription when the
+registry would normally be destroyed. Keep the registry and its fallback
+alive until process exit. Its hash table can retain capacity. Each node
+deleter still removes its entry after finalizing the node.
+
 A thread repeatedly toggling introspection could reacquire an ordinary
 mutex while creators waited. The [queued lock](../../../src/rclcpp/include/rclcpp/detail/rcl_node_mutex.hpp)
 assigns tickets under a short mutex and blocks until the caller’s turn.
@@ -54,22 +60,44 @@ colcon build --paths src/rclcpp --executor sequential --cmake-target test_node_t
 colcon build --paths qualification/v3/client-cache --executor sequential --cmake-args "${flags[@]}"
 stress=build/rclcpp/test/rclcpp/test_node_type_cache_concurrency
 probe=install/client_cache_checks/bin/cache_checks
+late=install/client_cache_checks/bin/late_subscription
 timeout 125 "$stress"
+timeout 125 "$stress" --gtest_repeat=3
 timeout 50 "$probe"
+timeout 20 "$probe" identity
+timeout 15 "$late" scoped
+timeout 15 "$late"
 ```
 
-Repeat with rmw_zenoh_cpp and a local router. For rmw_agnocast, run in
-a fresh process with the verified hook path available in HOOK.
+Repeat with rmw_zenoh_cpp and a local router through the `scoped` check.
+Zenoh requires entities to be destroyed before returning from main.
+Running the final static destruction check with Zenoh is a separate
+negative control. Stock Lyrical also aborts when the Tokio runtime has
+already shut down.
+
+For rmw_agnocast, run in a fresh process with the verified hook path
+available in HOOK.
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_agnocast
 export ROS_DISABLE_LOANED_MESSAGES=0
 timeout 125 env LD_PRELOAD="$HOOK" "$stress"
+timeout 125 env LD_PRELOAD="$HOOK" "$stress" --gtest_repeat=3
 timeout 50 env LD_PRELOAD="$HOOK" "$probe"
+timeout 20 env LD_PRELOAD="$HOOK" "$probe" identity
+timeout 15 env LD_PRELOAD="$HOOK" "$late" scoped
+timeout 15 env LD_PRELOAD="$HOOK" "$late"
 timeout 20 env LD_PRELOAD="$HOOK" "$probe" release
 timeout 20 env LD_PRELOAD="$HOOK" "$probe" shutdown
 timeout 20 env LD_PRELOAD="$HOOK" "$probe" observe
 ```
+
+The identity check compares two live nodes. The [release probe](late.cpp)
+observes both a node lock and the fallback through weak references.
+They must survive until the subscription is destroyed. The node lock
+must then expire after the final node reference is dropped. Both modes
+shut down the context first. The default uses a static owner and
+`scoped` releases the entities before leaving main.
 
 The bridge exercise constructs actual vendored clients and services,
 checks the last registration with all workers joined and queries a
