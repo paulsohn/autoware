@@ -67,10 +67,10 @@ private:
   autoware::vehicle_info_utils::VehicleInfo vehicle_info_;
 
   // Callback
-  void on_obstacle_pointcloud(const sensor_msgs::msg::PointCloud2::SharedPtr msg);
-  void on_reference_trajectory(const autoware_planning_msgs::msg::Trajectory::SharedPtr msg);
-  void on_predicted_trajectory(const autoware_planning_msgs::msg::Trajectory::SharedPtr msg);
-  void on_odom(const nav_msgs::msg::Odometry::SharedPtr msg);
+  void on_obstacle_pointcloud(const sensor_msgs::msg::PointCloud2::ConstSharedPtr msg);
+  void on_reference_trajectory(const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg);
+  void on_predicted_trajectory(const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg);
+  void on_odom(const nav_msgs::msg::Odometry::ConstSharedPtr msg);
 
   // Publisher
   std::shared_ptr<autoware_utils::DebugPublisher> debug_publisher_;

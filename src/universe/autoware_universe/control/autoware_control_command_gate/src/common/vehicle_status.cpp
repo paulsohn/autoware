@@ -25,16 +25,16 @@ VehicleStatus::VehicleStatus(rclcpp::Node & node) : node_(node), vehicle_stop_ch
 
   sub_kinematics_ = node.create_subscription<Odometry>(
     "/localization/kinematic_state", 1,
-    [this](Odometry::SharedPtr msg) { current_kinematics_ = *msg; });
+    [this](Odometry::ConstSharedPtr msg) { current_kinematics_ = *msg; });
   sub_acceleration_ = node.create_subscription<AccelWithCovarianceStamped>(
     "/localization/acceleration", 1,
-    [this](AccelWithCovarianceStamped::SharedPtr msg) { current_acceleration_ = *msg; });
+    [this](AccelWithCovarianceStamped::ConstSharedPtr msg) { current_acceleration_ = *msg; });
   sub_steering_ = node.create_subscription<SteeringReport>(
     "/vehicle/status/steering_status", 1,
-    [this](SteeringReport::SharedPtr msg) { current_steering_ = *msg; });
+    [this](SteeringReport::ConstSharedPtr msg) { current_steering_ = *msg; });
   sub_control_mode_ = node.create_subscription<ControlModeReport>(
     "/vehicle/status/control_mode", 1,
-    [this](ControlModeReport::SharedPtr msg) { current_control_mode_ = *msg; });
+    [this](ControlModeReport::ConstSharedPtr msg) { current_control_mode_ = *msg; });
 }
 
 bool VehicleStatus::is_autoware_control_enabled() const

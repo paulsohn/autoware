@@ -46,7 +46,7 @@ void getTransform(
 
 // Get the camera intrinsics from a sensor_msgs::msg::CameraInfo
 void getCameraIntrinsics(
-  const sensor_msgs::msg::CameraInfo::SharedPtr msg, Eigen::Matrix3f & intrinsics);
+  const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg, Eigen::Matrix3f & intrinsics);
 
 // Convert images from OpenCV's cv:: Mat format to a specific format
 void imageTransport(std::vector<cv::Mat> imgs, uchar * out_imgs, size_t width, size_t height);

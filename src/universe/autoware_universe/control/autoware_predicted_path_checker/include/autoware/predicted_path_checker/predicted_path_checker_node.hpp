@@ -106,7 +106,7 @@ private:
   // Data Buffer
   geometry_msgs::msg::PoseStamped::ConstSharedPtr current_pose_;
   geometry_msgs::msg::Twist::ConstSharedPtr current_twist_;
-  geometry_msgs::msg::AccelWithCovarianceStamped::SharedPtr current_accel_;
+  geometry_msgs::msg::AccelWithCovarianceStamped::ConstSharedPtr current_accel_;
   PredictedObjects::ConstSharedPtr object_ptr_{nullptr};
   autoware_planning_msgs::msg::Trajectory::ConstSharedPtr reference_trajectory_;
   autoware_planning_msgs::msg::Trajectory::ConstSharedPtr predicted_trajectory_;
@@ -125,10 +125,10 @@ private:
 
   // Callback
   void onDynamicObjects(PredictedObjects::ConstSharedPtr msg);
-  void onReferenceTrajectory(const autoware_planning_msgs::msg::Trajectory::SharedPtr msg);
-  void onPredictedTrajectory(const autoware_planning_msgs::msg::Trajectory::SharedPtr msg);
-  void onOdom(const nav_msgs::msg::Odometry::SharedPtr msg);
-  void onAccel(const geometry_msgs::msg::AccelWithCovarianceStamped::SharedPtr msg);
+  void onReferenceTrajectory(const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg);
+  void onPredictedTrajectory(const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg);
+  void onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg);
+  void onAccel(const geometry_msgs::msg::AccelWithCovarianceStamped::ConstSharedPtr msg);
   void onIsStopped(
     const autoware::component_interface_specs_universe::control::IsStopped::Message::ConstSharedPtr
       msg);

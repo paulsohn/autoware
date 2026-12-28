@@ -101,7 +101,7 @@ MotionEvaluatorNode::~MotionEvaluatorNode()
   }
 }
 
-void MotionEvaluatorNode::onOdom(const nav_msgs::msg::Odometry::SharedPtr msg)
+void MotionEvaluatorNode::onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg)
 {
   // TODO(Maxime CLEMENT): set some desired minimum time/distance between two points
   TrajectoryPoint current_point;

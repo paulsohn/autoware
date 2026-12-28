@@ -78,18 +78,18 @@ SphericCollisionDetectorNode::SphericCollisionDetectorNode(const rclcpp::NodeOpt
 }
 
 void SphericCollisionDetectorNode::onObjectRecognition(
-  const autoware_perception_msgs::msg::DetectedObjects::SharedPtr msg)
+  const autoware_perception_msgs::msg::DetectedObjects::ConstSharedPtr msg)
 {
   object_recognition_ = msg;
 }
 
 void SphericCollisionDetectorNode::onPredictedTrajectory(
-  const autoware_planning_msgs::msg::Trajectory::SharedPtr msg)
+  const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg)
 {
   predicted_trajectory_ = msg;
 }
 
-void SphericCollisionDetectorNode::onOdom(const nav_msgs::msg::Odometry::SharedPtr msg)
+void SphericCollisionDetectorNode::onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg)
 {
   current_twist_ = std::make_shared<geometry_msgs::msg::Twist>(msg->twist.twist);
 }

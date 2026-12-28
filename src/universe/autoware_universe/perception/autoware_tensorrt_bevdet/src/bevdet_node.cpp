@@ -157,27 +157,27 @@ void TRTBEVDetNode::startCameraInfoSubscription()
   // "CAM_BACK_RIGHT"]
   sub_fl_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_front_left/camera_info", rclcpp::SensorDataQoS{}.keep_last(1),
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(0, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(0, msg); });
 
   sub_f_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_front/camera_info", rclcpp::SensorDataQoS{}.keep_last(1),
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(1, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(1, msg); });
 
   sub_fr_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_front_right/camera_info", rclcpp::SensorDataQoS{}.keep_last(1),
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(2, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(2, msg); });
 
   sub_bl_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_back_left/camera_info", rclcpp::SensorDataQoS{}.keep_last(1),
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(3, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(3, msg); });
 
   sub_b_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_back/camera_info", rclcpp::SensorDataQoS{}.keep_last(1),
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(4, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(4, msg); });
 
   sub_br_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_back_right/camera_info", rclcpp::SensorDataQoS{}.keep_last(1),
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(5, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(5, msg); });
 }
 
 void TRTBEVDetNode::callback(
@@ -219,7 +219,8 @@ void TRTBEVDetNode::callback(
   }
 }
 
-void TRTBEVDetNode::cameraInfoCallback(int idx, const sensor_msgs::msg::CameraInfo::SharedPtr msg)
+void TRTBEVDetNode::cameraInfoCallback(
+  int idx, const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg)
 {
   if (caminfo_received_[idx])
     return;  // already received;  not expected to modify because of we init the model only once

@@ -116,7 +116,7 @@ void getTransform(
 }
 
 void getCameraIntrinsics(
-  const sensor_msgs::msg::CameraInfo::SharedPtr msg, Eigen::Matrix3f & intrinsics)
+  const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg, Eigen::Matrix3f & intrinsics)
 {
   intrinsics << msg->k[0], msg->k[1], msg->k[2], msg->k[3], msg->k[4], msg->k[5], msg->k[6],
     msg->k[7], msg->k[8];

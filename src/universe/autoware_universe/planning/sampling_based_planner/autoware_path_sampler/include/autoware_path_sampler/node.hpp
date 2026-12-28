@@ -77,7 +77,7 @@ protected:  // for the static_centerline_generator package
 
   // subscriber callback function
   void objectsCallback(const PredictedObjects::SharedPtr msg);
-  void onPath(const Path::SharedPtr);
+  void onPath(const Path::ConstSharedPtr);
 
   // main functions
   bool isDataReady(

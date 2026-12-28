@@ -84,24 +84,24 @@ ObstacleCollisionCheckerNode::ObstacleCollisionCheckerNode(const rclcpp::NodeOpt
 }
 
 void ObstacleCollisionCheckerNode::on_obstacle_pointcloud(
-  const sensor_msgs::msg::PointCloud2::SharedPtr msg)
+  const sensor_msgs::msg::PointCloud2::ConstSharedPtr msg)
 {
   obstacle_pointcloud_ = msg;
 }
 
 void ObstacleCollisionCheckerNode::on_reference_trajectory(
-  const autoware_planning_msgs::msg::Trajectory::SharedPtr msg)
+  const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg)
 {
   reference_trajectory_ = msg;
 }
 
 void ObstacleCollisionCheckerNode::on_predicted_trajectory(
-  const autoware_planning_msgs::msg::Trajectory::SharedPtr msg)
+  const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg)
 {
   predicted_trajectory_ = msg;
 }
 
-void ObstacleCollisionCheckerNode::on_odom(const nav_msgs::msg::Odometry::SharedPtr msg)
+void ObstacleCollisionCheckerNode::on_odom(const nav_msgs::msg::Odometry::ConstSharedPtr msg)
 {
   current_twist_ = std::make_shared<geometry_msgs::msg::Twist>(msg->twist.twist);
 }

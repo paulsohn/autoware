@@ -50,7 +50,7 @@ public:
    * @brief callback on vehicle twist message
    * @param [in] twist_msg twist message
    */
-  void onOdom(const nav_msgs::msg::Odometry::SharedPtr msg);
+  void onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg);
 
   /**
    * @brief publish the given metric statistic

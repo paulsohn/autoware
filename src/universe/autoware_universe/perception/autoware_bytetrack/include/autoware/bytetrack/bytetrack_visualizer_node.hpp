@@ -75,9 +75,9 @@ protected:
   bool get_topic_qos(const std::string & query_topic, rclcpp::QoS & qos);
 
   void callback(
-    const sensor_msgs::msg::Image::SharedPtr & image_msg,
-    const tier4_perception_msgs::msg::DetectedObjectsWithFeature::SharedPtr & rect_msg,
-    const tier4_perception_msgs::msg::DynamicObjectArray::SharedPtr & uuid_msg);
+    const sensor_msgs::msg::Image::ConstSharedPtr & image_msg,
+    const tier4_perception_msgs::msg::DetectedObjectsWithFeature::ConstSharedPtr & rect_msg,
+    const tier4_perception_msgs::msg::DynamicObjectArray::ConstSharedPtr & uuid_msg);
   void draw(
     cv::Mat & image, const std::vector<cv::Rect> & bboxes,
     const std::vector<boost::uuids::uuid> & uuids);

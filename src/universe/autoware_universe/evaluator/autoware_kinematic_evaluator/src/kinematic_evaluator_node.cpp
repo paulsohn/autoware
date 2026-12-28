@@ -101,7 +101,7 @@ DiagnosticStatus KinematicEvaluatorNode::generateDiagnosticStatus(
   return status;
 }
 
-void KinematicEvaluatorNode::onOdom(const nav_msgs::msg::Odometry::SharedPtr msg)
+void KinematicEvaluatorNode::onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg)
 {
   DiagnosticArray metrics_msg;
   metrics_msg.header.stamp = now();

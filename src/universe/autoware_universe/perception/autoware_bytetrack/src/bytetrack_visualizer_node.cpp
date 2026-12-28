@@ -117,9 +117,9 @@ void ByteTrackVisualizerNode::on_timer()
 }
 
 void ByteTrackVisualizerNode::callback(
-  const sensor_msgs::msg::Image::SharedPtr & image_msg,
-  const tier4_perception_msgs::msg::DetectedObjectsWithFeature::SharedPtr & rect_msg,
-  const tier4_perception_msgs::msg::DynamicObjectArray::SharedPtr & uuid_msg)
+  const sensor_msgs::msg::Image::ConstSharedPtr & image_msg,
+  const tier4_perception_msgs::msg::DetectedObjectsWithFeature::ConstSharedPtr & rect_msg,
+  const tier4_perception_msgs::msg::DynamicObjectArray::ConstSharedPtr & uuid_msg)
 {
   // Extract data from received messages
   cv_bridge::CvImagePtr in_image_ptr;

@@ -93,7 +93,7 @@ void box3DToDetectedObjects(
 
 // Extract camera intrinsics from CameraInfo message
 void getCameraIntrinsics(
-  const sensor_msgs::msg::CameraInfo::SharedPtr msg, Eigen::Matrix3d & intrinsics);
+  const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg, Eigen::Matrix3d & intrinsics);
 
 void getTransform(
   const geometry_msgs::msg::TransformStamped & transform_stamped,

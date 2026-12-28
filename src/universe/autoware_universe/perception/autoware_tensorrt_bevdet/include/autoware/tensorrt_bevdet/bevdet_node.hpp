@@ -203,7 +203,7 @@ public:
    * @param idx The index of the camera.
    * @param msg The camera info message.
    */
-  void cameraInfoCallback(int idx, const sensor_msgs::msg::CameraInfo::SharedPtr msg);
+  void cameraInfoCallback(int idx, const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg);
 
   /**
    * @brief Clones and resizes the input image message to the specified width and height.

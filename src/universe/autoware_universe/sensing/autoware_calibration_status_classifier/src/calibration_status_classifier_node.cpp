@@ -162,7 +162,7 @@ void CalibrationStatusClassifierNode::setup_linear_velocity_source_interface(
     case LinearVelocitySource::TWIST_STAMPED:
       linear_velocity_sub_ = this->create_subscription<geometry_msgs::msg::TwistStamped>(
         topic, rclcpp::SensorDataQoS(),
-        [this](const geometry_msgs::msg::TwistStamped::SharedPtr msg) {
+        [this](const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg) {
           filters_.update<LinearVelocityFilter>(
             LinearVelocityInfo{msg->twist.linear.x, msg->twist.linear.y, msg->twist.linear.z},
             rclcpp::Time(msg->header.stamp).seconds());
@@ -172,7 +172,7 @@ void CalibrationStatusClassifierNode::setup_linear_velocity_source_interface(
       linear_velocity_sub_ =
         this->create_subscription<geometry_msgs::msg::TwistWithCovarianceStamped>(
           topic, rclcpp::SensorDataQoS(),
-          [this](const geometry_msgs::msg::TwistWithCovarianceStamped::SharedPtr msg) {
+          [this](const geometry_msgs::msg::TwistWithCovarianceStamped::ConstSharedPtr msg) {
             filters_.update<LinearVelocityFilter>(
               LinearVelocityInfo{
                 msg->twist.twist.linear.x, msg->twist.twist.linear.y, msg->twist.twist.linear.z},
@@ -181,7 +181,7 @@ void CalibrationStatusClassifierNode::setup_linear_velocity_source_interface(
       break;
     case LinearVelocitySource::ODOMETRY:
       linear_velocity_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
-        topic, rclcpp::SensorDataQoS(), [this](const nav_msgs::msg::Odometry::SharedPtr msg) {
+        topic, rclcpp::SensorDataQoS(), [this](const nav_msgs::msg::Odometry::ConstSharedPtr msg) {
           filters_.update<LinearVelocityFilter>(
             LinearVelocityInfo{
               msg->twist.twist.linear.x, msg->twist.twist.linear.y, msg->twist.twist.linear.z},
@@ -201,7 +201,7 @@ void CalibrationStatusClassifierNode::setup_angular_velocity_source_interface(
     case AngularVelocitySource::TWIST_STAMPED:
       angular_velocity_sub_ = this->create_subscription<geometry_msgs::msg::TwistStamped>(
         topic, rclcpp::SensorDataQoS(),
-        [this](const geometry_msgs::msg::TwistStamped::SharedPtr msg) {
+        [this](const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg) {
           filters_.update<AngularVelocityFilter>(
             AngularVelocityInfo{msg->twist.angular.x, msg->twist.angular.y, msg->twist.angular.z},
             rclcpp::Time(msg->header.stamp).seconds());
@@ -211,7 +211,7 @@ void CalibrationStatusClassifierNode::setup_angular_velocity_source_interface(
       angular_velocity_sub_ =
         this->create_subscription<geometry_msgs::msg::TwistWithCovarianceStamped>(
           topic, rclcpp::SensorDataQoS(),
-          [this](const geometry_msgs::msg::TwistWithCovarianceStamped::SharedPtr msg) {
+          [this](const geometry_msgs::msg::TwistWithCovarianceStamped::ConstSharedPtr msg) {
             filters_.update<AngularVelocityFilter>(
               AngularVelocityInfo{
                 msg->twist.twist.angular.x, msg->twist.twist.angular.y, msg->twist.twist.angular.z},
@@ -220,7 +220,7 @@ void CalibrationStatusClassifierNode::setup_angular_velocity_source_interface(
       break;
     case AngularVelocitySource::ODOMETRY:
       angular_velocity_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
-        topic, rclcpp::SensorDataQoS(), [this](const nav_msgs::msg::Odometry::SharedPtr msg) {
+        topic, rclcpp::SensorDataQoS(), [this](const nav_msgs::msg::Odometry::ConstSharedPtr msg) {
           filters_.update<AngularVelocityFilter>(
             AngularVelocityInfo{
               msg->twist.twist.angular.x, msg->twist.twist.angular.y, msg->twist.twist.angular.z},
@@ -239,7 +239,7 @@ void CalibrationStatusClassifierNode::setup_object_detection_interface(ObjectsSo
     case ObjectsSource::PREDICTED_OBJECTS:
       objects_sub_ = this->create_subscription<autoware_perception_msgs::msg::PredictedObjects>(
         topic, rclcpp::SensorDataQoS(),
-        [this](const autoware_perception_msgs::msg::PredictedObjects::SharedPtr msg) {
+        [this](const autoware_perception_msgs::msg::PredictedObjects::ConstSharedPtr msg) {
           std::vector<ObjectInfo> objects;
           objects.reserve(msg->objects.size());
           for (const auto & obj : msg->objects) {
@@ -252,7 +252,7 @@ void CalibrationStatusClassifierNode::setup_object_detection_interface(ObjectsSo
     case ObjectsSource::TRACKED_OBJECTS:
       objects_sub_ = this->create_subscription<autoware_perception_msgs::msg::TrackedObjects>(
         topic, rclcpp::SensorDataQoS(),
-        [this](const autoware_perception_msgs::msg::TrackedObjects::SharedPtr msg) {
+        [this](const autoware_perception_msgs::msg::TrackedObjects::ConstSharedPtr msg) {
           std::vector<ObjectInfo> objects;
           objects.reserve(msg->objects.size());
           for (const auto & obj : msg->objects) {
@@ -265,7 +265,7 @@ void CalibrationStatusClassifierNode::setup_object_detection_interface(ObjectsSo
     case ObjectsSource::DETECTED_OBJECTS:
       objects_sub_ = this->create_subscription<autoware_perception_msgs::msg::DetectedObjects>(
         topic, rclcpp::SensorDataQoS(),
-        [this](const autoware_perception_msgs::msg::DetectedObjects::SharedPtr msg) {
+        [this](const autoware_perception_msgs::msg::DetectedObjects::ConstSharedPtr msg) {
           std::vector<ObjectInfo> objects;
           objects.reserve(msg->objects.size());
           for (const auto & obj : msg->objects) {

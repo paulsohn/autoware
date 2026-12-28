@@ -123,7 +123,7 @@ void box3DToDetectedObjects(
 }
 
 void getCameraIntrinsics(
-  const sensor_msgs::msg::CameraInfo::SharedPtr msg, Eigen::Matrix3d & intrinsics)
+  const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg, Eigen::Matrix3d & intrinsics)
 {
   intrinsics = Eigen::Matrix3d::Zero();
   intrinsics(0, 0) = static_cast<double>(msg->k[0]);  // fx

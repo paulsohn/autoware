@@ -232,7 +232,7 @@ autoware::sampler_common::State PathSampler::getPlanningState(
   return state;
 }
 
-void PathSampler::onPath(const Path::SharedPtr path_ptr)
+void PathSampler::onPath(const Path::ConstSharedPtr path_ptr)
 {
   time_keeper_ptr_->init();
   time_keeper_ptr_->tic(__func__);

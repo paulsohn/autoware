@@ -609,7 +609,7 @@ void VadNode::create_camera_info_subscribers(const rclcpp::QoS & camera_info_qos
 {
   camera_info_subs_.resize(num_cameras_);
   for (int32_t i = 0; i < num_cameras_; ++i) {
-    auto callback = [this, i](const sensor_msgs::msg::CameraInfo::SharedPtr msg) {
+    auto callback = [this, i](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) {
       this->camera_info_callback(msg, i);
     };
 

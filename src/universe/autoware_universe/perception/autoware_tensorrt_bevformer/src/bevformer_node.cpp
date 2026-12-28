@@ -305,31 +305,31 @@ void TRTBEVFormerNode::startCameraInfoSubscription()
 {
   sub_f_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_f/camera_info", rclcpp::QoS{1},
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(0, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(0, msg); });
 
   sub_fr_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_fr/camera_info", rclcpp::QoS{1},
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(1, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(1, msg); });
 
   sub_fl_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_fl/camera_info", rclcpp::QoS{1},
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(2, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(2, msg); });
 
   sub_b_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_b/camera_info", rclcpp::QoS{1},
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(3, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(3, msg); });
 
   sub_bl_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_bl/camera_info", rclcpp::QoS{1},
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(4, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(4, msg); });
 
   sub_br_caminfo_ = this->create_subscription<sensor_msgs::msg::CameraInfo>(
     "~/input/topic_img_br/camera_info", rclcpp::QoS{1},
-    [this](const sensor_msgs::msg::CameraInfo::SharedPtr msg) { cameraInfoCallback(5, msg); });
+    [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { cameraInfoCallback(5, msg); });
 }
 
 void TRTBEVFormerNode::cameraInfoCallback(
-  int idx, const sensor_msgs::msg::CameraInfo::SharedPtr msg)
+  int idx, const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg)
 {
   if (caminfo_received_[idx]) {
     return;

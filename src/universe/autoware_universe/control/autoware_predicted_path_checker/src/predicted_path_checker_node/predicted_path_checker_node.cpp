@@ -110,24 +110,24 @@ void PredictedPathCheckerNode::onDynamicObjects(const PredictedObjects::ConstSha
 }
 
 void PredictedPathCheckerNode::onReferenceTrajectory(
-  const autoware_planning_msgs::msg::Trajectory::SharedPtr msg)
+  const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg)
 {
   reference_trajectory_ = msg;
 }
 
 void PredictedPathCheckerNode::onPredictedTrajectory(
-  const autoware_planning_msgs::msg::Trajectory::SharedPtr msg)
+  const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg)
 {
   predicted_trajectory_ = msg;
 }
 
-void PredictedPathCheckerNode::onOdom(const nav_msgs::msg::Odometry::SharedPtr msg)
+void PredictedPathCheckerNode::onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg)
 {
   current_twist_ = std::make_shared<geometry_msgs::msg::Twist>(msg->twist.twist);
 }
 
 void PredictedPathCheckerNode::onAccel(
-  const geometry_msgs::msg::AccelWithCovarianceStamped::SharedPtr msg)
+  const geometry_msgs::msg::AccelWithCovarianceStamped::ConstSharedPtr msg)
 {
   current_accel_ = msg;
 }

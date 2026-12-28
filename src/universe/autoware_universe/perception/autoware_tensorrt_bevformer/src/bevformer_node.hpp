@@ -204,7 +204,7 @@ public:
     const sensor_msgs::msg::Image::ConstSharedPtr & msg_br_img,
     const autoware_localization_msgs::msg::KinematicState::ConstSharedPtr & can_bus_msg);
 
-  void cameraInfoCallback(int idx, const sensor_msgs::msg::CameraInfo::SharedPtr msg);
+  void cameraInfoCallback(int idx, const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg);
 };
 
 }  // namespace tensorrt_bevformer

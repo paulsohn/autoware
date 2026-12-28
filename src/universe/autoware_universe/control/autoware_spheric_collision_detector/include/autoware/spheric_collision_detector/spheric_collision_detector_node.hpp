@@ -75,9 +75,10 @@ private:
 
   // Callback
   // void onObstaclePointcloud(const sensor_msgs::msg::PointCloud2::SharedPtr msg);
-  void onPredictedTrajectory(const autoware_planning_msgs::msg::Trajectory::SharedPtr msg);
-  void onOdom(const nav_msgs::msg::Odometry::SharedPtr msg);
-  void onObjectRecognition(const autoware_perception_msgs::msg::DetectedObjects::SharedPtr msg);
+  void onPredictedTrajectory(const autoware_planning_msgs::msg::Trajectory::ConstSharedPtr msg);
+  void onOdom(const nav_msgs::msg::Odometry::ConstSharedPtr msg);
+  void onObjectRecognition(
+    const autoware_perception_msgs::msg::DetectedObjects::ConstSharedPtr msg);
 
   // Publisher
   std::shared_ptr<autoware_utils::DebugPublisher> debug_publisher_;
