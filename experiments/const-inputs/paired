@@ -1,0 +1,22 @@
+set -eo pipefail
+test "$(cat /sys/module/agnocast/srcversion)" = EC5AE9753A89A370697274E
+mkdir "awconst/$1"
+for ((r=0; r<${ROUNDS:-6}; r++)); do
+  arms="old const"
+  if ((r%2)); then arms="const old"; fi
+  for rmw in rmw_agnocast rmw_cyclonedds_cpp; do
+    for arm in $arms; do
+      awk '/MemAvailable/{print; if ($2<6000000) exit 1}' /proc/meminfo
+      f="awconst/$1/$rmw-$arm-$r"
+      echo "$f"
+      bash awconst/run "$arm" "$rmw" "$r" "${2:-pipeline}" >"$f" 2>&1 || { tail -12 "$f"; exit 1; }
+      if [[ ${2:-pipeline} == cloud ]]; then
+        test "$(grep -c ^cloud, "$f")" = 1
+      elif [[ -n ${ODOM_ONLY:-} ]]; then
+        test "$(grep -c ^sample, "$f")" = 3
+      else
+        test "$(grep -c ^sample, "$f")" = 9
+      fi
+    done
+  done
+done

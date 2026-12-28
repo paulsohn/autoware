@@ -1,0 +1,11 @@
+set -eo pipefail
+mkdir awconst/verdict
+for rmw in rmw_agnocast rmw_cyclonedds_cpp;do
+  for arm in old const; do
+    f="awconst/verdict/$rmw-$arm"
+    bash awconst/run "$arm" "$rmw" verify cloud >"$f" 2>&1 || { tail -8 "$f";exit 1; }
+    grep '^verdicts,' "$f" > "$f.csv"
+    grep '^cloud,' "$f"
+  done
+  cmp "awconst/verdict/$rmw-old.csv" "awconst/verdict/$rmw-const.csv"
+done

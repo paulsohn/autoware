@@ -1,0 +1,24 @@
+set -eo pipefail
+source ./env
+arm=$1
+aw=$HOME/workspace/autoware-rmw-transport
+if [[ $arm == const ]]; then aw=$HOME/workspace/autoware-const-inputs; fi
+docker run --name p6-local-build -e SMALL_ONLY -e ODOM_ONLY -e REUSE --rm --network none --memory 5g --memory-swap 5g --shm-size 1g --ulimit memlock=134217728:134217728  --user "$(id -u):$(id -g)" --device /dev/agnocast  -v "$LYRICAL_ROOT/usr:/usr:ro" -v "$LYRICAL_ROOT/etc/alternatives:/etc/alternatives:ro" -v "$LYRICAL_ROOT/etc/ld.so.cache:/etc/ld.so.cache:ro" -v "$LYRICAL_ROOT/opt/ros/lyrical:/opt/ros/lyrical:ro"  -v "$PWD/graph/base/ws/install:/ws/install:ro" -v "$PWD/awconst:/probe" -v "$(cat graph/road-prefix)/build/road:/road:ro" -v "$aw/src:/aw:ro" -v "$PWD/awconst/src:/probe/src:ro" -v "$HOOK:/libagnocast_heaphook.so:ro"  -w /ws -e HOME=/tmp -e ROS_DOMAIN_ID=173 -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e AGNOCAST_HOOK=/libagnocast_heaphook.so  -e CC=clang-21 -e CXX=clang++-21 -e CMAKE_BUILD_PARALLEL_LEVEL=1 -e MAKEFLAGS=-j1 --entrypoint bash "$(cat image)" -ec '
+source /opt/ros/lyrical/setup.bash
+source install/local_setup.bash
+cd /probe/$1
+export AMENT_PREFIX_PATH="$PWD/build/aw_const:$AMENT_PREFIX_PATH"
+export CYCLONEDDS_URI="<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"lo\"/></Interfaces><AllowMulticast>false</AllowMulticast></General></Domain></CycloneDDS>"
+if [[ $2 == build ]]; then
+ colcon build --cmake-force-configure --paths /probe/src --executor sequential --cmake-args -DBUILD_CLOUD=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/15 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+ ctest --test-dir build/aw_const --output-on-failure --timeout 40
+ exit
+fi
+export RMW_IMPLEMENTATION=$2
+if [[ $2 == rmw_agnocast ]];then
+ hook=LD_PRELOAD=/libagnocast_heaphook.so
+ export ROS_DISABLE_LOANED_MESSAGES=0 AGNOCAST_NO_DISCOVERY_AGENT=1 AGNOCAST_BRIDGE_MODE=off
+fi
+if [[ -n ${REUSE:-} ]]; then export MALLOC_MMAP_THRESHOLD_=16777216 MALLOC_TRIM_THRESHOLD_=-1; fi
+timeout 35s taskset -c 4 env ${hook:-} build/aw_const/${4:-pipeline} "$3"
+' bash "$@"

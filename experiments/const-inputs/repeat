@@ -1,0 +1,12 @@
+set -eo pipefail
+mkdir awconst/small
+for ((r=0; r<12; ++r));do
+  arms="old const"
+  if ((r%2));then arms="const old";fi
+  for arm in $arms;do
+    awk '/MemAvailable/{print; if ($2<6000000) exit 1}' /proc/meminfo
+    f="awconst/small/rmw_cyclonedds_cpp-$arm-$r"
+    SMALL_ONLY=1 bash awconst/run "$arm" rmw_cyclonedds_cpp "$r" >"$f" 2>&1
+    grep '^sample,' "$f"
+  done
+done
